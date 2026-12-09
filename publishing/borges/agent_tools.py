@@ -88,6 +88,9 @@ def run_search(services: Services, args: SearchArgs) -> dict:
     if args.collection is not None and services.collections.get(args.collection) is None:
         raise LookupError(f"Collection {args.collection} does not exist.")
     result = services.search.search(args.q, args.mode, args.limit, args.collection, source=args.source, since=args.since, until=args.until, questions=args.questions, exact=args.exact)
+    # knowledge.backend = shadow: the same question is also asked to Mopple in the background, only to compare (a no-op in local)
+    services.observe_search(args.q, result, limit=args.limit, source=args.source,
+                            filtered=bool(args.collection or args.source or args.since or args.until))
     hits = [_hit(h) for h in result["hits"]]
     note = None
     if not hits:
@@ -153,7 +156,7 @@ def run_status(services: Services, _: Empty) -> dict:
     return {"model": s["model"], "counts": s["counts"], "collections": s["collections"], "indexing": worker["busy"], "queue": worker["queued"],
             "current": worker["current"], "chunks_pending_embedding": s["chunks_pending_embedding"], "reindex_needed": s["reindex_needed"],
             "note": f"reindexación necesaria: {s['reindex_needed']} documentos (índice antiguo; se actualizan en segundo plano)" if s["reindex_needed"] else None,
-            "watching": s["watching"]}
+            "watching": s["watching"], "knowledge": s["knowledge"]}
 
 
 def run_similar(services: Services, args: SimilarArgs) -> dict:

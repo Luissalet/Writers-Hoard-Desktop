@@ -26,11 +26,14 @@ def search(
     if collection is not None and svc.collections.get(collection) is None:
         raise HTTPException(404, "Collection not found.")
     try:
-        return svc.search.search(q, mode, limit, collection, source=source, since=since, until=until, questions=questions, exact=exact)
+        result = svc.search.search(q, mode, limit, collection, source=source, since=since, until=until, questions=questions, exact=exact)
     except ValueError as error:  # query too short
         raise HTTPException(400, str(error)) from error
     except RuntimeError as error:  # model failed to load mid-request
         raise HTTPException(503, str(error)) from error
+    # knowledge.backend = shadow: the same question is also asked to Mopple in the background, only to compare (a no-op in local)
+    svc.observe_search(q, result, limit=limit, source=source, filtered=bool(collection or source or since or until))
+    return result
 
 
 @router.get("/similar/{chunk_id}")

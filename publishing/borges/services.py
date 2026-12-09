@@ -17,6 +17,8 @@ from .hoard_link.tokens import read_or_create_token
 from .faustus_source import FaustusIndexer, FaustusScheduler
 from .indexer import Indexer
 from .links_source import LinksIndexer
+from .mopple_shadow import BACKENDS as KNOWLEDGE_BACKENDS, COMPARED_SOURCES, SETTING as KNOWLEDGE_SETTING
+from .mopple_shadow import Shadow, effective as knowledge_effective, validate_backend
 from .queries import Queries
 from .question_keys import QuestionKeys
 from .search import Search
@@ -47,6 +49,7 @@ class Services:
         self.worker = IndexWorker({"folder": self.indexer, "faustus": self.faustus_indexer, "links": self.links_indexer}, self.collections)
         self.watcher = Watcher(self.worker.enqueue)
         self.faustus_scheduler = FaustusScheduler(self.collections, self.worker)
+        self.shadow = Shadow(config.data_dir)  # idle unless knowledge.backend is shadow/mopple
         self._preload: threading.Thread | None = None
 
     # ---------- lifecycle ----------
@@ -83,7 +86,10 @@ class Services:
     def stop(self) -> None:
         def preload():
             if self._preload is not None and self._preload.is_alive():self._preload.join()
-        steps=(self.faustus_scheduler.stop,self.watcher.stop,self.worker.stop,preload,self.db.close)
+        def scheduler():
+            self.shadow.close()  # never raises; part of the first step so the step count stays the same
+            self.faustus_scheduler.stop()
+        steps=(scheduler,self.watcher.stop,self.worker.stop,preload,self.db.close)
         completed=getattr(self,'_stop_completed',0)
         while completed<len(steps):
             steps[completed]()
@@ -169,6 +175,31 @@ class Services:
         """Manual 'sync now' for a source; identical machinery to a folder reindex."""
         return self.reindex(collection_id)
 
+    # ---------- knowledge backend (shadow comparison against Mopple) ----------
+    def knowledge_backend(self) -> str:
+        """The configured value; anything unknown reads as `local`."""
+        value = self.db.get_setting(KNOWLEDGE_SETTING, "local")
+        return value if isinstance(value, str) and value in KNOWLEDGE_BACKENDS else "local"
+
+    def set_knowledge_backend(self, value) -> str:
+        """Validate and store the flag; a value outside local, shadow, mopple raises ValueError and nothing is stored."""
+        self.db.set_setting(KNOWLEDGE_SETTING, validate_backend(value))
+        return self.knowledge_backend()
+
+    def knowledge_summary(self) -> dict:
+        return self.shadow.summary(self.knowledge_backend())
+
+    def observe_search(self, query: str, result: dict, *, limit: int, source: str | None = None, filtered: bool = False) -> bool:
+        """After a search has its answer: in shadow, queue the same query to Mopple to compare (a no-op in local). Never raises."""
+        try:
+            if knowledge_effective(self.knowledge_backend()) != "shadow" or (source is not None and source not in COMPARED_SOURCES):
+                return False
+            hits = [h for h in result.get("hits", []) if h.get("source_kind", "folder") in COMPARED_SOURCES]
+            ids = list(dict.fromkeys(str(h["document_id"]) for h in hits if h.get("document_id") is not None))
+            return self.shadow.submit(query, ids, float(result.get("took_ms") or 0.0), filtered=filtered, limit=limit)
+        except Exception:  # noqa: BLE001 - the shadow never touches the answer
+            return False
+
     # ---------- status ----------
     def status(self) -> dict:
         counts = self.documents.counts()
@@ -197,5 +228,6 @@ class Services:
             "watch_error": self.watcher.error,
             "counts": {"documents": counts["documents"], "chunks": counts["chunks"], "errors": counts["errors"], "needs_ocr": counts["needs_ocr"]},
             "collections": counts["collections"],
+            "knowledge": self.knowledge_summary(),
             "started_at": self.started_at,
         }
