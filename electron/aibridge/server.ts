@@ -6,6 +6,8 @@
 //   GET  /api/tools         { tools: [...] }   — works even with no window open
 //   GET  /api/instructions  { instructions }   — briefing for a fresh model
 //   POST /api/call          { tool, args } -> { ok, result } | { ok:false, error, code }
+//   GET  /api/knowledge     { ok, knowledge? } — the library's read status; never starts a worker
+//   POST /api/family/open   { uri, locator? } -> { ok, opened, exact } — show one of this app's items
 //
 // The Hoard family contract (what the Hoard Hub's proxy, rules and audit
 // speak, see HoardLink/docs/FAMILY.md) rides on the same port:
@@ -42,6 +44,7 @@ import { fictionService } from '../fiction/service';
 import { publishingService } from '../publishing/service';
 import { callPublishingCompat, publishingCompatModule, publishingCompatTools } from '../publishing/compat';
 import { emitFamilyEvent, familyHealthBlock } from './family';
+import { parseOpenDelivery, type OpenDelivery } from '../familyOpen';
 import {
   appendAudit,
   getAuditRecord,
@@ -63,6 +66,8 @@ let server: http.Server | null = null;
 let appVersion = '';
 /** Set by main so /api/health can report whether a window is actually up. */
 let hasWindow: () => boolean = () => false;
+/** Set by main: bring the window forward and hand the renderer a family URI to show. */
+let openFamily: (delivery: OpenDelivery) => Promise<{ opened: boolean }> = async () => ({ opened: false });
 
 function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
@@ -343,6 +348,36 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     return;
   }
 
+  // The library's read status for the family's status panel (`x-family.status_path`).
+  // Kept outside /api/publishing/ on purpose: that prefix forwards to the worker and
+  // starts it. This route only reads what a worker that is already up reports, and
+  // answers without a block otherwise. It never wakes anything.
+  if (req.method === 'GET' && url === '/api/knowledge') {
+    let block: Awaited<ReturnType<ReturnType<typeof publishingService>['knowledgeBlock']>> = null;
+    try { block = await publishingService().knowledgeBlock(); } catch { block = null; }
+    sendJson(res, 200, block ? { ok: true, knowledge: block } : { ok: true });
+    return;
+  }
+
+  // The family asks this app to show one of its own items (`x-family.open_route`):
+  // the hub posts the URI here instead of opening a window of its own, which would
+  // be another browser profile with an empty library. Only a URI is accepted; the
+  // destination is decided by this app's own table. `{}` just brings the window forward.
+  if (req.method === 'POST' && url === '/api/family/open') {
+    const body = await readJsonObject(req, res);
+    if (!body) return;
+    const delivery = parseOpenDelivery(body);
+    if ('error' in delivery) {
+      sendJson(res, 400, { ok: false, code: 'bad_uri', error: delivery.error });
+      return;
+    }
+    const outcome = await openFamily(delivery);
+    sendJson(res, outcome.opened ? 200 : 503, outcome.opened
+      ? { ok: true, opened: true, exact: delivery.exact }
+      : { ok: false, code: 'no-window', opened: false, error: 'The app has no window to show it in.' });
+    return;
+  }
+
   if (compatModule && req.method === 'POST' && compatPath?.[2] === 'agent/call') {
     const body = await readJsonObject(req, res);
     if (!body) return;
@@ -566,12 +601,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
 export interface StartAiBridgeOptions {
   version: string;
   hasWindow: () => boolean;
+  /** Bring the main window forward (creating it when there is none) and deliver the URI to it. */
+  openFamily?: (delivery: OpenDelivery) => Promise<{ opened: boolean }>;
 }
 
 /** Resolves once listening. Rejects if the port is taken — non-fatal for the app. */
 export function startAiBridge(options: StartAiBridgeOptions): Promise<void> {
   appVersion = options.version;
   hasWindow = options.hasWindow;
+  if (options.openFamily) openFamily = options.openFamily;
   if (server) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const instance = http.createServer((req, res) => {

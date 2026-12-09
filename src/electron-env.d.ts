@@ -24,6 +24,7 @@ import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
 import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest } from '@/services/familyBridge/protocol';
+import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 export interface SaveResult {
   ok: boolean;
@@ -478,6 +479,14 @@ export interface ElectronAPI {
     call: (request: FamilyCallRequest) => Promise<FamilyCallResponse>;
     /** Record on the hub that two hoard:// records are the same thing in two apps. */
     link: (request: FamilyRefsRequest) => Promise<{ ok: true } | { ok: false; code: string; error: string }>;
+    /** The hub asked this window to show one of this app's items (electron/familyOpen.ts). */
+    onOpen: (callback: (delivery: FamilyOpenDelivery) => void) => () => void;
+    /** The delivery that arrived before the renderer was listening, handed over once. */
+    takePendingOpen: () => Promise<FamilyOpenDelivery | null>;
+    /** Open another app's item in that app, through the hub. */
+    open: (request: FamilyOpenRequest) => Promise<FamilyOpenResponse>;
+    /** Ask the family's central memory, through the hub. */
+    recall: (request: FamilyRecallRequest) => Promise<FamilyRecallResponse>;
   };
   ollama: {
     getStatus: () => Promise<OllamaStatus>;

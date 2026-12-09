@@ -92,6 +92,23 @@ def test_default_is_local_and_touches_nothing(svc):
     assert knowledge['effective'] == 'local' and knowledge['comparisons'] == 0
 
 
+def test_the_host_can_name_the_default_and_a_stored_value_wins(svc, monkeypatch):
+    """Writer Desktop passes WRITER_KNOWLEDGE_DEFAULT=shadow to its worker: the library compares from the first search
+    unless the user stored a value. Unknown values read as local."""
+    assert svc.knowledge_backend() == 'local'
+    monkeypatch.setenv('WRITER_KNOWLEDGE_DEFAULT', 'shadow')
+    assert svc.knowledge_backend() == 'shadow'
+    assert svc.knowledge_summary()['backend'] == 'shadow' and svc.knowledge_summary()['effective'] == 'shadow'
+    monkeypatch.setenv('WRITER_KNOWLEDGE_DEFAULT', 'everything')
+    assert svc.knowledge_backend() == 'local'
+    monkeypatch.setenv('WRITER_KNOWLEDGE_DEFAULT', 'shadow')
+    svc.set_knowledge_backend('local')
+    assert svc.knowledge_backend() == 'local'
+    svc.set_knowledge_backend('shadow')
+    monkeypatch.delenv('WRITER_KNOWLEDGE_DEFAULT')
+    assert svc.knowledge_backend() == 'shadow'
+
+
 def test_shadow_returns_exactly_the_local_answer_and_records_a_comparison(svc):
     before = search(svc)
     ids = list(dict.fromkeys(str(h['document_id']) for h in before['hits']))

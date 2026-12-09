@@ -6,6 +6,7 @@ import { FAMILY_APPS, type FamilyApp, type FamilyHit } from '../familySearch';
 import { fileFamilyHits, FamilySearchError, searchFamilyLibrary, type FamilyLibrarySearch } from '../library';
 import { buttonClass, cardClass, fieldClass, fill, primaryClass } from './styles';
 import '../i18n';
+import FamilyLink from '@/components/family/FamilyLink';
 
 /**
  * Ask the user's other local apps for documents. Nothing is filed until the
@@ -88,7 +89,7 @@ export default function LibrarySearch({ projectId, onClose }: { projectId: strin
                               <button type="button" className={buttonClass} disabled={filed.has(hit.ref)} onClick={() => void add([hit])}>
                                 {filed.has(hit.ref) ? t('inquiry.library.filed') : t('inquiry.library.add')}
                               </button>
-                              <span className="text-xs text-text-dim">{hit.ref}</span>
+                              <FamilyLink uri={hit.ref} title={hit.title} />
                             </div>
                           </li>
                         ))}

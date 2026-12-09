@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { PageHeader, TypeIcon } from "../components/ui.jsx";
 import { useCopilotRefresh, useViewState } from "../copilot-hooks.js";
 import { KIND_LABEL, bytes, unitLabel, when } from "../format.js";
+import Related from "../components/Related.jsx";
 
 /** Document view: metadata, outline (pages/sections) and the text of the selected unit. */
 export default function Documento({ param, query }) {
@@ -10,6 +11,8 @@ export default function Documento({ param, query }) {
   const [doc, setDoc] = useState(null);
   const [unit, setUnit] = useState(null);
   const [error, setError] = useState(null);
+  // `?ordinal=N` names a unit by its position (what the family's memory keeps in a passage locator); `?unit=` by its id.
+  const ordinal = query?.get("ordinal") ?? "";
 
   useEffect(() => {
     setDoc(null);
@@ -17,12 +20,13 @@ export default function Documento({ param, query }) {
     api.document(id)
       .then((d) => {
         setDoc(d);
-        const wanted = Number(query?.get("unit")) || (d.outline[0] && d.outline[0].id);
+        const placed = /^\d+$/.test(ordinal) ? d.outline.find((u) => u.ordinal === Number(ordinal)) : null;
+        const wanted = (placed && placed.id) || Number(query?.get("unit")) || (d.outline[0] && d.outline[0].id);
         if (wanted) return api.text(id, { unit: wanted }).then(setUnit);
         return null;
       })
       .catch((e) => setError(e.message));
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, ordinal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // After an assistant turn: reload the document and the unit on screen without clearing them (no flash, same place).
   useCopilotRefresh(() => {
@@ -123,6 +127,7 @@ export default function Documento({ param, query }) {
           </article>
         </div>
       )}
+      <Related documentId={id} title={doc.title || ""} />
     </div>
   );
 }

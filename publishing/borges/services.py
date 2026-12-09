@@ -18,7 +18,7 @@ from .faustus_source import FaustusIndexer, FaustusScheduler
 from .indexer import Indexer
 from .links_source import LinksIndexer
 from .mopple_shadow import BACKENDS as KNOWLEDGE_BACKENDS, COMPARED_SOURCES, SETTING as KNOWLEDGE_SETTING
-from .mopple_shadow import Shadow, effective as knowledge_effective, validate_backend
+from .mopple_shadow import Shadow, default_backend as knowledge_default, effective as knowledge_effective, validate_backend
 from .queries import Queries
 from .question_keys import QuestionKeys
 from .search import Search
@@ -177,8 +177,11 @@ class Services:
 
     # ---------- knowledge backend (shadow comparison against Mopple) ----------
     def knowledge_backend(self) -> str:
-        """The configured value; anything unknown reads as `local`."""
-        value = self.db.get_setting(KNOWLEDGE_SETTING, "local")
+        """The stored value; without one, the host's default (`local` unless `WRITER_KNOWLEDGE_DEFAULT` says otherwise).
+        Anything unknown reads as `local`."""
+        value = self.db.get_setting(KNOWLEDGE_SETTING, None)
+        if value is None:
+            return knowledge_default()
         return value if isinstance(value, str) and value in KNOWLEDGE_BACKENDS else "local"
 
     def set_knowledge_backend(self, value) -> str:

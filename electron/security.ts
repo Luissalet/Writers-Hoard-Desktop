@@ -90,6 +90,12 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   'publishing:setModule': ['main'],
   'publishing:request': ['main'],
   'family:link': ['main'],
+  // A URI the hub asked this window to show, another app's item opened through
+  // the hub, and a question to the family's central memory (electron/familyOpen.ts).
+  // Only the main window navigates and only it shows results.
+  'family:pendingOpen': ['main'],
+  'family:open': ['main'],
+  'family:recall': ['main'],
   // Closing the window. `beforeunload` cannot ask this question in Electron —
   // its preventDefault silently cancels the close and shows nothing — so main
   // owns the veto and asks the renderer that owns the unsaved text.

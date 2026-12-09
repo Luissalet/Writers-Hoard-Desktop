@@ -105,6 +105,14 @@
       "story": {"list": "wh_story_modules", "set": "wh_story_module_set", "name_field": "id", "automatic": false}
     },
     "stack": "node",
+    "status_path": {"library": "/api/knowledge"},
+    "open_route": "/api/family/open",
+    "open": [
+      {"uri": "hoard://borges/document/{id}", "locator": "unit/{unit}/chunk/{chunk}", "path": "/#/open?uri={uri}&locator={locator}"},
+      {"uri": "hoard://borges/document/{id}", "locator": "unit/{unit}", "path": "/#/open?uri={uri}&locator={locator}"},
+      {"uri": "hoard://borges/document/{id}", "path": "/#/open?uri={uri}"},
+      {"uri": "hoard://writer/project/{id}", "path": "/#/open?uri={uri}"}
+    ],
     "copilot": {
       "contract_version": "1.0",
       "panel": "faustus-chat",

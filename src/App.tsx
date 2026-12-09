@@ -6,6 +6,7 @@ import MainLayout from './components/layout/MainLayout';
 import EngineErrorBoundary from './components/common/EngineErrorBoundary';
 import { useTranslation } from './i18n/useTranslation';
 import { isDesktop } from './utils/platform';
+import { FamilyOpenRoute } from './components/family/FamilyOpenReceiver';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
@@ -72,6 +73,9 @@ export default function App() {
           <Route path="/notes" element={<DeferredRoute><NotesInbox /></DeferredRoute>} />
           <Route path="/publishing" element={<DeferredRoute><PublishingEngine /></DeferredRoute>} />
           <Route path="/fiction" element={<DeferredRoute><FictionEngine /></DeferredRoute>} />
+          {/* `/open?uri=hoard://…`: wherever that family URI lives in this app.
+              Only a URI is read; the destination comes from the app's own table. */}
+          <Route path="/open" element={<FamilyOpenRoute />} />
           {/* AI settings: connections by IP, local models, defaults, MCP access. */}
           <Route path="/settings/ai" element={<DeferredRoute><AiSettings /></DeferredRoute>} />
           <Route path="/project/:id" element={<DeferredRoute><ProjectDetail /></DeferredRoute>} />

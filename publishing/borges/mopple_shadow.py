@@ -50,6 +50,16 @@ def doc_id_of(uri: Any) -> Optional[str]:
     return None
 
 
+DEFAULT_ENV = "WRITER_KNOWLEDGE_DEFAULT"
+
+
+def default_backend() -> str:
+    """What the setting reads as until a value is stored: ``local``, unless the host names another one in
+    ``WRITER_KNOWLEDGE_DEFAULT`` (Writer Desktop passes ``shadow``). An unknown value reads as ``local``."""
+    value = os.environ.get(DEFAULT_ENV, "").strip().lower()
+    return value if value in BACKENDS else "local"
+
+
 def effective(backend: str) -> str:
     """What actually answers and is compared: ``mopple`` is not built, so it shadows."""
     return "local" if backend not in BACKENDS else ("shadow" if backend == "mopple" else backend)

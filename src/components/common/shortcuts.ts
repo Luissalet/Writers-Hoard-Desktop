@@ -95,6 +95,7 @@ export interface Shortcut {
 export const COMMAND_CENTRE_SHORTCUT = 'global.commandCentre';
 export const SHORTCUTS_PANEL_SHORTCUT = 'global.shortcuts';
 export const SIDEBAR_SHORTCUT = 'global.sidebar';
+export const FAMILY_MEMORY_SHORTCUT = 'global.familyMemory';
 export const FOCUS_MODE_SHORTCUT = 'editor.focusMode';
 export const TAB_REOPEN_SHORTCUT = 'tabs.reopen';
 
@@ -134,6 +135,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: ['Mod+Shift+B'],
     descriptionKey: 'shortcuts.global.sidebar',
     source: 'src/components/layout/MainLayout.tsx',
+    readsThisTable: true,
+  },
+  {
+    id: FAMILY_MEMORY_SHORTCUT,
+    scope: 'global',
+    // Bound to the window like the palette's, so it works from inside an editor.
+    keys: ['Mod+Shift+M'],
+    descriptionKey: 'shortcuts.global.familyMemory',
+    source: 'src/components/family/FamilyMemorySearch.tsx',
     readsThisTable: true,
   },
   {

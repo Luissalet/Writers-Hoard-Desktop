@@ -28,7 +28,7 @@ import {
 } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
-import { promises as fs } from 'node:fs';
+import { promises as fs, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { autoUpdater } from 'electron-updater';
 import { createUpdateController } from './updates';
@@ -75,6 +75,8 @@ import { capturePage, type PageMeta } from './media/pageCapture';
 import { geocodePlace } from './atlasGeocode';
 import { wikidataRequest } from './wikidata';
 import { familySearch } from './familySearch';
+import { familyOpenInHub, familyRecall, type OpenDelivery } from './familyOpen';
+import type { FamilyOpenDelivery } from '../src/services/familyOpen/targets';
 import { familyCall, familyRefs } from './familyCall';
 import { closeFiction, configureFiction, fictionService, isFictionRunning } from './fiction/service';
 import { closePublishing, configurePublishing, publishingService, isPublishingRunning } from './publishing/service';
@@ -175,6 +177,16 @@ if (process.env.WH_USER_DATA_DIR) app.setPath('userData', path.resolve(process.e
 const headlessStudio = process.env.WH_HEADLESS === '1' && Boolean(process.env.WH_USER_DATA_DIR);
 const hubLaunch = process.env.WH_HUB_LAUNCH === '1';
 let awaitingHubRenderer = hubLaunch;
+// A profile nobody has used yet: no renderer storage and no publishing folder.
+// Read before Chromium creates anything, so an existing profile never counts.
+// Only such a profile gets the library switched on by default (see configurePublishing).
+const freshProfile = (() => {
+  if (process.env.WH_PUBLISHING_DEFAULTS === 'off') return false;
+  try {
+    const profile = app.getPath('userData');
+    return !['IndexedDB', 'Local Storage', 'publishing'].some(name => existsSync(path.join(profile, name)));
+  } catch { return false; }
+})();
 const RENDERER_DEV_URL = process.env.ELECTRON_RENDERER_URL || `${RENDERER_ORIGIN}/`;
 const PACKAGED_RENDERER_DIR = path.join(__dirname, '..', 'dist');
 // Development and the packaged app load the renderer from the same origin
@@ -1347,6 +1359,33 @@ async function aiBridgeInfo(): Promise<{
   };
 }
 
+// ---- Family: "come to the front and show this" ------------------------------
+// The hub posts a URI to the bridge (POST /api/family/open). The window is
+// brought forward (made, when the app has none) and the renderer is told which
+// URI to show; it decides the destination with its own table. The last delivery
+// is kept until the renderer takes it, so a window that is still loading gets it too.
+let familyOpenSeq = 0;
+let pendingFamilyOpen: FamilyOpenDelivery | null = null;
+
+async function openFamilyDelivery(delivery: OpenDelivery): Promise<{ opened: boolean }> {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    if (headlessStudio) return { opened: false };
+    await createWindow();
+  }
+  const target = mainWindow;
+  if (!target || target.isDestroyed()) return { opened: false };
+  if (!headlessStudio) {
+    if (target.isMinimized()) target.restore();
+    target.show();
+    target.focus();
+  }
+  if (!delivery.focusOnly) {
+    pendingFamilyOpen = { seq: ++familyOpenSeq, uri: delivery.uri, locator: delivery.locator };
+    if (!target.webContents.isLoading()) target.webContents.send('family:open', pendingFamilyOpen);
+  }
+  return { opened: true };
+}
+
 /** Start or stop the listener to match the switch; never fatal. */
 async function syncAiBridgeNow(): Promise<void> {
   if (awaitingHubRenderer) return;
@@ -1354,6 +1393,7 @@ async function syncAiBridgeNow(): Promise<void> {
     await syncAiBridge({
       version: app.getVersion(),
       hasWindow: () => Boolean(mainWindow && !mainWindow.isDestroyed()),
+      openFamily: openFamilyDelivery,
     });
   } catch (err) {
     // Port busy or refused: the app is entirely usable without the bridge.
@@ -2023,6 +2063,24 @@ function registerIpc(): void {
     assertIpcSender(event, 'family:call');
     return familyCall(request);
   });
+  // ---- Family links, related items and the central memory -------------------
+  // `family:pendingOpen` hands over (once) the URI the hub asked this window to
+  // show. `family:open` opens another app's item through the hub; `family:recall`
+  // asks the family's central memory. Main builds each call (electron/familyOpen.ts).
+  ipcMain.handle('family:pendingOpen', (event) => {
+    assertIpcSender(event, 'family:pendingOpen');
+    const delivery = pendingFamilyOpen;
+    pendingFamilyOpen = null;
+    return delivery;
+  });
+  ipcMain.handle('family:open', (event, request: unknown) => {
+    assertIpcSender(event, 'family:open');
+    return familyOpenInHub(request);
+  });
+  ipcMain.handle('family:recall', (event, request: unknown) => {
+    assertIpcSender(event, 'family:recall');
+    return familyRecall(request);
+  });
   ipcMain.handle('publishing:status', event => { assertIpcSender(event, 'publishing:status'); return publishingService().status(); });
   ipcMain.handle('publishing:setModule', (event, module: string, enabled: boolean, automatic?: boolean) => { assertIpcSender(event, 'publishing:setModule'); return publishingService().setModule(module, enabled, undefined, automatic); });
   ipcMain.handle('publishing:request', (event, method: string, apiPath: string, body?: string, headers?: Record<string, string>, base64?: boolean) => { assertIpcSender(event, 'publishing:request'); return publishingService().request(method, apiPath, body, headers, base64); });
@@ -2337,7 +2395,13 @@ if (!gotLock) {
     configurePublishing({ configFile: path.join(app.getPath('userData'), 'publishing', 'modules.json'),
       dataDir: process.env.WH_PUBLISHING_DATA_DIR || path.join(app.getPath('userData'), 'publishing', 'data'),
       command: process.env.WH_PUBLISHING_PYTHON || (app.isPackaged ? path.join(publishingRoot, process.platform === 'win32' ? 'writer-publishing-worker.exe' : 'writer-publishing-worker') : path.join(publishingRoot, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')),
-      args: app.isPackaged ? [] : [path.join(publishingRoot, 'worker.py')], cwd: publishingRoot });
+      args: app.isPackaged ? [] : [path.join(publishingRoot, 'worker.py')], cwd: publishingRoot,
+      // A new profile starts with the reference library on; an existing one keeps what it had.
+      // The shadow comparison against the family's central memory is the default wherever the library is on.
+      defaultEnabled: freshProfile ? ['library'] : [],
+      knowledgeDefault: process.env.WH_KNOWLEDGE_DEFAULT === 'local' ? 'local' : 'shadow' });
+    // Reads (and, on a new profile, writes) the module file. It does not start the worker.
+    if (freshProfile) void publishingService().status().catch(() => undefined);
     const storyRoot = app.isPackaged ? path.join(process.resourcesPath, 'fiction') : path.join(__dirname, '..', 'story');
     configureFiction({
       configFile: path.join(app.getPath('userData'), 'fiction', 'modules.json'),

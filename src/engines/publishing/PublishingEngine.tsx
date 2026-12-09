@@ -6,6 +6,7 @@ import { publishingFetch } from './transport';
 import { publishingContext } from './context';
 import { nativeWindow, setNativeRoute } from './navigation';
 import ExternalHoardBar, { EXTERNAL_MODULES } from './ExternalHoardBar';
+import { PUBLISHING_OPEN_EVENT, takePublishingOpen } from './openRequest';
 
 const NativeSurface = lazy(() => import('./NativeSurface'));
 type Status = Awaited<ReturnType<NonNullable<Window['electronAPI']>['publishing']['status']>>;
@@ -42,6 +43,28 @@ export default function PublishingEngine() {
     void refresh();
     window.addEventListener('focus', refresh);
     return () => { active = false; window.removeEventListener('focus', refresh); };
+  }, [bridge]);
+  // "Show this" from a family link or from the hub (openRequest.ts): select the
+  // function and its route. Asking for a document is asking for the function, so
+  // it is switched on if it was off, exactly as opening a linked result does.
+  useEffect(() => {
+    if (!bridge) return;
+    let active = true;
+    const apply = async () => {
+      const request = takePublishingOpen();
+      if (!request) return;
+      setSelected(request.module);
+      setNativeRoute(request.module, request.hash);
+      try {
+        const current = await bridge.status();
+        const next = current.enabled.includes(request.module) ? current : await bridge.setModule(request.module, true);
+        if (active) setStatus(next);
+      } catch (error) { if (active) setError(String(error)); }
+    };
+    const listener = () => { void apply(); };
+    listener();
+    window.addEventListener(PUBLISHING_OPEN_EVENT, listener);
+    return () => { active = false; window.removeEventListener(PUBLISHING_OPEN_EVENT, listener); };
   }, [bridge]);
   const isExternal = (EXTERNAL_MODULES as readonly string[]).includes(selected);
   const retained = (module: string) => status?.modules.find(item => item.id === module)?.state === 'error';

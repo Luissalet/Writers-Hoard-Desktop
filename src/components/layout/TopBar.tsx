@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {useWorkspaceFocusChrome} from '@/components/project/workspace/workspaceFocus';
-import { Compass, Keyboard, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings } from 'lucide-react';
+import { Compass, Keyboard, Network, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings } from 'lucide-react';
+import { openFamilyMemorySearch } from '@/components/family/FamilyMemorySearch';
 import { openQuickNote } from '@/engines/notes/quickCapture';
 import { useAppStore } from '@/stores/appStore';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -10,7 +11,7 @@ import { PendingWriteStatus } from '@/components/common/PendingWritesHost';
 import { openShortcutsPanel } from '@/components/common/ShortcutsPanel';
 import { openToursPanel } from '@/components/tutorial/tourStore';
 import { tourCopy } from '@/components/tutorial/tourCopy';
-import { COMMAND_CENTRE_SHORTCUT, SIDEBAR_SHORTCUT, shortcutCaps } from '@/components/common/shortcuts';
+import { COMMAND_CENTRE_SHORTCUT, FAMILY_MEMORY_SHORTCUT, SIDEBAR_SHORTCUT, shortcutCaps } from '@/components/common/shortcuts';
 
 interface TopBarProps {
   title?: string;
@@ -30,6 +31,7 @@ export default function TopBar({ title, subtitle }: TopBarProps) {
   const commandShortcut = capsText(shortcutCaps(COMMAND_CENTRE_SHORTCUT)[0]);
   const sidebarShortcut = capsText(shortcutCaps(SIDEBAR_SHORTCUT)[0]);
   const sidebarLabel = `${t(sidebarHidden ? 'topbar.showSidebar' : 'topbar.hideSidebar')} (${sidebarShortcut})`;
+  const memoryLabel = `${t('family.memory.title')} (${capsText(shortcutCaps(FAMILY_MEMORY_SHORTCUT)[0])})`;
 
   return (
     <>
@@ -66,6 +68,20 @@ export default function TopBar({ title, subtitle }: TopBarProps) {
               writer who does not know it exists. It sits beside settings
               because that is where this app keeps the things you go looking
               for rather than reach for. */}
+          {/* The family's memory, from any view. Desktop only: the hub is local. */}
+          {window.electronAPI?.family?.recall && (
+            <button
+              type="button"
+              onClick={openFamilyMemorySearch}
+              className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-elevated transition"
+              title={memoryLabel}
+              aria-label={memoryLabel}
+              aria-haspopup="dialog"
+              data-testid="topbar-family-memory"
+            >
+              <Network size={16} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => openShortcutsPanel()}

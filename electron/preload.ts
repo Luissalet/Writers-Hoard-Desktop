@@ -33,6 +33,7 @@ import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
 import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest } from '@/services/familyBridge/protocol';
+import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 /** Result of a native "save file" flow. */
 interface SaveResult {
@@ -593,6 +594,17 @@ const api = {
       ipcRenderer.invoke('family:call', request),
     link: (request: FamilyRefsRequest): Promise<{ ok: true } | { ok: false; code: string; error: string }> =>
       ipcRenderer.invoke('family:link', request),
+    // The hub asked this window to show one of this app's items (electron/familyOpen.ts).
+    onOpen: (callback: (delivery: FamilyOpenDelivery) => void): (() => void) => {
+      const listener = (_event: unknown, delivery: FamilyOpenDelivery) => callback(delivery);
+      ipcRenderer.on('family:open', listener);
+      return () => ipcRenderer.removeListener('family:open', listener);
+    },
+    takePendingOpen: (): Promise<FamilyOpenDelivery | null> => ipcRenderer.invoke('family:pendingOpen'),
+    // Another app's item, opened in that app through the hub.
+    open: (request: FamilyOpenRequest): Promise<FamilyOpenResponse> => ipcRenderer.invoke('family:open', request),
+    // A question to the family's central memory, through the hub.
+    recall: (request: FamilyRecallRequest): Promise<FamilyRecallResponse> => ipcRenderer.invoke('family:recall', request),
   },
 
   updates: {

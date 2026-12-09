@@ -28,6 +28,33 @@ export interface PublishingOptions {
   command: string;
   args: string[];
   cwd: string;
+  /** Modules switched on when the profile has no configuration file yet. An existing file always wins. */
+  defaultEnabled?: readonly string[];
+  /** What `knowledge.backend` reads as in the library until the user stores a value. */
+  knowledgeDefault?: 'local' | 'shadow';
+}
+
+/** How long a status probe waits for the worker, and how long its answer is reused. */
+const KNOWLEDGE_TIMEOUT_MS = 800;
+const KNOWLEDGE_CACHE_MS = 10_000;
+const KNOWLEDGE_FIELDS = ['backend', 'effective', 'comparisons', 'mean_overlap', 'errors', 'mopple_reachable', 'dropped'] as const;
+export type KnowledgeBlock = Record<string, string | number | boolean | null>;
+
+/** The status block as the library reports it, reduced to counters: no titles, paths, queries or raw error text. */
+export function knowledgeSummary(raw: unknown): KnowledgeBlock | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const source = raw as Record<string, unknown>;
+  if (typeof source.backend !== 'string') return null;
+  const block: KnowledgeBlock = {};
+  for (const key of KNOWLEDGE_FIELDS) {
+    const value = source[key];
+    if (value === null || typeof value === 'number' || typeof value === 'boolean') block[key] = value;
+    else if (typeof value === 'string') block[key] = value.slice(0, 40);
+  }
+  const error = source.last_error;
+  // A short code only: the raw text may quote an address or a query.
+  block.last_error = typeof error === 'string' && error ? (/^[a-z][a-z0-9_]{0,39}(?![a-z0-9_])/i.exec(error)?.[0].toLowerCase() ?? 'error') : null;
+  return block;
 }
 
 export class PublishingService {
@@ -43,6 +70,8 @@ export class PublishingService {
   private configLoading: Promise<PublishingConfig> | null = null;
   private controls: Promise<unknown> = Promise.resolve();
   private retained = new Map<PublishingModule, string>();
+  private knowledgeCache: { at: number; value: KnowledgeBlock | null } | null = null;
+  private knowledgeProbe: Promise<KnowledgeBlock | null> | null = null;
   constructor(private options: PublishingOptions) {}
   get running(): boolean { return this.child !== null; }
 
@@ -50,14 +79,44 @@ export class PublishingService {
     if (this.config) return this.config;
     return this.configLoading ??= (async () => {
       let saved: Partial<PublishingConfig> = {};
-      try { saved = JSON.parse(await fs.readFile(this.options.configFile, 'utf8')); } catch { /* First run is OFF. */ }
+      let firstRun = false;
+      // First run is OFF unless the host named defaults; an unreadable file is never treated as a first run.
+      try { saved = JSON.parse(await fs.readFile(this.options.configFile, 'utf8')); } catch (error) { firstRun = (error as NodeJS.ErrnoException)?.code === 'ENOENT'; }
+      const defaults = firstRun ? (this.options.defaultEnabled ?? []).filter((item): item is PublishingModule => PUBLISHING_MODULES.includes(item as PublishingModule)) : [];
       this.config = {
-        enabled: Array.isArray(saved.enabled) ? saved.enabled.filter((item): item is PublishingModule => PUBLISHING_MODULES.includes(item)) : [],
+        enabled: Array.isArray(saved.enabled) ? saved.enabled.filter((item): item is PublishingModule => PUBLISHING_MODULES.includes(item)) : [...new Set(defaults)],
         automatic: Array.isArray(saved.automatic) ? saved.automatic.filter((item): item is PublishingModule => PUBLISHING_MODULES.includes(item)) : [],
         dataDir: typeof saved.dataDir === 'string' && path.isAbsolute(saved.dataDir) ? saved.dataDir : this.options.dataDir,
       };
+      // Written once so the choice outlives the first session; the worker is not started here.
+      if (defaults.length) { try { await this.save(this.config); } catch { /* Decided again on the next read. */ } }
       return this.config;
     })();
+  }
+
+  /**
+   * The library's `knowledge` status block for the family's status panel, or null.
+   * It never starts the worker and never switches a module on: a stopped worker, a module that is off
+   * or held for cleanup, a slow or failing answer all read as null. Answers are reused for 10 s.
+   */
+  async knowledgeBlock(now: number = Date.now()): Promise<KnowledgeBlock | null> {
+    const config = await this.readConfig();
+    if (!this.child || !this.workerReady || !config.enabled.includes('library') || this.retained.has('library')) return null;
+    if (this.knowledgeCache && now - this.knowledgeCache.at < KNOWLEDGE_CACHE_MS) return this.knowledgeCache.value;
+    return this.knowledgeProbe ??= (async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let value: KnowledgeBlock | null = null;
+      try {
+        // rpc, not request(): request() would start a worker that is not running.
+        const asked = this.rpc({ method: 'GET', path: '/library/api/knowledge/settings', body: '', headers: {} }) as Promise<PublishingResponse>;
+        asked.catch(() => undefined);
+        const reply = await Promise.race([asked, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), KNOWLEDGE_TIMEOUT_MS); })]);
+        if (reply && reply.status === 200) value = knowledgeSummary(JSON.parse(Buffer.from(reply.base64, 'base64').toString('utf8')));
+      } catch { value = null; }
+      finally { clearTimeout(timer); }
+      this.knowledgeCache = { at: Date.now(), value };
+      return value;
+    })().finally(() => { this.knowledgeProbe = null; });
   }
 
   async status() {
@@ -169,7 +228,8 @@ export class PublishingService {
     if (this.child) return;
     const child = spawn(this.options.command, this.options.args, {
       cwd: this.options.cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', HOARD_EVENTS: '0' },
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', HOARD_EVENTS: '0',
+        ...(this.options.knowledgeDefault ? { WRITER_KNOWLEDGE_DEFAULT: this.options.knowledgeDefault } : {}) },
     });
     this.child = child;
     const lines = createInterface({ input: child.stdout });
@@ -192,7 +252,7 @@ export class PublishingService {
     const fail = (error: Error) => {
       if (failed) return;
       failed = true;
-      if (this.child === child) { this.child = null; this.workerPid = null; this.workerReady = false; this.retained.clear(); }
+      if (this.child === child) { this.child = null; this.workerPid = null; this.workerReady = false; this.retained.clear(); this.knowledgeCache = null; }
       lines.close();
       for (const entry of this.pending.values()) entry.reject(entry.sent && entry.mutation ? new OutcomeUnknown(error) : error);
       this.pending.clear();

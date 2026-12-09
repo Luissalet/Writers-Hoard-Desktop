@@ -6,6 +6,8 @@ import Sidebar from './Sidebar';
 import WindowTitleBar from './WindowTitleBar';
 import GlobalSearch from '../common/GlobalSearch';
 import ShortcutsPanel from '../common/ShortcutsPanel';
+import FamilyOpenReceiver from '../family/FamilyOpenReceiver';
+import FamilyMemorySearch from '../family/FamilyMemorySearch';
 import { ToastHost } from '../common/toast';
 import BridgeConfirmHost from '../common/BridgeConfirmHost';
 import PendingWritesHost from '../common/PendingWritesHost';
@@ -99,6 +101,10 @@ export default function MainLayout() {
       {/* The keyboard sheet. Mounted here rather than per page because the
           key that opens it is bound to the window, like the palette's. */}
       <ShortcutsPanel />
+      {/* The family: a URI the hub asks this window to show, and the search of
+          the family's memory, reachable from every view by key and button. */}
+      <FamilyOpenReceiver />
+      <FamilyMemorySearch />
       {/* Guided tours: spotlight, list and the one-time offer. */}
       <TourHost />
       <QuickNoteHost />

@@ -2,6 +2,18 @@
 
 En Source compartido, pegar varios párrafos en bloques de texto raíz consecutivos o dentro de un mismo elemento de lista conserva el texto de ambos extremos y el formato del portapapeles. Si pegas en un encabezado, el primer bloque conserva su nivel y los siguientes son párrafos normales. Un solo Deshacer recupera el contenido anterior. El pegado lee la selección visible al llegar el evento, aunque acabe de cambiar con el teclado.
 
+## Family layer: read status, open by URI, links, related and memory search (2026-12-09)
+
+- `GET /api/knowledge` (bridge, token): the library's shadow counters when its worker is already up, `{ ok }` otherwise. Never starts a worker or a module (`PublishingService.knowledgeBlock()`, 800 ms limit, reused 10 s). Declared as `x-family.status_path: {"library": "/api/knowledge"}`.
+- `POST /api/family/open { uri, locator? }` (bridge, token, no `Origin`): brings the window forward (creates it when there is none) and shows the item at once. Destinations come from one table (`src/services/familyOpen/targets.ts`): library document and unit, collections list, project, story engine. `{}` only focuses. Declared as `x-family.open_route` plus `x-family.open` patterns. The Hub's half of `open_route` is not applied yet.
+- Internal route `/open?uri=&locator=`: the same table, from inside the app.
+- IPC (main window only): `family:pendingOpen`, `family:open` (another app's item through the Hub, `POST /api/open` with `start: true`), `family:recall` (`GET /api/open/recall`, the central memory; it is never started from here).
+- `FamilyLink` / `FamilyText`: `hoard://` references as links «App · title» in read-only views.
+- «Related across the family»: library document view (title only, `borges` items left out) and project page (title of the project, or of the chapter or Codex entry the address names; `writer` items left out). No manuscript, Codex or note text is read or sent.
+- Family memory search from any view: `Mod+Shift+M` or the top-bar button; only the typed query is sent.
+- Defaults: a never-used profile starts with the Library on; `knowledge.backend` reads as `shadow` in Writer Desktop until a value is stored. An existing profile: one click on the Library's power switch.
+- Tests: `npm run test:family-open` (main-process rules and service, the two bridge routes over HTTP, the renderer components) and `tests/test_borges_mopple_shadow.py`.
+
 ## Expedientes de producción
 
 En «Editar proyecto» se guarda el estilo visual del mundo. En los metadatos
