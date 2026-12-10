@@ -1,7 +1,7 @@
 // Adapt the retained shipping Native transport in TMP; never change its original bytes.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const EXPECTED='e955de469ad1a578f0a8a39116228ed92a04eed6f39bfcbd9e35a4aa07751e14';
+const EXPECTED='5bd8487f480d0fed45eee5eae1ef4ddf4ff76da5df6a94b1a5a36b39c38c6ac7';
 exports.prepare=function(root,output){
  const original=path.join(root,'tests/local-app-host.native.cjs'),bytes=fs.readFileSync(original);
  if(crypto.createHash('sha256').update(bytes).digest('hex')!==EXPECTED)throw Error('Retained Native harness changed; review adapter before use');

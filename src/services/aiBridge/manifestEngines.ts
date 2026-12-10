@@ -817,7 +817,7 @@ Optional: pathStyle for a route (road, trail or river; not for regions or labels
   },
   {
     name: 'wh_map_artwork', writes: true,
-    description: 'Set or remove the illustration layers of a classic map and its ambience, used by the exported wiki when the profile sets mapArtwork / mapClouds / mapAmbience (wh_wiki_profile_save). background shows behind and around the map picture, mid sits over the picture under the pins, front over everything; each is a base64 data:image/ URL (png, jpeg, webp, gif, avif, bmp; no SVG), or null to remove it, and drifts gently while the reader pans unless they prefer reduced motion. clouds switches the cloud overlay for this map. ambience is {assetId, volume?} of a local audio asset (looping, started only by the reader\'s sound button) or null. Requires expectedUpdatedAt from wh_map_artwork_get and refuses a map changed since; undoable (earlier pictures wait in the picture stash, so an undo can be refused if they were evicted or the artwork changed again).',
+    description: 'Set or remove the illustration layers of a classic map and its ambience, for the exported wiki (profile mapArtwork/mapClouds/mapAmbience, wh_wiki_profile_save). background shows behind and around the map picture, mid sits over the picture under the pins, front over everything; each is a base64 data:image/ URL (png, jpeg, webp, gif, avif, bmp; no SVG), or null to remove it. clouds switches the cloud overlay for this map. ambience is {assetId, volume?} of a local audio asset (looping, started only by the reader\'s sound button) or null. Requires expectedUpdatedAt from wh_map_artwork_get and refuses a map changed since; undoable (undo can be refused if stashed pictures were evicted or the artwork changed).',
     schema: { type: 'object', properties: {
       mapId: s('Map id.'), expectedUpdatedAt: n('updatedAt from wh_map_artwork_get.'),
       background: { anyOf: [{ type: 'string' }, { type: 'null' }], description: 'Raster data URL or null.' },
@@ -850,7 +850,7 @@ Optional: pathStyle for a route (road, trail or river; not for regions or labels
   },
   {
     name: 'wh_map_reveal', writes: true,
-    description: 'Fog of exploration on a picture map (not a generated world): reveal or hide parts of it with circular brushes. ops is a list of {op:"reveal"|"hide", x, y, radius} (x and y in percent of the picture, radius in percent of its width, 0.5 to 100) or {op:"all"} (everything explored) / {op:"none"} (everything fogged); enabled switches the fog for players on or off (the explored area is kept). The first call on a map creates its exploration record with the fog on. Pass expectedRevision (the revision read in wh_list_maps -> exploration.revision, 0 when the map has none) to refuse if the fog changed meanwhile. Returns revision, exploredPercent and party. Undoable while the exploration has not changed again. Players see unexplored areas as fog and no pins or shapes under it; exports honour it only when the export option "exploredFog" is on.',
+    description: 'Fog of exploration on a picture map (not a generated world): reveal or hide parts of it with circular brushes. ops is a list of {op:"reveal"|"hide", x, y, radius} (x and y in percent of the picture, radius in percent of its width, 0.5 to 100) or {op:"all"} (everything explored) / {op:"none"} (everything fogged); enabled switches the fog for players on or off. Pass expectedRevision (the revision read in wh_list_maps -> exploration.revision, 0 when the map has none) to refuse if the fog changed meanwhile. Returns revision, exploredPercent and party. Undoable while the exploration has not changed again. Exports honour it only with option exploredFog.',
     schema: { type: 'object', properties: {
       projectId: PROJECT_ID,
       mapId: s('Map id, from wh_list_maps.'),
@@ -932,7 +932,7 @@ const PLACE_KINDS = ['settlement', 'ruin', 'realm', 'feature', 'landmark', 'regi
 const RUIN_KINDS = ['city', 'fort', 'tower', 'temple', 'stones', 'bridge', 'mine', 'wall'];
 const LANDMARK_TYPES = ['volcano', 'cave', 'waterfall', 'gorge', 'hotspring'];
 const PENDING_NOTE =
-  'A world never opened on this machine answers { pending: true, code: "generating" } once while it is forged in the background: wait about 30 seconds and call again.';
+  'A world not yet opened here answers { pending: true, code: "generating" } once: wait about 30 s, call again.';
 
 /** Cover settings resolve their real owner; inherited worlds share Base without a copy. */
 export const WORLD_COVER_TOOLS: BridgeTool[] = [
@@ -1025,7 +1025,7 @@ export const WORLDGEN_TOOLS: BridgeTool[] = [
   {
     name: 'wh_plan_journey', writes: false,
     description: `Plan a dated or seasonal journey on a generated world.
-Optional weatherAffectsTravel uses date in the project calendar, including moons; returns baseHours and delayHours without changing the chosen path. Plan with the least-time model of the Travel panel: real gradient, ground, roads, rivers, ice and season. Stops are place keys (wh_find_place) or world cells; routes leg by leg through intermediate stops, each leg optionally with its own mode. Pace easy uses 75% of the day, hard 130% plus a rest day after profile.hardRestEvery moving days (default six; set three or another positive integer). Returns distance, hours, days (rest days included), road share, crossings, realms, climb, the towns it passes (in order, km along and off the way), the made roads it follows (named by the towns at their ends), the grounds and water crossed, the terrain summary and the stretches in travel order each with its day and part of day (hard-pace rest days counted), when the party sets off, makes camp and arrives, where each night falls (with the inn or ruin slept in) and the route's path in cells (pass it as points to wh_paint_reader_fog to mark the way as seen on the reader's map). Uses the world's travel settings unless profile/pace are given. ${PENDING_NOTE}`,
+Optional weatherAffectsTravel uses date in the project calendar, including moons; returns baseHours and delayHours without changing the chosen path. Plan with the least-time model of the Travel panel: real gradient, ground, roads, rivers, ice and season. Stops are place keys (wh_find_place) or world cells; routes leg by leg through intermediate stops, optionally a mode per leg. Pace easy uses 75% of the day, hard 130% plus a rest day after profile.hardRestEvery moving days (default six). Returns distance, hours, days (rest included), road share, crossings, realms, climb, towns passed, roads followed, terrain, per-day stretches, camps and lodging, and the path in cells (pass as points to wh_paint_reader_fog). ${PENDING_NOTE}`,
     schema: { type: 'object', properties: {
       worldId: WORLD_ID,
       date: WEATHER_DATE_SCHEMA,
@@ -1399,7 +1399,7 @@ A stroke through world cells with a radius: the cells take that ground (its colo
     name: 'wh_set_river_crossing',
     description:
       `Close the way across a river at a cell (a ford washed out, a bridge down), or open it again, like the map's right-click "No crossing here".
-The river cell nearest x,y (within a cell and a half) and the river cells round it become impassable for travellers on land, road included; journeys then look for another ford or bridge, or report no route (a stop placed on the closed stretch itself, a town or a via point, can still be reached and left). blocked: false clears every closed spot within a cell of there, and reports unchanged when there is none. Fords elsewhere cost a party time (an hour and a half on foot, an hour on horseback, about four with a cart; none over a river frozen in winter); laying out a road (wh_add_world_road) bridges what it meets. wh_plan_journey reports fords, bridges and frozenRivers. Refused where no river runs within reach. Undoable.`,
+The river cell nearest x,y (within a cell and a half) and the river cells round it become impassable for travellers on land, road included; journeys then look for another ford or bridge, or report no route. blocked: false clears every closed spot within a cell of there, and reports unchanged when there is none. Other fords cost time (about 1.5 h on foot, 1 h riding, 4 h by cart; none when frozen); laying out a road (wh_add_world_road) bridges what it meets. Refused where no river runs within reach. Undoable.`,
     writes: true,
     schema: {
       type: 'object',
@@ -1617,7 +1617,7 @@ Coins names with roots that suit the label: region (lands, realms), water (seas,
     name: 'wh_world_economy',
     description:
       `The trade lens of a world: month by month, who is fed, who will go short of what and when (shortIn: months until a place first cannot get all it needs, trade included; grain, meat and salt are the staples), prices against the usual (1 = usual), shipments on the move by road and sea, and which goods nobody makes.
-Generated from the settlements (each opens farms, fisheries, pastures, logging camps, quarries, mines and saltworks near it by the ground) plus the sites the author placed. month is 1..240 (default 1). place narrows the detail to one settlement by name, and then tells whether it is a port (a town with no shore near enough is not) and its sea trade so far: goods landed and shipped by sea and the ports it trades with. Roads also run round a bay by land when the way round is under 1.8 times the straight line. Deterministic: the same world gives the same economy. ${PENDING_NOTE}`,
+Generated from the settlements plus the sites the author placed. month is 1..240 (default 1). place narrows the detail to one settlement by name, and then tells whether it is a port and its sea trade so far: goods landed and shipped by sea and the ports it trades with. ${PENDING_NOTE}`,
     writes: false,
     schema: {
       type: 'object',
