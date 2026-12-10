@@ -12,7 +12,7 @@ const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 const sha=async(a:Uint8Array)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),v=>v.toString(16).padStart(2,'0')).join('');
 export async function testWorldgenSourceABS(){
   const freshCounts=await Promise.all(db.tables.map(async table=>({table:table.name,count:await table.count()})));
-  require(freshCounts.length===88&&freshCounts.every(row=>row.count===0),'HEALTH: all88 private tables empty');
+  require(freshCounts.length===89&&freshCounts.every(row=>row.count===0),'HEALTH: all89 private tables empty');
   const projectId='qa-source-abs-'+crypto.randomUUID(),siblingId=projectId+'-sibling',marker='Own disposable public Source ABS';
   for(const id of[projectId,siblingId])await db.projects.add({id,title:marker,description:marker,mode:'custom',type:'standalone',status:'draft',color:'#777777',enabledEngines:['worldgen'],engineOrder:['worldgen'],createdAt:1,updatedAt:1});
   Object.assign(trace,{attribution:'Actual public dispatcher/reader/real Workers; own hidden profile on existing63395, not Native/Brave/Main',checks:[],calls:[],observations:[],failures:[],healthFailures:[]});

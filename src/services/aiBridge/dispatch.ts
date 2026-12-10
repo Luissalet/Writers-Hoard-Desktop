@@ -62,8 +62,9 @@ export async function runBridgeTool(tool: string, args: ToolArgs): Promise<Bridg
       return {
         id: '',
         ok: false,
-        code: typeof shape.code === 'string' ? shape.code : 'tool-error',
-        error: typeof shape.error === 'string' ? shape.error : 'tool reported failure',
+        // A native dialog the person closed (`canceled: true`) is named as such, not folded into a generic failure.
+        code: typeof shape.code === 'string' ? shape.code : shape.canceled === true ? 'canceled' : 'tool-error',
+        error: typeof shape.error === 'string' ? shape.error : shape.canceled === true ? 'The action was canceled.' : 'tool reported failure',
       };
     }
     announceWrite(tool, result);

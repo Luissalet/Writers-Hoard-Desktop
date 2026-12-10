@@ -13,7 +13,8 @@
 //
 // Where the copy lives: WH_SKILLS_DIR when set (the manifest passes it), else
 // the `backups/skills` folder beside the app's `aibridge` token folder. With
-// nothing there, or HOARD_SKILLS=0, nothing is added and nothing fails.
+// nothing there, or HOARD_SKILLS=0, nothing is added and nothing fails. An adapter handed its
+// token directly (WH_BRIDGE_TOKEN) with neither a token file nor WH_SKILLS_DIR has no shelf.
 
 import fs from 'node:fs';
 import os from 'node:os';

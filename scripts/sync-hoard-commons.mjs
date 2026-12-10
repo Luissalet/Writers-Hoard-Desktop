@@ -1,5 +1,6 @@
 // Byte-for-byte upstream copies. Never edit electron/vendor/hoard-commons by hand.
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const sourceFlag = args.indexOf('--source');
-const source = path.resolve(sourceFlag >= 0 ? args[sourceFlag + 1] : path.join(root, '..', 'HoardLink'));
+// The upstream folder is called Hoard Hub now; HoardLink is its old name.
+const defaultSource = ['Hoard Hub', 'HoardLink'].map(name => path.join(root, '..', name)).find(candidate => existsSync(path.join(candidate, 'js', 'hoard-commons'))) ?? path.join(root, '..', 'HoardLink');
+const source = path.resolve(sourceFlag >= 0 ? args[sourceFlag + 1] : defaultSource);
 const destination = path.join(root, 'electron', 'vendor', 'hoard-commons');
 const files = ['media.js', 'text.js', 'web.js'];
 const contents = await Promise.all(files.map(file => readFile(path.join(source, 'js', 'hoard-commons', file))));

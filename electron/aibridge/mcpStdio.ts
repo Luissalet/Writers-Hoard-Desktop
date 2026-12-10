@@ -75,7 +75,10 @@ function resolveToken(): string {
 const TOKEN = resolveToken();
 
 /** The skills copied beside the app's data by the hub; read on every request, so a refresh shows without a restart. */
-const SKILLS_DIR = shelfDir(process.env.WH_BRIDGE_TOKEN_FILE?.trim() ?? '');
+// A token handed over directly (WH_BRIDGE_TOKEN) with no token file and no WH_SKILLS_DIR is a harness or a one-off: no shelf, never the user's own copy.
+const SKILLS_DIR = process.env.WH_BRIDGE_TOKEN?.trim() && !process.env.WH_BRIDGE_TOKEN_FILE?.trim() && !process.env.WH_SKILLS_DIR?.trim()
+  ? ''
+  : shelfDir(process.env.WH_BRIDGE_TOKEN_FILE?.trim() ?? '');
 
 interface BridgeResponse {
   status: number;

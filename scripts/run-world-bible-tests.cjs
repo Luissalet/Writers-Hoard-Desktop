@@ -1,6 +1,7 @@
 // Synthetic native bridge/MCP and artifact QA. Never opens the user's profile.
 const { app, BrowserWindow, ipcMain } = require('electron');
 const esbuild = require('esbuild');
+const { viteCssTextPlugin } = require('./esbuild-vite-css.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -17,7 +18,7 @@ async function main() {
   process.env.WH_AIBRIDGE_PORT = String(await freePort());
   await esbuild.build({ stdin: { contents: `export * from './electron/aibridge/server'; export * from './electron/aibridge/state'; export * from './electron/aibridge/rpc';`, resolveDir: root }, bundle: true, platform: 'node', format: 'cjs', external: ['electron'], alias: { '@': path.join(root, 'src') }, outfile: path.join(directory, 'native.cjs') });
   await esbuild.build({ entryPoints: [path.join(root, 'electron/aibridge/mcpStdio.ts')], bundle: true, platform: 'node', format: 'cjs', alias: { '@': path.join(root, 'src') }, outfile: path.join(directory, 'mcp.cjs') });
-  await esbuild.build({ stdin: { contents: `import { testWorldBible, BIBLE_FIXTURE_ID } from './tests/world-bible.browser'; import { runBridgeTool } from './src/services/aiBridge/dispatch'; window.qaCall = runBridgeTool; testWorldBible().then(tests => window.qaResult = {tests, projectId:BIBLE_FIXTURE_ID}).catch(error => window.qaResult = {error:error.stack});`, resolveDir: root }, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', alias: { '@': path.join(root, 'src') }, loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"test"', 'import.meta.env': '{"DEV":false,"BASE_URL":"/"}', 'import.meta.url': '"file:///world-bible-qa.js"' }, outfile: path.join(directory, 'renderer.js') });
+  await esbuild.build({ stdin: { contents: `import { testWorldBible, BIBLE_FIXTURE_ID } from './tests/world-bible.browser'; import { runBridgeTool } from './src/services/aiBridge/dispatch'; window.qaCall = runBridgeTool; testWorldBible().then(tests => window.qaResult = {tests, projectId:BIBLE_FIXTURE_ID}).catch(error => window.qaResult = {error:error.stack});`, resolveDir: root }, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', alias: { '@': path.join(root, 'src') }, loader: { '.css': 'empty' }, plugins: [viteCssTextPlugin()], define: { 'process.env.NODE_ENV': '"test"', 'import.meta.env': '{"DEV":false,"BASE_URL":"/"}', 'import.meta.url': '"file:///world-bible-qa.js"' }, outfile: path.join(directory, 'renderer.js') });
   fs.writeFileSync(path.join(directory, 'preload.cjs'), `const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('electronAPI',{isDesktop:true,exporter:{scriptToPdf:(html,name)=>ipcRenderer.invoke('qa:pdf',html,name)},aiBridge:{onRequest:callback=>ipcRenderer.on('aibridge:request',(_event,payload)=>callback(payload)),reply:payload=>ipcRenderer.invoke('aibridge:reply',payload)}});`);
   fs.writeFileSync(path.join(directory, 'test.html'), '<!doctype html><meta charset="utf-8"><div id="root"></div><script>globalThis.IS_REACT_ACT_ENVIRONMENT=true</script><script src="renderer.js"></script>');
   await app.whenReady();
@@ -76,11 +77,11 @@ async function main() {
     pdfMode = 'cancel';
     const canceled = await rpc('tools/call', { name: 'wh_export_world_bible', arguments: { projectId: result.projectId, format: 'pdf' } });
     const canceledResult = JSON.parse(canceled.result.content.find(block => block.type === 'text').text);
-    assert(canceledResult.ok === false && canceledResult.canceled, 'native cancellation remains explicit');
+    assert(canceled.result.isError && canceledResult.code === 'canceled', 'native cancellation remains explicit');
     pdfMode = 'fail';
     const failed = await rpc('tools/call', { name: 'wh_export_world_bible', arguments: { projectId: result.projectId, format: 'pdf' } });
     const failedResult = JSON.parse(failed.result.content.find(block => block.type === 'text').text);
-    assert(failedResult.ok === false && failedResult.error === 'synthetic write failure', 'native export error remains explicit');
+    assert(failed.result.isError && failedResult.error === 'synthetic write failure', 'native export error remains explicit');
     await native.setBridgeConfig({ writesEnabled: false });
     const denied = await rpc('tools/call', { name: 'wh_export_world_bible', arguments: { projectId: result.projectId, format: 'pdf' } });
     assert(denied.result.isError, 'read-only configuration denies artifact export');

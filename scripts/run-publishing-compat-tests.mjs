@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,11 @@ import { digestPublishingSource, MANIFEST_NAME } from './publishing-source-diges
 import { startSyntheticHoards } from './synthetic-hoards.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// 64852 by default; Windows can reserve ranges of ports (EACCES), so fall back to any free one.
+async function bridgePort() {
+  const tryPort = (port) => new Promise((resolve) => { const probe = net.createServer(); probe.once('error', () => resolve(null)); probe.listen(port, '127.0.0.1', () => { const { port: bound } = probe.address(); probe.close(() => resolve(String(bound))); }); });
+  return (await tryPort(64852)) ?? await tryPort(0);
+}
 const require = createRequire(import.meta.url);
 const { build } = require('esbuild');
 const ts = require('typescript');
@@ -53,7 +59,7 @@ await writeFile(path.join(base, 'source-pins.json'), JSON.stringify({ worker_sha
 // Links Hoard and Kafka's Hoard are their own apps: a synthetic stand-in answers for both, never the real ones.
 const hoards = await startSyntheticHoards(base);
 const executable = require('electron');
-const environment = { ...process.env, ...hoards.environment, WH_INSTALL_QA_ROOT: base, WH_INSTALL_WRITER_ROOT: root, WH_INSTALL_NODE: process.execPath, WH_AIBRIDGE_PORT: '64852', HOARD_EVENTS: '0', BORGES_EMBED: 'none', HOARD_HUB_URL: 'http://127.0.0.1:1', FAUSTUS_URL: 'http://127.0.0.1:1', WH_USER_DATA_DIR: path.join(base, 'profile') };
+const environment = { ...process.env, ...hoards.environment, WH_INSTALL_QA_ROOT: base, WH_INSTALL_WRITER_ROOT: root, WH_INSTALL_NODE: process.execPath, WH_AIBRIDGE_PORT: await bridgePort(), HOARD_EVENTS: '0', BORGES_EMBED: 'none', HOARD_HUB_URL: 'http://127.0.0.1:1', FAUSTUS_URL: 'http://127.0.0.1:1', WH_USER_DATA_DIR: path.join(base, 'profile') };
 delete environment.ELECTRON_RUN_AS_NODE;
 const child = spawn(executable, [path.join(base, 'test.cjs')], { cwd: root, windowsHide: true, stdio: 'inherit', env: environment });
 const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });

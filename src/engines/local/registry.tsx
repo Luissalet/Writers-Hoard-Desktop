@@ -27,7 +27,8 @@ import {useEnginePane} from '@/engines/_shared/EnginePaneContext';
 import {db} from '@/db';
 import {defineLocalTool,type LocalToolDefinition} from './sdk';
 import {createLocalToolClient} from './storage';
-const sources=new Map<string,string>();
+// A function declaration is hoisted, so the registry also works when an import cycle calls into this module before its body has run.
+function localSources(){return (localSources as unknown as {map?:Map<string,string>}).map??=new Map<string,string>();}
 export {localToolEngineId} from './definitions';
 /** Source extensions are trusted application code. This registry is an
  * integration adapter, never an isolation boundary for third-party code. */
@@ -36,8 +37,8 @@ export function registerLocalToolModules(modules:Record<string,unknown>,manifest
     if(!module||typeof module!=='object'||!('default'in module))throw new Error('local_tool_default_export_required');
     const source=(module as {default:LocalToolDefinition}).default;if(source.apiVersion!==1)throw new Error('local_tool_api_version');const definition=source;
     let manifest:LocalToolReleaseManifest|undefined;const releasePath=path.match(/^\.\/installed\/([^/]+)\/versions\/([a-f0-9]{64})\/module\.tsx$/);if(releasePath){const value=manifests[path.replace(/module\.tsx$/,'release.json')];validateLocalToolRelease(value);if(value.namespace!==definition.namespace||value.namespace!==releasePath[1]||value.contentHash!==releasePath[2])throw Error('local_tool_release_path_mismatch');manifest=value;}const identity=manifest?`${definition.namespace}:${manifest.contentHash}`:definition.namespace;
-    if(!manifest&&path!==`./installed/${definition.namespace}/module.tsx`||seen.has(identity)||sources.has(identity)&&sources.get(identity)!==path)throw new Error('local_tool_namespace_collision');
-    const id=localToolEngineId(definition.namespace);if(getEngine(id)&&![...sources.keys()].some(key=>key===definition.namespace||key.startsWith(definition.namespace+':')))throw new Error('local_tool_engine_collision');seen.add(identity);return {definition,release:manifest,origin:{kind:'compiled' as const,path}};
+    if(!manifest&&path!==`./installed/${definition.namespace}/module.tsx`||seen.has(identity)||localSources().has(identity)&&localSources().get(identity)!==path)throw new Error('local_tool_namespace_collision');
+    const id=localToolEngineId(definition.namespace);if(getEngine(id)&&![...localSources().keys()].some(key=>key===definition.namespace||key.startsWith(definition.namespace+':')))throw new Error('local_tool_engine_collision');seen.add(identity);return {definition,release:manifest,origin:{kind:'compiled' as const,path}};
   });
   return prepareLocalToolRegistrations(prepared).publish();
 }
@@ -51,8 +52,8 @@ export function prepareLocalToolRegistrations(entries:LocalToolRegistration[]){
   if(manifest&&manifest.namespace!==definition.namespace)throw Error('local_tool_release_namespace_mismatch');
   for(const asset of Object.values(definition.assets??{}))if(manifest&&!manifest.files.some(file=>file.path===asset.path))throw Error('local_asset_file_not_in_release');
   const identity=manifest?`${definition.namespace}:${manifest.contentHash}`:definition.namespace,path=entry.origin.kind==='compiled'?entry.origin.path:JSON.stringify(entry.origin);
-  if(seen.has(identity)||sources.has(identity)&&sources.get(identity)!==path)throw Error('local_tool_namespace_collision');
-  const id=localToolEngineId(definition.namespace);if(getEngine(id)&&![...sources.keys()].some(key=>key===definition.namespace||key.startsWith(definition.namespace+':')))throw Error('local_tool_engine_collision');
+  if(seen.has(identity)||localSources().has(identity)&&localSources().get(identity)!==path)throw Error('local_tool_namespace_collision');
+  const id=localToolEngineId(definition.namespace);if(getEngine(id)&&![...localSources().keys()].some(key=>key===definition.namespace||key.startsWith(definition.namespace+':')))throw Error('local_tool_engine_collision');
   seen.add(identity);return {path,definition,id,manifest,identity};
  });
  const publishDefinitions=prepareLocalToolDefinitions(prepared.map(({definition,manifest})=>({definition,manifest})));
@@ -68,7 +69,7 @@ export function prepareLocalToolRegistrations(entries:LocalToolRegistration[]){
   if(!published){
    // Trusted prebuilt maps/strings only: no author calls, validation or await.
    publishDefinitions();
-   for(const item of handles){registerLocaleStrings(item.localeBundle);sources.set(item.identity,item.path);registerEngine(item.engine);if(item.adapter)registerAnchorAdapter(item.adapter);}
+   for(const item of handles){registerLocaleStrings(item.localeBundle);localSources().set(item.identity,item.path);registerEngine(item.engine);if(item.adapter)registerAnchorAdapter(item.adapter);}
    published=true;
   }
   return handles.map(item=>item.engine);

@@ -1,5 +1,6 @@
 const { app, BrowserWindow } = require('electron');
 const esbuild = require('esbuild');
+const { viteCssTextPlugin } = require('./esbuild-vite-css.cjs');
 const fs = require('node:fs');
 const { runTemporaryElectronTest } = require('./test-temp-lifecycle.cjs');
 const path = require('node:path');
@@ -23,6 +24,7 @@ async function main(directory) {
     outfile: path.join(directory, 'smoke.js'),
     alias: { '@': path.join(root, 'src') },
     loader: { '.css': 'empty' },
+    plugins: [viteCssTextPlugin()],
     define: {
       'process.env.NODE_ENV': '"test"',
       'import.meta.env': '{"DEV":false,"BASE_URL":"/"}',

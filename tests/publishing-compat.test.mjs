@@ -11,6 +11,8 @@ import { app, BrowserWindow, ipcMain, net, protocol, session } from 'electron';
 (async () => {
 const base = process.env.WH_INSTALL_QA_ROOT;
 const root = process.env.WH_INSTALL_WRITER_ROOT;
+// The port the runner picked for the HTTP bridge (64852 unless Windows has reserved it).
+const bridgePort = process.env.WH_AIBRIDGE_PORT || '64852';
 app.setPath('userData', path.join(base, 'profile'));
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
@@ -22,8 +24,8 @@ let win;
 let fixtureError;
 const tools = JSON.parse(await readFile(path.join(root, 'publishing/catalog.json'), 'utf8'));
 
-function adapter(module, token, cold = false) {
-  const child = spawn(process.env.WH_INSTALL_NODE, [...(cold ? ['--require', path.join(base, 'forbid-network.cjs')] : []), path.join(base, 'mcp.cjs'), '--publishing-module', module], { cwd: base, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', WH_BRIDGE_URL: 'http://127.0.0.1:64852', WH_BRIDGE_TOKEN: token, HOARD_AGENT_ID: 'qa-native949', HOARD_AGENT_SESSION: 'qa-session949' } });
+function adapter(module, token, cold = false, extraEnv = {}) {
+  const child = spawn(process.env.WH_INSTALL_NODE, [...(cold ? ['--require', path.join(base, 'forbid-network.cjs')] : []), path.join(base, 'mcp.cjs'), '--publishing-module', module], { cwd: base, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', WH_BRIDGE_URL: `http://127.0.0.1:${bridgePort}`, WH_BRIDGE_TOKEN: token, WH_SKILLS_DIR: path.join(base, 'no-skills'), HOARD_SKILLS: '1', HOARD_AGENT_ID: 'qa-native949', HOARD_AGENT_SESSION: 'qa-session949', ...extraEnv } });
   children.add(child);
   receipt.children.push(child.pid);
   const pending = new Map(), notifications = [];
@@ -54,7 +56,7 @@ async function main() {
   await app.whenReady();
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const url = new URL(details.url);
-    callback({ cancel: ['http:', 'https:'].includes(url.protocol) && !(url.hostname === '127.0.0.1' && url.port === '64852') });
+    callback({ cancel: ['http:', 'https:'].includes(url.protocol) && !(url.hostname === '127.0.0.1' && url.port === bridgePort) });
   });
   api.configurePublishing({ configFile: path.join(base, 'modules.json'), dataDir: path.join(base, 'data'), command: path.join(root, 'publishing/runtime/writer-publishing-worker/writer-publishing-worker.exe'), args: [], cwd: base, nodeCommand: process.execPath });
   const service = api.publishingService();
@@ -92,6 +94,27 @@ async function main() {
       receipt.contracts.push(`cold-${module}-${count}`);
     } finally { await peer.close(); }
   }
+  // The skills shelf is read from WH_SKILLS_DIR: with a shelf the adapter adds skills_list and skill_read, with none it adds nothing.
+  {
+    const shelf = path.join(base, 'shelf');
+    await mkdir(path.join(shelf, 'qa-skill'), { recursive: true });
+    await writeFile(path.join(shelf, 'index.json'), JSON.stringify({ app: 'writer', skills: [{ slug: 'qa-skill', name: 'QA skill', description: 'A fixture procedure.', version: '1', category: 'qa', tags: [], why: '', files: [] }] }));
+    await writeFile(path.join(shelf, 'qa-skill', 'SKILL.md'), '---\nname: qa-skill\n---\nStep one.');
+    const peer = adapter('borges', 'synthetic-unreachable-token', true, { WH_SKILLS_DIR: shelf });
+    try {
+      const initialized = await peer.rpc('initialize', { protocolVersion: '2025-06-18' });
+      assert.match(initialized.result.instructions, /qa-skill: A fixture procedure\./);
+      const listed = (await peer.rpc('tools/list')).result.tools;
+      assert.equal(listed.length, 397 + 2);
+      assert.deepEqual(listed.slice(-2).map(tool => tool.name), ['skills_list', 'skill_read']);
+      const shelfList = JSON.parse((await peer.rpc('tools/call', { name: 'skills_list', arguments: {} })).result.content[0].text);
+      assert.deepEqual(shelfList.skills.map(skill => skill.slug), ['qa-skill']);
+      const read = JSON.parse((await peer.rpc('tools/call', { name: 'skill_read', arguments: { slug: 'qa-skill' } })).result.content[0].text);
+      assert.match(read.text, /Step one\./);
+      assert.equal(service.running, false);
+      receipt.contracts.push('cold-skills-shelf');
+    } finally { await peer.close(); }
+  }
   await assert.rejects(readFile(path.join(base, 'cold-io-attempt.txt')), { code: 'ENOENT' });
   receipt.contracts.push('cold-discovery-zero-http-zero-child-process-attempts');
   const file = path.join(base, 'contract.html');
@@ -114,10 +137,10 @@ async function main() {
   const token = await api.getBridgeToken();
   await api.startAiBridge({ version: 'qa949', hasWindow: () => true });
   for (const [module, count] of [['borges', 397], ['links', 60], ['kafka', 319], ['gutenberg', 19]]) {
-    const catalogue = await net.fetch(`http://127.0.0.1:64852/compat/${module}/api/agent/tools`);
+    const catalogue = await net.fetch(`http://127.0.0.1:${bridgePort}/compat/${module}/api/agent/tools`);
     assert.equal(catalogue.status, 200);
     assert.equal((await catalogue.json()).tools.length, count);
-    assert.equal((await net.fetch(`http://127.0.0.1:64852/compat/${module}/api/health`)).status, 200);
+    assert.equal((await net.fetch(`http://127.0.0.1:${bridgePort}/compat/${module}/api/health`)).status, 200);
     assert.equal(service.running, false);
   }
   receipt.contracts.push('http-compat-health-catalogues-all-off-no-worker');
