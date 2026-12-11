@@ -80,6 +80,7 @@ export async function testFamilyUi(): Promise<string[]> {
       ? { ok: true, app: 'scheherazade', tool: 'world_export', result: { ok: true, ...JSON.parse(JSON.stringify(fixture)) } }
       : { ok: true, app: request.app, tool: request.tool, result: { ok: true } };
     await click(byTestId('bring-world-from-scheherazade'), 'bring world button');
+    await waitFor('the lazy world dialog', () => !!byTestId('scheherazade-world-id'));
     const input = byTestId('scheherazade-world-id') as HTMLInputElement | null;
     assert(input, 'the bring button asks which world');
     await act(async () => {

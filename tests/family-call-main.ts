@@ -27,8 +27,11 @@ export async function runFamilyCallMainTests(temporaryDirectory: string): Promis
     assert(!isIpcChannelAllowedForRole(channel, 'quick-note'), `the quick-note window can use ${channel}`);
   }
 
-  // ---- The allowlist: eight tools, four apps ----------------------------------------------------
-  assert(Object.keys(ALLOWED_CALLS).sort().join() === 'coase,nightingale,prospero,scheherazade', 'only Coase, Nightingale, Prospero and Scheherazade may be called');
+  // ---- The allowlist: nine tools, five apps ----------------------------------------------------
+  assert(Object.keys(ALLOWED_CALLS).sort().join() === 'coase,mopple,nightingale,prospero,scheherazade', 'only Coase, Mopple, Nightingale, Prospero and Scheherazade may be called');
+  const reading = { app: 'mopple', tool: 'mopple_reading_lists' };
+  for (const action of ['list', 'evidence']) assert('request' in checkFamilyCall({ ...reading, args: { action } }), action);
+  for (const action of ['delete', 'import', 'add', 'remove', 'create']) assert('error' in checkFamilyCall({ ...reading, args: { action } }), action);
   assert(isAllowedCall('nightingale', 'data_handoff') && !isAllowedCall('nightingale', 'data_ingest'), 'Nightingale: read a chart or table handoff, nothing else');
   assert(isAllowedCall('coase', 'coase_report') && !isAllowedCall('coase', 'coase_create_case'), 'Coase: read a dossier report, nothing else');
   assert(isAllowedCall('prospero', 'cast_import_character') && isAllowedCall('prospero', 'production_from_storyboard'), 'Prospero: cast and production');

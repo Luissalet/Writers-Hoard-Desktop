@@ -2,6 +2,7 @@
 // AI bridge — filing a research station's evidence pack (wh_import_evidence)
 // ============================================================================
 
+import { loadReadingList, type Omission } from '@/services/readingListEvidence';
 import { callFamily } from '@/services/familyBridge/client';
 import { EvidencePackError, filePack, normalizePack, packFromHandoff, type EvidencePack } from '@/services/evidencePack';
 import { BridgeError, assertRowInScope, optString, resolveProjectId, withAudit, type ToolArgs } from './shared';
@@ -51,8 +52,20 @@ export async function whImportEvidence(args: ToolArgs): Promise<unknown> {
   assertRowInScope(args, projectId);
   let filed;
   let pack: EvidencePack;
+  let skipped: Omission[] | undefined;
   try {
-    pack = args.nightingale !== undefined ? await packFromNightingale(args) : normalizePack(await packFromArgs(args), optString(args, 'ref') ?? '');
+    if (args.moppleListId !== undefined) {
+      if (args.pack !== undefined || args.nightingale !== undefined || args.coaseReportId !== undefined) {
+        throw new BridgeError('bad-args', 'Pass moppleListId alone, without another evidence source.');
+      }
+      const preview = await loadReadingList(optString(args, 'moppleListId') ?? '').catch(error => {
+        if (error instanceof EvidencePackError) throw error;
+        throw new BridgeError('unavailable', `Could not read the Mopple list: ${error instanceof Error ? error.message : error}`);
+      });
+      pack = preview.pack;
+      skipped = preview.skipped;
+      if (!pack.claims.length) return { ref: pack.ref, sourcesCreated: 0, claims: [], skipped, next: 'No passages filed. Check the list and omitted references in Mopple.' };
+    } else pack = args.nightingale !== undefined ? await packFromNightingale(args) : normalizePack(await packFromArgs(args), optString(args, 'ref') ?? '');
     filed = await filePack(projectId, pack);
   } catch (error) {
     if (error instanceof EvidencePackError) throw new BridgeError('bad-args', error.message);
@@ -62,8 +75,10 @@ export async function whImportEvidence(args: ToolArgs): Promise<unknown> {
   const tableSourceId = table ? filed.claims[0]?.sourceId : undefined;
   const result = {
     ref: filed.ref,
+    ...(skipped ? { skipped } : {}),
     sourcesCreated: filed.createdCitationIds.length,
     claims: filed.claims.map(c => ({
+      ...(c.origin ? { ...c.origin, locator: c.locator } : {}),
       claim: c.claim, quote: c.quote, sourceId: c.sourceId, evidenceId: c.evidenceId, alreadyFiled: !c.created,
     })),
     ...(table && tableSourceId ? {

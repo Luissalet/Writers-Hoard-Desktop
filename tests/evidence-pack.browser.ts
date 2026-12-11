@@ -181,6 +181,38 @@ export async function testEvidencePackBridge(): Promise<string[]> {
     const ngDown = await runBridgeTool('wh_import_evidence', { projectId, nightingale: { chart_id: 4 } });
     assert(!ngDown.ok && JSON.stringify(ngDown).includes("Start Nightingale's Hoard"), 'a stopped Nightingale is explained');
     out.push('a source without a table and a stopped Nightingale are refused with a reason');
+    const id = 'a'.repeat(64), uri = 'hoard://demo/document/notes';
+    const ref = 'hoard://mopple/reading-list/' + id;
+    const source = { id: 'notes', title: 'Notas', uri, revision: 'r1' };
+    const quote = '  El mismo pasaje.\n';
+    const passages = ['page:1', 'page:2'].map(locator => ({ sourceId: source.id, text: source.title, quote, locator, kind: 'attribution' }));
+    let response = { pack: { ref, sources: [source], claims: passages }, skipped: [{ title: 'Old', id: 'old', reason: 'revision' }] };
+    setFamilyTransport(async ({ app, tool, args }) => {
+      assert(app === 'mopple' && tool === 'mopple_reading_lists' && args.action === 'evidence' && args.id === id, 'only the list id goes to Mopple');
+      return { ok: true, app, tool, result: response };
+    });
+    const read = await call('wh_import_evidence', { moppleListId: ref });
+    const citations = read.claims as (Claim & { uri: string; revision: string; locator: string })[];
+    assert(read.sourcesCreated === 1 && citations.length === 2 && citations[0].evidenceId !== citations[1].evidenceId, 'distinct locations are distinct evidence');
+    assert(citations.every((row, i) => row.quote === quote && row.uri === uri && row.revision === 'r1' && row.locator === passages[i].locator), 'exact quotation and origin');
+    assert((read.skipped as unknown[]).length === 1, 'a stale revision is reported');
+    const original = await db.citations.get(citations[0].sourceId);
+    assert(original?.familySource?.revision === 'r1' && original.researchEvidence?.[0].quote === quote, 'saved exact quote and revision');
+    const repeated = await call('wh_import_evidence', { pack: response.pack });
+    assert(!repeated.__audit && (repeated.claims as Claim[]).every(row => row.alreadyFiled), 'pasted and live imports reuse the same passages');
+    response.pack.sources = [{ ...source, revision: 'r2' }];
+    const revised = await call('wh_import_evidence', { moppleListId: id });
+    assert(revised.sourcesCreated === 1, 'new revision has its own citation');
+    await undo('wh_import_evidence', revised);
+    assert((await db.citations.get(original.id))?.researchEvidence?.length === 2, 'undo preserves the older revision');
+    response.pack = { ref, sources: [], claims: [] };
+    const unavailable = await call('wh_import_evidence', { moppleListId: id });
+    assert(!unavailable.__audit && unavailable.sourcesCreated === 0 && (unavailable.skipped as unknown[]).length === 1, 'no passages, no write');
+    for (const args of [{ moppleListId: id, pack: PACK }, { moppleListId: 'bad' }, { moppleListId: 'b'.repeat(64) }]) {
+      assert(!(await runBridgeTool('wh_import_evidence', { projectId, ...args })).ok, 'mixed, invalid and mismatched list ids fail');
+    }
+    await undo('wh_import_evidence', read);
+    out.push('Mopple list keeps identical passages at distinct locations, preserves spaces, reuses imports, reports omissions and undoes only the selected revision');
   } finally {
     setFamilyTransport(null);
     await db.citations.where('projectId').equals(projectId).delete();

@@ -39,6 +39,15 @@ capítulo con `wh_edit_writing_editorial` (`insertCitation` con `sourceId` y
 afirmaciones nuevas, se añaden a su fuente sin tocar las anteriores.
 Deshacer quita las fuentes creadas y las afirmaciones añadidas.
 
+Para una lista de lectura, pasa a `wh_import_evidence` el `projectId` y el
+`moppleListId` (id o URI de `mopple_reading_lists` con `action=list`).
+Devuelve los pasajes archivados con su URI, localizador y revisión, y
+`skipped` señala las referencias que no se han podido recuperar.
+En Investigación, «Importar desde Mopple» permite seleccionar pasajes
+antes de guardarlos o pegar un paquete copiado. «Abrir origen» lleva a la
+aplicación de origen, que puede mostrar la versión actual. La revisión
+citada y el texto literal quedan guardados en el proyecto.
+
 Con `nightingale` (`{chart_id}` o `{dataset, columns?, filter?}`) pide a Nightingale por el Hub la tabla de un
 gráfico o de un conjunto de datos con su procedencia: una fuente por versión y huella de los datos, una
 afirmación por fila con la fila tal como la escribió Nightingale, y la tabla guardada en la fuente.

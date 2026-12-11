@@ -44,6 +44,8 @@ export interface Citation {
   researchEvidence?: ResearchEvidence[];
   /** The table a data station handed over with this source (wh_import_evidence nightingale). */
   dataTable?: CitationDataTable;
+  /** Original document in family memory. Each evidence row keeps its own locator. */
+  familySource?: { uri: string; revision?: string };
   /**
    * Two-axis source grading (A–F reliability of the source, 1–6 credibility of
    * this information), shown as "B2". Missing on every citation written before

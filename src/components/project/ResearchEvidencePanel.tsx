@@ -6,6 +6,8 @@ import type { Citation, ResearchEvidence } from '@/types/projectTools';
 import type { Snapshot } from '@/engines/scrapper/types';
 import { getResearchEvidence, ResearchEvidenceError, safeResearchUrl, saveResearchEvidence, type EvidenceInput } from '@/services/researchEvidence';
 import { researchEvidenceCopy } from './researchEvidenceCopy';
+import ReadingListImport from './ReadingListImport';
+import FamilyLink from '@/components/family/FamilyLink';
 import SourceGradeControls from './SourceGradeControls';
 
 const field = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-gold';
@@ -56,6 +58,7 @@ function EvidencePanel({ projectId }: { projectId: string }) {
   return <section className="space-y-4 rounded-xl border border-border bg-surface p-5" aria-labelledby={`${prefix}-title`}>
     <h3 id={`${prefix}-title`} className="text-lg font-semibold text-text-primary">{c.title}</h3>
     <p className="max-w-prose text-sm text-text-secondary">{c.intro}</p>
+    <ReadingListImport projectId={projectId} />
     {loadFailed && <div role="alert" className="text-sm text-text-primary">{c.loadError} <button className={button} onClick={() => setAttempt(value => value + 1)}>{c.retry}</button></div>}
     {!data && !loadFailed && <p role="status">{c.loading}</p>}
     {saved && <p role="status" className="text-sm text-text-secondary">{c.saved}</p>}
@@ -91,6 +94,10 @@ function EvidencePanel({ projectId }: { projectId: string }) {
         {evidence.quote && <blockquote className="max-w-prose whitespace-pre-wrap break-words border-l border-border pl-3 text-sm text-text-primary">{evidence.quote}</blockquote>}
         <p className="break-words text-sm text-text-primary">{citation.title}{citation.authors.length ? ` — ${citation.authors.join(', ')}` : ''}{evidence.locator ? ` · ${evidence.locator}` : ''}</p>
         <p className="text-xs text-text-secondary">{citation.publishedAt && `${c.published}: ${citation.publishedAt} · `}{c.accessed}: {citation.accessedAt}{evidence.reviewedAt ? ` · ${c.reviewed}: ${new Date(evidence.reviewedAt).toLocaleDateString(locale)}` : ''}</p>
+        {citation.familySource && <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+          <FamilyLink uri={citation.familySource.uri} locator={evidence.locator} title={locale === 'es' ? 'Abrir origen' : 'Open source'} />
+          {citation.familySource.revision && <span className="break-all">{locale === 'es' ? 'Revisión citada' : 'Cited revision'} · {citation.familySource.revision}</span>}
+        </div>}
         {safeResearchUrl(citation.url) && <a className="inline-block text-sm text-accent-gold underline underline-offset-4" href={safeResearchUrl(citation.url)} target="_blank" rel="noopener noreferrer">{c.open}</a>}
         {evidence.notes && <p className="max-w-prose whitespace-pre-wrap break-words text-sm text-text-secondary">{evidence.notes}</p>}
         <SourceGradeControls citation={citation} />

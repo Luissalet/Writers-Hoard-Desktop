@@ -16,6 +16,7 @@
 // recognised by it when the pack is filed again: claims already there are
 // reused, and a claim the pack has gained since is added to that source.
 
+import { parseFamilyUri } from '@/services/familyOpen/targets';
 import { db } from '@/db';
 import type { Citation, CitationDataTable, ResearchEvidence } from '@/types/projectTools';
 import { generateId } from '@/utils/idGenerator';
@@ -30,6 +31,7 @@ export interface PackSource {
   authors?: string[];
   /** A data station's table, kept on the citation so it can be inserted without retyping a figure. */
   table?: CitationDataTable;
+  familySource?: Citation['familySource'];
 }
 
 export interface PackClaim {
@@ -71,15 +73,24 @@ function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
+function passage(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  if (value.length > 50_000) throw new EvidencePackError('A quote exceeds 50,000 characters. Select a shorter passage.');
+  return value;
+}
+
 function sourceOf(raw: unknown): PackSource | null {
   const row = record(raw);
   if (!row) return null;
   const id = text(row.id, 200);
   const title = text(row.title, 500);
   if (!id || !title) return null;
+  const uri = parseFamilyUri(row.uri)?.uri;
+  const revision = typeof row.revision === 'string' && row.revision ? row.revision : undefined;
   const authors = list(row.authors).map(a => text(a, 200)).filter(Boolean);
   return {
     id, title,
+    ...(uri ? { familySource: { uri, revision } } : {}),
     ...(text(row.url, 2000) ? { url: text(row.url, 2000) } : {}),
     ...(text(row.publisher ?? row.source_provider, 300) ? { publisher: text(row.publisher ?? row.source_provider, 300) } : {}),
     ...(text(row.published ?? row.published_at, 40) ? { published: text(row.published ?? row.published_at, 40) } : {}),
@@ -106,10 +117,10 @@ export function normalizePack(raw: unknown, ref = ''): EvidencePack {
       for (const q of list(finding.quotes)) {
         const quote = record(q);
         const sourceId = text(quote?.source_id, 200);
-        const passage = text(quote?.text);
-        if (!claim || !passage || !known.has(sourceId)) continue;
+        const excerpt = passage(quote?.text);
+        if (!claim || !excerpt || !known.has(sourceId)) continue;
         claims.push({
-          id: text(finding.id, 200) || undefined, text: claim, sourceId, quote: passage,
+          id: text(finding.id, 200) || undefined, text: claim, sourceId, quote: excerpt,
           locator: [text(finding.section, 100), text(finding.id, 200)].filter(Boolean).join(' · ') || undefined,
           kind: finding.kind === 'inference' ? 'interpretation' : 'fact',
         });
@@ -121,10 +132,11 @@ export function normalizePack(raw: unknown, ref = ''): EvidencePack {
       if (!row) continue;
       const claim = text(row.text ?? row.claim ?? row.statement, 10_000);
       const sourceId = text(row.source_id ?? row.sourceId, 200);
-      const quote = text(row.quote);
+      const quote = passage(row.quote);
       if (!claim || !quote || !known.has(sourceId)) continue;
       const kind = row.kind === 'attribution' || row.kind === 'interpretation' ? row.kind : 'fact';
-      claims.push({ id: text(row.id, 200) || undefined, text: claim, sourceId, quote, locator: text(row.locator, 500) || undefined, kind });
+      if (typeof row.locator === 'string' && row.locator.length > 2000) throw new EvidencePackError('A locator exceeds 2,000 characters.');
+      claims.push({ id: text(row.id, 200) || undefined, text: claim, sourceId, quote, locator: typeof row.locator === 'string' && row.locator ? row.locator : undefined, kind });
     }
   }
   if (!sources.length) throw new EvidencePackError('The evidence pack has no source with an id and a title.');
@@ -193,6 +205,8 @@ export interface FiledClaim {
   sourceId: string;
   evidenceId: string;
   packSourceId: string;
+  origin?: Citation['familySource'];
+  locator?: string;
   created: boolean;
 }
 
@@ -237,21 +251,27 @@ export async function filePack(projectId: string, pack: EvidencePack): Promise<F
     const claims: FiledClaim[] = [];
     for (const source of pack.sources) {
       const ref = sourceRef(pack, source);
-      const found = existing.find(c => (c.notes ?? '').split('\n').includes(ref));
+      const origin = source.familySource;
+      const found = existing.find(c => origin
+        ? c.familySource?.uri === origin.uri && c.familySource.revision === origin.revision
+        : (c.notes ?? '').split('\n').includes(ref));
       const citationId = found?.id ?? generateId('cite');
       const rows = [...(found?.researchEvidence ?? [])];
       const added: ResearchEvidence[] = [];
       const now = Date.now();
       for (const claim of pack.claims.filter(c => c.sourceId === source.id)) {
-        const match = rows.find(e => e.statement === claim.text && e.quote === claim.quote);
+        // The same words can occur twice in a document. Keep both locations.
+        const location = origin ? { origin, locator: claim.locator } : {};
+        const match = rows.find(e => e.quote === claim.quote && e.locator === (claim.locator ?? '')
+          && (e.statement === claim.text || (origin && claim.kind === 'attribution' && e.kind === 'attribution')));
         if (match) {
-          if (!added.includes(match)) claims.push({ claim: claim.text, quote: claim.quote, sourceId: citationId, evidenceId: match.id, packSourceId: source.id, created: false });
+          if (!added.includes(match)) claims.push({ ...location, claim: match.statement, quote: match.quote, sourceId: citationId, evidenceId: match.id, packSourceId: source.id, created: false });
           continue;
         }
         const row = evidenceRow(pack, claim, now);
         rows.push(row);
         added.push(row);
-        claims.push({ claim: claim.text, quote: claim.quote, sourceId: citationId, evidenceId: row.id, packSourceId: source.id, created: true });
+        claims.push({ ...location, claim: claim.text, quote: claim.quote, sourceId: citationId, evidenceId: row.id, packSourceId: source.id, created: true });
       }
       if (found) {
         if (added.length) {
@@ -263,6 +283,7 @@ export async function filePack(projectId: string, pack: EvidencePack): Promise<F
       const url = source.url ? safeResearchUrl(source.url) : undefined;
       const citation: Citation = {
         id: citationId, projectId, title: source.title, authors: source.authors ?? [],
+        ...(origin ? { familySource: origin } : {}),
         ...(source.publisher ? { publisher: source.publisher } : {}),
         ...(source.published ? { publishedAt: source.published } : {}),
         accessedAt: localDay(),

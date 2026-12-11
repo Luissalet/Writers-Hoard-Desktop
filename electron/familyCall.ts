@@ -6,7 +6,7 @@
 // Prospero's Hoard and moves a story world to or from Scheherazade's Hoard.
 // Like `family:search` it goes through the local Hoard hub with this app's own
 // bridge token, and the renderer never builds a request: it names an app and a
-// tool, and main checks both against a four-entry allowlist, bounds the size of
+// tool, and main checks both against a shared allowlist, bounds the size of
 // the arguments, and only then calls the hub (`callApp` in aibridge/family.ts).
 //
 // Pictures: Prospero takes image PATHS, and a path from the renderer is
@@ -73,6 +73,11 @@ export function checkFamilyCall(raw: unknown): { request: FamilyCallRequest } | 
   }
   const args = request.args;
   if (!args || typeof args !== 'object' || Array.isArray(args)) return { error: 'The arguments must be an object.' };
+  // This tool can also edit lists. Only its read operations belong here.
+  const action = (args as Record<string, unknown>).action;
+  if (request.app === 'mopple' && action !== 'list' && action !== 'evidence') {
+    return { error: 'Writers can only list reading lists and read their evidence.' };
+  }
   let size = 0;
   try {
     size = Buffer.byteLength(JSON.stringify(args));
