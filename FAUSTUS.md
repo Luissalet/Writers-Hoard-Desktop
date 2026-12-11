@@ -170,7 +170,8 @@ Pestaña «Historia» en el panel del mapa del mundo, junto a «Comercio».
   aceptarlas, una a una o todas las de la lista; las aceptadas se conservan al volver a simular y no se duplican.
 - **Épocas.** Historia funciona con los mundos de Base y con los propios de cada época. Usa el calendario activo
   y guarda en esa época los ajustes, las fichas aceptadas y su línea temporal.
-- **MCP.** `wh_world_history_simulate`, `wh_world_history`, `wh_world_history_proposals`, `wh_world_history_accept` y
+- **Comparar años.** En Historia, el año inicial y el del mapa se pueden intercambiar. El ámbar marca celdas que cambian de dominio. Busca lugares o reinos en la lista, centra el mapa en una diferencia y abre sus acontecimientos en la crónica. Solo se listan diferencias entre los extremos.
+- **MCP.** `wh_world_history_simulate`, `wh_world_history`, `wh_world_history_compare`, `wh_world_history_proposals`, `wh_world_history_accept` y
   `wh_world_history_to_timeline` (las de escritura, con Deshacer). Detalle en `docs/AI-BRIDGE.md`.
 - **Mapa cilíndrico.** Las fronteras históricas se dibujan en estas vistas. Las proyecciones curvas y la edición
   de topónimos figuran en `OBJETIVOS.md`.

@@ -3000,6 +3000,13 @@ idioma de frases y fichas. Por defecto se usa el de la aplicación.
   o nombre de asentamiento o ruina): quién lo tuvo y desde cuándo, su caída si es ruina, su sustrato; `year`: reinos en
   pie y quién tenía cada lugar ese año. Una ruina incluye `eventId` para localizar el acontecimiento de su caída
   y la clave de su reino cuando se conoce.
+- `wh_world_history_compare` admite `worldId`, `fromYear` y `toYear` enteros del periodo simulado, en cualquier orden.
+  Es de solo lectura y usa `projectId`, `eraId` y `lang` como el resto de Historia. Para años iguales devuelve cero cambios.
+  `changedCells` cuenta celdas de la cuadrícula territorial cuyo reino cambia, incluidas las que quedan libres.
+  `total` cuenta lugares con diferencias netas entre extremos. Cada elemento de `changes` incluye clave, nombre, coordenadas,
+  `before`, `after` y acontecimientos asociados posteriores al año más antiguo y hasta el más reciente incluido.
+  Los estados son `held` (con reino), `independent`, `unfounded` y `ruined`. Usa `offset` desde cero y
+  `limit` de 1 a 200 (50 de forma predeterminada) para recorrer los lugares.
 - `wh_world_history_proposals` (lectura): fichas propuestas con clave estable, tipo, campos, texto y `accepted`.
   `groups` (`realm`, `dynasty`, `ruler`, `war`, `treaty`, `ruin`) y `onlyOpen` filtran.
 - `wh_world_history_accept` (escritura, deshacer genérico: borra las fichas creadas): `keys` o `all` (con `groups`

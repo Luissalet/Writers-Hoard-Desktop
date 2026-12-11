@@ -6,6 +6,8 @@ import { formatWorldDate } from '@/engines/timeline/worldCalendar';
 import { useLocaleStore } from '@/stores/localeStore';
 import { openWorldForReading } from '../bridgeAccess';
 import type { GeneratedWorld } from '../types';
+import { comparePlaces, compareTerritories, type PlaceSnapshot } from './compare';
+import { territoryAt } from './territory';
 import { historyInputFrom } from './fromGeography';
 import { normalizeHistorySettings, ownerAt, politiesAt, simulateHistory } from './simulate';
 import { acceptedKeys, acceptProposals, historyRecordOf, readHistoryWorld, saveHistorySettings, sendHistoryToTimeline } from './store';
@@ -160,6 +162,36 @@ export const WORLD_HISTORY_HANDLERS = {
       };
     }
     return { ...summary(built), events: pick(() => true) };
+  },
+
+  async wh_world_history_compare(args: ToolArgs) {
+    await guardEngines(args, ['worldgen']);
+    const fromYear = optNumber(args, 'fromYear'), toYear = optNumber(args, 'toYear');
+    const limit = optNumber(args, 'limit') ?? 50, offset = optNumber(args, 'offset') ?? 0;
+    if (fromYear === undefined || toYear === undefined || !Number.isSafeInteger(fromYear) || !Number.isSafeInteger(toYear)
+      || !Number.isSafeInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 200) {
+      throw new BridgeError('bad-args', 'Use whole years, a nonnegative offset and a limit of 1–200.');
+    }
+    const world = await loadWorld(args);
+    await assertEngineEnabled(world.projectId, 'worldgen');
+    const built = await build(world, args);
+    if (isPending(built)) return built;
+    const { history, input, names } = built;
+    if (Math.min(fromYear, toYear) < history.startYear || Math.max(fromYear, toYear) > history.endYear) {
+      throw new BridgeError('bad-args', `Both years must be in the simulated span (${history.startYear}–${history.endYear}).`);
+    }
+    const places = comparePlaces(input, history, fromYear, toYear);
+    const before = territoryAt(input, history, fromYear);
+    const after = fromYear === toYear ? before : territoryAt(input, history, toYear);
+    const snap = (s: PlaceSnapshot) => ({ ...s, realmName: s.realm ? names.polity(s.realm) : null });
+    return {
+      worldId: world.id, fromYear, toYear, fromDate: names.year(fromYear), toDate: names.year(toYear),
+      changedCells: compareTerritories(before, after).changedCells, grid: { width: after.gw, height: after.gh, cell: after.cell },
+      total: places.length, offset, limit,
+      changes: places.slice(offset, offset + limit).map((p) => ({
+        ...p, before: snap(p.before), after: snap(p.after), events: p.events.map((event) => eventOut(event, built)),
+      })),
+    };
   },
 
   async wh_world_history_proposals(args: ToolArgs) {

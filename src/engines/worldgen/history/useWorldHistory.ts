@@ -15,6 +15,7 @@ import type { HistoryLayer } from '../cartography/historyLayer';
 import { historyInputFrom } from './fromGeography';
 import { simulateHistory } from './simulate';
 import { historyRecordOf, readHistoryWorld, type WorldHistoryRecord } from './store';
+import { comparePlaces, compareTerritories } from './compare';
 import { territoryAt } from './territory';
 import { historyNames, type HistoryNames } from './text';
 import type { HistoryInput, WorldHistory } from './types';
@@ -28,6 +29,8 @@ export interface WorldHistoryLens {
   names: HistoryNames | null;
   year: number;
   setYear: (year: number) => void;
+  comparison: { year: number; places: ReturnType<typeof comparePlaces>; changedCells: number; mask: Uint8Array } | null;
+  setReference: (year: number | null) => void;
   focus: string | null;
   setFocus: (key: string | null) => void;
   layer: HistoryLayer | undefined;
@@ -60,7 +63,10 @@ export function useWorldHistory(projectId: string, world: GeneratedWorld, data: 
   }, [ready, data, geography, settingsKey]);
   const current = state && state.data === data && state.geo === geography ? state : null;
   const history = current?.history ?? null;
-  const [year, setYearRaw] = useState(record.settings.endYear);
+  const [pickedYear, setYearRaw] = useState(record.settings.endYear);
+  const year = history ? Math.min(history.endYear, Math.max(history.startYear, pickedYear)) : pickedYear;
+  const [reference, setReference] = useState<number | null>(null);
+  const referenceYear = history && reference !== null ? Math.min(history.endYear, Math.max(history.startYear, reference)) : null;
   const setYear = (y: number) => setYearRaw(Math.round(y));
   useEffect(() => {
     if (!history) return;
@@ -75,19 +81,27 @@ export function useWorldHistory(projectId: string, world: GeneratedWorld, data: 
     };
     return historyNames(current.history, [...current.input.places, ...current.input.ruins], current.input.languages, fmt);
   }, [current, calendar, t]);
+  const raster = useMemo(() => open && current ? territoryAt(current.input, current.history, year) : null,
+    [open, current, year]);
+  const baseline = useMemo(() => open && current && referenceYear !== null
+    ? territoryAt(current.input, current.history, referenceYear) : null, [open, current, referenceYear]);
+  const comparison = useMemo(() => {
+    if (!current || !baseline || !raster || referenceYear === null) return null;
+    const places = comparePlaces(current.input, current.history, referenceYear, year);
+    return { year: referenceYear, places, ...compareTerritories(baseline, raster) };
+  }, [current, baseline, raster, referenceYear, year]);
   const layer = useMemo<HistoryLayer | undefined>(() => {
-    if (!open || !current) return undefined;
-    const raster = territoryAt(current.input, current.history, year);
+    if (!current || !raster) return undefined;
     const byKey = new Map(current.history.polities.map((p) => [p.key, p]));
     return {
-      raster,
+      raster, changed: comparison?.mask,
       hues: raster.polities.map((k) => byKey.get(k)?.hue ?? 0),
       names: raster.polities.map((k) => byKey.get(k)?.name ?? k),
       ...(focus ? { focus } : {}),
     };
-  }, [open, current, year, focus]);
+  }, [current, raster, comparison, focus]);
   return {
-    record, eraId: scope.eraId, input: current?.input ?? null, history, names, year, setYear, focus, setFocus, layer,
+    record, eraId: scope.eraId, input: current?.input ?? null, history, names, year, setYear, comparison, setReference, focus, setFocus, layer,
     pending: open && (!ready || !current || current.key !== settingsKey),
     enabledEngines: project?.enabledEngines ?? [],
   };

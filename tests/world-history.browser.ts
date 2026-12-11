@@ -1,4 +1,5 @@
 import { simulateHistory, ownerAt, politiesAt } from '@/engines/worldgen/history/simulate';
+import { comparePlaces, compareTerritories } from '@/engines/worldgen/history/compare';
 import { territoryAt } from '@/engines/worldgen/history/territory';
 import { historyNames, historyProposals, eventText } from '@/engines/worldgen/history/text';
 import type { HistoryInput, HistoryPlace, HistoryRuin } from '@/engines/worldgen/history/types';
@@ -117,6 +118,25 @@ export async function testWorldHistory(): Promise<string[]> {
   const g = then.gw;
   assert(then.owner[Math.floor(40 / then.cell) * g + Math.floor(79 / then.cell)] === -1, 'No claim on the strait');
   out.push(`borders ${mid}: ${then.polities.length} realms; today ${now.polities.length}`);
+
+  const forward = comparePlaces(input, a, 400, 1200);
+  const reverse = comparePlaces(input, a, 1200, 400);
+  assert(forward.length > 0 && forward.length === reverse.length, 'Same number of changed places in reverse');
+  assert(forward.every((p, i) => p.key === reverse[i].key && p.before.state === reverse[i].after.state
+    && p.after.realm === reverse[i].before.realm), 'Reversing exchanges the snapshots');
+  assert(comparePlaces(input, a, 700, 700).length === 0, 'Equal dates have no net changes');
+  for (const ruin of a.ruins) {
+    const change = comparePlaces(input, a, ruin.fell - 1, ruin.fell).find(p => p.key === ruin.ruin);
+    assert(change?.after.state === 'ruined' && change.events.some(e => e.id === ruin.eventId), 'Fall and event included on the exact year');
+    assert(!comparePlaces(input, a, ruin.fell, 1200).some(p => p.key === ruin.ruin), 'Fall at the starting year already counted');
+  }
+  const grid = { gw: 4, gh: 1, cell: 1, labels: [] };
+  const mask = compareTerritories(
+    { ...grid, polities: ['a', 'b'], owner: Int16Array.of(0, 1, -1, 0) },
+    { ...grid, polities: ['b', 'a'], owner: Int16Array.of(1, -1, 1, 0) },
+  );
+  assert(mask.changedCells === 3 && mask.mask.join() === '0,1,1,1', 'Stable keys, lost claims, new claims and transfers');
+  out.push('Changed places and territory across forward, reversed and equal dates');
 
   // Words and proposals.
   const names = historyNames(a, [...input.places, ...input.ruins], input.languages, (y) => `Y${y}`);
@@ -240,6 +260,18 @@ export async function testWorldHistoryBridge(): Promise<string[]> {
     }
     const yearView = await call('wh_world_history', { year: 700 });
     assert(Array.isArray(yearView.standing), 'Realms standing in a year');
+    const diff = await call('wh_world_history_compare', { fromYear: 400, toYear: 900, limit: 1 });
+    const reverse = await call('wh_world_history_compare', { fromYear: 900, toYear: 400, limit: 1 });
+    const equal = await call('wh_world_history_compare', { fromYear: 700, toYear: 700 });
+    assert(Number(diff.total) > 0 && Number(diff.changedCells) > 0 && (diff.changes as unknown[]).length === 1, 'Paged map differences');
+    assert(reverse.total === diff.total && reverse.changedCells === diff.changedCells, 'Same changed cells in reverse');
+    assert(equal.total === 0 && equal.changedCells === 0, 'Same year');
+    for (const fromYear of [399, 900.5, 901]) {
+      let invalid = false;
+      try { await call('wh_world_history_compare', { fromYear, toYear: 900 }); } catch { invalid = true; }
+      assert(invalid, 'Reject invalid year ' + fromYear);
+    }
+    out.push('Bounded comparison and invalid year rejection over a generated world');
     const props = await call('wh_world_history_proposals', { groups: ['realm'] });
     const list = props.proposals as { key: string; accepted: boolean }[];
     assert(list.length === realms.length && list.every((p) => !p.accepted), 'One open card per realm');

@@ -15,6 +15,8 @@ export interface HistoryLayer {
   names: string[];
   /** Highlighted realm, drawn stronger. */
   focus?: string;
+  /** Highlight cells changing holder, including those now without a claim. */
+  changed?: Uint8Array;
 }
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -40,6 +42,14 @@ function imageOf(layer: HistoryLayer): HTMLCanvasElement | OffscreenCanvas {
   for (let gy = 0; gy < gh; gy++) {
     for (let gx = 0; gx < gw; gx++) {
       const g = gy * gw + gx, o = owner[g];
+      if (layer.changed?.[g]) {
+        const p = g * 4;
+        img.data[p] = 255;
+        img.data[p + 1] = 178;
+        img.data[p + 2] = 42;
+        img.data[p + 3] = 190;
+        continue;
+      }
       if (o < 0) continue;
       const edge = (gx > 0 && owner[g - 1] !== o) || (gx < gw - 1 && owner[g + 1] !== o) || (gy > 0 && owner[g - gw] !== o) || (gy < gh - 1 && owner[g + gw] !== o);
       const [r, gr, b] = colours[o];
@@ -47,7 +57,7 @@ function imageOf(layer: HistoryLayer): HTMLCanvasElement | OffscreenCanvas {
       img.data[p] = edge ? r * 0.55 : r;
       img.data[p + 1] = edge ? gr * 0.55 : gr;
       img.data[p + 2] = edge ? b * 0.55 : b;
-      img.data[p + 3] = edge ? 200 : polities[o] === layer.focus ? 130 : 88;
+      img.data[p + 3] = layer.changed ? (edge ? 100 : 32) : edge ? 200 : polities[o] === layer.focus ? 130 : 88;
     }
   }
   ctx.putImageData(img, 0, 0);

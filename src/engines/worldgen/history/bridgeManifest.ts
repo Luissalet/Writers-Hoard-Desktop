@@ -52,6 +52,23 @@ Without realm or place: realms with their dates, ruins with cause and date, subs
     },
   },
   {
+    name: 'wh_world_history_compare',
+    description: `Compare two years on the historical map · Compara dos años en el mapa histórico.
+Shows net changes in sovereignty, foundations and ruins, with map coordinates and related events. Both years must lie in the simulated span. Reverse and equal years are valid. Page through places with offset and limit.`,
+    writes: false,
+    schema: {
+      type: 'object',
+      properties: {
+        projectId: PROJECT_ID, worldId: WORLD, eraId: ERA, lang: LANG,
+        fromYear: n('Reference year.', { type: 'integer' }),
+        toYear: n('Year shown on the map.', { type: 'integer' }),
+        offset: n('Number of changed places to skip.', { type: 'integer', minimum: 0 }),
+        limit: n('Places to return (default 50).', { type: 'integer', minimum: 1, maximum: 200 }),
+      },
+      required: ['worldId', 'fromYear', 'toYear'], additionalProperties: false,
+    },
+  },
+  {
     name: 'wh_world_history_proposals',
     description: `List Codex cards the world history proposes · Lista las fichas del Códex que propone la historia.
 Realms, dynasties, rulers, wars, treaties and ruins, each with a stable key, its fields and text, and accepted: true when its card is already in the Codex. Nothing is written; accept with wh_world_history_accept.`,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { HistoryComparison } from './HistoryComparison';
 import { Dices, Pause, Play } from 'lucide-react';
 import { useEnginePane } from '@/engines/_shared/EnginePaneContext';
 import { useEraNavigate } from '@/services/worldEras/navigation';
@@ -135,6 +136,14 @@ export default function HistoryPanel({ lens, projectId, worldId, worldTitle, onF
           aria-label={t('worldgen.history.year')} onChange={(e) => { setPlaying(false); setYear(Number(e.target.value)); }} />
         <span className="w-28 text-right tabular-nums text-amber-200" data-testid="history-year-label">{names.year(year)}</span>
       </div>
+      <HistoryComparison lens={lens} history={history} names={names} stop={() => setPlaying(false)} onFocus={focusPlace}
+        onEvent={(key, event) => {
+          setYear(event.year);
+          setKind('');
+          setLinkedEvent(event.id);
+          setTab('events');
+          focusPlace(key);
+        }} />
       <div>
         <div className="mb-0.5 text-white/50">{t('worldgen.history.standing')}</div>
         <div className="flex flex-wrap gap-1" data-testid="history-standing">
