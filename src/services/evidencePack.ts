@@ -227,10 +227,11 @@ function localDay(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function evidenceRow(pack: EvidencePack, claim: PackClaim, now: number): ResearchEvidence {
+function evidenceRow(pack: EvidencePack, claim: PackClaim, now: number, readingEntryId?: string): ResearchEvidence {
   return {
     id: generateId('evidence'), statement: claim.text, kind: claim.kind ?? 'fact', quote: claim.quote,
     locator: claim.locator ?? '', status: 'pending',
+    ...(readingEntryId ? { readingEntryId } : {}),
     notes: `Filed from ${pack.ref}${claim.id ? ` (claim ${claim.id})` : ''}. Check the quote against the source before relying on it.`,
     createdAt: now, updatedAt: now,
   };
@@ -262,13 +263,14 @@ export async function filePack(projectId: string, pack: EvidencePack): Promise<F
       for (const claim of pack.claims.filter(c => c.sourceId === source.id)) {
         // The same words can occur twice in a document. Keep both locations.
         const location = origin ? { origin, locator: claim.locator } : {};
+        const readingEntryId = origin && pack.ref.startsWith('hoard://mopple/reading-list/') ? claim.id : undefined;
         const match = rows.find(e => e.quote === claim.quote && e.locator === (claim.locator ?? '')
-          && (e.statement === claim.text || (origin && claim.kind === 'attribution' && e.kind === 'attribution')));
+          && (e.statement === claim.text || (readingEntryId && e.readingEntryId === readingEntryId)));
         if (match) {
           if (!added.includes(match)) claims.push({ ...location, claim: match.statement, quote: match.quote, sourceId: citationId, evidenceId: match.id, packSourceId: source.id, created: false });
           continue;
         }
-        const row = evidenceRow(pack, claim, now);
+        const row = evidenceRow(pack, claim, now, readingEntryId);
         rows.push(row);
         added.push(row);
         claims.push({ ...location, claim: claim.text, quote: claim.quote, sourceId: citationId, evidenceId: row.id, packSourceId: source.id, created: true });
@@ -276,7 +278,11 @@ export async function filePack(projectId: string, pack: EvidencePack): Promise<F
       if (found) {
         if (added.length) {
           await db.citations.update(found.id, { researchEvidence: rows, updatedAt: now });
-          appended.push({ citationId: found.id, evidenceIds: added.map(row => row.id) });
+          // Another source in this pack may refer to this same document revision.
+          found.researchEvidence = rows;
+          if (!createdCitationIds.includes(found.id)) {
+            appended.push({ citationId: found.id, evidenceIds: added.map(row => row.id) });
+          }
         }
         continue;
       }

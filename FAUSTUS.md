@@ -43,7 +43,7 @@ Para una lista de lectura, pasa a `wh_import_evidence` el `projectId` y el
 `moppleListId` (id o URI de `mopple_reading_lists` con `action=list`).
 Devuelve los pasajes archivados con su URI, localizador y revisión, y
 `skipped` señala las referencias que no se han podido recuperar.
-En Investigación, «Importar desde Mopple» permite seleccionar pasajes
+En Resumen → Producir → Citas, «Importar desde Mopple» permite seleccionar pasajes
 antes de guardarlos o pegar un paquete copiado. «Abrir origen» lleva a la
 aplicación de origen, que puede mostrar la versión actual. La revisión
 citada y el texto literal quedan guardados en el proyecto.

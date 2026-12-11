@@ -185,7 +185,7 @@ export async function testEvidencePackBridge(): Promise<string[]> {
     const ref = 'hoard://mopple/reading-list/' + id;
     const source = { id: 'notes', title: 'Notas', uri, revision: 'r1' };
     const quote = '  El mismo pasaje.\n';
-    const passages = ['page:1', 'page:2'].map(locator => ({ sourceId: source.id, text: source.title, quote, locator, kind: 'attribution' }));
+    const passages = ['page:1', 'page:2'].map(locator => ({ id: locator, sourceId: source.id, text: source.title, quote, locator, kind: 'attribution' }));
     let response = { pack: { ref, sources: [source], claims: passages }, skipped: [{ title: 'Old', id: 'old', reason: 'revision' }] };
     setFamilyTransport(async ({ app, tool, args }) => {
       assert(app === 'mopple' && tool === 'mopple_reading_lists' && args.action === 'evidence' && args.id === id, 'only the list id goes to Mopple');
@@ -200,6 +200,13 @@ export async function testEvidencePackBridge(): Promise<string[]> {
     assert(original?.familySource?.revision === 'r1' && original.researchEvidence?.[0].quote === quote, 'saved exact quote and revision');
     const repeated = await call('wh_import_evidence', { pack: response.pack });
     assert(!repeated.__audit && (repeated.claims as Claim[]).every(row => row.alreadyFiled), 'pasted and live imports reuse the same passages');
+    const { saveResearchEvidence } = await import('@/services/researchEvidence');
+    const saved = original.researchEvidence![0];
+    await saveResearchEvidence(projectId, { citationId: original.id }, {
+      statement: 'Edited locally', kind: saved.kind, status: 'reviewed', notes: '', quote: saved.quote, locator: saved.locator,
+    }, { id: saved.id, expectedUpdatedAt: saved.updatedAt });
+    const retained = await call('wh_import_evidence', { moppleListId: id });
+    assert(!retained.__audit && (retained.claims as Claim[])[0].claim === 'Edited locally', 'retries preserve local edits to a reading list entry');
     response.pack.sources = [{ ...source, revision: 'r2' }];
     const revised = await call('wh_import_evidence', { moppleListId: id });
     assert(revised.sourcesCreated === 1, 'new revision has its own citation');
@@ -212,6 +219,24 @@ export async function testEvidencePackBridge(): Promise<string[]> {
       assert(!(await runBridgeTool('wh_import_evidence', { projectId, ...args })).ok, 'mixed, invalid and mismatched list ids fail');
     }
     await undo('wh_import_evidence', read);
+
+    const other = { ...source, id: 'b' };
+    const external = { ref: 'hoard://demo/research/claims', sources: [source], claims: [
+      { ...passages[0], text: 'First interpretation' }, { ...passages[0], text: 'Second interpretation' },
+    ] };
+    const first = await call('wh_import_evidence', { pack: external });
+    const sourceId = (first.claims as Claim[])[0].sourceId;
+    const rows = async () => (await db.citations.get(sourceId))!.researchEvidence!;
+    assert((await rows()).length === 2, 'two different statements can cite the same words at one location');
+    const more = await call('wh_import_evidence', { pack: { ...external, sources: [source, other], claims: [
+      { ...passages[0], locator: 'page:5' }, { ...passages[0], sourceId: other.id, locator: 'page:6' },
+    ] } });
+    const stored = await rows();
+    assert(stored.length === 4 && (more.claims as Claim[]).every(c => stored.some(row => row.id === c.evidenceId)), 'same-origin sources retain all acknowledged rows');
+    await undo('wh_import_evidence', more);
+    assert((await rows()).length === 2, 'undo both appends to one existing source');
+    await undo('wh_import_evidence', first);
+    out.push('Generic packs preserve distinct attributions and multiple appends to one document revision');
     out.push('Mopple list keeps identical passages at distinct locations, preserves spaces, reuses imports, reports omissions and undoes only the selected revision');
   } finally {
     setFamilyTransport(null);

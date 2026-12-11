@@ -37,7 +37,7 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 
 **Investigation**
 - Research projects with graded and retractable sources, claims derived from recorded excerpts, chronology with contradictions, competing hypotheses, entity lookups against Wikidata and Markdown reports with a citation check. Private persons are never enriched.
-- In Research, “Import from Mopple” lets you select passages from a reading list or paste a copied pack. Each passage keeps its verbatim quote, source, revision and location. Coase reports and packs of sources and quoted claims can also be filed for citation in the manuscript.
+- In Overview → Produce → Citations, “Import from Mopple” lets you select passages from a reading list or paste a copied pack. Each passage keeps its verbatim quote, source, revision and location. Coase reports and packs of sources and quoted claims can also be filed for citation in the manuscript.
 
 **Publishing and export**
 - Offline wiki with named profiles, 20 palettes, terminal layouts, zoomable maps and local editions with a change list.

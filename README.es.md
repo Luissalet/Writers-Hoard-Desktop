@@ -37,7 +37,7 @@ Es además el plugin Writer de la familia Hoard. Absorbe como módulos independi
 
 **Investigación**
 - Proyectos de investigación con fuentes graduadas y retractables, afirmaciones derivadas de extractos registrados, cronología con contradicciones, hipótesis rivales, búsquedas de entidades en Wikidata e informes en Markdown con comprobación de citas. Las personas privadas nunca se enriquecen.
-- En Investigación, «Importar desde Mopple» permite elegir pasajes de una lista de lectura o pegar el paquete copiado. Cada pasaje conserva la cita literal, la fuente, la revisión y su ubicación. También se admiten dosieres de Coase y paquetes de fuentes y afirmaciones para citar en el manuscrito.
+- En Resumen → Producir → Citas, «Importar desde Mopple» permite elegir pasajes de una lista de lectura o pegar el paquete copiado. Cada pasaje conserva la cita literal, la fuente, la revisión y su ubicación. También se admiten dosieres de Coase y paquetes de fuentes y afirmaciones para citar en el manuscrito.
 
 **Publicación y exportación**
 - Wiki sin conexión con perfiles con nombre, 20 paletas, diseños de terminal, mapas con zoom y ediciones locales con lista de cambios.
