@@ -109,6 +109,7 @@ export default function ReadingListImport({ projectId }: { projectId: string }) 
           <ul className="max-h-72 divide-y divide-border overflow-auto">
             {claims.map((claim, index) => {
               const source = preview.pack.sources.find(row => row.id === claim.sourceId)!;
+              const revision = source.familySource?.revision;
               return <li key={index}><label className="flex cursor-pointer items-start gap-3 py-3">
                 <input type="checkbox" className="mt-1" checked={picked.has(index)} disabled={busy} onChange={() => {
                   const next = new Set(picked);
@@ -116,7 +117,10 @@ export default function ReadingListImport({ projectId }: { projectId: string }) 
                   setPicked(next); setReceipt('');
                 }} />
                 <span className="min-w-0 break-words">
-                  <span className="font-medium">{[source.title, source.familySource?.revision, claim.locator].filter(Boolean).join(' · ')}</span>
+                  <span className="font-medium">{[source.title, claim.locator].filter(Boolean).join(' · ')}</span>
+                  {revision && <span className="ml-2 text-xs text-text-dim" title={revision}>
+                    Rev. {revision.replace(/^sha256:([a-f0-9]{10})[a-f0-9]{54}$/i, '$1…')}
+                  </span>}
                   <span className="mt-1 block max-h-36 overflow-auto whitespace-pre-wrap text-text-secondary">{claim.quote}</span>
                 </span>
               </label></li>;

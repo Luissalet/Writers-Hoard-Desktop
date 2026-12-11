@@ -71,7 +71,7 @@ export type SourceCredibility = 1 | 2 | 3 | 4 | 5 | 6;
 export interface ResearchEvidence {
   id: string;
   /** Stable reading-list entry, independent of the author's editable statement. */
-  readingEntryId?: string;
+  readingList?: { entryId: string; uri: string; title?: string };
   statement: string;
   kind: 'fact' | 'attribution' | 'interpretation';
   quote: string;

@@ -54,7 +54,7 @@ export async function saveResearchEvidence(projectId: string, source: EvidenceSo
     if (edit && (!previous || previous.updatedAt !== edit.expectedUpdatedAt)) throw new ResearchEvidenceError('conflict');
     const now = Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1);
     const evidence: ResearchEvidence = { ...input, statement: input.statement.trim(),
-      ...(previous?.readingEntryId ? { readingEntryId: previous.readingEntryId } : {}),
+      ...(previous?.readingList ? { readingList: previous.readingList } : {}),
       id: previous?.id ?? crypto.randomUUID(), createdAt: previous?.createdAt ?? now, updatedAt: now,
       reviewedAt: input.status === 'reviewed' ? now : undefined };
     await db.citations.put({ ...citation, researchEvidence: [...entries.filter(row => row.id !== evidence.id), evidence], updatedAt: now });

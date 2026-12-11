@@ -46,7 +46,9 @@ Devuelve los pasajes archivados con su URI, localizador y revisión, y
 En Resumen → Producir → Citas, «Importar desde Mopple» permite seleccionar pasajes
 antes de guardarlos o pegar un paquete copiado. «Abrir origen» lleva a la
 aplicación de origen, que puede mostrar la versión actual. La revisión
-citada y el texto literal quedan guardados en el proyecto.
+citada y el texto literal quedan guardados en el proyecto. El enlace de
+Mopple vuelve a la lista. «Procedencia y revisión» muestra las direcciones
+y la revisión completa.
 
 Con `nightingale` (`{chart_id}` o `{dataset, columns?, filter?}`) pide a Nightingale por el Hub la tabla de un
 gráfico o de un conjunto de datos con su procedencia: una fuente por versión y huella de los datos, una

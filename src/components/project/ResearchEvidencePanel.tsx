@@ -96,7 +96,13 @@ function EvidencePanel({ projectId }: { projectId: string }) {
         <p className="text-xs text-text-secondary">{citation.publishedAt && `${c.published}: ${citation.publishedAt} · `}{c.accessed}: {citation.accessedAt}{evidence.reviewedAt ? ` · ${c.reviewed}: ${new Date(evidence.reviewedAt).toLocaleDateString(locale)}` : ''}</p>
         {citation.familySource && <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
           <FamilyLink uri={citation.familySource.uri} locator={evidence.locator} title={locale === 'es' ? 'Abrir origen' : 'Open source'} />
-          {citation.familySource.revision && <span className="break-all">{locale === 'es' ? 'Revisión citada' : 'Cited revision'} · {citation.familySource.revision}</span>}
+          {evidence.readingList && <FamilyLink uri={evidence.readingList.uri} title={evidence.readingList.title || (locale === 'es' ? 'Lista de lectura' : 'Reading list')} />}
+          <details className="min-w-0 text-xs">
+            <summary className="cursor-pointer text-accent-gold">{locale === 'es' ? 'Procedencia y revisión' : 'Source and revision'}</summary>
+            <p className="mt-1 break-all">{citation.familySource.uri}</p>
+            {citation.familySource.revision && <p className="break-all">{locale === 'es' ? 'Revisión citada' : 'Cited revision'} · {citation.familySource.revision}</p>}
+            {evidence.readingList && <p className="break-all">{evidence.readingList.uri}</p>}
+          </details>
         </div>}
         {safeResearchUrl(citation.url) && <a className="inline-block text-sm text-accent-gold underline underline-offset-4" href={safeResearchUrl(citation.url)} target="_blank" rel="noopener noreferrer">{c.open}</a>}
         {evidence.notes && <p className="max-w-prose whitespace-pre-wrap break-words text-sm text-text-secondary">{evidence.notes}</p>}

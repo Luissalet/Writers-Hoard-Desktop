@@ -20,7 +20,7 @@ export async function testReadingList() {
   await db.projects.add({ id: projectId, title: 'Notas', mode: 'custom', type: 'standalone', color: '#888', description: '', status: 'draft', enabledEngines: ['writings'], engineOrder: ['writings'], createdAt: now, updatedAt: now });
   const result = {
     pack: { ref, title: 'Costa', sources: [{ id: 'a', title: 'Faro', uri: 'hoard://demo/document/map', revision: 'r3' }],
-      claims: ['p1', 'p2'].map(locator => ({ sourceId: 'a', kind: 'attribution', text: 'Faros', quote: '  Luz de costa  ', locator })) },
+      claims: ['p1', 'p2'].map(locator => ({ id: locator, sourceId: 'a', kind: 'attribution', text: 'Faros', quote: '  Luz de costa  ', locator })) },
     skipped: [{ title: 'Borrador', id: 'old', reason: 'revision' }],
   };
   let requests = 0;
@@ -48,6 +48,7 @@ export async function testReadingList() {
     const saved = () => db.citations.where('projectId').equals(projectId).toArray();
     const first = (await saved())[0];
     if (first.familySource?.revision !== 'r3' || first.researchEvidence?.[0].locator !== 'p2') throw Error('Filed an unselected passage');
+    if (first.researchEvidence[0].readingList?.uri !== ref || !host.querySelector('li details')?.textContent?.includes('r3')) throw Error('Missing reading list or revision');
     await submit();
     await until(() => !!panel().querySelector('[role=status]')?.textContent?.includes('· 0.'));
     const area = panel().querySelector('textarea')!;

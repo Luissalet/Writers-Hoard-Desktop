@@ -231,8 +231,8 @@ function evidenceRow(pack: EvidencePack, claim: PackClaim, now: number, readingE
   return {
     id: generateId('evidence'), statement: claim.text, kind: claim.kind ?? 'fact', quote: claim.quote,
     locator: claim.locator ?? '', status: 'pending',
-    ...(readingEntryId ? { readingEntryId } : {}),
-    notes: `Filed from ${pack.ref}${claim.id ? ` (claim ${claim.id})` : ''}. Check the quote against the source before relying on it.`,
+    ...(readingEntryId ? { readingList: { entryId: readingEntryId, uri: pack.ref, title: pack.title } } : {}),
+    notes: readingEntryId ? '' : `Filed from ${pack.ref}${claim.id ? ` (claim ${claim.id})` : ''}. Check the quote against the source before relying on it.`,
     createdAt: now, updatedAt: now,
   };
 }
@@ -265,7 +265,7 @@ export async function filePack(projectId: string, pack: EvidencePack): Promise<F
         const location = origin ? { origin, locator: claim.locator } : {};
         const readingEntryId = origin && pack.ref.startsWith('hoard://mopple/reading-list/') ? claim.id : undefined;
         const match = rows.find(e => e.quote === claim.quote && e.locator === (claim.locator ?? '')
-          && (e.statement === claim.text || (readingEntryId && e.readingEntryId === readingEntryId)));
+          && (e.statement === claim.text || (readingEntryId && e.readingList?.entryId === readingEntryId)));
         if (match) {
           if (!added.includes(match)) claims.push({ ...location, claim: match.statement, quote: match.quote, sourceId: citationId, evidenceId: match.id, packSourceId: source.id, created: false });
           continue;
