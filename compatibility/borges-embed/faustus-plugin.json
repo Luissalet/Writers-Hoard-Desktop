@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "borges-embed",
+  "name": "Borges's Hoard · embeddings",
+  "purpose": "The family's embedding service without a window: the same multilingual model and code as Borges's library, always on, so Faustus and the apps keep search by meaning while Writer is closed. It only turns texts into vectors; it never opens the library.",
+  "capabilities": [
+    "local-embeddings",
+    "embeddings-service",
+    "headless"
+  ],
+  "placeholders": [
+    "COMPAT_DIR",
+    "WRITER_DIR",
+    "APP_URL",
+    "PYTHON",
+    "DATA_DIR",
+    "TOKEN_FILE",
+    "MODELS_DIR"
+  ],
+  "defaults": {
+    "WRITER_DIR": "{COMPAT_DIR}/../..",
+    "APP_URL": "http://127.0.0.1:8767",
+    "PYTHON": "{WRITER_DIR}/publishing/.venv/Scripts/python.exe",
+    "DATA_DIR": "%APPDATA%/writers-hoard/publishing/data/embed-service",
+    "TOKEN_FILE": "{DATA_DIR}/mcp-token",
+    "MODELS_DIR": "%APPDATA%/writers-hoard/publishing/data/library/models"
+  },
+  "app": {
+    "url_default": "{APP_URL}",
+    "ui_url": null,
+    "health": {
+      "path": "/api/health",
+      "expect": {
+        "service": "borges-embed"
+      }
+    },
+    "identify": {
+      "service": [
+        "borges-embed"
+      ]
+    },
+    "launch_hint": {
+      "kind": "process",
+      "executable": "{PYTHON}",
+      "argv": [
+        "-m",
+        "borges.embed_service"
+      ],
+      "cwd": "{WRITER_DIR}/publishing",
+      "env": {
+        "BORGES_EMBED_PORT": "8767",
+        "BORGES_MODELS_DIR": "{MODELS_DIR}",
+        "HOARD_EVENTS": "0"
+      },
+      "readiness": {
+        "url": "{APP_URL}/api/health",
+        "timeout_s": 30
+      }
+    }
+  },
+  "x-family": {
+    "standalone": true,
+    "agent_contract": true,
+    "service": true,
+    "service_fallback": "embed"
+  },
+  "notes": "Started and kept alive by the Hub. The Hub sends embed_texts and embed_status here whenever Borges (inside Writer) does not answer; both use the same model, so the vectors are the same space."
+}
