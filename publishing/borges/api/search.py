@@ -16,7 +16,7 @@ def search(
     collection: int | None = Query(None, ge=1),
     mode: str = Query("hybrid", pattern="^(hybrid|bm25|dense)$"),
     limit: int = Query(10, ge=1, le=50),
-    source: str | None = Query(None, pattern="^(folder|faustus|links)$", description="Restrict to one source kind: folder, faustus or links."),
+    source: str | None = Query(None, pattern="^(folder|faustus|links|zim)$", description="Restrict to one source kind: folder, faustus, links or zim (offline reference shelves)."),
     since: str | None = Query(None, pattern="^\\d{4}-\\d{2}-\\d{2}$", description="ISO date; only chats/documents dated on or after this."),
     until: str | None = Query(None, pattern="^\\d{4}-\\d{2}-\\d{2}$", description="ISO date; only chats/documents dated on or before this."),
     questions: bool = Query(True, description="Use the generated question keys (when any exist) as extra rankings; false searches the text only."),
@@ -26,7 +26,7 @@ def search(
     if collection is not None and svc.collections.get(collection) is None:
         raise HTTPException(404, "Collection not found.")
     try:
-        result = svc.search.search(q, mode, limit, collection, source=source, since=since, until=until, questions=questions, exact=exact)
+        result = svc.library_search(q, mode, limit, collection, source=source, since=since, until=until, questions=questions, exact=exact)
     except ValueError as error:  # query too short
         raise HTTPException(400, str(error)) from error
     except RuntimeError as error:  # model failed to load mid-request

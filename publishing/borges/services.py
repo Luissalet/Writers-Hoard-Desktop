@@ -25,6 +25,9 @@ from .search import Search
 from .store import CollectionStore, DocumentStore
 from .watcher import Watcher
 from .worker import IndexWorker
+from .zim_source import KIND as ZIM_KIND, ZimIndexer, ZimShelf, zim_unique_key
+
+REFERENCE_SHARE = 3  # at most this many offline-reference hits ride in a library search that is not restricted to them
 
 log = logging.getLogger("borges")
 
@@ -46,7 +49,10 @@ class Services:
         self.indexer = Indexer(self.collections, self.documents, self.embedder, on_change=self.search.invalidate, question_keys=self.question_keys)
         self.faustus_indexer = FaustusIndexer(self.collections, self.documents, self.indexer, on_change=self.search.invalidate)
         self.links_indexer = LinksIndexer(self.collections, self.documents, self.indexer, on_change=self.search.invalidate)
-        self.worker = IndexWorker({"folder": self.indexer, "faustus": self.faustus_indexer, "links": self.links_indexer}, self.collections)
+        self.zim = ZimShelf(self.collections)
+        self.zim_indexer = ZimIndexer(self.collections, self.zim)
+        self.worker = IndexWorker({"folder": self.indexer, "faustus": self.faustus_indexer, "links": self.links_indexer,
+                                   ZIM_KIND: self.zim_indexer}, self.collections)
         self.watcher = Watcher(self.worker.enqueue)
         self.faustus_scheduler = FaustusScheduler(self.collections, self.worker)
         self.shadow = Shadow(config.data_dir)  # idle unless knowledge.backend is shadow/mopple
@@ -121,6 +127,7 @@ class Services:
 
     def remove_collection(self, collection_id: int) -> bool:
         self.worker.cancel(collection_id)
+        self.zim.forget(collection_id)
         removed = self.collections.remove(collection_id)
         if removed:
             self.search.invalidate()
@@ -153,7 +160,47 @@ class Services:
             self.worker.enqueue(collection.id)
         return collection
 
-    def update_source(self, collection_id: int, name: str | None, config_patch: dict, enabled: bool | None, kinds=("faustus", "links")):
+    def add_zim_source(self, path: str, name: str = "", enabled: bool = True):
+        """An offline reference shelf: one `.zim` file (offline Wikipedia, Wikibooks, manuals) read in place, never copied.
+        Adding the same file twice returns the existing shelf."""
+        info = ZimShelf.describe(path)
+        config = {k: info[k] for k in ("path", "title", "language", "articles", "fulltext", "bytes", "date", "description")}
+        collection, created = self.collections.add_source(ZIM_KIND, (name or "").strip() or info["title"], zim_unique_key(info["path"]), config, enabled)
+        if created:
+            self.worker.enqueue(collection.id)
+        return collection, created
+
+    def library_search(self, q: str, mode: str = "hybrid", limit: int = 10, collection_id: int | None = None, source: str | None = None,
+                       since: str | None = None, until: str | None = None, questions: bool = True, exact: bool = True) -> dict:
+        """The library's search plus the offline reference shelves. `source='zim'` (or a shelf's collection id) searches only
+        the shelves; with no source a few shelf hits (REFERENCE_SHARE) join the library's own; any other source leaves them out.
+        A shelf that fails never breaks the library's answer: its error rides in `reference_errors`."""
+        shelves = {c.id for c in self.zim.shelves()}
+        only = source == ZIM_KIND or (collection_id is not None and collection_id in shelves)
+        if only:
+            if len(q.strip()) < 3:
+                raise ValueError("The query needs at least 3 characters.")
+            result = {"query": q.strip(), "mode": mode, "hits": [], "dense_available": self.embedder.ready(), "exact_terms": [], "took_ms": 0.0}
+        else:
+            result = self.search.search(q, mode, limit, collection_id, source=source, since=since, until=until, questions=questions, exact=exact)
+        if not shelves or since or until or (source not in (None, ZIM_KIND)) or (collection_id is not None and not only):
+            return result
+        share = limit if only else min(REFERENCE_SHARE, max(1, limit // 3))
+        try:
+            reference = self.zim.search(q, share, collection_id if only else None)
+        except Exception as error:  # noqa: BLE001 - the shelves never break the library's own answer
+            result["reference_errors"] = [{"error": str(error)[:300]}]
+            return result
+        refs = reference["hits"][:share]
+        local = result["hits"]
+        result["hits"] = refs if only else local[: max(0, limit - len(refs))] + refs
+        result["reference_hits"] = len(refs)
+        if reference["errors"]:
+            result["reference_errors"] = reference["errors"]
+        result["took_ms"] = round(float(result.get("took_ms") or 0) + reference["took_ms"], 1)
+        return result
+
+    def update_source(self, collection_id: int, name: str | None, config_patch: dict, enabled: bool | None, kinds=("faustus", "links", ZIM_KIND)):
         collection = self.collections.get(collection_id)
         if collection is None or collection.kind not in kinds:
             return None

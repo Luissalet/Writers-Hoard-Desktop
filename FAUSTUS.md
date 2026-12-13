@@ -186,6 +186,10 @@ Comprobación de documentos: panel «Comprobar documento» en las herramientas d
 
 Búsqueda de la biblioteca: pata de términos exactos en la fusión híbrida (`publishing/borges/exact_terms.py`), parámetro `exact` en `library_search` y `GET /library/api/search`, casilla «Términos exactos» en Buscar. Pruebas: `tests/test_borges_exact_terms.py`, `tests/library-exact-terms.browser.tsx` (`testLibraryExactTerms`).
 
+## Obras de consulta sin conexión (ZIM) en Borges — 13-12-2026
+
+Estanterías `zim` de la biblioteca (`publishing/borges/zim_source.py`): un fichero `.zim` (Wikipedia sin conexión, Wikibooks, manuales) se busca con su propio índice de texto completo (o de títulos) y se lee en su sitio, sin copiarlo. Artículo en párrafos numerados (§n) con cita `[«Artículo» · obra · §n]`. Herramientas MCP `library_references`, `library_reference_add`, `library_reference_search`, `library_reference_read`; `library_search` acepta `source="zim"` y, sin filtro, suma hasta tres resultados de consulta (así llegan la búsqueda federada y Faustus). Interfaz: formulario en Fuentes, filtro en Buscar y panel de artículo (`components/ZimArticle.jsx`). Dependencia `libzim==4.1.0`. Pruebas: `tests/test_borges_zim.py`. Tarea Ágora darwin #5071, propuesta Darwin 1252.
+
 ## Campos nuevos en herramientas Source — 2088
 
 `sourceAdditive` declara un campo escalar y un valor por defecto para el origen Source indicado. Cambiar de versión no escribe el documento. SDK y MCP usan el mismo guardado para la primera edición y el mismo Deshacer de sesión. El historial se conserva al reabrir. [Contrato y verificación](tasks/vvd1095/verification-sdk-source-additive2088.md).

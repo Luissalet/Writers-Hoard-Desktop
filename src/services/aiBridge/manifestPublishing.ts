@@ -3,7 +3,7 @@ import type { BridgeTool } from './schema';
 export const PUBLISHING_TOOLS: BridgeTool[] = [
   {
     "name": "library_search",
-    "description": "Search your documents, past chats and saved links; exact citation, snippet. Busca documentos, chats, enlaces.\nHybrid BM25 + multilingual embeddings. Filter source='faustus' for chats, 'links' for saved links, since/until for a date range; citations read «Title», p. 12 / file.md § Section / [chat «Title» · date · turno N] / [enlace «Title» · site].\nSinónimos: buscar, dónde leí, dónde escribí, qué dijimos, qué decidimos, apuntes, mis documentos, mis chats, conversaciones, cita, página, biblioteca, libro, tesis, notas, artículo.",
+    "description": "Search your documents, past chats and saved links; exact citation, snippet. Busca documentos, chats, enlaces.\nHybrid BM25 + multilingual embeddings. Filter source='faustus' for chats, 'links' for saved links, 'zim' for offline encyclopedias and manuals (a few of their hits also join an unfiltered search), since/until for a date range; citations read «Title», p. 12 / file.md § Section / [chat «Title» · date · turno N] / [enlace «Title» · site].\nSinónimos: buscar, dónde leí, dónde escribí, qué dijimos, qué decidimos, apuntes, mis documentos, mis chats, conversaciones, cita, página, biblioteca, libro, tesis, notas, artículo.",
     "schema": {
       "properties": {
         "q": {
@@ -44,7 +44,7 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
         "source": {
           "anyOf": [
             {
-              "pattern": "^(folder|faustus|links)$",
+              "pattern": "^(folder|faustus|links|zim)$",
               "type": "string"
             },
             {
@@ -52,7 +52,7 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
             }
           ],
           "default": null,
-          "description": "Restrict to one source kind: 'faustus' for the user's past conversations, 'links' for saved links (Links Hoard), 'folder' for documents.",
+          "description": "Restrict to one source kind: 'faustus' for the user's past conversations, 'links' for saved links (Links Hoard), 'folder' for documents, 'zim' for the offline reference shelves (offline Wikipedia, manuals).",
           "title": "Source"
         },
         "since": {
@@ -646,6 +646,150 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
     "timeoutMs": 600000
   },
   {
+    "name": "library_references",
+    "description": "Offline reference shelves: the ZIM files (offline Wikipedia, Wikibooks, manuals) in the library.\nEach shelf with its title, language, number of articles and whether it has a full-text index.\nSinónimos: enciclopedia sin conexión, Wikipedia offline, manuales, obras de referencia, Kiwix, ZIM, estantería de consulta.",
+    "schema": {
+      "description": "A tool without arguments.",
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    },
+    "writes": false,
+    "group": "research",
+    "timeoutMs": 600000
+  },
+  {
+    "name": "library_reference_add",
+    "description": "Add a ZIM file (offline Wikipedia, Wikibooks, manuals) as a read-only reference shelf (only when asked).\nThe file is read in place and never copied; adding the same file twice returns the existing shelf.\nSinónimos: añadir Wikipedia sin conexión, añadir ZIM, añadir enciclopedia, añadir manual offline, Kiwix.",
+    "schema": {
+      "properties": {
+        "path": {
+          "description": "Absolute path of a .zim file on the user's PC (e.g. an offline Wikipedia).",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "description": "Shelf name; defaults to the file's own title.",
+          "maxLength": 200,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ReferenceAddArgs",
+      "type": "object"
+    },
+    "writes": true,
+    "group": "research",
+    "timeoutMs": 600000
+  },
+  {
+    "name": "library_reference_search",
+    "description": "Look something up in the offline encyclopedias and manuals (ZIM shelves). Busca en la Wikipedia sin conexión.\nFull-text search inside each shelf's own index (titles when it has none); each hit has a snippet, the paragraph (§n) it comes from and its citation. Read it with library_reference_read before quoting.\nSinónimos: Wikipedia, enciclopedia, consultar, definición, historia de, dónde está, quién fue, manual, documentación sin conexión, referencia.",
+    "schema": {
+      "properties": {
+        "q": {
+          "description": "What to look up, in the language of the shelf when possible.",
+          "maxLength": 500,
+          "minLength": 3,
+          "title": "Q",
+          "type": "string"
+        },
+        "collection_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Restrict to one shelf (see library_references); omit for every shelf.",
+          "title": "Collection Id"
+        },
+        "limit": {
+          "default": 8,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "mode": {
+          "default": "auto",
+          "description": "auto: the file's full-text index when it has one, else article titles; title: article titles only.",
+          "pattern": "^(auto|fulltext|title)$",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "title": "ReferenceSearchArgs",
+      "type": "object"
+    },
+    "writes": false,
+    "group": "research",
+    "timeoutMs": 600000
+  },
+  {
+    "name": "library_reference_read",
+    "description": "Read an article of an offline encyclopedia or manual as numbered paragraphs (§n) to quote and cite it.\nStarts at `paragraph`, or at the paragraph that best contains `find`; next_paragraph continues. Cite as [«Article» · shelf · §n].\nSinónimos: leer artículo, Wikipedia, enciclopedia, cita, párrafo, manual, documentación sin conexión.",
+    "schema": {
+      "properties": {
+        "collection_id": {
+          "description": "Shelf id from library_reference_search or library_references.",
+          "minimum": 1,
+          "title": "Collection Id",
+          "type": "integer"
+        },
+        "path": {
+          "default": "",
+          "description": "reference_path of the article; empty reads the shelf's main page.",
+          "maxLength": 2000,
+          "title": "Path",
+          "type": "string"
+        },
+        "paragraph": {
+          "default": 1,
+          "description": "First paragraph (§n) to return.",
+          "minimum": 1,
+          "title": "Paragraph",
+          "type": "integer"
+        },
+        "find": {
+          "default": "",
+          "description": "Words to locate: reading starts at the paragraph that contains them best.",
+          "maxLength": 500,
+          "title": "Find",
+          "type": "string"
+        },
+        "max_chars": {
+          "default": 6000,
+          "maximum": 40000,
+          "minimum": 200,
+          "title": "Max Chars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "collection_id"
+      ],
+      "title": "ReferenceReadArgs",
+      "type": "object"
+    },
+    "writes": false,
+    "group": "research",
+    "timeoutMs": 600000
+  },
+  {
     "name": "save_link",
     "description": "Save a URL to the read-later library (idempotent; waits for the fetch).\nSave a URL to the read-later library. Idempotent on the normalized URL (strips tracking params and trailing slash): saving an already-saved page returns it unchanged with existing: true. Waits up to 10s for the background fetch so it can return the real title, site and excerpt; if the fetch is still pending or failed, that is reported instead of guessed.\nSinónimos: guarda esto, guardar enlace, para luego, guarda este artículo, marcador, guardar página",
     "schema": {
@@ -1091,7 +1235,7 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
   },
   {
     "name": "watch_add",
-    "description": "Follow a feed, a GitHub repository or a page for new things.\nFollow a URL for new things: an RSS/Atom feed, a GitHub repository (releases by default; github: tags|commits) or a plain page (text changes). Auto-detects the kind (a page that advertises a feed becomes a feed watch). kind list follows the repeated entries of a page without a feed (offers, products, posts) one by one, across `pages` next pages, stopping at the first page with nothing new; its selector is detected once (see watch_list_preview). Checked every every_min minutes (default 60); new entries become watch items and, with auto_save (default), saved links with the given tags. The first check is a baseline: existing entries are not 'new'.",
+    "description": "Follow a feed, a GitHub repository or a page for new things.\nFollow a URL for new things: an RSS/Atom feed, a GitHub repository (releases by default; github: tags|commits) or a plain page (text changes). Auto-detects the kind (a page that advertises a feed becomes a feed watch). kind list follows the repeated entries of a page without a feed (offers, products, posts) one by one, across `pages` next pages, stopping at the first page with nothing new; its selector is detected once (see watch_list_preview). Checked every every_min minutes (default 60); new entries become watch items and, with auto_save (default), saved links with the given tags. The first check is a baseline: existing entries are not 'new'.\nSinónimos: sigue este feed, avísame cuando, vigilar página, suscribirme, nuevas releases, cuando cambie, seguir repositorio",
     "schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2040,7 +2184,7 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
   },
   {
     "name": "video_digest",
-    "description": "Watch a video for you and return a cheap text digest — digiere este vídeo, resume el vídeo del tweet\nDownloads a video link (X/Twitter, YouTube, reels, any yt-dlp site; or path = a local file for a saved link), transcribes it, splits the picture into segments, reads screen text by OCR and summarizes chapters with local models, all on the user's PC. Returns status and the text of level (default brief = card + chapter index) with token counts and the paths of the files (digest.md, frames, contact sheet). focus: what you are looking for, so the summary answers it. Idempotent; queued/running: call again later. force redoes it.",
+    "description": "Watch a video for you and return a cheap text digest — digiere este vídeo, resume el vídeo del tweet\nDownloads a video link (X/Twitter, YouTube, reels, any yt-dlp site; or path = a local file for a saved link), transcribes it, splits the picture into segments, reads screen text by OCR and summarizes chapters with local models, all on the user's PC. Returns status and the text of level (default brief = card + chapter index) with token counts and the paths of the files (digest.md, frames, contact sheet). focus: what you are looking for, so the summary answers it. Idempotent; queued/running: call again later. force redoes it.\nSinónimos: mira este vídeo, de qué va el vídeo, resúmeme el vídeo, transcribe el tweet, vídeo largo, ver vídeo sin tokens",
     "schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -18323,6 +18467,30 @@ export const PUBLISHING_ANNOTATIONS: Record<string, { readOnlyHint: boolean; des
     "openWorldHint": false
   },
   "embed_status": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "library_references": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "library_reference_add": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "library_reference_search": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "library_reference_read": {
     "readOnlyHint": true,
     "destructiveHint": false,
     "idempotentHint": true,

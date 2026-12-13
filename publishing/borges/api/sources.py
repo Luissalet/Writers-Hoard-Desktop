@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .deps import services
@@ -45,8 +45,14 @@ class SourcePatch(BaseModel):
     enabled: bool | None = None
 
 
+class ZimSourceIn(BaseModel):
+    path: str = Field(..., min_length=1, max_length=2000, description="Absolute path of a .zim file (offline Wikipedia, Wikibooks, manuals).")
+    name: str = Field("", max_length=200, description="Shelf name; defaults to the file's own title.")
+    enabled: bool = True
+
+
 FaustusSourcePatch = SourcePatch  # the old name, kept
-SOURCE_KINDS = ("faustus", "links")
+SOURCE_KINDS = ("faustus", "links", "zim")
 
 
 def _with_progress(svc, collection) -> dict:
@@ -80,6 +86,44 @@ def add_links_source(request: Request, body: LinksSourceIn):
               "poll_minutes": body.poll_minutes}
     collection = svc.add_links_source(body.name, config, body.enabled)
     return _with_progress(svc, collection)
+
+
+@router.post("/zim", status_code=201)
+def add_zim_source(request: Request, body: ZimSourceIn):
+    """An offline reference shelf: the ZIM file is read in place (search and articles), never copied into the index."""
+    svc = services(request)
+    try:
+        collection, _created = svc.add_zim_source(body.path, body.name, body.enabled)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return _with_progress(svc, collection)
+
+
+@router.get("/zim/describe")
+def describe_zim(request: Request, path: str = Query(..., min_length=1, max_length=2000)):
+    from ..zim_source import ZimShelf
+    try:
+        return ZimShelf.describe(path)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@router.get("/zim/search")
+def search_zim(request: Request, q: str = Query(..., min_length=3, max_length=500), collection: int | None = Query(None, ge=1),
+               limit: int = Query(10, ge=1, le=50), mode: str = Query("auto", pattern="^(auto|fulltext|title)$")):
+    return services(request).zim.search(q, limit, collection, mode)
+
+
+@router.get("/zim/{source_id}/article")
+def zim_article(request: Request, source_id: int, path: str = Query("", max_length=2000), paragraph: int = Query(1, ge=1),
+                find: str = Query("", max_length=500), max_chars: int = Query(12000, ge=200, le=60000)):
+    from ..zim_source import ZimError
+    try:
+        return services(request).zim.read(source_id, path, paragraph, max_chars, find)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    except ZimError as error:
+        raise HTTPException(409, str(error)) from error
 
 
 @router.post("", status_code=201)

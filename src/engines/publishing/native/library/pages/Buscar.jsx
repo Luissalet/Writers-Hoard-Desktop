@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import Passage from "../components/Passage.jsx";
+import ZimArticle from "../components/ZimArticle.jsx";
 import { Empty, PageHeader, Snippet, TypeIcon } from "../components/ui.jsx";
 import { editorContext } from "../copilot-context.js";
 import { useContextProvider, useCopilotRefresh, useViewState } from "../copilot-hooks.js";
@@ -113,6 +114,7 @@ export default function Buscar() {
             <option value="folder">Solo documentos</option>
             <option value="faustus">Solo chats (Faustus)</option>
             <option value="links">Solo enlaces (Links Hoard)</option>
+            <option value="zim">Solo consulta sin conexión (Wikipedia, manuales)</option>
           </select>
           <label className="help flex items-center gap-1" title="Busca tal cual los identificadores (voice_speak), siglas (R2T2), CamelCase, tokens con cifras y el texto entre comillas o acentos graves">
             <input type="checkbox" checked={exact} onChange={(e) => change(setExact)(e.target.checked)} data-testid="search-exact" />
@@ -160,6 +162,7 @@ export default function Buscar() {
                       <div className="cite truncate text-[14px]">{h.citation}</div>
                       {h.kind === "chat" && <span className="chip chip-accent">{h.date || "chat"}</span>}
                       {h.kind === "link" && <span className="chip chip-accent">enlace · {h.date || ""}</span>}
+                      {h.source_kind === "zim" && <span className="chip chip-accent" data-testid="zim-hit">consulta</span>}
                       {h.matched_terms?.map((t) => <span key={t} className="chip chip-accent" title="Término exacto encontrado tal cual" data-testid="matched-term">{t}</span>)}
                     </div>
                     <div className="help truncate" title={`${h.collection} › ${h.rel_path}${h.section ? ` › ${h.section}` : ""}`}>
@@ -167,6 +170,8 @@ export default function Buscar() {
                         ? `${h.collection}${h.project ? ` › ${h.project}` : ""}`
                         : h.kind === "link"
                         ? `${h.collection} › ${h.url || h.rel_path}`
+                        : h.source_kind === "zim"
+                        ? `${h.collection} › ${h.title}${h.section ? ` › ${h.section}` : ""}`
                         : `${h.collection} › ${h.rel_path}${h.section && h.kind !== "md" && h.kind !== "html" && h.kind !== "docx" ? ` › ${h.section}` : ""}${h.line ? ` · l. ${h.line}` : ""}`}
                     </div>
                   </div>
@@ -188,7 +193,9 @@ export default function Buscar() {
             </div>
           ))}
         </div>
-        {open && <Passage target={open} onClose={() => setOpen(null)} />}
+        {open && (open.source_kind === "zim"
+          ? <ZimArticle target={open} onClose={() => setOpen(null)} />
+          : <Passage target={open} onClose={() => setOpen(null)} />)}
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ const window = nativeWindow('library');
 import { api } from "./api.js";
 
 const PAGE_NAMES = { buscar: "search", biblioteca: "library", colecciones: "collections", fuentes: "sources", estado: "status" };
-const EDITOR_ORDER = { "search-form": 0, "collection-form": 1, "faustus-source-form": 2, "links-source-form": 3 };
+const EDITOR_ORDER = { "search-form": 0, "collection-form": 1, "faustus-source-form": 2, "links-source-form": 3, "zim-source-form": 4 };
 const PREVIEW_CHARS = 240;
 
 // Fields of `draft` whose value differs from `initial` (compared as JSON, so arrays and "" clears count).

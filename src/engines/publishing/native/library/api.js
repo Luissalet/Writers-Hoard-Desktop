@@ -44,4 +44,8 @@ export const api = {
   updateSource: (id, patch) => request("PATCH", `/library/api/sources/${id}`, { body: patch }),
   removeSource: (id) => request("DELETE", `/library/api/sources/${id}`),
   syncSource: (id) => request("POST", `/library/api/sources/${id}/sync`),
+  addZimSource: (body) => request("POST", "/library/api/sources/zim", { body }),
+  describeZim: (path) => request("GET", "/library/api/sources/zim/describe", { params: { path } }),
+  zimSearch: (params) => request("GET", "/library/api/sources/zim/search", { params }),
+  zimArticle: (id, params) => request("GET", `/library/api/sources/zim/${id}/article`, { params }),
 };

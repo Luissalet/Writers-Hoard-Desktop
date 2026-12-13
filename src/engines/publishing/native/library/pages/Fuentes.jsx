@@ -12,6 +12,9 @@ const EMPTY_FORM = { base_url: "", name: "", username: "", password: "", token: 
 const FAUSTUS_FORM_BASE = { base_url: "", name: "", include_projects: "", poll_minutes: 10 };
 const EMPTY_LINKS = { name: "Mis enlaces", state: "all", tag: "", poll_minutes: 30 };
 const STATE_LABEL = { all: "todos", unread: "pendientes", read: "leídos", archived: "archivados" };
+const EMPTY_ZIM = { path: "", name: "" };
+const KIND_CHIP = { links: "enlaces", faustus: "Faustus", zim: "consulta sin conexión" };
+const gigabytes = (bytes) => (bytes ? `${(bytes / 1e9).toFixed(bytes > 1e10 ? 0 : 1)} GB` : "");
 
 export default function Fuentes() {
   const { status, act } = useApp();
@@ -19,6 +22,8 @@ export default function Fuentes() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [useToken, setUseToken] = useState(true);
   const [linksForm, setLinksForm] = useState(EMPTY_LINKS);
+  const [zimForm, setZimForm] = useState(EMPTY_ZIM);
+  const [zimInfo, setZimInfo] = useState(null);
 
   const load = () => api.sources().then((r) => setSources(r.sources)).catch(() => {});
   useEffect(() => {
@@ -33,6 +38,26 @@ export default function Fuentes() {
       Boolean(token || username || password));
   });
   useContextProvider(() => editorContext("links-source-form", null, EMPTY_LINKS, linksForm));
+  useContextProvider(() => editorContext("zim-source-form", null, EMPTY_ZIM, zimForm));
+
+  const checkZim = async () => {
+    setZimInfo(null);
+    if (!zimForm.path.trim()) return;
+    try {
+      setZimInfo(await api.describeZim(zimForm.path.trim()));
+    } catch (e) {
+      setZimInfo({ error: e.message });
+    }
+  };
+  const submitZim = async (e) => {
+    e.preventDefault();
+    const created = await act(() => api.addZimSource({ path: zimForm.path.trim(), name: zimForm.name.trim() }), "Obra de consulta añadida: se lee del propio fichero, sin copiarlo.");
+    if (created) {
+      setZimForm(EMPTY_ZIM);
+      setZimInfo(null);
+      load();
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -62,7 +87,10 @@ export default function Fuentes() {
   };
   const patch = (id, changes, message) => act(() => api.updateSource(id, changes), message).then(load);
   const remove = async (s) => {
-    if (!await nativeConfirm(`¿Quitar la fuente «${s.name}»? Se borra el índice de esas conversaciones; Faustus no se toca.`)) return;
+    const question = s.kind === "zim"
+      ? `¿Quitar la obra de consulta «${s.name}»? El fichero .zim no se borra.`
+      : `¿Quitar la fuente «${s.name}»? Se borra el índice de esas conversaciones; Faustus no se toca.`;
+    if (!await nativeConfirm(question)) return;
     act(() => api.removeSource(s.id), "Fuente eliminada.").then(load);
   };
 
@@ -70,7 +98,7 @@ export default function Fuentes() {
 
   return (
     <div>
-      <PageHeader title="Fuentes" description="Además de carpetas, Borges puede indexar tus conversaciones de Faustus y los enlaces que guardas en Links Hoard: cada chat y cada enlace pasa a ser un documento citable." />
+      <PageHeader title="Fuentes" description="Además de carpetas, Borges puede indexar tus conversaciones de Faustus y los enlaces que guardas en Links Hoard (cada chat y cada enlace pasa a ser un documento citable) y consultar enciclopedias y manuales sin conexión en ficheros ZIM." />
       <form className="panel mb-6 grid gap-3 md:grid-cols-2" onSubmit={submit}>
         <div>
           <label className="label" htmlFor="base_url">URL de Faustus</label>
@@ -143,6 +171,31 @@ export default function Fuentes() {
         </div>
       </form>
 
+      <form className="panel mb-6 grid gap-3 md:grid-cols-4" onSubmit={submitZim} data-testid="zim-source-form">
+        <div className="md:col-span-4 text-[13px]">
+          <span className="font-semibold">Consulta sin conexión (ficheros ZIM)</span>
+          <span className="help ml-2">Wikipedia, Wikibooks o manuales descargados como .zim (los de Kiwix). Se leen del propio fichero, sin copiarlos: búsqueda, artículos por párrafos y cita [«Artículo» · obra · §n]. El asistente y las demás apps los consultan a través de la búsqueda de la biblioteca.</span>
+        </div>
+        <div className="md:col-span-2">
+          <label className="label" htmlFor="zpath">Ruta del fichero .zim</label>
+          <input id="zpath" className="field" placeholder="D:\Consulta\wikipedia_es_all_maxi.zim" value={zimForm.path} onChange={(e) => setZimForm({ ...zimForm, path: e.target.value })} onBlur={checkZim} required />
+        </div>
+        <div>
+          <label className="label" htmlFor="zname">Nombre (opcional)</label>
+          <input id="zname" className="field" placeholder={zimInfo?.title || "el título del fichero"} value={zimForm.name} onChange={(e) => setZimForm({ ...zimForm, name: e.target.value })} />
+        </div>
+        <div className="flex items-end">
+          <button type="submit" className="btn btn-primary">Añadir obra de consulta</button>
+        </div>
+        {zimInfo && (
+          <div className="help md:col-span-4" role={zimInfo.error ? "alert" : undefined}>
+            {zimInfo.error
+              ? zimInfo.error
+              : `${zimInfo.title}${zimInfo.language ? ` · ${zimInfo.language}` : ""} · ${zimInfo.articles.toLocaleString("es-ES")} artículos · ${gigabytes(zimInfo.bytes)}${zimInfo.fulltext ? " · con índice de texto completo" : " · solo búsqueda por títulos"}`}
+          </div>
+        )}
+      </form>
+
       {sources && sources.length === 0 && (
         <Empty title="Sin fuentes todavía">Conecta tu Faustus o tus enlaces guardados para que el asistente pueda citar lo que decidisteis o lo que guardaste.</Empty>
       )}
@@ -156,14 +209,18 @@ export default function Fuentes() {
             <section key={s.id} className="panel-white">
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[16px] font-semibold">{s.name} <span className="chip ml-2">{s.kind === "links" ? "enlaces" : "Faustus"}</span></h2>
+                  <h2 className="text-[16px] font-semibold">{s.name} <span className="chip ml-2">{KIND_CHIP[s.kind] || s.kind}</span></h2>
                   <div className="help truncate">
                     {s.kind === "links"
                       ? `Links Hoard · ${STATE_LABEL[s.config?.state] || "todos"}${s.config?.tag ? ` · etiqueta ${s.config.tag}` : ""} · ${s.config?.base_url || (sync.via === "direct" ? "directo" : "vía Hoard Hub")}`
+                      : s.kind === "zim"
+                      ? `${s.config?.path || ""}${s.config?.language ? ` · ${s.config.language}` : ""}`
                       : s.config?.base_url}
                   </div>
                   <div className="help mt-1 num">
-                    {st.documents ?? 0} {s.kind === "links" ? "enlaces" : "chats"} indexados{sync.error_count ? ` · ${sync.error_count} con error` : ""} · última sincronización {when(sync.last_run)}
+                    {s.kind === "zim"
+                      ? `${(s.config?.articles ?? 0).toLocaleString("es-ES")} artículos · ${gigabytes(s.config?.bytes)}${s.config?.fulltext ? " · texto completo" : " · solo títulos"}${sync.last_error ? ` · ${sync.last_error}` : ""} · comprobado ${when(sync.last_run)}`
+                      : `${st.documents ?? 0} ${s.kind === "links" ? "enlaces" : "chats"} indexados${sync.error_count ? ` · ${sync.error_count} con error` : ""} · última sincronización ${when(sync.last_run)}`}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-[12px]">

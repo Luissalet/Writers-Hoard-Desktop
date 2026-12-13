@@ -24,4 +24,6 @@ python-multipart==0.0.32
 pypdfium2==5.14.0
 pypdf[crypto]==6.21.1
 pillow==12.3.0
+# Offline reference shelves of the library: ZIM files (offline Wikipedia, Wikibooks, manuals) read in place.
+libzim==4.1.0
 pytest-asyncio==1.4.0

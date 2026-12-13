@@ -21,7 +21,8 @@ library_add_collection and library_reindex change the index; call them only when
 The library can also hold the user's own past Faustus conversations (a `faustus` source), indexed as one document per chat. For questions about past conversations or decisions ("¿qué dijimos?", "¿qué decidimos?", "¿en qué quedamos?", "what did we decide", "what did we say about"), call library_search with source="faustus" (optionally since/until for a date range), or chats_recent to browse recent chats, then quote the `citation` field verbatim — it already reads like `[chat «Title» · date · turno N]`.
 Other apps of the family use `embed_texts` / `embed_status` to embed text with this library's multilingual model (not for answering the user).
 Some passages carry generated question keys (2-3 questions the passage answers); a hit found through one has `matched_question`. library_question_keys says which documents have them; library_generate_questions and library_question_keys_settings change them, only when the user asks.
-A `links` source indexes the user's saved links from Links Hoard (one document per link, the page text as Links Hoard extracted it). For "what did I save about", "aquel artículo que guardé", "dónde leí", call library_search with source="links"; the citation reads `[enlace «Title» · site]` and the hit carries the `url`."""
+A `links` source indexes the user's saved links from Links Hoard (one document per link, the page text as Links Hoard extracted it). For "what did I save about", "aquel artículo que guardé", "dónde leí", call library_search with source="links"; the citation reads `[enlace «Title» · site]` and the hit carries the `url`.
+Offline reference shelves (`zim` sources) are ZIM files on the user's disk: offline Wikipedia, Wikibooks, technical manuals. They are read in place, never copied into the index. For encyclopedic facts, definitions, history, places or how-tos, call library_reference_search (or library_search with source="zim"; a plain library_search also adds up to three shelf hits). Then library_reference_read with the hit's collection_id and reference_path (and `find` with the words you need) to read numbered paragraphs, and cite them as `[«Article» · shelf · §n]`. Never answer from the snippet alone. library_reference_add adds a .zim file, only when the user asks."""
 
 
 class SearchArgs(BaseModel):
@@ -29,7 +30,7 @@ class SearchArgs(BaseModel):
     collection: int | None = Field(None, ge=1, description="Restrict to one collection id (see library_collections).")
     mode: str = Field("hybrid", pattern="^(hybrid|bm25|dense)$", description="hybrid (default), bm25 (exact words) or dense (meaning).")
     limit: int = Field(8, ge=1, le=30)
-    source: str | None = Field(None, pattern="^(folder|faustus|links)$", description="Restrict to one source kind: 'faustus' for the user's past conversations, 'links' for saved links (Links Hoard), 'folder' for documents.")
+    source: str | None = Field(None, pattern="^(folder|faustus|links|zim)$", description="Restrict to one source kind: 'faustus' for the user's past conversations, 'links' for saved links (Links Hoard), 'folder' for documents, 'zim' for the offline reference shelves (offline Wikipedia, manuals).")
     since: str | None = Field(None, pattern="^\\d{4}-\\d{2}-\\d{2}$", description="ISO date (YYYY-MM-DD): only chats/documents dated on or after this.")
     until: str | None = Field(None, pattern="^\\d{4}-\\d{2}-\\d{2}$", description="ISO date (YYYY-MM-DD): only chats/documents dated on or before this.")
     questions: bool = Field(True, description="Use the generated question keys (when the library has them) as extra rankings; false searches the passage text only.")
@@ -80,14 +81,19 @@ class AddCollectionArgs(BaseModel):
 
 def _hit(h: dict) -> dict:
     keys = ("chunk_id", "document_id", "collection_id", "collection", "source_kind", "title", "kind", "rel_path",
-            "page", "section", "line", "date", "project", "url", "score", "citation", "snippet", "matched_question", "matched_terms")
-    return {k: h[k] for k in keys if k in h}
+            "page", "section", "line", "date", "project", "url", "score", "citation", "snippet", "matched_question", "matched_terms",
+            "reference_path", "paragraph", "matched_by")
+    out = {k: h[k] for k in keys if k in h}
+    if h.get("source_kind") == "zim":
+        out.pop("chunk_id", None)  # not a library chunk: read it with library_reference_read
+        out["read_with"] = "library_reference_read"
+    return out
 
 
 def run_search(services: Services, args: SearchArgs) -> dict:
     if args.collection is not None and services.collections.get(args.collection) is None:
         raise LookupError(f"Collection {args.collection} does not exist.")
-    result = services.search.search(args.q, args.mode, args.limit, args.collection, source=args.source, since=args.since, until=args.until, questions=args.questions, exact=args.exact)
+    result = services.library_search(args.q, args.mode, args.limit, args.collection, source=args.source, since=args.since, until=args.until, questions=args.questions, exact=args.exact)
     # knowledge.backend = shadow: the same question is also asked to Mopple in the background, only to compare (a no-op in local)
     services.observe_search(args.q, result, limit=args.limit, source=args.source,
                             filtered=bool(args.collection or args.source or args.since or args.until))
@@ -230,6 +236,62 @@ def run_question_keys_settings(services: Services, args: QuestionKeysSettingsArg
     return {"settings": services.question_keys.update_settings(patch) if patch else services.question_keys.settings(), "changed": sorted(patch)}
 
 
+# ---------- offline reference shelves (ZIM files: offline Wikipedia, Wikibooks, manuals) ----------
+class ReferenceAddArgs(BaseModel):
+    path: str = Field(..., min_length=1, max_length=2000, description="Absolute path of a .zim file on the user's PC (e.g. an offline Wikipedia).")
+    name: str = Field("", max_length=200, description="Shelf name; defaults to the file's own title.")
+
+
+class ReferenceSearchArgs(BaseModel):
+    q: str = Field(..., min_length=3, max_length=500, description="What to look up, in the language of the shelf when possible.")
+    collection_id: int | None = Field(None, ge=1, description="Restrict to one shelf (see library_references); omit for every shelf.")
+    limit: int = Field(8, ge=1, le=30)
+    mode: str = Field("auto", pattern="^(auto|fulltext|title)$", description="auto: the file's full-text index when it has one, else article titles; title: article titles only.")
+
+
+class ReferenceReadArgs(BaseModel):
+    collection_id: int = Field(..., ge=1, description="Shelf id from library_reference_search or library_references.")
+    path: str = Field("", max_length=2000, description="reference_path of the article; empty reads the shelf's main page.")
+    paragraph: int = Field(1, ge=1, description="First paragraph (§n) to return.")
+    find: str = Field("", max_length=500, description="Words to locate: reading starts at the paragraph that contains them best.")
+    max_chars: int = Field(6000, ge=200, le=40000)
+
+
+def run_references(services: Services, _: Empty) -> dict:
+    keys = ("path", "title", "language", "articles", "fulltext", "bytes", "date", "description")
+    return {"shelves": [{"id": c.id, "name": c.name, "enabled": c.enabled, **{k: c.config.get(k) for k in keys},
+                         "sync_status": c.sync_status} for c in services.collections.list_by_kind("zim")]}
+
+
+def run_reference_add(services: Services, args: ReferenceAddArgs) -> dict:
+    collection, created = services.add_zim_source(args.path, args.name)
+    return {"ok": True, "created": created, "shelf": collection.to_dict(),
+            "note": "Added; the file is read in place, nothing is copied." if created else "That file was already a shelf."}
+
+
+def run_reference_search(services: Services, args: ReferenceSearchArgs) -> dict:
+    if args.collection_id is not None:
+        shelf = services.collections.get(args.collection_id)
+        if shelf is None or shelf.kind != "zim":
+            raise LookupError(f"Reference shelf {args.collection_id} does not exist.")
+    result = services.zim.search(args.q, args.limit, args.collection_id, args.mode)
+    hits = [_hit(h) for h in result["hits"]]
+    note = None
+    if not services.zim.shelves():
+        note = "There are no reference shelves yet: library_reference_add adds a .zim file (offline Wikipedia, Wikibooks, manuals)."
+    elif not hits:
+        note = "Nothing found. Try the shelf's language, fewer words, or mode title."
+    return {"query": args.q, "hits": hits, "count": len(hits), "errors": result["errors"], "took_ms": result["took_ms"], "note": note}
+
+
+def run_reference_read(services: Services, args: ReferenceReadArgs) -> dict:
+    from .zim_source import ZimError
+    try:
+        return services.zim.read(args.collection_id, args.path, args.paragraph, args.max_chars, args.find)
+    except ZimError as error:
+        raise AppError("unreadable", str(error), status=409) from error
+
+
 # ---------- family service: text embeddings (the owner of `fam_embed`; see hoard_link docs/commons/services.md section 6) ----------
 EMBED_MAX_TEXTS = 512
 EMBED_TEXT_CHARS = 4000  # each text is cut here before the model sees it (the model reads far fewer tokens anyway)
@@ -271,7 +333,7 @@ def run_embed_status(services: Services, _: Empty) -> dict:
 
 
 TOOLS: list[Tool] = [
-    Tool("library_search", "Search your documents, past chats and saved links; exact citation, snippet. Busca documentos, chats, enlaces.\nHybrid BM25 + multilingual embeddings. Filter source='faustus' for chats, 'links' for saved links, since/until for a date range; citations read «Title», p. 12 / file.md § Section / [chat «Title» · date · turno N] / [enlace «Title» · site].\nSinónimos: buscar, dónde leí, dónde escribí, qué dijimos, qué decidimos, apuntes, mis documentos, mis chats, conversaciones, cita, página, biblioteca, libro, tesis, notas, artículo.", SearchArgs, ann(True), run_search),
+    Tool("library_search", "Search your documents, past chats and saved links; exact citation, snippet. Busca documentos, chats, enlaces.\nHybrid BM25 + multilingual embeddings. Filter source='faustus' for chats, 'links' for saved links, 'zim' for offline encyclopedias and manuals (a few of their hits also join an unfiltered search), since/until for a date range; citations read «Title», p. 12 / file.md § Section / [chat «Title» · date · turno N] / [enlace «Title» · site].\nSinónimos: buscar, dónde leí, dónde escribí, qué dijimos, qué decidimos, apuntes, mis documentos, mis chats, conversaciones, cita, página, biblioteca, libro, tesis, notas, artículo.", SearchArgs, ann(True), run_search),
     Tool("library_read", "Read the exact text of a page or section before quoting it. Keywords: leer página, cita textual, qué dice.\nRead the exact text of one page or section of a document (by page, section ordinal or a chunk_id from library_search), with prev/next pointers. Use it before quoting so the quote is verbatim.\nSinónimos: leer, página, sección, capítulo, pasaje, texto completo, cita textual, qué dice, manuscrito, libro, apuntes.", ReadArgs, ann(True), run_read),
     Tool("library_document", "Metadata and outline (pages or sections with titles) of one document.\nFor a PDF it also gives page_methods: per page how the text was read (text_layer, ocr, vision or empty) and why.\nSinónimos: documento, índice, esquema, capítulos, páginas, libro, tesis, ficha.", DocumentArgs, ann(True), run_document),
     Tool("library_documents", "List indexed documents, optionally filtered by collection or by title/file name. Paginated with next_cursor.\nSinónimos: mis documentos, lista, biblioteca, archivos, libros, PDF, qué tengo, apuntes.", DocumentsArgs, ann(True), run_documents),
@@ -284,6 +346,10 @@ TOOLS: list[Tool] = [
     Tool("library_question_keys", "Do passages have generated question keys? Per-document report. Claves de pregunta del índice.\nCounts of chunks with keys, without keys (empty, model unavailable, never processed) and questions, for the library, one collection or one document; whether the question model answers; whether question keys are on.\nSinónimos: preguntas generadas, claves de pregunta, índice de preguntas, qué preguntas responde, cobertura, estado del índice.", QuestionKeysArgs, ann(True), run_question_keys),
     Tool("library_generate_questions", "Generate or regenerate the question keys of a document or collection (write). Generar preguntas por fragmento.\nA small local model writes 2-3 questions per passage; they become extra search keys that point to the passage. Skips silently and marks the chunks when the model is unreachable. At most max_chunks per call. Only when the user asks.\nSinónimos: generar preguntas, regenerar claves, preguntas por fragmento, mejorar la búsqueda, indexar preguntas.", GenerateQuestionsArgs, ann(False, False, True), run_generate_questions),
     Tool("library_question_keys_settings", "Read or change the question-keys setting: on/off while indexing, local model and endpoint (write).\nOff by default. Omit all fields to read. Sinónimos: activar preguntas generadas, modelo de preguntas, configuración, claves de pregunta.", QuestionKeysSettingsArgs, ann(False, False, True), run_question_keys_settings),
+    Tool("library_references", "Offline reference shelves: the ZIM files (offline Wikipedia, Wikibooks, manuals) in the library.\nEach shelf with its title, language, number of articles and whether it has a full-text index.\nSinónimos: enciclopedia sin conexión, Wikipedia offline, manuales, obras de referencia, Kiwix, ZIM, estantería de consulta.", Empty, ann(True), run_references),
+    Tool("library_reference_add", "Add a ZIM file (offline Wikipedia, Wikibooks, manuals) as a read-only reference shelf (only when asked).\nThe file is read in place and never copied; adding the same file twice returns the existing shelf.\nSinónimos: añadir Wikipedia sin conexión, añadir ZIM, añadir enciclopedia, añadir manual offline, Kiwix.", ReferenceAddArgs, ann(False, False, True), run_reference_add),
+    Tool("library_reference_search", "Look something up in the offline encyclopedias and manuals (ZIM shelves). Busca en la Wikipedia sin conexión.\nFull-text search inside each shelf's own index (titles when it has none); each hit has a snippet, the paragraph (§n) it comes from and its citation. Read it with library_reference_read before quoting.\nSinónimos: Wikipedia, enciclopedia, consultar, definición, historia de, dónde está, quién fue, manual, documentación sin conexión, referencia.", ReferenceSearchArgs, ann(True), run_reference_search),
+    Tool("library_reference_read", "Read an article of an offline encyclopedia or manual as numbered paragraphs (§n) to quote and cite it.\nStarts at `paragraph`, or at the paragraph that best contains `find`; next_paragraph continues. Cite as [«Article» · shelf · §n].\nSinónimos: leer artículo, Wikipedia, enciclopedia, cita, párrafo, manual, documentación sin conexión.", ReferenceReadArgs, ann(True), run_reference_read),
     Tool("embed_texts", "Embed texts into vectors with the family's multilingual model. Keywords: embeddings, vectores.\nTurn 1 to 512 texts into unit-length vectors (document or query side) with Borges's multilingual MiniLM model, the one embedding space of the family; the answer says `model` and `dim`: store both next to the vectors and re-embed when they change. For programs, not for reading.\nSinónimos: embeddings, vectores, incrustaciones, representar texto, similitud semántica, búsqueda semántica, modelo de lenguaje.", EmbedTextsArgs, ann(True), run_embed_texts),
     Tool("embed_status", "State of the embedding model: ready, loading, downloading or disabled. Keywords: modelo de embeddings, listo.\nWhether `embed_texts` can answer now: backend, model, dimension, state (disabled, loading, downloading, ready, error), error and load time. Check before indexing a lot of text.\nSinónimos: estado del modelo, modelo de embeddings, está listo, cargando, descargando, dimensión, vectores.", Empty, ann(True), run_embed_status),
 ]
