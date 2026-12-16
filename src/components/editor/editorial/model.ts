@@ -27,11 +27,16 @@ export interface EditorialReferenceNotice { citationId: string; sourceId: string
 export const EDITORIAL_ATTRIBUTES = {
   styleDefinition: 'data-wh-editorial-style', styleId: 'data-wh-style-id',
   section: 'data-wh-section', citation: 'data-wh-citation', bibliography: 'data-wh-bibliography',
+  /** `<block>/<part>` of a section received with its sources (services/evidenceDraft). */
+  evidencePart: 'data-wh-evidence-part',
 } as const;
 export const DEFAULT_EDITORIAL_SECTION: Omit<EditorialSection, 'id'> = {
   start: 'continuous', pageWidth: 595.2756, pageHeight: 841.8898,
   marginTop: 72, marginRight: 72, marginBottom: 72, marginLeft: 72, header: '', footer: '',
 };
+/** The kinds of node a received section is made of. */
+export const EVIDENCE_PART_NODES = ['paragraph', 'heading', 'image', 'table', 'bulletList', 'orderedList', 'blockquote', 'codeBlock'];
+export const evidencePartId = (value: unknown): string | null => typeof value === 'string' && /^[A-Za-z0-9_-]{1,60}\/[a-z0-9]{1,12}$/.test(value) ? value : null;
 const record = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 export function normalizeEditorialStyle(value: unknown): NamedEditorialStyle | null {

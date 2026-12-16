@@ -5,6 +5,13 @@ import Image from '@tiptap/extension-image';
 import { db } from '@/db';
 import { FootnoteNode } from '@/components/editor/footnotes/FootnoteNode';
 import { createAdvancedExtensions, normalizeAdvancedHtml } from '@/components/editor/advanced';
+import { createWritingBlockExtensions } from '@/components/editor/blocks/extensions';
+import { CodexBlock } from '@/components/editor/codexBlocks/CodexBlock';
+import { MediaBlock } from '@/components/editor/mediaBlocks/MediaBlock';
+import { PrepCheck, PrepEncounter, PrepHandout } from '@/components/editor/prepBlocks/PrepNodes';
+import { ToolDocumentBlock } from '@/components/editor/toolBlocks/ToolDocumentBlock';
+import { WikiHidden, WikiHiddenBlock, WikiSpoiler } from '@/components/editor/wiki/marks';
+import { SourceToolBlock } from '@/engines/local/blocks/SourceToolBlock';
 import { createRevisionExtensions } from '@/engines/writings/revisions';
 import { createEditorialExtensions, describeEditorial, describeEditorialReferences, executeEditorialOperation, citationFromReference, type EditorialOperation } from '@/engines/writings/editorial';
 import { getWriting, updateWriting, WritingConflictError } from '@/engines/writings/operations';
@@ -16,9 +23,13 @@ import type { Writing } from '@/types';
 import type { Citation } from '@/types/projectTools';
 import { assertEngineEnabled, assertRowInScope, BridgeError, requireString, withAudit, type ToolArgs } from './shared';
 
-/** The same chapter schema is used for editorial and language operations. */
+/**
+ * The chapter's whole schema, without its views: a block this editor did not know would be dropped from the text the
+ * first time a tool saved it. Every node and mark of TiptapEditor belongs here too.
+ */
 export function createWritingEditor(content: string): Editor {
-  return new Editor({ element: document.createElement('div'), extensions: [StarterKit.configure({ link: false }), CodexLink.configure({ openOnClick: false }), Image.configure({ allowBase64: true }), FootnoteNode, ...createAdvancedExtensions(), ...createRevisionExtensions(), ...createEditorialExtensions()], content: normalizeAdvancedHtml(content) });
+  return new Editor({ element: document.createElement('div'), extensions: [StarterKit.configure({ link: false }), CodexLink.configure({ openOnClick: false }), Image.configure({ allowBase64: true }), FootnoteNode, ...createAdvancedExtensions(), ...createWritingBlockExtensions(), ...createRevisionExtensions(), ...createEditorialExtensions(),
+    WikiHidden, WikiHiddenBlock, WikiSpoiler, ...[CodexBlock, MediaBlock, PrepCheck, PrepEncounter, PrepHandout, ToolDocumentBlock].map(block => block.configure({ nodeView: false })), SourceToolBlock.configure({ nodeView: false })], content: normalizeAdvancedHtml(content) });
 }
 export async function writingForEditorial(args: ToolArgs, editing: boolean): Promise<Writing> {
   const writing = await getWriting(requireString(args, 'id'));

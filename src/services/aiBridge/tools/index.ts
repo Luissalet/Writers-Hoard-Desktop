@@ -35,6 +35,7 @@ import { FICTION_HANDLERS } from './fiction';
 import { PUBLISHING_HANDLERS } from './publishing';
 import { REVISION_HANDLERS } from './revisions';
 import { EDITORIAL_HANDLERS } from './editorialDocument';
+import { EVIDENCE_DRAFT_HANDLERS } from './evidenceDraft';
 import { PROOFING_HANDLERS } from './proofing';
 import { MODEL_HANDLERS } from '@/engines/model-viewer/bridge';
 import { RADAR_HANDLERS } from '@/engines/radar/bridge';
@@ -418,6 +419,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...DOCUMENT_HANDLERS,
   ...REVISION_HANDLERS,
   ...EDITORIAL_HANDLERS,
+  ...EVIDENCE_DRAFT_HANDLERS,
   ...PROOFING_HANDLERS,
   wh_get_writing_headings: whGetWritingHeadings,
   ...codexFolderHandlers,

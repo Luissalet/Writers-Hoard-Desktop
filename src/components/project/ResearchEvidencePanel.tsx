@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '@/db';
 import { useLocaleStore } from '@/stores/localeStore';
@@ -8,6 +8,7 @@ import { getResearchEvidence, ResearchEvidenceError, safeResearchUrl, saveResear
 import { researchEvidenceCopy } from './researchEvidenceCopy';
 import ReadingListImport from './ReadingListImport';
 import FamilyLink from '@/components/family/FamilyLink';
+import { useDeepLinkParam } from '@/engines/_shared/useDeepLinkParam';
 import SourceGradeControls from './SourceGradeControls';
 
 const field = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-gold';
@@ -54,6 +55,10 @@ function EvidencePanel({ projectId }: { projectId: string }) {
   }
   const selectedSnapshotId = source.startsWith('snapshot:') ? source.slice(9) : data?.citations.find(row => row.id === source.slice(9))?.snapshotId;
   const sourceText = data?.snapshots.find(row => row.id === selectedSnapshotId)?.extractedText;
+  const wanted = useDeepLinkParam('citation');
+  const wantedRow = useRef<HTMLLIElement>(null);
+  const wantedReady = Boolean(wanted && data?.rows.some(row => row.citation.id === wanted));
+  useEffect(() => { if (wantedReady) wantedRow.current?.scrollIntoView({ block: 'center' }); }, [wanted, wantedReady]);
   const rows = data?.rows.filter(row => filter === 'all' || row.evidence.status === filter) ?? [];
   return <section className="space-y-4 rounded-xl border border-border bg-surface p-5" aria-labelledby={`${prefix}-title`}>
     <h3 id={`${prefix}-title`} className="text-lg font-semibold text-text-primary">{c.title}</h3>
@@ -88,7 +93,7 @@ function EvidencePanel({ projectId }: { projectId: string }) {
       </form>}
       {!!data.rows.length && <label className="block max-w-xs space-y-1 text-sm text-text-primary"><span>{c.filter}</span><select className={field} value={filter} onChange={event => setFilter(event.target.value)}><option value="all">{c.all}</option>{Object.entries(c.statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
       {!rows.length && <p className="text-sm text-text-secondary">{data.rows.length ? c.noMatches : c.empty}</p>}
-      <ul className="divide-y divide-border">{rows.map(({ citation, evidence }) => <li key={evidence.id} className="space-y-2 py-4 first:pt-0">
+      <ul className="divide-y divide-border">{rows.map(({ citation, evidence }) => <li key={evidence.id} ref={citation.id === wanted ? wantedRow : undefined} data-citation-id={citation.id} className={`space-y-2 py-4 first:pt-0 ${citation.id === wanted ? 'border-l-2 border-accent-gold pl-3' : ''}`}>
         <div className="flex flex-wrap items-start justify-between gap-2"><p className="max-w-prose whitespace-pre-wrap break-words font-medium text-text-primary">{evidence.statement}</p><button className={button} disabled={showForm} onClick={() => { setEditing({ citation, evidence }); setDraft({ statement: evidence.statement, kind: evidence.kind, quote: evidence.quote, locator: evidence.locator, status: evidence.status, notes: evidence.notes }); setSource(`citation:${citation.id}`); setShowForm(true); setSaved(false); }}>{c.edit}</button></div>
         <p className="text-sm text-text-secondary">{c.kinds[evidence.kind]} · {c.statuses[evidence.status]}</p>
         {evidence.quote && <blockquote className="max-w-prose whitespace-pre-wrap break-words border-l border-border pl-3 text-sm text-text-primary">{evidence.quote}</blockquote>}

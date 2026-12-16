@@ -1,5 +1,5 @@
 import { Extension, Node, type AnyExtension } from '@tiptap/core';
-import { EDITORIAL_ATTRIBUTES as A, normalizeEditorialStyle, normalizeEditorialSection, normalizeEditorialCitation, parseEditorialAttribute, serializeEditorialMetadata } from './model';
+import { EDITORIAL_ATTRIBUTES as A, EVIDENCE_PART_NODES, evidencePartId, normalizeEditorialStyle, normalizeEditorialSection, normalizeEditorialCitation, parseEditorialAttribute, serializeEditorialMetadata } from './model';
 
 const StyleDefinition = Node.create({
   name: 'editorialStyleDefinition', group: 'block', atom: true, selectable: false,
@@ -33,6 +33,10 @@ const Attributes = Extension.create({
     { types: ['paragraph', 'heading'], attributes: {
       editorialStyleId: { default: null, parseHTML: (element: HTMLElement) => element.getAttribute(A.styleId), renderHTML: (attrs: Record<string, unknown>) => typeof attrs.editorialStyleId === 'string' && attrs.editorialStyleId ? { [A.styleId]: attrs.editorialStyleId } : {} },
       editorialBibliography: { default: null, parseHTML: (element: HTMLElement) => element.getAttribute(A.bibliography), renderHTML: (attrs: Record<string, unknown>) => typeof attrs.editorialBibliography === 'string' && attrs.editorialBibliography ? { [A.bibliography]: attrs.editorialBibliography } : {} },
+    } },
+    // Splitting a paragraph leaves the mark on its first half: the second one is the author's.
+    { types: EVIDENCE_PART_NODES, attributes: {
+      evidencePart: { default: null, keepOnSplit: false, parseHTML: (element: HTMLElement) => evidencePartId(element.getAttribute(A.evidencePart)), renderHTML: (attrs: Record<string, unknown>) => { const part = evidencePartId(attrs.evidencePart); return part ? { [A.evidencePart]: part } : {}; } },
     } },
   ],
   onCreate() {

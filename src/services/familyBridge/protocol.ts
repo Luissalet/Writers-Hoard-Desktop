@@ -26,9 +26,14 @@ export const ALLOWED_CALLS: Readonly<Record<string, readonly string[]>> = {
   mopple: ['mopple_reading_lists'],
   // Read only: a chart or table with its provenance, filed as a cited data table.
   nightingale: ['data_handoff'],
+  // Figures received and renditions sent travel through the shared project's files. The bytes of a download come back
+  // in the answer as `base64`, fetched and measured by main.
+  atlas: ['atlas_projects', 'atlas_file_download', 'atlas_file_upload', 'register_work_file'],
+  cicero: ['deck_from_sections', 'family_delivery_get'],
+  kafka: ['kafka_dossier_status', 'kafka_dossier_prepare', 'archive_revision', 'family_delivery_get'],
 };
 
-export type FamilyCallApp = 'prospero' | 'scheherazade' | 'coase' | 'nightingale' | 'mopple';
+export type FamilyCallApp = 'prospero' | 'scheherazade' | 'coase' | 'nightingale' | 'mopple' | 'atlas' | 'cicero' | 'kafka';
 
 /** The hub's own link store: "this record here came from / went to that record there". */
 export const REF_RELATIONS = ['sent_to', 'imported_from', 'derived_from'] as const;
@@ -75,7 +80,7 @@ export type FamilyCallResponse =
   | { ok: false; code: FamilyCallFailure; error: string; app?: string; tool?: string };
 
 /** Human labels for toasts and tool results. */
-export const APP_LABEL: Readonly<Record<FamilyCallApp, string>> = { prospero: 'Prospero', scheherazade: 'Scheherazade', coase: 'Coase', nightingale: 'Nightingale', mopple: 'Mopple' };
+export const APP_LABEL: Readonly<Record<FamilyCallApp, string>> = { prospero: 'Prospero', scheherazade: 'Scheherazade', coase: 'Coase', nightingale: 'Nightingale', mopple: 'Mopple', atlas: 'Atlas', cicero: 'Cicero', kafka: 'Kafka' };
 
 export function isFamilyCallApp(value: unknown): value is FamilyCallApp {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ALLOWED_CALLS, value);

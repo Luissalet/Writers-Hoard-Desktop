@@ -65,8 +65,49 @@ export type FamilyOpenTarget =
   /** The library has no page per collection: the list opens. */
   | { kind: 'library-collections'; route: '/publishing'; module: 'library'; hash: '#/colecciones'; exact: false }
   | { kind: 'project'; route: string; projectId: string; exact: true }
+  /** One item of a project. Its project is looked up when it is opened: a URI names the item, not where it is kept. */
+  | { kind: 'item'; table: WriterItemPlace['table']; engine: string; param: string; id: string; quote?: string; block?: string; route: '/'; exact: true }
   /** The story engine has no address for one world: its home opens. */
   | { kind: 'story-world'; route: '/fiction'; exact: false };
+
+export interface WriterItemPlace {
+  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations';
+  engine: string;
+  /** The query parameter that engine reads to open one item. */
+  param: string;
+}
+
+/** `hoard://writer/<kind>/<id>`: where each kind of item lives in a project. The manifest's `x-family.open` lists the same kinds. */
+export const WRITER_ITEMS: Readonly<Record<string, WriterItemPlace>> = {
+  writing: { table: 'writings', engine: 'writings', param: 'writing' },
+  chapter: { table: 'writings', engine: 'writings', param: 'writing' },
+  codex: { table: 'codexEntries', engine: 'codex', param: 'entry' },
+  character: { table: 'codexEntries', engine: 'codex', param: 'entry' },
+  place: { table: 'codexEntries', engine: 'codex', param: 'entry' },
+  note: { table: 'notes', engine: 'notes', param: 'note' },
+  map: { table: 'worldMaps', engine: 'maps', param: 'map' },
+  board: { table: 'boards', engine: 'board', param: 'board' },
+  timeline: { table: 'timelines', engine: 'timeline', param: 'entity' },
+  event: { table: 'timelineEvents', engine: 'timeline', param: 'entity' },
+  relationship: { table: 'relationships', engine: 'relationships', param: 'entity' },
+  scene: { table: 'scenes', engine: 'dialog-scene', param: 'entity' },
+  world: { table: 'generatedWorlds', engine: 'worldgen', param: 'world' },
+  outline: { table: 'outlines', engine: 'outline', param: 'outline' },
+  storyboard: { table: 'storyboards', engine: 'storyboard', param: 'entity' },
+  biography: { table: 'biographies', engine: 'biography', param: 'bio' },
+  seed: { table: 'seeds', engine: 'seeds', param: 'seed' },
+  citation: { table: 'citations', engine: 'overview', param: 'citation' },
+};
+
+const ITEM_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,160}$/;
+
+/** What a chapter's locator names: `quote/<words>` (the passage itself) or `block/<id>` (a section received with its sources). */
+export function chapterPlace(locator: string | null): { quote?: string; block?: string } {
+  const named = /^(quote|block)\/(.+)$/s.exec(locator ?? '');
+  if (!named) return {};
+  const value = decode(named[2]).trim();
+  return named[1] === 'quote' ? { quote: value } : { block: value };
+}
 
 const LIBRARY_ID = /^\d{1,12}$/;
 const LIBRARY_UNIT = /^unit\/(\d{1,9})(?:\/chunk\/\d{1,9})?$/;
@@ -87,7 +128,13 @@ export function familyOpenTarget(uri: unknown, locator?: unknown): FamilyOpenTar
     return { kind: 'library-collections', route: '/publishing', module: 'library', hash: '#/colecciones', exact: false };
   }
   if (parsed.app === 'writer' && parsed.kind === 'project' && PROJECT_ID.test(parsed.id)) {
+    const chapter = /^writing\/([^/]+)$/.exec(parsed.locator ?? '')?.[1];
+    if (chapter && ITEM_ID.test(chapter)) return { kind: 'item', ...WRITER_ITEMS.writing, id: chapter, route: '/', exact: true };
     return { kind: 'project', route: `/project/${parsed.id}`, projectId: parsed.id, exact: true };
+  }
+  const item = parsed.app === 'writer' && Object.prototype.hasOwnProperty.call(WRITER_ITEMS, parsed.kind) ? WRITER_ITEMS[parsed.kind] : undefined;
+  if (item && ITEM_ID.test(parsed.id)) {
+    return { kind: 'item', ...item, id: parsed.id, ...(item.table === 'writings' ? chapterPlace(parsed.locator) : {}), route: '/', exact: true };
   }
   if (parsed.app === 'scheherazade' && parsed.kind === 'world' && parsed.id.length <= 120) {
     return { kind: 'story-world', route: '/fiction', exact: false };

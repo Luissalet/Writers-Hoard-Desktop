@@ -83,6 +83,7 @@ import VoicePanel from './voice/VoicePanel';
 import type { DialogueAnchor } from '../voice/dialogue';
 import { navigateEditorToDialogue } from '../voice/navigation';
 import PacingPanel from './pacing/PacingPanel';
+import EvidenceDraftPanel from './evidenceDraft/EvidenceDraftPanel';
 import DriftPanel from './planDrift/DriftPanel';
 import ReferencePanel from './ReferencePanel';
 import { referenceDockPx, useReferencePrefs } from './referencePrefs';
@@ -2940,6 +2941,13 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 projectId={projectId}
                 writing={openWriting}
                 onUpdateWriting={handleMetaUpdate}
+              />
+              <EvidenceDraftPanel
+                key={`evidence-draft-${openWriting.id}`}
+                writingId={openWriting.id}
+                content={editedContent}
+                prepare={flushSave}
+                onOpen={handleJudgeNavigate}
               />
               <VoicePanel
                 key={`voice-${openWriting.id}`}

@@ -4,11 +4,24 @@
 
 import { db } from '@/db';
 import { requestPublishingOpen } from '@/engines/publishing/openRequest';
+import type { EvidenceDraft } from '@/services/evidenceDraft/types';
 import { familyOpenTarget, isOwnFamilyApp, parseFamilyUri, type FamilyOpenTarget, type FamilyRecallRequest, type FamilyRecallResponse } from './targets';
 
 export type FamilyOpenOutcome =
   | { ok: true; where: 'here' | 'hub'; exact: boolean; appName?: string }
   | { ok: false; code: string };
+
+/** The address of one item inside its project, or null when this library does not hold it. */
+export async function writerItemPath(target: Extract<FamilyOpenTarget, { kind: 'item' }>): Promise<string | null> {
+  const row = await db.table(target.table).get(target.id) as { projectId?: string; content?: string; evidenceDraft?: EvidenceDraft } | undefined;
+  if (!row?.projectId) return null;
+  const base = `/project/${encodeURIComponent(row.projectId)}`;
+  if (target.table === 'citations') return `${base}/overview?panel=research&citation=${encodeURIComponent(target.id)}`;
+  // A received section is found by its own first words: they move with it.
+  const block = target.block ? row.evidenceDraft?.blocks.find(item => item.id === target.block || item.key === target.block) : undefined;
+  const quote = target.quote ?? block?.parts.find(part => part.kind === 'text' && part.text)?.text;
+  return `${base}/${target.engine}?${target.param}=${encodeURIComponent(target.id)}${quote ? `&quote=${encodeURIComponent(quote.slice(0, 300))}` : ''}`;
+}
 
 /** Go to one of this app's own places. A project that is not in this library is reported, not opened. */
 export async function applyFamilyTarget(target: FamilyOpenTarget, navigate: (to: string) => void): Promise<FamilyOpenOutcome> {
@@ -16,6 +29,12 @@ export async function applyFamilyTarget(target: FamilyOpenTarget, navigate: (to:
     const project = await db.projects.get(target.projectId).catch(() => undefined);
     if (!project) return { ok: false, code: 'not-found' };
     navigate(target.route);
+    return { ok: true, where: 'here', exact: true };
+  }
+  if (target.kind === 'item') {
+    const path = await writerItemPath(target).catch(() => null);
+    if (!path) return { ok: false, code: 'not-found' };
+    navigate(path);
     return { ok: true, where: 'here', exact: true };
   }
   if (target.kind === 'library-document' || target.kind === 'library-collections') {

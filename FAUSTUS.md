@@ -5,7 +5,7 @@ En Source compartido, pegar varios párrafos en bloques de texto raíz consecuti
 ## Family layer: read status, open by URI, links, related and memory search (2026-12-09)
 
 - `GET /api/knowledge` (bridge, token): the library's shadow counters when its worker is already up, `{ ok }` otherwise. Never starts a worker or a module (`PublishingService.knowledgeBlock()`, 800 ms limit, reused 10 s). Declared as `x-family.status_path: {"library": "/api/knowledge"}`.
-- `POST /api/family/open { uri, locator? }` (bridge, token, no `Origin`): brings the window forward (creates it when there is none) and shows the item at once. Destinations come from one table (`src/services/familyOpen/targets.ts`): library document and unit, collections list, project, story engine. `{}` only focuses. Declared as `x-family.open_route` plus `x-family.open` patterns. The Hub's half of `open_route` is not applied yet.
+- `POST /api/family/open { uri, locator? }` (bridge, token, no `Origin`): brings the window forward (creates it when there is none) and shows the item at once. Destinations come from one table (`src/services/familyOpen/targets.ts`): library document and unit, collections list, project, any project item (`WRITER_ITEMS`: writing, codex, note, map, board, timeline, event, relationship, scene, world, outline, storyboard, biography, seed, citation; its project is looked up when it opens), story engine. A chapter takes the locators `quote/<words>` and `block/<id>`. `{}` only focuses. Declared as `x-family.open_route` plus `x-family.open` patterns.
 - Internal route `/open?uri=&locator=`: the same table, from inside the app.
 - IPC (main window only): `family:pendingOpen`, `family:open` (another app's item through the Hub, `POST /api/open` with `start: true`), `family:recall` (`GET /api/open/recall`, the central memory; it is never started from here).
 - `FamilyLink` / `FamilyText`: `hoard://` references as links «App · title» in read-only views.
@@ -27,6 +27,14 @@ Desde MCP, `wh_create_project` da de alta el proyecto. `wh_production_dossier`
 compila el expediente, y `wh_production_to_prospero` prepara el borrador.
 El [contrato del expediente](docs/AI-BRIDGE.md#expedientes-de-producción)
 describe los campos y su procedencia.
+
+## Secciones recibidas con sus fuentes y envío de capítulos
+
+- `draft_from_evidence` recibe el sobre de la familia (`v, request_id, flow_id, origin, scope, project, payload`) con `payload.project` (`hoard://writer/project/<id>`, con `locator: writing/<id>` para escribir en un capítulo) y `payload.sections` (`key, heading, body, citations[], figures[]`). Crea un capítulo o renueva el que ya tiene esas secciones (misma `origin.uri` y `key`). `family_delivery_get {request_id}` devuelve el resultado sin repetirlo. Códigos: `request_mismatch`, `project_missing`, `writings_off`, `sections_empty`, `atlas_unavailable`, `revision_unavailable`, `writing_changed`.
+- Una revisión renueva los párrafos que siguen como llegaron, las figuras (conservan ancho, marco y alineación) y la revisión de cada cita. El párrafo editado se queda y la redacción nueva espera en `pending`. Lo que el autor quitó no vuelve.
+- `wh_get_evidence_draft {id}` lee las secciones en su orden actual, con el estado de cada párrafo y la fuente de cada cita. `wh_edit_evidence_draft {id, action: move|take|keep, section, before?, part?}` las ordena o resuelve lo que espera. Todo se deshace.
+- `wh_send_chapter {id, destination: cicero|kafka, atlasProject?, dossier?, newDossier?}` envía el capítulo con sus citas y figuras. Los archivos pasan por un proyecto de Atlas. Un capítulo sin cambios no se envía dos veces; en Kafka cada versión enlaza la anterior.
+- La interfaz es el panel «Fuentes y entregas», junto al capítulo. Código en `src/services/evidenceDraft/`; prueba en `tests/evidence-draft.browser.ts`.
 
 ## Evidencia de un puesto de investigación
 

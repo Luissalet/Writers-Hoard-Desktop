@@ -1,6 +1,7 @@
 import { isIpcChannelAllowedForRole } from '../electron/security';
 import { buildRecall, familyOpenInHub, familyRecall, parseOpenDelivery, type FamilyHubDeps, type HubReply } from '../electron/familyOpen';
-import { familyOpenTarget, findFamilyUris, isOwnFamilyApp, parseFamilyUri } from '../src/services/familyOpen/targets';
+import { readFileSync } from 'node:fs';
+import { WRITER_ITEMS, familyOpenTarget, findFamilyUris, isOwnFamilyApp, parseFamilyUri } from '../src/services/familyOpen/targets';
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -46,8 +47,19 @@ export async function runFamilyOpenMainTests(): Promise<string[]> {
   assert(collection?.kind === 'library-collections' && collection.exact === false, 'a collection opens the list and says it is not exact');
   const project = familyOpenTarget('hoard://writer/project/abc_DEF-123');
   assert(project?.kind === 'project' && project.route === '/project/abc_DEF-123' && project.exact, 'a project opens its page');
+  const line = familyOpenTarget('hoard://writer/writing/w-1', 'quote/La lluvia%20cesó');
+  assert(line?.kind === 'item' && line.table === 'writings' && line.id === 'w-1' && line.quote === 'La lluvia cesó' && line.exact, 'a passage of a chapter has a place');
+  const section = familyOpenTarget('hoard://writer/writing/w-1#block/block-7');
+  assert(section?.kind === 'item' && section.block === 'block-7' && section.quote === undefined, 'a received section has a place');
+  const chapter = familyOpenTarget('hoard://writer/project/p1', 'writing/w-1');
+  assert(chapter?.kind === 'item' && chapter.id === 'w-1', 'a delivery answer opens the chapter it made');
+  const manifestKinds = new Set((JSON.parse(readFileSync('faustus-plugin.json', 'utf8')) as { 'x-family': { open: Array<{ uri: string }> } })['x-family'].open.map(row => /^hoard:\/\/writer\/([a-z]+)\//.exec(row.uri)?.[1]).filter(Boolean));
+  for (const kind of Object.keys(WRITER_ITEMS)) {
+    assert(familyOpenTarget(`hoard://writer/${kind}/a1`)?.kind === 'item', `${kind} opens`);
+    assert(manifestKinds.has(kind), `the manifest declares ${kind}`);
+  }
   assert(familyOpenTarget('hoard://scheherazade/world/w1')?.route === '/fiction', 'a story world opens the story engine');
-  for (const none of ['hoard://links/link/5', 'hoard://borges/document/abc', 'hoard://borges/document/1/extra', 'hoard://borges/document/..', 'hoard://writer/project/a/b', 'hoard://writer/project/..%2F..', 'hoard://writer/codex/c1', 'hoard://borges/chunk/4', 'hoard://writer/project/%2e%2e']) {
+  for (const none of ['hoard://links/link/5', 'hoard://borges/document/abc', 'hoard://borges/document/1/extra', 'hoard://borges/document/..', 'hoard://writer/project/a/b', 'hoard://writer/project/..%2F..', 'hoard://writer/codex/c/1', 'hoard://writer/codex/..', 'hoard://writer/secret/c1', 'hoard://borges/chunk/4', 'hoard://writer/project/%2e%2e']) {
     assert(familyOpenTarget(none) === null, `no place should exist for ${none}`);
   }
   passed.push('Family open: grammar, and a closed table of destinations (document, passage, collection, project, story world); nothing else has a place');
