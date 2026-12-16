@@ -72,3 +72,5 @@ tasks/*1041.md
 scripts/.capture-linkedin.cjs
 OBJETIVOS.md
 PENDIENTES.md
+# What the native package runs write down
+/tests/local-runtime-packages-native/runs/
