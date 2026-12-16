@@ -13,6 +13,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Quote } from 'lucide-rea
 import FamilyLink from '@/components/family/FamilyLink';
 import { familyAppName, fill } from '@/components/family/useFamilyOpen';
 import { db } from '@/db';
+import { notifyDataChanged } from '@/engines/_shared/dataChanged';
 import { useTranslation } from '@/i18n/useTranslation';
 import { dropPending, moveSection, takePending, viewDraft, type BlockView } from '@/services/evidenceDraft/edit';
 import { atlasProjects, kafkaDossiers, refreshSent, sendChapter, type AtlasProject, type KafkaDossier } from '@/services/evidenceDraft/send';
@@ -79,6 +80,11 @@ export default function EvidenceDraftPanel({ writingId, content, prepare, onOpen
       setStatus(await work() ?? '');
     } catch (problem) { say(problem); } finally { setBusy(false); }
   };
+  /** A change to the stored chapter, announced so the editor beside shows it. */
+  const change = (work: () => Promise<unknown>) => void run(async () => {
+    await work();
+    notifyDataChanged({ source: 'other', table: 'writings', entityId: writingId });
+  });
   const choose = async (next: 'cicero' | 'kafka') => {
     setDestination(next); setSending(true); setError('');
     try {
@@ -103,7 +109,7 @@ export default function EvidenceDraftPanel({ writingId, content, prepare, onOpen
     return fill(t(sent.status === 'done' ? 'evidenceDraft.sent' : 'evidenceDraft.sentPending'), { app: familyAppName(destination) });
   });
 
-  const move = (section: BlockView, before: BlockView | null) => void run(async () => { await moveSection(writingId, section.id, before?.id ?? null); });
+  const move = (section: BlockView, before: BlockView | null) => change(() => moveSection(writingId, section.id, before?.id ?? null));
   const present = visible.filter(section => section.present);
   const history = [...(row?.familySent ?? [])].reverse();
 
@@ -143,8 +149,8 @@ export default function EvidenceDraftPanel({ writingId, content, prepare, onOpen
                       <p className="text-[11px] text-text-secondary">{t('evidenceDraft.pending')}</p>
                       <p className="whitespace-pre-wrap break-words text-text-primary">{part.pending}</p>
                       <div className="flex flex-wrap gap-1.5">
-                        <button type="button" className={button} disabled={busy} onClick={() => void run(async () => { await takePending(writingId, section.id, part.id); })}>{t('evidenceDraft.take')}</button>
-                        <button type="button" className={button} disabled={busy} onClick={() => void run(async () => { await dropPending(writingId, section.id, part.id); })}>{t('evidenceDraft.keep')}</button>
+                        <button type="button" className={button} disabled={busy} onClick={() => change(() => takePending(writingId, section.id, part.id))}>{t('evidenceDraft.take')}</button>
+                        <button type="button" className={button} disabled={busy} onClick={() => change(() => dropPending(writingId, section.id, part.id))}>{t('evidenceDraft.keep')}</button>
                       </div>
                     </div>
                   ))}
