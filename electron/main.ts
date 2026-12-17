@@ -2397,9 +2397,10 @@ if (!gotLock) {
       command: process.env.WH_PUBLISHING_PYTHON || (app.isPackaged ? path.join(publishingRoot, process.platform === 'win32' ? 'writer-publishing-worker.exe' : 'writer-publishing-worker') : path.join(publishingRoot, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')),
       args: app.isPackaged ? [] : [path.join(publishingRoot, 'worker.py')], cwd: publishingRoot,
       // A new profile starts with the reference library on; an existing one keeps what it had.
-      // The shadow comparison against the family's central memory is the default wherever the library is on.
       defaultEnabled: freshProfile ? ['library'] : [],
-      knowledgeDefault: process.env.WH_KNOWLEDGE_DEFAULT === 'local' ? 'local' : 'shadow' });
+      bridgeTokenFile: path.join(app.getPath('userData'), 'aibridge', 'token'),
+      knowledgeDefault: process.env.WH_KNOWLEDGE_DEFAULT === 'local' || process.env.WH_KNOWLEDGE_DEFAULT === 'shadow'
+        ? process.env.WH_KNOWLEDGE_DEFAULT : 'mopple' });
     // Reads (and, on a new profile, writes) the module file. It does not start the worker.
     if (freshProfile) void publishingService().status().catch(() => undefined);
     const storyRoot = app.isPackaged ? path.join(process.resourcesPath, 'fiction') : path.join(__dirname, '..', 'story');

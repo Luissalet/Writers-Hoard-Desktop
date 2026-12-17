@@ -12,7 +12,7 @@ from . import __version__
 from .config import Config
 from .db import Database
 from .embedder import make_embedder
-from .hoard_link import paths
+from .hoard_link import _famsvc, paths
 from .hoard_link.tokens import read_or_create_token
 from .faustus_source import FaustusIndexer, FaustusScheduler
 from .indexer import Indexer
@@ -46,7 +46,8 @@ class Services:
         self.question_keys = QuestionKeys(self.db, self.embedder)
         self.search = Search(self.db, self.documents, self.queries, self.embedder, collections=self.collections, question_keys=self.question_keys)
         self.question_keys.on_change = self.search.invalidate
-        self.indexer = Indexer(self.collections, self.documents, self.embedder, on_change=self.search.invalidate, question_keys=self.question_keys)
+        self.indexer = Indexer(self.collections, self.documents, self.embedder, on_change=self.search.invalidate,
+                               question_keys=self.question_keys, remote_collection=self._remote_collection)
         self.faustus_indexer = FaustusIndexer(self.collections, self.documents, self.indexer, on_change=self.search.invalidate)
         self.links_indexer = LinksIndexer(self.collections, self.documents, self.indexer, on_change=self.search.invalidate)
         self.zim = ZimShelf(self.collections)
@@ -55,7 +56,8 @@ class Services:
                                    ZIM_KIND: self.zim_indexer}, self.collections)
         self.watcher = Watcher(self.worker.enqueue)
         self.faustus_scheduler = FaustusScheduler(self.collections, self.worker)
-        self.shadow = Shadow(config.data_dir)  # idle unless knowledge.backend is shadow/mopple
+        self.shadow = Shadow(config.data_dir)  # idle unless knowledge.backend is shadow
+        self._model_status: tuple[float, dict] | None = None
         self._preload: threading.Thread | None = None
 
     # ---------- lifecycle ----------
@@ -65,9 +67,7 @@ class Services:
         if stale:
             log.info("%d documents need updated indexing; startup will reindex them", stale)
         if self.config.autostart or (stale and not self.config.defer_stale):
-            self._preload = threading.Thread(target=self._warm_up, name="borges-model", daemon=True)
-            self._preload.start()
-            self.worker.enqueue_all()
+            self._start_indexing()
         if self.config.watch:
             self.watcher.sync(self.collections.list())
         if self.config.autostart:
@@ -88,6 +88,12 @@ class Services:
     def _warm_up(self) -> None:
         if self.embedder.ensure_loaded():
             self.search.invalidate()
+
+    def _start_indexing(self) -> None:
+        if self.knowledge_backend() != "mopple" and not (self._preload and self._preload.is_alive()):
+            self._preload = threading.Thread(target=self._warm_up, name="borges-model", daemon=True)
+            self._preload.start()
+        self.worker.enqueue_all()
 
     def stop(self) -> None:
         def preload():
@@ -180,9 +186,10 @@ class Services:
         if only:
             if len(q.strip()) < 3:
                 raise ValueError("The query needs at least 3 characters.")
-            result = {"query": q.strip(), "mode": mode, "hits": [], "dense_available": self.embedder.ready(), "exact_terms": [], "took_ms": 0.0}
+            result = {"query": q.strip(), "mode": mode, "hits": [], "dense_available": self.embedder.ready(), "exact_terms": [], "took_ms": 0.0, "backend": "local"}
         else:
-            result = self.search.search(q, mode, limit, collection_id, source=source, since=since, until=until, questions=questions, exact=exact)
+            result = self.search.search(q, mode, limit, collection_id, source=source, since=since, until=until,
+                                        questions=questions, exact=exact, mopple=self.knowledge_backend() == "mopple")
         if not shelves or since or until or (source not in (None, ZIM_KIND)) or (collection_id is not None and not only):
             return result
         share = limit if only else min(REFERENCE_SHARE, max(1, limit // 3))
@@ -222,7 +229,13 @@ class Services:
         """Manual 'sync now' for a source; identical machinery to a folder reindex."""
         return self.reindex(collection_id)
 
-    # ---------- knowledge backend (shadow comparison against Mopple) ----------
+    # ---------- knowledge backend ----------
+    def _remote_collection(self, collection_id: int) -> bool:
+        if self.knowledge_backend() != "mopple":
+            return False
+        collection = self.collections.get(collection_id)
+        return bool(collection and collection.kind in COMPARED_SOURCES)
+
     def knowledge_backend(self) -> str:
         """The stored value; without one, the host's default (`local` unless `WRITER_KNOWLEDGE_DEFAULT` says otherwise).
         Anything unknown reads as `local`."""
@@ -233,7 +246,12 @@ class Services:
 
     def set_knowledge_backend(self, value) -> str:
         """Validate and store the flag; a value outside local, shadow, mopple raises ValueError and nothing is stored."""
+        previous = self.knowledge_backend()
         self.db.set_setting(KNOWLEDGE_SETTING, validate_backend(value))
+        if previous != value:
+            self._model_status = None
+            if previous == "mopple" and self.config.autostart:
+                self._start_indexing()
         return self.knowledge_backend()
 
     def knowledge_summary(self) -> dict:
@@ -251,6 +269,23 @@ class Services:
             return False
 
     # ---------- status ----------
+    def model_status(self, *, fresh: bool = False) -> dict:
+        if self.knowledge_backend() != "mopple":
+            return self.embedder.status()
+        # The library polls /status. A status probe only reads model state and never embeds a text.
+        now = time.monotonic()
+        if not fresh and self._model_status and now - self._model_status[0] < 10:
+            return self._model_status[1]
+        reply = _famsvc.call_tool(_famsvc.owner_of("know"), "embed_status", {}, timeout_s=2)
+        remote = reply.get("data") if reply.get("ok") else None
+        if isinstance(remote, dict):
+            status = {"backend": "mopple", "model": remote.get("model"), "dim": remote.get("dim"),
+                      "state": "ready" if remote.get("ready") else "not_loaded", "error": None, "load_seconds": None}
+        else:
+            status = self.embedder.status()
+        self._model_status = time.monotonic(), status
+        return status
+
     def status(self) -> dict:
         counts = self.documents.counts()
         try:
@@ -261,8 +296,8 @@ class Services:
             db_bytes = self.config.db_path.stat().st_size
         except OSError:
             db_bytes = 0
-        model = self.embedder.status()
-        pending = self.documents.count_without_embedding(self.embedder.model) if self.embedder.model else 0
+        model = self.model_status()
+        pending = self.documents.count_without_embedding(self.embedder.model, local_only=self.knowledge_backend() == "mopple") if self.embedder.model else 0
         return {
             "service": "borges-hoard",
             "version": __version__,

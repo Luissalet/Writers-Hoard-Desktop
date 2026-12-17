@@ -40,7 +40,7 @@ def search(
 def similar(request: Request, chunk_id: int, limit: int = Query(10, ge=1, le=50)):
     svc = services(request)
     try:
-        return {"chunk_id": chunk_id, "hits": svc.search.similar(chunk_id, limit)}
+        return {"chunk_id": chunk_id, "hits": svc.search.similar(chunk_id, limit, mopple=svc.knowledge_backend() == "mopple")}
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
 

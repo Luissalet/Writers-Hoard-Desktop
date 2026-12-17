@@ -10,10 +10,11 @@ from typing import Callable
 
 import numpy as np
 
-from . import exact_terms
+from . import exact_terms, mopple_search
 from .db import Database
 from .embedder import Embedder
 from .hoard_link.docs import textsearch, vecmath
+from .mopple_shadow import COMPARED_SOURCES
 from .queries import Queries, citation
 from .store import DocumentStore
 
@@ -196,29 +197,43 @@ class Search:
         return legs, why
 
     def search(self, q: str, mode: str = "hybrid", limit: int = 10, collection_id: int | None = None,
-               source: str | None = None, since: str | None = None, until: str | None = None, questions: bool = True, exact: bool = True) -> dict:
+               source: str | None = None, since: str | None = None, until: str | None = None, questions: bool = True,
+               exact: bool = True, *, mopple: bool = False) -> dict:
         q = q.strip()
         if len(q) < MIN_QUERY_CHARS:
             raise ValueError(f"The query needs at least {MIN_QUERY_CHARS} characters.")
         started = time.perf_counter()
-        dense_ok = self.embedder.ready()
+        collection_ids = self._resolve_collection_ids(collection_id, source)
+        local_ids = collection_ids
+        local_dense = dense_ok = self.embedder.ready()
+        rankings: list[list[tuple[int, float]]] = []
+        remote = None
+        if mopple and (source is None or source in COMPARED_SOURCES):
+            selected = [c for c in self.collections.list() if collection_ids is None or c.id in collection_ids]
+            if any(c.kind in COMPARED_SOURCES for c in selected):
+                remote = mopple_search.rank(self.queries, q, mode, max(CANDIDATES, limit * 2), collection_id, source, since, until)
+                if remote is not None:
+                    mode, dense_ok = remote.mode, remote.dense_available
+                    rankings.append(remote.passages)
+                    local_ids = {c.id for c in selected if c.kind not in COMPARED_SOURCES}
         if mode == "dense" and not dense_ok:
             mode = "bm25"
-        collection_ids = self._resolve_collection_ids(collection_id, source)
-        rankings: list[list[tuple[int, float]]] = []
-        if mode in ("hybrid", "bm25"):
-            rankings.append(self.bm25(q, CANDIDATES, collection_ids))
-        if mode in ("hybrid", "dense") and dense_ok:
-            rankings.append(self.dense(q, CANDIDATES, collection_ids))
-        question_legs, matched = self._question_legs(q, mode, dense_ok, collection_ids) if questions else ([], {})
+        if local_ids is None or local_ids:
+            if mode in ("hybrid", "bm25") or not local_dense:
+                rankings.append(self.bm25(q, CANDIDATES, local_ids))
+            if mode in ("hybrid", "dense") and local_dense:
+                rankings.append(self.dense(q, CANDIDATES, local_ids))
+        question_legs, matched = self._question_legs(q, mode, local_dense, collection_ids) if questions else ([], {})
         exact_ranking, exact_matched, exact_used = self.exact_leg(q, collection_ids) if (exact and mode in ("hybrid", "bm25")) else ([], {}, [])
         extra = [exact_ranking] if exact_ranking else []
         if question_legs or extra:  # the keys and the verbatim terms join the fusion as extra rankings; RRF keys on the chunk id, so a chunk found by its text and by its questions is one hit
             fused = vecmath.rrf([[cid for cid, _ in r] for r in [*rankings, *question_legs, *extra]],
                                 weights=[1.0] * len(rankings) + [QUESTION_WEIGHT] * len(question_legs) + [EXACT_WEIGHT] * len(extra), k=RRF_K)
         else:
-            fused = self.rrf(rankings) if mode == "hybrid" else [(cid, s) for cid, s in (rankings[0] if rankings else [])]
+            fused = self.rrf(rankings) if len(rankings) > 1 or (mode == "hybrid" and remote is None) else (rankings[0] if rankings else [])
         hits = self._hydrate(fused[: limit * 4 if (since or until) else limit * 2], q, exact_used)
+        if remote and remote.excluded:  # an exact term or generated question can also match a silenced document
+            hits = [h for h in hits if h["document_id"] not in remote.excluded]
         for hit in hits:
             if hit["chunk_id"] in matched:
                 hit["matched_question"] = matched[hit["chunk_id"]]
@@ -230,12 +245,21 @@ class Search:
         hits = hits[:limit]
         if self.reranker is not None:
             hits = self.reranker(q, hits)
-        return {"query": q, "mode": mode, "hits": hits, "dense_available": dense_ok, "exact_terms": exact_used, "took_ms": round((time.perf_counter() - started) * 1000, 1)}
+        return {"query": q, "mode": mode, "hits": hits, "dense_available": dense_ok, "exact_terms": exact_used,
+                "backend": "mopple" if remote is not None else "local", "took_ms": round((time.perf_counter() - started) * 1000, 1)}
 
-    def similar(self, chunk_id: int, limit: int = 10) -> list[dict]:
+    def similar(self, chunk_id: int, limit: int = 10, *, mopple: bool = False) -> list[dict]:
         chunk = self.queries.chunk(chunk_id)
         if chunk is None:
             raise LookupError(f"Chunk {chunk_id} does not exist.")
+        if mopple and len(chunk["text"].strip()) >= MIN_QUERY_CHARS:
+            row = self.queries.chunks_by_ids([chunk_id]).get(chunk_id)
+            if row and row["source_kind"] in COMPARED_SOURCES:
+                query = chunk["text"].strip()[:500]
+                remote = mopple_search.rank(self.queries, query, "dense", limit * 2 + 1)
+                if remote is not None:
+                    ranking = [(cid, score) for cid, score in remote.passages if cid != chunk_id]
+                    return self._dedupe(self._hydrate(ranking, query[:200]))[:limit]
         vector = self.docs.embedding_for(chunk_id, self.embedder.model) if self.embedder.ready() else None
         if vector is not None:
             ranking = self.dense("", limit * 2, None, vector=vector, exclude=chunk_id)

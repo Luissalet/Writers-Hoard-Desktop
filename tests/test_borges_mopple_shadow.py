@@ -1,5 +1,4 @@
-"""Library search against Mopple in shadow mode: the local answer never changes, the comparison is ids/counts/timings only.
-Mopple is never contacted: every recall is a fake."""
+"""Library search modes, ranking, snapshot validation and reversible offline fallback."""
 from __future__ import annotations
 
 import hashlib
@@ -20,6 +19,7 @@ os.environ['BORGES_EMBED'] = 'none'
 from borges.agent_tools import call_tool
 from borges.config import Config
 from borges.indexer import Progress
+from borges.hoard_link import _famsvc
 from borges.mopple_shadow import LOG_NAME, Shadow, doc_id_of
 from borges.services import Services
 
@@ -225,7 +225,7 @@ def test_the_log_is_capped(tmp_path):
     assert len(rows) <= 205 and rows[-1] == {'i': 259} and len(rows) >= 5
 
 
-def test_the_backend_setting_is_validated(svc):
+def test_the_backend_setting_is_validated(svc, monkeypatch):
     assert svc.knowledge_backend() == 'local'
     for value in ('shadow', 'mopple', 'local'):
         assert svc.set_knowledge_backend(value) == value
@@ -236,16 +236,112 @@ def test_the_backend_setting_is_validated(svc):
     svc.db.set_setting('knowledge.backend', 'garbage')
     assert svc.knowledge_backend() == 'local' and svc.knowledge_summary()['effective'] == 'local'
     svc.set_knowledge_backend('mopple')
+    monkeypatch.setattr(_famsvc, 'call_tool', lambda *a, **k: {'ok': False})
     summary = svc.status()['knowledge']
-    assert summary['backend'] == 'mopple' and summary['effective'] == 'shadow' and 'not built' in summary['note']
+    assert summary['backend'] == summary['effective'] == 'mopple'
 
 
-def test_mopple_backend_behaves_as_shadow(svc):
+def remote_hit(svc, name):
+    row = svc.db.conn.execute(
+        'SELECT c.* FROM chunks c JOIN documents d ON c.document_id=d.id WHERE d.rel_path=?', (name,)
+    ).fetchone()
+    return {'document_id': row['document_id'], 'chunk_id': row['id'], 'score': 0.9,
+            'text_hash': hashlib.sha256(row['text'].encode()).hexdigest()}
+
+
+def response(*hits, mode='bm25', **fields):
+    return {'ok': True, 'data': {'ready': True, 'mode': mode, 'dense_available': mode != 'bm25', 'hits': list(hits), **fields}}
+
+
+def test_mopple_serves_passages_and_writer_owns_the_citation(svc, monkeypatch):
+    monkeypatch.setenv('WRITER_KNOWLEDGE_DEFAULT', 'mopple')
+    hit = remote_hit(svc, 'garden.md')
+    rows = svc.db.conn.execute('SELECT id,collection_id,hash,chunks FROM documents ORDER BY id')
+    digest = hashlib.sha256('\n'.join(':'.join(map(str, row)) for row in rows).encode()).hexdigest()
+    def call(owner, tool, args, timeout_s):
+        assert (owner, tool) == ('mopple', 'mopple_library_search')
+        assert args == {'query': 'zebraquark', 'mode': 'hybrid', 'limit': 40, 'collection_id': 1, 'source': 'folder',
+                        'since': '2025-01-01', 'until': '2026-01-01', 'expected_digest': digest}
+        return response(hit, mode='hybrid')
+    monkeypatch.setattr(_famsvc, 'call_tool', call)
+    result = call_tool(svc, 'library_search', {'q': 'zebraquark', 'collection': 1, 'source': 'folder',
+                                               'since': '2025-01-01', 'until': '2026-01-01'})
+    assert result['backend'] == 'mopple' and result['mode'] == 'hybrid'
+    assert [h['chunk_id'] for h in result['hits']] == [hit['chunk_id']]
+    assert result['hits'][0]['citation'] and 'Tomatoes' in result['hits'][0]['snippet']
+    read = call_tool(svc, 'library_read', {'document_id': hit['document_id'], 'chunk_id': hit['chunk_id']})
+    assert 'Tomatoes' in str(read)
+    assert svc.shadow._thread is None
+
+
+def test_mopple_empty_is_authoritative_and_chats_are_local(svc, monkeypatch):
+    svc.set_knowledge_backend('mopple')
+    monkeypatch.setattr(_famsvc, 'call_tool', lambda *a, **k: response())
+    assert search(svc)['hits'] == []
+    monkeypatch.setattr(_famsvc, 'call_tool', lambda *a, **k: pytest.fail('A private search left the library'))
+    assert search(svc, source='faustus')['backend'] == 'local'
+    assert search(svc, source='zim')['hits'] == []
+    assert search(svc, collection=1, source='links')['hits'] == []
+    svc.set_knowledge_backend('local')
+    assert search(svc)['count'] == 2
+
+
+@pytest.mark.parametrize('bad', [
+    {'ok': False}, response(ready=False), response({'chunk_id': 9}), response(hits=None), response(mode='unknown'),
+])
+def test_mopple_failure_uses_local_index(svc, monkeypatch, bad):
     before = search(svc)
-    fake = FakeMopple()
-    use(svc, fake, backend='mopple')
+    svc.set_knowledge_backend('mopple')
+    monkeypatch.setattr(_famsvc, 'call_tool', lambda *a, **k: bad)
     assert stable(search(svc)) == stable(before)
-    assert svc.shadow.drain() and len(fake.calls) == 1
+
+
+@pytest.mark.parametrize('change', [{'chunk_id': 555}, {'document_id': 555}, {'text_hash': 'stale'}])
+def test_mopple_rejects_mismatched_citations(svc, monkeypatch, change):
+    svc.set_knowledge_backend('mopple')
+    hit = {**remote_hit(svc, 'garden.md'), **change}
+    monkeypatch.setattr(_famsvc, 'call_tool', lambda *a, **k: response(hit))
+    result = search(svc)
+    assert result['backend'] == 'local' and result['count'] == 2
+
+
+def test_mopple_index_does_not_load_a_second_model(svc, monkeypatch):
+    svc.set_knowledge_backend('mopple')
+    monkeypatch.setattr(svc.embedder, 'ensure_loaded', lambda: pytest.fail('unexpected local model load'))
+    svc.indexer.index_collection(svc.collections.get(1), Progress(collection_id=1))
+
+
+def test_shared_embeddings_and_local_index_reactivation(svc, monkeypatch):
+    svc.set_knowledge_backend('mopple')
+    monkeypatch.setattr(svc.embedder, 'model', 'old-local-model')
+    assert svc.documents.count_without_embedding('old-local-model') == 3
+    calls = []
+    def call(owner, tool, args, timeout_s):
+        assert owner == 'mopple'
+        calls.append(tool)
+        if tool == 'embed_texts':
+            assert args == {'texts': ['example'], 'kind': 'query', 'normalize': True}
+            return {'ok': True, 'data': {'model': 'shared', 'dim': 2, 'vectors': [[1, 0]], 'normalized': True}}
+        return {'ok': True, 'data': {'model': 'shared', 'dim': 2, 'ready': True}}
+    monkeypatch.setattr(_famsvc, 'call_tool', call)
+    assert svc.status()['model']['state'] == 'ready'
+    assert svc.status()['chunks_pending_embedding'] == 0 and calls == ['embed_status']
+    assert call_tool(svc, 'embed_status', {})['model'] == 'shared'
+    assert call_tool(svc, 'embed_texts', {'texts': ['example'], 'kind': 'query'})['vectors'] == [[1, 0]]
+    monkeypatch.setattr(svc, '_start_indexing', lambda: calls.append('index'))
+    svc.set_knowledge_backend('local')
+    assert 'index' not in calls
+    svc.set_knowledge_backend('mopple')
+    monkeypatch.setattr(svc.config, 'autostart', True)
+    svc.set_knowledge_backend('shadow')
+    assert calls[-1] == 'index' and svc.status()['chunks_pending_embedding'] == 3
+
+
+def test_remote_silence_applies_to_local_exact_terms(svc, monkeypatch):
+    svc.set_knowledge_backend('mopple')
+    hit = remote_hit(svc, 'garden.md')
+    monkeypatch.setattr(_famsvc, 'call_tool', lambda *a, **k: response(excluded_document_ids=[hit['document_id']]))
+    assert search(svc, '"Tomatoes and beans"')['hits'] == []
 
 
 def test_rest_routes_set_the_flag_and_shadow_the_search(tmp_path):

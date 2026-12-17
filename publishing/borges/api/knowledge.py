@@ -1,4 +1,4 @@
-"""Knowledge backend flag: local (default), shadow comparison against Mopple, or mopple (behaves as shadow). See `borges/mopple_shadow.py`."""
+"""Library search backend: local, shadow comparison or Mopple with local fallback."""
 
 from __future__ import annotations
 

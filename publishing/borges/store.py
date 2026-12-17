@@ -271,11 +271,13 @@ class DocumentStore:
         with self.db.lock:
             return [(r["id"], r["text"]) for r in self.db.conn.execute(sql, params)]
 
-    def count_without_embedding(self, model: str) -> int:
+    def count_without_embedding(self, model: str, *, local_only: bool = False) -> int:
+        sql = "SELECT COUNT(*) FROM chunks c LEFT JOIN embeddings e ON e.chunk_id = c.id AND e.model = ? WHERE e.chunk_id IS NULL"
+        if local_only:
+            sql += """ AND c.document_id IN (SELECT d.id FROM documents d JOIN collections col ON col.id=d.collection_id
+                                            WHERE col.kind NOT IN ('folder', 'links'))"""
         with self.db.lock:
-            return self.db.conn.execute(
-                "SELECT COUNT(*) FROM chunks c LEFT JOIN embeddings e ON e.chunk_id = c.id AND e.model = ? WHERE e.chunk_id IS NULL", (model,)
-            ).fetchone()[0]
+            return self.db.conn.execute(sql, (model,)).fetchone()[0]
 
     def store_embeddings(self, model: str, chunk_ids: list[int], matrix: np.ndarray) -> None:
         if not chunk_ids:

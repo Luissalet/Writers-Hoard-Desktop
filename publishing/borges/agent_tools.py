@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel, Field
 
+from .hoard_link import _famsvc
 from .hoard_link.agentkit import AppError, Empty, Tool, ann, call_tool as run_tool, tool_catalog as catalog_of
 from .queries import citation
 from .services import Services
@@ -19,7 +20,7 @@ Prefer mode hybrid; use mode bm25 for exact words, names or codes, and dense for
 A document with needs_ocr is a scanned PDF without text: it is listed but cannot be searched; say so if it looks relevant.
 library_add_collection and library_reindex change the index; call them only when the user asks. Indexing runs in the background: library_status shows the queue.
 The library can also hold the user's own past Faustus conversations (a `faustus` source), indexed as one document per chat. For questions about past conversations or decisions ("¿qué dijimos?", "¿qué decidimos?", "¿en qué quedamos?", "what did we decide", "what did we say about"), call library_search with source="faustus" (optionally since/until for a date range), or chats_recent to browse recent chats, then quote the `citation` field verbatim — it already reads like `[chat «Title» · date · turno N]`.
-Other apps of the family use `embed_texts` / `embed_status` to embed text with this library's multilingual model (not for answering the user).
+The embedding tools report the active model and vector dimension. Keep vectors from different models separate.
 Some passages carry generated question keys (2-3 questions the passage answers); a hit found through one has `matched_question`. library_question_keys says which documents have them; library_generate_questions and library_question_keys_settings change them, only when the user asks.
 A `links` source indexes the user's saved links from Links Hoard (one document per link, the page text as Links Hoard extracted it). For "what did I save about", "aquel artículo que guardé", "dónde leí", call library_search with source="links"; the citation reads `[enlace «Title» · site]` and the hit carries the `url`.
 Offline reference shelves (`zim` sources) are ZIM files on the user's disk: offline Wikipedia, Wikibooks, technical manuals. They are read in place, never copied into the index. For encyclopedic facts, definitions, history, places or how-tos, call library_reference_search (or library_search with source="zim"; a plain library_search also adds up to three shelf hits). Then library_reference_read with the hit's collection_id and reference_path (and `find` with the words you need) to read numbered paragraphs, and cite them as `[«Article» · shelf · §n]`. Never answer from the snippet alone. library_reference_add adds a .zim file, only when the user asks."""
@@ -103,7 +104,8 @@ def run_search(services: Services, args: SearchArgs) -> dict:
         note = "No passage matches. Try other words, mode bm25 for exact terms, or check library_status: the index may still be building."
     elif not result["dense_available"] and args.mode != "bm25":
         note = "The embedding model is not ready yet; results are keyword-only for now."
-    return {"query": args.q, "mode": result["mode"], "hits": hits, "count": len(hits), "exact_terms": result.get("exact_terms", []), "took_ms": result["took_ms"], "note": note}
+    return {"query": args.q, "mode": result["mode"], "backend": result["backend"], "hits": hits, "count": len(hits),
+            "exact_terms": result.get("exact_terms", []), "took_ms": result["took_ms"], "note": note}
 
 
 def run_read(services: Services, args: ReadArgs) -> dict:
@@ -166,7 +168,7 @@ def run_status(services: Services, _: Empty) -> dict:
 
 
 def run_similar(services: Services, args: SimilarArgs) -> dict:
-    hits = [_hit(h) for h in services.search.similar(args.chunk_id, args.limit)]
+    hits = [_hit(h) for h in services.search.similar(args.chunk_id, args.limit, mopple=services.knowledge_backend() == "mopple")]
     return {"chunk_id": args.chunk_id, "hits": hits, "count": len(hits)}
 
 
@@ -309,6 +311,13 @@ def run_embed_texts(services: Services, args: EmbedTextsArgs) -> dict:
     if len(args.texts) > EMBED_MAX_TEXTS:
         raise AppError("too_many_texts", f"At most {EMBED_MAX_TEXTS} texts per call (got {len(args.texts)}).", status=400,
                        hint="Send the texts in batches.")
+    texts = [t[:EMBED_TEXT_CHARS] for t in args.texts]
+    if services.knowledge_backend() == "mopple":
+        reply = _famsvc.call_tool(_famsvc.owner_of("know"), "embed_texts",
+                                  {"texts": texts, "kind": args.kind, "normalize": args.normalize}, timeout_s=EMBED_WAIT_S)
+        if reply.get("ok") and isinstance(reply.get("data"), dict):
+            return reply["data"]
+        raise AppError("embedder_error", "The shared embedding service is unavailable.", status=503)
     embedder = services.embedder
     if embedder.name == "none":
         raise AppError("embeddings_disabled", "Embeddings are disabled in this app (BORGES_EMBED=none).", status=400)
@@ -318,7 +327,6 @@ def run_embed_texts(services: Services, args: EmbedTextsArgs) -> dict:
             raise AppError("embedder_error", f"The embedding model could not be loaded: {state.get('error')}", status=503)
         raise AppError("embedder_loading", "The embedding model is still loading or downloading; try again in a minute.", status=503,
                        hint="library_status or embed_status show the state.")
-    texts = [t[:EMBED_TEXT_CHARS] for t in args.texts]
     if args.kind == "query":
         matrix = np.stack([embedder.embed_query(t) for t in texts])
     else:
@@ -327,7 +335,11 @@ def run_embed_texts(services: Services, args: EmbedTextsArgs) -> dict:
 
 
 def run_embed_status(services: Services, _: Empty) -> dict:
-    status = services.embedder.status()
+    status = services.model_status(fresh=True)
+    if services.knowledge_backend() == "mopple":
+        if status["backend"] != "mopple":
+            return {"backend": "mopple", "state": "error", "ready": False, "error": "Service unavailable"}
+        return {**status, "ready": status["state"] == "ready"}
     state = "loading" if status.get("state") == "not_loaded" else status.get("state")
     return {**status, "state": state, "ready": services.embedder.ready()}
 
@@ -350,7 +362,7 @@ TOOLS: list[Tool] = [
     Tool("library_reference_add", "Add a ZIM file (offline Wikipedia, Wikibooks, manuals) as a read-only reference shelf (only when asked).\nThe file is read in place and never copied; adding the same file twice returns the existing shelf.\nSinónimos: añadir Wikipedia sin conexión, añadir ZIM, añadir enciclopedia, añadir manual offline, Kiwix.", ReferenceAddArgs, ann(False, False, True), run_reference_add),
     Tool("library_reference_search", "Look something up in the offline encyclopedias and manuals (ZIM shelves). Busca en la Wikipedia sin conexión.\nFull-text search inside each shelf's own index (titles when it has none); each hit has a snippet, the paragraph (§n) it comes from and its citation. Read it with library_reference_read before quoting.\nSinónimos: Wikipedia, enciclopedia, consultar, definición, historia de, dónde está, quién fue, manual, documentación sin conexión, referencia.", ReferenceSearchArgs, ann(True), run_reference_search),
     Tool("library_reference_read", "Read an article of an offline encyclopedia or manual as numbered paragraphs (§n) to quote and cite it.\nStarts at `paragraph`, or at the paragraph that best contains `find`; next_paragraph continues. Cite as [«Article» · shelf · §n].\nSinónimos: leer artículo, Wikipedia, enciclopedia, cita, párrafo, manual, documentación sin conexión.", ReferenceReadArgs, ann(True), run_reference_read),
-    Tool("embed_texts", "Embed texts into vectors with the family's multilingual model. Keywords: embeddings, vectores.\nTurn 1 to 512 texts into unit-length vectors (document or query side) with Borges's multilingual MiniLM model, the one embedding space of the family; the answer says `model` and `dim`: store both next to the vectors and re-embed when they change. For programs, not for reading.\nSinónimos: embeddings, vectores, incrustaciones, representar texto, similitud semántica, búsqueda semántica, modelo de lenguaje.", EmbedTextsArgs, ann(True), run_embed_texts),
+    Tool("embed_texts", "Embed texts with the active library model. Keywords: embeddings, vectores.\nTurn 1 to 512 texts into unit-length vectors (document or query side) with the selected backend. The answer says `model` and `dim`: store both next to the vectors and re-embed when they change. For programs, not for reading.\nSinónimos: embeddings, vectores, incrustaciones, representar texto, similitud semántica, búsqueda semántica, modelo de lenguaje.", EmbedTextsArgs, ann(True), run_embed_texts),
     Tool("embed_status", "State of the embedding model: ready, loading, downloading or disabled. Keywords: modelo de embeddings, listo.\nWhether `embed_texts` can answer now: backend, model, dimension, state (disabled, loading, downloading, ready, error), error and load time. Check before indexing a lot of text.\nSinónimos: estado del modelo, modelo de embeddings, está listo, cargando, descargando, dimensión, vectores.", Empty, ann(True), run_embed_status),
 ]
 

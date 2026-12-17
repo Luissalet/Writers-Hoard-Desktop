@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -42,7 +43,10 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.state.config = config
     # Hoard Link 0.4: this app on the family bus (agent.call events, calls to
     # siblings through the hub, the hoard_link block in /api/health).
-    family.configure("borges", str(config.data_dir), token_file=str(config.token_path))
+    # The Hub authenticates Writer's modules with the bridge token. The library's own
+    # token stays private to the worker and still protects its internal HTTP routes.
+    bridge_token = Path(os.environ.get("WRITER_BRIDGE_TOKEN_FILE") or ".")
+    family.configure("borges", str(config.data_dir), token_file=str(bridge_token if bridge_token.is_file() else config.token_path))
 
     install_guard(app, port_getter=lambda: config.port, allowed_hosts=config.allowed_hosts, allowed_env="BORGES_ALLOWED_HOSTS")
     install_error_handlers(app)

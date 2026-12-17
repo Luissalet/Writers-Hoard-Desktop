@@ -11,7 +11,7 @@ En Source compartido, pegar varios párrafos en bloques de texto raíz consecuti
 - `FamilyLink` / `FamilyText`: `hoard://` references as links «App · title» in read-only views.
 - «Related across the family»: library document view (title only, `borges` items left out) and project page (title of the project, or of the chapter or Codex entry the address names; `writer` items left out). No manuscript, Codex or note text is read or sent.
 - Family memory search from any view: `Mod+Shift+M` or the top-bar button; only the typed query is sent.
-- Defaults: a never-used profile starts with the Library on; `knowledge.backend` reads as `shadow` in Writer Desktop until a value is stored. An existing profile: one click on the Library's power switch.
+- Defaults: a never-used profile starts with the Library on; `knowledge.backend` reads as `mopple` in Writer Desktop until a value is stored. An existing profile: one click on the Library's power switch.
 - Tests: `npm run test:family-open` (main-process rules and service, the two bridge routes over HTTP, the renderer components) and `tests/test_borges_mopple_shadow.py`.
 
 ## Expedientes de producción

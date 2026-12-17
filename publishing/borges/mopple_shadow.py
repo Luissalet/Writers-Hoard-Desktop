@@ -1,7 +1,7 @@
 """Shadow comparison of the library search against Mopple's Hoard (the family's central memory).
 
 ``knowledge.backend`` is ``local`` (default: nothing here runs), ``shadow`` (the local answer is returned unchanged and the same question
-is asked to Mopple in a background worker, only to compare) or ``mopple`` (not built yet: behaves as ``shadow``).
+is asked to Mopple in a background worker, only to compare) or ``mopple`` (foreground library search).
 Only documents of folder and links collections are compared: Mopple's importer does not take the Faustus chats.
 The comparison log holds ids, counts and timings only, never document titles, paths, snippets or text."""
 
@@ -55,14 +55,13 @@ DEFAULT_ENV = "WRITER_KNOWLEDGE_DEFAULT"
 
 def default_backend() -> str:
     """What the setting reads as until a value is stored: ``local``, unless the host names another one in
-    ``WRITER_KNOWLEDGE_DEFAULT`` (Writer Desktop passes ``shadow``). An unknown value reads as ``local``."""
+    ``WRITER_KNOWLEDGE_DEFAULT`` (Writer Desktop passes ``mopple``). An unknown value reads as ``local``."""
     value = os.environ.get(DEFAULT_ENV, "").strip().lower()
     return value if value in BACKENDS else "local"
 
 
 def effective(backend: str) -> str:
-    """What actually answers and is compared: ``mopple`` is not built, so it shadows."""
-    return "local" if backend not in BACKENDS else ("shadow" if backend == "mopple" else backend)
+    return backend if backend in BACKENDS else "local"
 
 
 def validate_backend(value: Any) -> str:
@@ -237,6 +236,4 @@ class Shadow:
         out = {"backend": backend, "effective": effective(backend), "comparisons": s["comparisons"],
                "mean_overlap": round(s["overlap_sum"] / done, 4) if done > 0 else None, "errors": s["errors"],
                "last_error": s["last_error"], "mopple_reachable": s["reachable"], "dropped": s["dropped"]}
-        if backend == "mopple":
-            out["note"] = "mopple answers are not built yet: behaves as shadow (local answers)"
         return out

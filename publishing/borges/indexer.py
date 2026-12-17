@@ -115,7 +115,9 @@ def walk(collection: Collection) -> list[tuple[str, Path]]:
 
 
 class Indexer:
-    def __init__(self, collections: CollectionStore, documents: DocumentStore, embedder: Embedder, on_change=None, question_keys=None):
+    def __init__(self, collections: CollectionStore, documents: DocumentStore, embedder: Embedder, on_change=None, question_keys=None,
+                 remote_collection=None):
+        self.remote_collection = remote_collection
         self.question_keys = question_keys  # question_keys.QuestionKeys: optional generated questions per chunk
         self.collections = collections
         self.documents = documents
@@ -210,6 +212,9 @@ class Indexer:
                 self.question_keys.run_pending(collection_id, cancel)  # never fails the run
 
     def _embed_chunks(self, progress: Progress, collection_id: int | None, cancel: threading.Event) -> int:
+        # Mopple embeds the imported passages. Keep local vectors for private chats and explicit local indexing.
+        if collection_id is not None and self.remote_collection and self.remote_collection(collection_id):
+            return 0
         if not self.embedder.ensure_loaded():
             return 0
         model = self.embedder.model

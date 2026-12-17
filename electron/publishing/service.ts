@@ -31,7 +31,8 @@ export interface PublishingOptions {
   /** Modules switched on when the profile has no configuration file yet. An existing file always wins. */
   defaultEnabled?: readonly string[];
   /** What `knowledge.backend` reads as in the library until the user stores a value. */
-  knowledgeDefault?: 'local' | 'shadow';
+  knowledgeDefault?: 'local' | 'shadow' | 'mopple';
+  bridgeTokenFile?: string;
 }
 
 /** How long a status probe waits for the worker, and how long its answer is reused. */
@@ -229,6 +230,7 @@ export class PublishingService {
     const child = spawn(this.options.command, this.options.args, {
       cwd: this.options.cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', HOARD_EVENTS: '0',
+        ...(this.options.bridgeTokenFile ? { WRITER_BRIDGE_TOKEN_FILE: this.options.bridgeTokenFile } : {}),
         ...(this.options.knowledgeDefault ? { WRITER_KNOWLEDGE_DEFAULT: this.options.knowledgeDefault } : {}) },
     });
     this.child = child;
