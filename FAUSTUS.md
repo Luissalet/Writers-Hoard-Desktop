@@ -4,7 +4,7 @@ En Source compartido, pegar varios párrafos en bloques de texto raíz consecuti
 
 ## Family layer: read status, open by URI, links, related and memory search (2026-12-09)
 
-- `GET /api/knowledge` (bridge, token): the library's shadow counters when its worker is already up, `{ ok }` otherwise. Never starts a worker or a module (`PublishingService.knowledgeBlock()`, 800 ms limit, reused 10 s). Declared as `x-family.status_path: {"library": "/api/knowledge"}`.
+- `GET /api/knowledge` (bridge, token): the library's backend and comparison counters when its worker is already up, `{ ok }` otherwise. Never starts a worker or a module (`PublishingService.knowledgeBlock()`, 800 ms limit, reused 10 s). Declared as `x-family.status_path: {"library": "/api/knowledge"}`.
 - `POST /api/family/open { uri, locator? }` (bridge, token, no `Origin`): brings the window forward (creates it when there is none) and shows the item at once. Destinations come from one table (`src/services/familyOpen/targets.ts`): library document and unit, collections list, project, any project item (`WRITER_ITEMS`: writing, codex, note, map, board, timeline, event, relationship, scene, world, outline, storyboard, biography, seed, citation; its project is looked up when it opens), story engine. A chapter takes the locators `quote/<words>` and `block/<id>`. `{}` only focuses. Declared as `x-family.open_route` plus `x-family.open` patterns.
 - Internal route `/open?uri=&locator=`: the same table, from inside the app.
 - IPC (main window only): `family:pendingOpen`, `family:open` (another app's item through the Hub, `POST /api/open` with `start: true`), `family:recall` (`GET /api/open/recall`, the central memory; it is never started from here).
