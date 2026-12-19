@@ -74,6 +74,15 @@ export interface ReadHostPublication extends ReadHostChange {
   html: string;
 }
 
+export type HostedAddressWrite<T> = T & { undoReceipt?: string };
+
+export interface HostedAddressUndo {
+  kind: 'wiki' | 'reading';
+  projectId: string;
+  slug: string;
+  receipt: string;
+}
+
 export const WIKI_HOST_COVER_IMAGE = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})(?![\s\S])/;
 export const WIKI_HOST_MANAGE_PATH = '/__wh_wiki_host';
 export const WIKI_HOST_SLUG = /^[a-z0-9](?:[a-z0-9\x2d]{0,62}[a-z0-9])?$/;

@@ -242,3 +242,60 @@ test('external editor writes the normal registry without taking the reader port'
     await rmdir(directory);
   }
 });
+
+
+test('hosted address Undo survives restart and preserves newer edits and separate address kinds', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'writer-host-undo-test-'));
+  const file = path.join(directory, 'sites.sqlite');
+  let host = createWikiHost({ file, port: 0 });
+  const input = { ...owner, ...edition('a', htmlA), slug: 'shared', audience: 'unlisted' as const };
+  const reading = { projectId: owner.projectId, ownerKey: 'world', ...edition('b', htmlB), slug: input.slug, audience: 'unlisted' as const };
+  try {
+    const first = await host.publish({ ...input, expectedRevision: 0 }, true);
+    const firstUndo = { kind: 'wiki' as const, projectId: owner.projectId, slug: input.slug, receipt: first.undoReceipt! };
+    const book = await host.readPublish({ ...reading, expectedRevision: 0 });
+    assert.throws(() => host.undo({ ...firstUndo, kind: 'reading' }), /wiki_host_conflict/);
+    assert.throws(() => host.undo({ ...firstUndo, projectId: 'foreign' }), /wiki_host_conflict/);
+    const replacement = await host.publish({ ...input, ...edition('b', htmlB), audience: 'public', expectedRevision: first.revision }, true);
+    assert.throws(() => host.undo(firstUndo), /wiki_host_conflict/);
+    await assert.rejects(host.publish({ ...input, expectedRevision: first.revision }, true), /wiki_host_conflict/);
+    const removeBook = host.readWithdraw({ ...reading, expectedRevision: book.revision }, true);
+    const bookUndo = { ...firstUndo, kind: 'reading' as const, receipt: removeBook.undoReceipt! };
+    assert.equal((await request(first.url!)).status, 404);
+    assert.equal((await request(book.url!)).status, 404);
+
+    const port = Number(new URL(book.url!).port);
+    await host.close();
+    host = createWikiHost({ file, port });
+    await host.resume();
+    host.undo({ ...firstUndo, receipt: replacement.undoReceipt! });
+    host.undo(bookUndo);
+    assert.throws(() => host.undo(bookUndo), /wiki_host_conflict/);
+    assert.equal(await (await request(book.url!)).text(), htmlB);
+    assert.equal(await (await request(first.url!)).text(), htmlA);
+    assert.equal((await request(replacement.url!)).status, 404);
+    const [wiki] = host.list(owner);
+    assert.equal(wiki.url, first.url);
+    assert.equal(wiki.revision, replacement.revision + 1);
+    const retired = host.withdraw({ ...owner, slug: wiki.slug, expectedRevision: wiki.revision }, true);
+    host.undo({ ...firstUndo, receipt: retired.undoReceipt! });
+    assert.equal(await (await request(first.url!)).text(), htmlA);
+
+    const extra = await host.publish({ ...input, slug: 'extra', expectedRevision: 0 }, true);
+    const extraUndo = { ...firstUndo, slug: extra.slug, receipt: extra.undoReceipt! };
+    host.undo(extraUndo);
+    assert.throws(() => host.undo(extraUndo), /wiki_host_conflict/);
+    assert(!host.list(owner).some(row => row.slug === extra.slug));
+    assert.equal((await request(extra.url!)).status, 404);
+    const reissued = await host.publish({ ...input, slug: extra.slug, expectedRevision: 0 });
+    assert(reissued.revision > extra.revision);
+    assert.throws(() => host.withdraw({ ...owner, slug: extra.slug, expectedRevision: extra.revision }), /wiki_host_conflict/);
+
+    const later = await host.publish({ ...input, slug: extra.slug, expectedRevision: reissued.revision }, true);
+    host.withdraw({ ...owner, slug: extra.slug, expectedRevision: later.revision });
+    assert.throws(() => host.undo({ ...extraUndo, receipt: later.undoReceipt! }), /wiki_host_conflict/);
+  } finally {
+    await host.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

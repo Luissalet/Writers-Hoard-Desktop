@@ -1,13 +1,14 @@
+import { withAudit } from '@/services/aiBridge/tools/shared';
 import {
   WIKI_HOST_COVER_IMAGE, WIKI_HOST_MANAGE_PATH,
-  type WikiHostAddress, type WikiHostChange, type WikiHostListScope, type WikiHostSelection,
+  type HostedAddressUndo, type HostedAddressWrite, type WikiHostAddress, type WikiHostChange, type WikiHostListScope, type WikiHostSelection,
 } from './hostingTypes';
 
-async function manage<T>(action: string, input: object): Promise<T> {
+export async function manageHostedAddress<T>(action: string, input: object, captureUndo = false): Promise<T> {
   const response = await fetch(WIKI_HOST_MANAGE_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, input }),
+    body: JSON.stringify({ action, input, captureUndo }),
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || body === null) throw Error(body?.error ?? 'wiki_host_unavailable');
@@ -15,10 +16,10 @@ async function manage<T>(action: string, input: object): Promise<T> {
 }
 
 export function listWikiAddresses(owner: WikiHostListScope) {
-  return manage<WikiHostAddress[]>('list', owner);
+  return manageHostedAddress<WikiHostAddress[]>('list', owner);
 }
 
-export async function serveWikiEdition(input: WikiHostSelection) {
+export async function serveWikiEdition(input: WikiHostSelection, captureUndo = false) {
   if (input.coverImage != null) {
     if (!WIKI_HOST_COVER_IMAGE.test(input.coverImage)) throw Error('wiki_host_cover_invalid');
     const image = new Image();
@@ -28,9 +29,25 @@ export async function serveWikiEdition(input: WikiHostSelection) {
   }
   const { getWikiEdition } = await import('./store');
   const edition = await getWikiEdition(input.projectId, input.profileId, input.editionId);
-  return manage<WikiHostAddress>('publish', { ...input, sha256: edition.reader.sha256, html: edition.reader.html });
+  return manageHostedAddress<HostedAddressWrite<WikiHostAddress>>('publish', {
+    ...input, sha256: edition.reader.sha256, html: edition.reader.html,
+  }, captureUndo);
 }
 
-export function withdrawWikiAddress(input: WikiHostChange) {
-  return manage<WikiHostAddress>('withdraw', input);
+export function withdrawWikiAddress(input: WikiHostChange, captureUndo = false) {
+  return manageHostedAddress<HostedAddressWrite<WikiHostAddress>>('withdraw', input, captureUndo);
+}
+
+export function undoHostedAddress(input: HostedAddressUndo) {
+  return manageHostedAddress<{ undone: true }>('undo', input);
+}
+
+export function auditHostedAddress<T extends { projectId: string; slug: string }>(
+  { undoReceipt, ...address }: HostedAddressWrite<T>,
+) {
+  return withAudit(address, {
+    projectId: address.projectId,
+    entityId: address.slug,
+    ...(undoReceipt ? { before: { __hostAddressUndo: undoReceipt } } : { reversible: false }),
+  });
 }

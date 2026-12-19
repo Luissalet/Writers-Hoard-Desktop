@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  WIKI_HOST_MANAGE_PATH, type ReadHostChange, type ReadHostListScope, type ReadHostPublication,
+  WIKI_HOST_MANAGE_PATH, type HostedAddressUndo, type ReadHostChange, type ReadHostListScope, type ReadHostPublication,
   type WikiHostChange, type WikiHostListScope, type WikiHostPublication,
 } from '../../src/services/wikiProfiles/hostingTypes';
 import type { createWikiHost } from './server';
@@ -12,7 +12,8 @@ type Command =
   | { action: 'withdraw'; input: WikiHostChange }
   | { action: 'read-list'; input: ReadHostListScope }
   | { action: 'read-publish'; input: ReadHostPublication }
-  | { action: 'read-withdraw'; input: ReadHostChange };
+  | { action: 'read-withdraw'; input: ReadHostChange }
+  | { action: 'undo'; input: HostedAddressUndo };
 
 /** Management lives on the incumbent editor origin only. */
 export function wikiHostingManagement(host: Host, allowedHosts: () => readonly string[]) {
@@ -39,19 +40,21 @@ export function wikiHostingManagement(host: Host, allowedHosts: () => readonly s
     try {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const command = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Command;
+      const command = JSON.parse(Buffer.concat(chunks).toString('utf8')) as (Command & { captureUndo?: boolean }) | null;
+      const captureUndo = command?.captureUndo === true;
       if (command?.action === 'list' && command.input) {
         await host.resume();
         reply(200, host.list(command.input));
       }
-      else if (command?.action === 'publish' && command.input) reply(200, await host.publish(command.input));
-      else if (command?.action === 'withdraw' && command.input) reply(200, host.withdraw(command.input));
+      else if (command?.action === 'publish' && command.input) reply(200, await host.publish(command.input, captureUndo));
+      else if (command?.action === 'withdraw' && command.input) reply(200, host.withdraw(command.input, captureUndo));
       else if (command?.action === 'read-list' && command.input) {
         await host.resume();
         reply(200, host.readList(command.input));
       }
-      else if (command?.action === 'read-publish' && command.input) reply(200, await host.readPublish(command.input));
-      else if (command?.action === 'read-withdraw' && command.input) reply(200, host.readWithdraw(command.input));
+      else if (command?.action === 'read-publish' && command.input) reply(200, await host.readPublish(command.input, captureUndo));
+      else if (command?.action === 'read-withdraw' && command.input) reply(200, host.readWithdraw(command.input, captureUndo));
+      else if (command?.action === 'undo' && command.input) reply(200, host.undo(command.input));
       else reply(400, { error: 'wiki_host_request_invalid' });
     } catch (error) {
       const message = error instanceof Error && /^wiki_host_[a-z_]+$/.test(error.message) ? error.message : 'wiki_host_unavailable';

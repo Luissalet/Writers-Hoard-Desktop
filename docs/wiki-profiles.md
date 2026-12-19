@@ -26,4 +26,8 @@ The registered native commands use that API:
 
 `exploredFog` (default off) draws the fog of exploration of picture maps: for a map whose fog is on, unexplored places and the pins and shapes in them are left out of the page (picture overlay, markers and list), while the trail and the party marker stay. With it off, or on a map without fog (or with the fog switched off), the map article is byte-identical to before. The map picture itself is still embedded whole: the fog is a visual mask, not secrecy. Bridge: `exploredFog` in `wh_wiki_profile_save` and `wh_wiki_export`.
 
+Publishing requires Codex. Listing and withdrawal remain available even after switching Codex off or deleting the project.
+
+Hosted publication and withdrawal return the standard `_undo.audit_index`. Undo removes a newly registered address or restores the previous edition, cover, audience and private URL. The saved local editions remain available. Undo applies only to the latest change at that address, and a later write needs the current address revision.
+
 The full options schema is returned by the ordinary tool manifest. Read/preview/changes commands are queries; the other four commands write. `wh_wiki_profile_save` also accepts the optional `customPalettes`, `terminal` and `branding.links`/`branding.signature` options described in `docs/wiki-appearance.md`; unsafe footer addresses are refused. The existing `wh_wiki_export` contract remains available.

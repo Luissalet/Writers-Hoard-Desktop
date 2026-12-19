@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { crc32 } from 'node:zlib';
 import {
   READ_HOST_KEY_PREFIX, WIKI_HOST_COVER_IMAGE, WIKI_HOST_SLUG,
-  type ReadHostAddress, type ReadHostChange, type ReadHostListScope, type ReadHostOwner, type ReadHostPublication,
+  type HostedAddressUndo, type ReadHostAddress, type ReadHostChange, type ReadHostListScope, type ReadHostOwner, type ReadHostPublication,
   type WikiHostAddress, type WikiHostChange, type WikiHostListScope, type WikiHostOwner, type WikiHostPublication,
 } from '../../src/services/wikiProfiles/hostingTypes';
 
@@ -17,6 +17,8 @@ const isId = (id: string) => typeof id === 'string' && id.length > 0 && id.lengt
 
 type AddressRow = Omit<WikiHostAddress, 'active' | 'url' | 'coverUrl'> & { active: number; token: string | null };
 type Row = AddressRow & { html: string; cover?: string | null };
+type AddressProjection = AddressRow & { hasCover: number };
+type UndoRow = { receipt: string | null; revision: number; snapshot: string | null };
 type WikiReaderOptions = { port: number; publicOrigin?: string };
 const ADDRESS_COLUMNS = 'slug, projectId, profileId, editionId, audience, sha256, revision, active, token, cover IS NOT NULL AS hasCover';
 
@@ -213,6 +215,9 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
           editionId TEXT NOT NULL, audience TEXT NOT NULL, sha256 TEXT NOT NULL,
           revision INTEGER NOT NULL, active INTEGER NOT NULL, token TEXT, html TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS wiki_address_undo (
+          slug TEXT PRIMARY KEY, receipt TEXT, revision INTEGER NOT NULL, snapshot TEXT
+        );
       `);
       if (!opened.prepare('PRAGMA table_info(wiki_addresses)').all().some(column => column.name === 'cover')) {
         opened.exec('ALTER TABLE wiki_addresses ADD COLUMN cover TEXT');
@@ -229,7 +234,47 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
     return store().prepare('SELECT * FROM wiki_addresses WHERE slug=?').get(slug) as Row | undefined;
   }
 
-  function summary(row: AddressRow & { hasCover: number }): WikiHostAddress {
+  function transaction<T>(apply: (registry: DatabaseSync) => T): T {
+    const registry = store();
+    registry.exec('BEGIN IMMEDIATE');
+    try {
+      const result = apply(registry);
+      registry.exec('COMMIT');
+      return result;
+    } catch (error) {
+      registry.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  function writeAddress<T extends WikiHostAddress | ReadHostAddress>(
+    slug: string,
+    captureUndo: boolean,
+    write: (registry: DatabaseSync, initialRevision: number) => unknown,
+    describe: (row: AddressProjection) => T,
+  ) {
+    return transaction(registry => {
+      const prior = captureUndo ? find(slug) : undefined;
+      const undo = registry.prepare('SELECT receipt, revision FROM wiki_address_undo WHERE slug=?').get(slug) as UndoRow | undefined;
+      // After undoing a first publication, a new owner can claim the free slug
+      // using revision 0. Its new revision must still differ from old requests.
+      const initialRevision = undo?.receipt === null ? undo.revision + 1 : 1;
+      const changed = write(registry, initialRevision) as AddressProjection | undefined;
+      if (!changed) throw Error('wiki_host_conflict');
+      const address = describe(changed);
+      if (!captureUndo) {
+        if (undo) registry.prepare('DELETE FROM wiki_address_undo WHERE slug=?').run(slug);
+        return address;
+      }
+
+      const undoReceipt = randomBytes(24).toString('base64url');
+      registry.prepare('INSERT OR REPLACE INTO wiki_address_undo VALUES (?, ?, ?, ?)')
+        .run(slug, undoReceipt, changed.revision, prior ? JSON.stringify(prior) : null);
+      return { ...address, undoReceipt };
+    });
+  }
+
+  function summary(row: AddressProjection): WikiHostAddress {
     const url = wikiAddressUrl(row, publicUrl?.origin ?? (options.externalReader ? loopbackOrigin(options.port) : reader?.origin()));
     return {
       projectId: row.projectId, profileId: row.profileId, slug: row.slug, editionId: row.editionId,
@@ -259,9 +304,9 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
       const profile = owner.profileId ?? null;
       // Reading-address keys contain ':' (READ_HOST_KEY_PREFIX); wiki slugs never do.
       const rows = store().prepare(`SELECT ${ADDRESS_COLUMNS} FROM wiki_addresses WHERE instr(slug, ':')=0 AND (? IS NULL OR projectId=?) AND (? IS NULL OR profileId=?) ORDER BY slug`).all(project, project, profile, profile);
-      return (rows as (AddressRow & { hasCover: number })[]).map(summary);
+      return (rows as AddressProjection[]).map(summary);
     },
-    async publish(input: WikiHostPublication) {
+    async publish(input: WikiHostPublication, captureUndo = false) {
       checkChange(input);
       if (!isId(input.editionId) || !['public', 'unlisted'].includes(input.audience) ||
         typeof input.html !== 'string' || !/^<!doctype html>/i.test(input.html) || hash(input.html) !== input.sha256) {
@@ -272,7 +317,7 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
       const token = input.audience === 'unlisted' ? randomBytes(24).toString('base64url') : null;
       const sql = `
         INSERT INTO wiki_addresses (slug, projectId, profileId, editionId, audience, sha256, revision, active, token, html, cover)
-        SELECT ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?
+        SELECT ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
         WHERE ?=0 OR EXISTS(SELECT 1 FROM wiki_addresses WHERE slug=?)
         ON CONFLICT(slug) DO UPDATE SET editionId=excluded.editionId, audience=excluded.audience,
           sha256=excluded.sha256, revision=wiki_addresses.revision+1, active=1,
@@ -282,20 +327,17 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
           AND wiki_addresses.revision=?
         RETURNING ${ADDRESS_COLUMNS}
       `;
-      const row = store().prepare(sql).get(input.slug, input.projectId, input.profileId, input.editionId, input.audience,
-        input.sha256, token, input.html, input.coverImage ?? null, input.expectedRevision, input.slug,
-        Number(input.coverImage !== undefined), input.expectedRevision);
-      if (!row) throw Error('wiki_host_conflict');
-      return summary(row as AddressRow & { hasCover: number });
+      return writeAddress(input.slug, captureUndo, (registry, initialRevision) =>
+        registry.prepare(sql).get(input.slug, input.projectId, input.profileId, input.editionId, input.audience,
+          input.sha256, initialRevision, token, input.html, input.coverImage ?? null, input.expectedRevision, input.slug,
+          Number(input.coverImage !== undefined), input.expectedRevision), summary);
     },
-    withdraw(input: WikiHostChange) {
+    withdraw(input: WikiHostChange, captureUndo = false) {
       checkChange(input);
-      const row = store().prepare(`
+      return writeAddress(input.slug, captureUndo, registry => registry.prepare(`
         UPDATE wiki_addresses SET active=0, revision=revision+1 WHERE slug=? AND projectId=? AND profileId=? AND revision=? AND active=1
         RETURNING ${ADDRESS_COLUMNS}
-      `).get(input.slug, input.projectId, input.profileId, input.expectedRevision);
-      if (!row) throw Error('wiki_host_conflict');
-      return summary(row as AddressRow & { hasCover: number });
+      `).get(input.slug, input.projectId, input.profileId, input.expectedRevision), summary);
     },
     /** Manuscript editions under `/read/<slug>`: same registry, CAS, tokens and reader. */
     readList(owner: ReadHostListScope) {
@@ -307,7 +349,7 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
         .all(READ_HOST_KEY_PREFIX.length, READ_HOST_KEY_PREFIX, project, project, key, key);
       return (rows as (AddressRow & { hasCover: number })[]).map(readSummary);
     },
-    async readPublish(input: ReadHostPublication) {
+    async readPublish(input: ReadHostPublication, captureUndo = false) {
       checkReadChange(input);
       if (!isId(input.editionId) || !['public', 'unlisted'].includes(input.audience) ||
         typeof input.html !== 'string' || !/^<!doctype html>/i.test(input.html) || hash(input.html) !== input.sha256) {
@@ -316,9 +358,9 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
       await reader?.start();
       const key = READ_HOST_KEY_PREFIX + input.slug;
       const token = input.audience === 'unlisted' ? randomBytes(24).toString('base64url') : null;
-      const row = store().prepare(`
+      return writeAddress(key, captureUndo, (registry, initialRevision) => registry.prepare(`
         INSERT INTO wiki_addresses (slug, projectId, profileId, editionId, audience, sha256, revision, active, token, html, cover)
-        SELECT ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, NULL
+        SELECT ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, NULL
         WHERE ?=0 OR EXISTS(SELECT 1 FROM wiki_addresses WHERE slug=?)
         ON CONFLICT(slug) DO UPDATE SET editionId=excluded.editionId, audience=excluded.audience,
           sha256=excluded.sha256, revision=wiki_addresses.revision+1, active=1,
@@ -327,19 +369,42 @@ export function createWikiHost(options: WikiReaderOptions & { file: string; exte
         WHERE wiki_addresses.projectId=excluded.projectId AND wiki_addresses.profileId=excluded.profileId
           AND wiki_addresses.revision=?
         RETURNING ${ADDRESS_COLUMNS}
-      `).get(key, input.projectId, input.ownerKey, input.editionId, input.audience, input.sha256, token, input.html,
-        input.expectedRevision, key, input.expectedRevision);
-      if (!row) throw Error('wiki_host_conflict');
-      return readSummary(row as AddressRow & { hasCover: number });
+      `).get(key, input.projectId, input.ownerKey, input.editionId, input.audience, input.sha256, initialRevision, token, input.html,
+        input.expectedRevision, key, input.expectedRevision), readSummary);
     },
-    readWithdraw(input: ReadHostChange) {
+    readWithdraw(input: ReadHostChange, captureUndo = false) {
       checkReadChange(input);
-      const row = store().prepare(`
+      const key = READ_HOST_KEY_PREFIX + input.slug;
+      return writeAddress(key, captureUndo, registry => registry.prepare(`
         UPDATE wiki_addresses SET active=0, revision=revision+1 WHERE slug=? AND projectId=? AND profileId=? AND revision=? AND active=1
         RETURNING ${ADDRESS_COLUMNS}
-      `).get(READ_HOST_KEY_PREFIX + input.slug, input.projectId, input.ownerKey, input.expectedRevision);
-      if (!row) throw Error('wiki_host_conflict');
-      return readSummary(row as AddressRow & { hasCover: number });
+      `).get(key, input.projectId, input.ownerKey, input.expectedRevision), readSummary);
+    },
+    undo(input: HostedAddressUndo) {
+      if ((input.kind !== 'wiki' && input.kind !== 'reading') || !isId(input.projectId) ||
+        typeof input.slug !== 'string' || !WIKI_HOST_SLUG.test(input.slug) ||
+        typeof input.receipt !== 'string' || !TOKEN.test(input.receipt)) throw Error('wiki_host_request_invalid');
+      const key = input.kind === 'reading' ? READ_HOST_KEY_PREFIX + input.slug : input.slug;
+      return transaction(registry => {
+        const undo = registry.prepare('SELECT receipt, revision, snapshot FROM wiki_address_undo WHERE slug=?').get(key) as UndoRow | undefined;
+        const current = find(key);
+        if (!undo || undo.receipt !== input.receipt || current?.projectId !== input.projectId ||
+          current.revision !== undo.revision) throw Error('wiki_host_conflict');
+
+        if (undo.snapshot === null) {
+          registry.prepare('DELETE FROM wiki_addresses WHERE slug=?').run(key);
+          registry.prepare('UPDATE wiki_address_undo SET receipt=NULL WHERE slug=?').run(key);
+        } else {
+          const prior = JSON.parse(undo.snapshot) as Row;
+          registry.prepare(`
+            UPDATE wiki_addresses
+            SET editionId=?, audience=?, sha256=?, revision=revision+1, active=?, token=?, html=?, cover=?
+            WHERE slug=?
+          `).run(prior.editionId, prior.audience, prior.sha256, prior.active, prior.token, prior.html, prior.cover ?? null, key);
+          registry.prepare('DELETE FROM wiki_address_undo WHERE slug=?').run(key);
+        }
+        return { undone: true };
+      });
     },
     async close() {
       try {

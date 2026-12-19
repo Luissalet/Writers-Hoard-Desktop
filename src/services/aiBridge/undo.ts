@@ -18,6 +18,7 @@ import {undoManuscript,type ManuscriptReceipt} from '@/engines/writings/manuscri
 
 import type { PublishingProfile } from '@/types/projectTools';
 import { db } from '@/db';
+import { useLocaleStore } from '@/stores/localeStore';
 import { restoreArchivedDocument } from '@/services/documentArchive/store';
 import { DELETABLE } from './tools/deletion';
 import { undoEnrichment } from '@/engines/inquiry/enrichment';
@@ -84,6 +85,34 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
   if(typeof entry.projectId==='string'&&entry.before&&typeof entry.before==='object'&&typeof (entry.before as Record<string,unknown>).__bannerReceipt==='string'){await undoBannerChange({projectId:entry.projectId,eraId:typeof entry.eraId==='string'?entry.eraId:undefined},String((entry.before as Record<string,unknown>).__bannerReceipt));return{undone:true,kind:'update',entityId:String(entry.entityId??''),what:'banner change'};}
   const kind = String(entry.kind ?? '');
   const entityId = typeof entry.entityId === 'string' ? entry.entityId : '';
+  if (entry.tool === 'wh_wiki_host_publish' || entry.tool === 'wh_wiki_host_withdraw' ||
+      entry.tool === 'wh_published_edition_host_publish' || entry.tool === 'wh_published_edition_host_withdraw') {
+    const es = useLocaleStore.getState().locale === 'es';
+    const reading = entry.tool.startsWith('wh_published_edition_');
+    const receipt = (entry.before as { __hostAddressUndo?: unknown } | undefined)?.__hostAddressUndo;
+    if (!entityId || typeof entry.projectId !== 'string' || typeof receipt !== 'string') {
+      throw new BridgeError('cannot-undo', es
+        ? 'Esta operación de alojamiento no tiene un recibo para deshacerla.'
+        : 'This hosting change has no Undo receipt.');
+    }
+    const { undoHostedAddress } = await import('@/services/wikiProfiles/hosting');
+    try {
+      await undoHostedAddress({ kind: reading ? 'reading' : 'wiki', projectId: entry.projectId, slug: entityId, receipt });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'wiki_host_conflict') {
+        throw new BridgeError('cannot-undo', es
+          ? 'El enlace cambió después de esta operación o ya se deshizo.'
+          : 'The link changed after this operation or it was already undone.');
+      }
+      throw new BridgeError('cannot-undo', es
+        ? 'No se pudo deshacer el cambio en el enlace alojado.'
+        : 'The hosted link change could not be undone.');
+    }
+    const what = reading
+      ? (es ? 'Enlace de lectura' : 'Reading link')
+      : (es ? 'Enlace de wiki' : 'Wiki link');
+    return { undone: true, kind, entityId, what };
+  }
   if (['wh_save_in_world_map', 'wh_remove_in_world_map', 'wh_insert_in_world_map'].includes(String(entry.tool))) {
     const { undoInWorldMapAudit } = await import('@/engines/worldgen/inWorldMaps/bridgeUndo');
     return undoInWorldMapAudit(entry);

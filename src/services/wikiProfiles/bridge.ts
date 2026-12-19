@@ -1,12 +1,12 @@
 import {captureWikiSnapshot,wikiSource} from './snapshot';
 import {wikiDocumentCatalog} from './documents';
-import {resolveProjectId,resolveProjectForEngine,requireString,type ToolArgs} from '@/services/aiBridge/tools/shared';
+import {BridgeError,resolveProjectId,resolveProjectForEngine,requireString,type ToolArgs} from '@/services/aiBridge/tools/shared';
 import {buildWorldWiki,loadWorldWikiData} from '@/services/worldWikiExport';
 import {validateWikiOptions} from './validation';
 import {wikiProfileChanges} from './changes';
 import {listWikiProfiles,getWikiProfile,saveWikiProfile,deleteWikiProfile,publishWikiProfile,getWikiEdition,restoreWikiConfiguration} from './store';
-import { listWikiAddresses, serveWikiEdition, withdrawWikiAddress } from './hosting';
-function revision(args:ToolArgs,nullable=false){if(nullable&&args.expectedRevision===null)return null;if(typeof args.expectedRevision!=='number'||!Number.isSafeInteger(args.expectedRevision)||args.expectedRevision<0)throw Error('wiki_revision_required');return args.expectedRevision;}
+import { auditHostedAddress, listWikiAddresses, serveWikiEdition, withdrawWikiAddress } from './hosting';
+function revision(args:ToolArgs,nullable=false){if(nullable&&args.expectedRevision===null)return null;if(typeof args.expectedRevision!=='number'||!Number.isSafeInteger(args.expectedRevision)||args.expectedRevision<0)throw new BridgeError('bad-args', 'expectedRevision must be a nonnegative integer.');return args.expectedRevision;}
 export const WIKI_PROFILE_HANDLERS={
  async wh_wiki_profiles_list(args:ToolArgs){return{profiles:await listWikiProfiles(resolveProjectId(args))};},
  async wh_wiki_profile_get(args:ToolArgs){const projectId=resolveProjectId(args),profile=await getWikiProfile(projectId,requireString(args,'profileId'));return args.includeDocuments===true?{...profile,documents:wikiDocumentCatalog(wikiSource(await captureWikiSnapshot({projectId,eraId:profile.options.eraId})))}:profile;},
@@ -29,8 +29,16 @@ export const WIKI_PROFILE_HANDLERS={
    const audience = args.audience;
    if(audience!=='public' && audience!=='unlisted') throw Error('wiki_host_audience_invalid');
    const coverImage = args.coverImage;
-   if(coverImage!==undefined && coverImage!==null && typeof coverImage!=='string') throw Error('wiki_host_cover_invalid');
-   return serveWikiEdition({coverImage,projectId,profileId:requireString(args,'profileId'),editionId:requireString(args,'editionId'),slug:requireString(args,'slug'),audience,expectedRevision:revision(args)!});
+   if (coverImage !== undefined && coverImage !== null && typeof coverImage !== 'string') throw new BridgeError('bad-args', 'coverImage must be a local image data URL or null.');
+   return auditHostedAddress(await serveWikiEdition({
+     coverImage, projectId, profileId: requireString(args, 'profileId'), editionId: requireString(args, 'editionId'),
+     slug: requireString(args, 'slug'), audience, expectedRevision: revision(args)!,
+   }, true));
  },
- wh_wiki_host_withdraw:(args:ToolArgs)=>withdrawWikiAddress({projectId:resolveProjectId(args),profileId:requireString(args,'profileId'),slug:requireString(args,'slug'),expectedRevision:revision(args)!}),
+ async wh_wiki_host_withdraw(args: ToolArgs) {
+   const projectId = resolveProjectId(args);
+   return auditHostedAddress(await withdrawWikiAddress({
+     projectId, profileId: requireString(args, 'profileId'), slug: requireString(args, 'slug'), expectedRevision: revision(args)!,
+   }, true));
+ },
 };

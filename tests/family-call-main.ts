@@ -27,8 +27,11 @@ export async function runFamilyCallMainTests(temporaryDirectory: string): Promis
     assert(!isIpcChannelAllowedForRole(channel, 'quick-note'), `the quick-note window can use ${channel}`);
   }
 
-  // ---- The allowlist: nine tools, five apps ----------------------------------------------------
-  assert(Object.keys(ALLOWED_CALLS).sort().join() === 'coase,mopple,nightingale,prospero,scheherazade', 'only Coase, Mopple, Nightingale, Prospero and Scheherazade may be called');
+  // ---- The family call allowlist ----------------------------------------------------
+  assert(Object.keys(ALLOWED_CALLS).sort().join() === 'atlas,cicero,coase,kafka,mopple,nightingale,prospero,scheherazade', 'only the eight declared family apps may be called');
+  assert(isAllowedCall('atlas', 'atlas_file_download') && !isAllowedCall('atlas', 'atlas_file_delete'), 'Atlas: exchange files without deleting them');
+  assert(isAllowedCall('cicero', 'deck_from_sections') && !isAllowedCall('cicero', 'world_import'), 'Cicero: turn sections into a deck');
+  assert(isAllowedCall('kafka', 'archive_revision') && !isAllowedCall('kafka', 'deadline_add'), 'Kafka: archive revisions without managing deadlines');
   const reading = { app: 'mopple', tool: 'mopple_reading_lists' };
   for (const action of ['list', 'evidence']) assert('request' in checkFamilyCall({ ...reading, args: { action } }), action);
   for (const action of ['delete', 'import', 'add', 'remove', 'create']) assert('error' in checkFamilyCall({ ...reading, args: { action } }), action);

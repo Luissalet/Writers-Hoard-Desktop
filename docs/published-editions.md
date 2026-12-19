@@ -27,4 +27,8 @@ The owner of an address is derived from the stored edition (writing scope, manus
 - `wh_published_edition_host_publish`: `editionId`, `slug`, `audience` (`public` or `unlisted`) and `expectedRevision` (0 for a new path).
 - `wh_published_edition_host_withdraw`: recorded `ownerKey`, `slug` and current `expectedRevision`.
 
+Publishing requires Writings. Listing and withdrawal remain available even after switching Writings off or deleting the project.
+
+Hosted publication and withdrawal return the standard `_undo.audit_index`. Undo of a withdrawal serves the previous frozen edition at the same URL, including its private-link token when present. Undo of publication removes a new address or restores the previous version of an existing address. A newer address change supersedes the receipt. The saved local editions remain available.
+
 Tests: `node --test tests/published-editions-hosting.node.cjs` (registry, routes, CAS, tokens, coexistence with wiki slugs, cold restart and the standalone reader). There is no remote publishing dependency.
