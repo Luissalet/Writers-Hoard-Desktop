@@ -1,5 +1,7 @@
 # Writers Hoard — Escritorio
 
+La sonda de solo lectura `writer_link_health` comprueba la conexión HTTP autenticada del agente sin argumentos ni abrir proyectos, emitir eventos de auditoría ni actualizar el uso de la clave.
+
 Una aplicación de escritorio local para escribir libros y construir mundos: manuscritos, un Códex de fichas, mapas, líneas de tiempo, tablas y una wiki sin conexión, con un puente de IA para que asistentes externos trabajen en el mismo proyecto.
 
 [English](README.md) · [Empezar](#empezar) · [Conexión con Faustus](#conexión-con-faustus-y-la-familia-hoard) · [Puente de IA](docs/AI-BRIDGE.md) · [Autoría de mundos](docs/WORLD_AUTHORING.md)

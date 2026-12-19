@@ -54,6 +54,13 @@ import {
   undoneIndices,
 } from './state';
 
+const LINK_HEALTH = {
+  name: 'writer_link_health',
+  description: 'Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.',
+  inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+};
+
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.WH_AIBRIDGE_PORT || 8766);
 /** Carries 64 MiB manuscript imports with base64/JSON overhead. */
@@ -140,24 +147,19 @@ function isLoopback(req: http.IncomingMessage): boolean {
  * door (the legacy token is the default key). Returns an error code, or the
  * key that was presented so the audit can say who made a write.
  */
-async function authorize(req: http.IncomingMessage): Promise<{ denied: string } | { keyLabel: string; keyId: string }> {
+async function authorize(req: http.IncomingMessage, recordUse = true): Promise<{ denied: string } | { keyLabel: string; keyId: string }> {
   if (!isLoopback(req)) return { denied: 'not-loopback' };
   // A browser cannot omit Origin on a cross-origin request; a tool never sends one.
   if (req.headers.origin) return { denied: 'browser-origin-refused' };
   const header = req.headers.authorization ?? '';
   const presented = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim() ?? '';
-  const verdict = await bridgeKeys.authenticate(presented);
+  const verdict = await bridgeKeys.authenticate(presented, recordUse);
   return verdict.ok ? { keyLabel: verdict.label, keyId: verdict.id } : { denied: verdict.code };
 }
 
-async function handleCall(rawBody: string, keyLabel?: string): Promise<{ status: number; body: unknown }> {
-  let parsed: { tool?: unknown; args?: unknown; client?: unknown };
-  try {
-    parsed = JSON.parse(rawBody || '{}') as typeof parsed;
-  } catch {
-    return { status: 400, body: { ok: false, code: 'bad-json', error: 'Body is not valid JSON.' } };
-  }
+type ToolCallBody = { name?: unknown; tool?: unknown; arguments?: unknown; args?: unknown; caller?: unknown; client?: unknown };
 
+async function handleCall(parsed: ToolCallBody, keyLabel?: string): Promise<{ status: number; body: unknown }> {
   const toolName = typeof parsed.tool === 'string' ? parsed.tool : '';
   const tool = getBridgeTool(toolName);
   const client = typeof parsed.client === 'string' ? parsed.client.slice(0, 60) : undefined;
@@ -247,19 +249,31 @@ export function familyDescription(description: string): string {
   return `${head}\n${full}`;
 }
 
+function familyCatalogue(writesEnabled: boolean) {
+  return [LINK_HEALTH, ...selectTools({ groups: [], writesEnabled }).map((tool) => ({
+    ...tool,
+    description: familyDescription(tool.description),
+  }))];
+}
+
+function linkHealthCall(parsed: ToolCallBody, family: boolean): { status: number; body: unknown } | null {
+  const name = family && typeof parsed.name === 'string' ? parsed.name : parsed.tool;
+  if (name !== LINK_HEALTH.name) return null;
+  const args = family ? parsed.arguments ?? parsed.args : parsed.args;
+  if (args != null && (typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length > 0)) {
+    return { status: 400, body: { ok: false, code: 'bad-args', error: 'Link health takes no arguments.' } };
+  }
+  const result = { ok: true, app: 'writer', status: 'ready' };
+  return { status: 200, body: family ? result : { ok: true, tool: name, result } };
+}
+
 /**
  * The family contract's call: `{ name, arguments, caller }` in, the tool's own
  * result out (the hub's proxy unwraps `{ ok, result }`), a 4xx with
  * `{ ok:false, error, code }` when the tool is unknown or fails. The
  * `agent.call` event is posted by handleCall, once per call whatever the route.
  */
-async function handleFamilyCall(rawBody: string, keyLabel?: string): Promise<{ status: number; body: unknown }> {
-  let parsed: { name?: unknown; tool?: unknown; arguments?: unknown; args?: unknown; caller?: unknown };
-  try {
-    parsed = JSON.parse(rawBody || '{}') as typeof parsed;
-  } catch {
-    return { status: 400, body: { ok: false, code: 'bad-json', error: 'Body is not valid JSON.' } };
-  }
+async function handleFamilyCall(parsed: ToolCallBody, keyLabel?: string): Promise<{ status: number; body: unknown }> {
   const name = typeof parsed.name === 'string' ? parsed.name : typeof parsed.tool === 'string' ? parsed.tool : '';
   const caller = typeof parsed.caller === 'string' ? parsed.caller.slice(0, 60) : 'family';
   if (!getBridgeTool(name)) {
@@ -267,8 +281,7 @@ async function handleFamilyCall(rawBody: string, keyLabel?: string): Promise<{ s
     return { status: 404, body: { ok: false, code: 'unknown-tool', error: `Unknown tool "${name}". Call GET /api/agent/tools for the catalogue.` } };
   }
   const args = parsed.arguments ?? parsed.args;
-  const inner = JSON.stringify({ tool: name, args: args && typeof args === 'object' ? args : {}, client: caller });
-  const { status, body } = await handleCall(inner, keyLabel);
+  const { status, body } = await handleCall({ tool: name, args, client: caller }, keyLabel);
   const outcome = body as { ok?: boolean; result?: unknown; error?: string; code?: string };
   if (status >= 400 || outcome.ok === false) {
     return { status: status >= 400 ? status : 400, body: { ok: false, code: outcome.code ?? 'failed', error: outcome.error ?? 'The tool failed.' } };
@@ -314,17 +327,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     const config = await getBridgeConfig();
     sendJson(res, 200, {
       ok: true,
-      tools: selectTools({ groups: [], writesEnabled: config.writesEnabled }).map((tool) => ({
-        ...tool,
-        description: familyDescription(tool.description),
-      })),
+      tools: familyCatalogue(config.writesEnabled),
       instructions: BRIDGE_INSTRUCTIONS,
       writesEnabled: config.writesEnabled,
     });
     return;
   }
 
-  const auth = await authorize(req);
+  const agentCallPath = req.method === 'POST' && /^\/api\/(?:agent\/)?call\/*$/i.test(url);
+  const auth = await authorize(req, !agentCallPath);
   if ('denied' in auth) {
     const denied = auth.denied;
     sendJson(res, denied === 'browser-origin-refused' ? 403 : 401, {
@@ -410,10 +421,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     // one here (the full text follows on the next lines, untouched).
     sendJson(res, 200, {
       ok: true,
-      tools: selectTools({ groups: [], writesEnabled: config.writesEnabled }).map((tool) => ({
-        ...tool,
-        description: familyDescription(tool.description),
-      })),
+      tools: familyCatalogue(config.writesEnabled),
       instructions: BRIDGE_INSTRUCTIONS,
       writesEnabled: config.writesEnabled,
     });
@@ -569,28 +577,32 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     return;
   }
 
-  if (req.method === 'POST' && url === '/api/call') {
+  if (req.method === 'POST' && (url === '/api/call' || url === '/api/agent/call')) {
     let rawBody: string;
     try {
       rawBody = await readBody(req);
     } catch {
+      await bridgeKeys.recordUse(auth.keyId);
       sendJson(res, 413, { ok: false, code: 'body-too-large', error: 'Request body too large.' });
       return;
     }
-    const { status, body } = await handleCall(rawBody, keyLabel);
-    sendJson(res, status, body);
-    return;
-  }
-
-  if (req.method === 'POST' && url === '/api/agent/call') {
-    let rawBody: string;
+    let parsed: ToolCallBody;
     try {
-      rawBody = await readBody(req);
+      parsed = JSON.parse(rawBody || '{}');
+      if (!parsed || typeof parsed !== 'object') throw new Error('Expected an object');
     } catch {
-      sendJson(res, 413, { ok: false, code: 'body-too-large', error: 'Request body too large.' });
+      await bridgeKeys.recordUse(auth.keyId);
+      sendJson(res, 400, { ok: false, code: 'bad-json', error: 'Body is not valid JSON.' });
       return;
     }
-    const { status, body } = await handleFamilyCall(rawBody, keyLabel);
+    const family = url === '/api/agent/call';
+    const probe = linkHealthCall(parsed, family);
+    if (probe) {
+      sendJson(res, probe.status, probe.body);
+      return;
+    }
+    await bridgeKeys.recordUse(auth.keyId);
+    const { status, body } = await (family ? handleFamilyCall(parsed, keyLabel) : handleCall(parsed, keyLabel));
     sendJson(res, status, body);
     return;
   }

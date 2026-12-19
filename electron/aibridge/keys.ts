@@ -141,18 +141,23 @@ export function createKeyStore(deps: KeyStoreDeps) {
     await run;
   }
 
-  /** The legacy token: read it, or mint it when the app never had one. */
-  async function readDefaultToken(): Promise<string> {
+  async function readExistingDefaultToken(): Promise<string | null> {
     if (defaultToken) return defaultToken;
-    await fs.mkdir(deps.dir(), { recursive: true });
     try {
       const existing = (await fs.readFile(tokenFile(), 'utf8')).trim();
-      if (/^[a-f0-9]{64}$/.test(existing)) {
-        defaultToken = existing;
-        return existing;
-      }
+      if (/^[a-f0-9]{64}$/.test(existing)) return existing;
     } catch {
-      // falls through to generation
+      // The token does not exist or is unreadable.
+    }
+    return null;
+  }
+
+  /** The legacy token: read it, or mint it when the app never had one. */
+  async function readDefaultToken(): Promise<string> {
+    const existing = await readExistingDefaultToken();
+    if (existing) {
+      defaultToken = existing;
+      return existing;
     }
     return regenerateDefaultToken();
   }
@@ -165,17 +170,21 @@ export function createKeyStore(deps: KeyStoreDeps) {
     return token;
   }
 
-  async function loadFile(): Promise<KeysFile> {
-    let loaded: KeysFile | null = null;
+  async function readKeysFile(): Promise<KeysFile | null> {
     try {
       const text = (await fs.readFile(keysFile(), 'utf8')).replace(/^\uFEFF/, '');
       const raw = JSON.parse(text) as { keys?: unknown };
       if (Array.isArray(raw.keys)) {
-        loaded = { version: 1, keys: raw.keys.filter(isRecord) };
+        return { version: 1, keys: raw.keys.filter(isRecord) };
       }
     } catch {
       // first run, or an unreadable file: the migration below rebuilds it
     }
+    return null;
+  }
+
+  async function loadFile(): Promise<KeysFile> {
+    let loaded = await readKeysFile();
     let dirty = false;
     if (!loaded) {
       loaded = { version: 1, keys: [] };
@@ -215,6 +224,14 @@ export function createKeyStore(deps: KeyStoreDeps) {
     finally { loading = null; }
   }
 
+  function markUsed(key: BridgeKeyRecord): void {
+    const at = now();
+    if (key.lastUsedAt === undefined || at - key.lastUsedAt >= LAST_USED_THROTTLE_MS) {
+      key.lastUsedAt = at;
+      void persist().catch((err) => console.error('[aibridge] could not record key use', err));
+    }
+  }
+
   return {
     /** The default key's token (the legacy file). */
     async getDefaultToken(): Promise<string> {
@@ -233,29 +250,37 @@ export function createKeyStore(deps: KeyStoreDeps) {
       return file.keys.map(summarise);
     },
 
-    /** Which key does this token belong to? Records usage, throttled. */
-    async authenticate(presented: string): Promise<KeyAuthResult> {
+    /** Check a token. Passive calls read existing credentials without recording use or creating files. */
+    async authenticate(presented: string, recordUse = true): Promise<KeyAuthResult> {
       if (!presented) return { ok: false, code: 'missing-token' };
-      const file = await load();
-      const expectedDefault = await readDefaultToken();
+      const file = recordUse ? await load() : ((loading ? await loading : cache) ?? await readKeysFile());
+      const expectedDefault = await (recordUse ? readDefaultToken() : readExistingDefaultToken());
+      const keys = file?.keys ?? [];
+      const candidates = keys.some((key) => key.id === DEFAULT_KEY_ID)
+        ? keys
+        : [{ id: DEFAULT_KEY_ID, label: DEFAULT_KEY_LABEL, createdAt: 0 }, ...keys];
       const hash = sha256Hex(presented);
       let matched: BridgeKeyRecord | null = null;
       // No early exit: every key is compared, so timing does not say which one matched.
-      for (const key of file.keys) {
+      for (const key of candidates) {
         const hit =
           key.id === DEFAULT_KEY_ID
-            ? sameString(presented, expectedDefault)
+            ? expectedDefault !== null && sameString(presented, expectedDefault)
             : typeof key.tokenHash === 'string' && sameString(hash, key.tokenHash);
         if (hit && !matched) matched = key;
       }
       if (!matched) return { ok: false, code: 'bad-token' };
-      if (matched.revokedAt !== undefined) return { ok: false, code: 'revoked-token' };
-      const at = now();
-      if (matched.lastUsedAt === undefined || at - matched.lastUsedAt >= LAST_USED_THROTTLE_MS) {
-        matched.lastUsedAt = at;
-        void persist().catch((err) => console.error('[aibridge] could not record key use', err));
-      }
+      if (matched.id !== DEFAULT_KEY_ID && matched.revokedAt !== undefined) return { ok: false, code: 'revoked-token' };
+      if (recordUse) markUsed(matched);
       return { ok: true, id: matched.id, label: matched.label };
+    },
+
+    /** Record use after an authenticated request has been identified as an ordinary call. */
+    async recordUse(id: string): Promise<void> {
+      const file = await load();
+      await readDefaultToken();
+      const key = file.keys.find((candidate) => candidate.id === id);
+      if (key && key.revokedAt === undefined) markUsed(key);
     },
 
     /** Make a key. The token is in the answer once and nowhere else. */

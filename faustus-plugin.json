@@ -86,6 +86,7 @@
     ]
   },
   "x-family": {
+    "link_check": {"health_tool": "writer_link_health"},
     "isolated_instance": {
       "data_env": "WH_USER_DATA_DIR",
       "port_env": "WH_AIBRIDGE_PORT"

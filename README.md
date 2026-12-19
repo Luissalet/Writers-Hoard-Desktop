@@ -1,5 +1,7 @@
 # Writers Hoard — Desktop
 
+The read-only `writer_link_health` tool checks the authenticated HTTP agent connection without arguments or opening a project, sending an audit event or updating key usage.
+
 A local-first desktop app for writing books and building worlds: manuscripts, a Codex of cards, maps, timelines, tables and an offline wiki, with an AI bridge so external assistants can work in the same project.
 
 [Español](README.es.md) · [Quick start](#quick-start) · [Connection with Faustus](#connection-with-faustus-and-the-hoard-family) · [AI bridge](docs/AI-BRIDGE.md) · [World authoring](docs/WORLD_AUTHORING.md)
