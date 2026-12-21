@@ -83,7 +83,7 @@ export function stemWord(word: string): string {
   return s.length < 3 ? word.slice(0, 6) : s.slice(0, 9);
 }
 
-interface Lexicon { names: ReturnType<typeof nameIndex>; entities: Array<{ id: string; search: RegExp }> }
+interface Lexicon { key: string; names: ReturnType<typeof nameIndex>; entities: Array<{ id: string; search: RegExp }> }
 
 /** The terms of a text: `@id` a character, `#id` a thing or place with a card, a stem for the rest; with the word as written. */
 function termsOf(text: string, lexicon: Lexicon): Map<string, string> {
@@ -158,12 +158,43 @@ function actingIn(sentence: string, lexicon: Lexicon): Array<{ id: string; exits
   return out;
 }
 
+interface Told { column: number; quote: string; terms: Map<string, string> }
+interface Digest { key: string; acts: ReturnType<typeof actingIn>; narrated: Told | null; told: Told | null }
+/** What a paragraph says does not change while its text and the cards do not: a book is read again in no time after a keystroke. */
+const digests = new WeakMap<ReadParagraph, Digest>();
+function digestOf(paragraph: ReadParagraph, lexicon: Lexicon, locale: 'es' | 'en'): Digest {
+  const kept = digests.get(paragraph);
+  if (kept?.key === lexicon.key) return kept;
+  const told = paragraph.spans.filter(({ kind }) => kind !== 'narration'), narrated = paragraph.spans.filter(({ kind }) => kind === 'narration');
+  const read = (spans: typeof told): Told | null => {
+    if (!spans.length) return null;
+    const quote = spans.map(({ start, end }) => paragraph.text.slice(start, end)).join(' ');
+    return { column: spans[0].start, quote, terms: termsOf(quote, lexicon) };
+  };
+  const made: Digest = {
+    key: lexicon.key, narrated: read(narrated), told: paragraph.line ? read(told) : null,
+    acts: narrated.flatMap(({ start: from, end: to }) => {
+      const text = paragraph.text.slice(from, to);
+      return sentencesOf(text, locale).flatMap(({ start, end }) => actingIn(text.slice(start, end), lexicon));
+    }),
+  };
+  digests.set(paragraph, made);
+  return made;
+}
+
 const NAME_WEIGHT = 0.5;
+/** Passages of ordinary prose the book is weighed against, so that a short text does not take every word for a rare one. */
+const BACKGROUND = 2000;
+/** How many passages would share those words by pure chance: under the first it is a coincidence nobody believes, over the second it is one. */
+const SURPRISING = 0.05, CHANCE = 1;
+/** Told in more places than this, it is no secret. */
+const COMMONPLACE = 3;
 
 /** Read the whole manuscript once: scenes, who is in each, what each passage is about, and the lines nobody could say. */
 export function readKnowledge(input: KnowledgeInput): KnowledgeBook {
   const locale = input.locale ?? 'es';
   const lexicon: Lexicon = {
+    key: JSON.stringify([locale, input.characters.map((c) => [c.id, c.name, c.aliases]), input.entities]),
     names: nameIndex(input.characters),
     entities: (input.entities ?? []).flatMap(({ id, names }) => names.map(foldText).filter((n) => n.length >= 3)
       .map((n) => ({ id, search: new RegExp(`(^|[^\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}])`, 'u') }))),
@@ -189,33 +220,29 @@ export function readKnowledge(input: KnowledgeInput): KnowledgeBook {
       if (chapter.narratorId) arrive(chapter.narratorId, false, false);
       const speaker = paragraph.line?.speakerId ?? null;
       if (speaker) arrive(speaker, false, false);
-      const told = paragraph.spans.filter(({ kind }) => kind !== 'narration'), narrated = paragraph.spans.filter(({ kind }) => kind === 'narration');
-      for (const span of narrated) {
-        const text = paragraph.text.slice(span.start, span.end);
-        for (const { start, end } of sentencesOf(text, locale)) for (const { id, exits, enters } of actingIn(text.slice(start, end), lexicon)) arrive(id, enters, exits);
-      }
+      const { acts, narrated, told } = digestOf(paragraph, lexicon, locale);
+      for (const { id, exits, enters } of acts) arrive(id, enters, exits);
       // A line is one passage, a paragraph of narration another: what is told together is known together.
       const ref = { writingId: chapter.writingId, chapter: chapter.chapter, paragraph: paragraph.index, scene: scenes.length - 1 };
-      const join = (spans: typeof told) => spans.map(({ start, end }) => paragraph.text.slice(start, end)).join(' ');
-      if (narrated.length) {
-        const text = join(narrated);
-        passages.push({ ...ref, column: narrated[0].start, quote: text, order: passages.length, by: null, terms: termsOf(text, lexicon) });
-      }
-      if (told.length && paragraph.line) {
-        const text = join(told);
-        passages.push({ ...ref, column: told[0].start, quote: text, order: passages.length, by: speaker, line: paragraph.line, terms: termsOf(text, lexicon) });
-      }
+      if (narrated) passages.push({ ...ref, ...narrated, order: passages.length, by: null });
+      if (told && paragraph.line) passages.push({ ...ref, ...told, order: passages.length, by: speaker, line: paragraph.line });
     }
   });
 
   const frequency = new Map<string, number>();
   for (const { terms } of passages) for (const term of terms.keys()) frequency.set(term, (frequency.get(term) ?? 0) + 1);
-  const common = Math.max(5, Math.round(passages.length * 0.02));
+  const rate = (term: string) => Math.max((frequency.get(term) ?? 0) / (passages.length + BACKGROUND), term.startsWith('~') ? 0.02 : term.startsWith('@') ? 0.01 : 0);
   const weight = (term: string) => {
     if (term.startsWith('@')) return NAME_WEIGHT;
     if (term.startsWith('~')) return 0.2;
-    const f = frequency.get(term) ?? 0;
-    return f <= common ? 1 : f <= common * 2 ? 0.6 : 0.2;
+    const often = rate(term);
+    return often <= 0.004 ? 1 : often <= 0.01 ? 0.6 : 0.2;
+  };
+  // Expected passages with these words in common, out of every choice of that many words of the line.
+  const byChance = (shared: readonly string[], words: number, passagesBefore: number) => {
+    let expected = Math.max(200, passagesBefore);
+    shared.forEach((term, n) => { expected *= rate(term) * (words - n) / (n + 1); });
+    return expected;
   };
   const inScene = (characterId: string, passage: Pick<Passage, 'scene' | 'paragraph'>) =>
     (scenes[passage.scene]?.present.get(characterId) ?? []).some(([from, to]) => passage.paragraph >= from && passage.paragraph <= to);
@@ -248,14 +275,20 @@ export function readKnowledge(input: KnowledgeInput): KnowledgeBook {
       const ledger = learnt.get(speaker) ?? [];
       const granted = new Set(ledger.filter(({ at }) => at <= chapterIndex).flatMap(({ terms }) => [...terms]));
       const strange = new Set([...passage.terms.keys()].filter((term) => solid(term) && weight(term) >= 0.6 && !holds(mine, term) && !holds(granted, term)));
-      let best: { source: Passage; score: number; unknown: string[] } | null = null;
+      let best: { source: Passage; score: number; unknown: string[]; chance: number } | null = null;
       for (const source of new Set([...strange].flatMap((term) => postings.get(term) ?? []))) {
         if (source.by === speaker || inScene(speaker, source)) continue;
         const shared = [...passage.terms.keys()].filter((term) => source.terms.has(term));
         const unknown = shared.filter((term) => strange.has(term));
         const score = shared.reduce((sum, term) => sum + weight(term), 0);
         if (score < 1.8) continue;
-        if (!best || score > best.score || (score === best.score && source.by === null && best.source.by !== null)) best = { source, score, unknown };
+        const chance = byChance(shared, passage.terms.size, passage.order);
+        if (chance >= CHANCE) continue;
+        if (!best || score > best.score || (score === best.score && source.by === null && best.source.by !== null)) best = { source, score, unknown, chance };
+      }
+      if (best) {
+        const [first, ...rest] = best.unknown.map((term) => postings.get(term) ?? []).sort((a, b) => a.length - b.length);
+        if (first.filter((other) => rest.every((list) => list.includes(other))).length > COMMONPLACE) best = null;
       }
       // A day lived before this one counts, even when the book tells it later.
       const day = input.chapters[chapterIndex].start ?? null;
@@ -265,14 +298,14 @@ export function readKnowledge(input: KnowledgeInput): KnowledgeBook {
         return when !== null && when < day && (other.by === speaker || inScene(speaker, other)) && wanted.every((term) => other.terms.has(term));
       });
       if (best && !lived) {
-        const { source, score, unknown } = best;
+        const { source, score, unknown, chance } = best;
         const later = ledger.find(({ at, terms }) => at > chapterIndex && unknown.some((term) => holds(terms, term)));
         findings.push({
           id: `cannot-know:${speaker}:${hash(`${foldText(line.quote).slice(0, 80)}|${unknown.map((term) => term.startsWith('#') ? foldText(passage.terms.get(term)!) : term).sort().join(',')}`)}`,
           characterId: speaker, writingId: passage.writingId, chapter: passage.chapter, lineId: line.id, anchor: line.anchor, quote: line.text,
           words: unknown.map((term) => passage.terms.get(term)!), source: hiddenRef(scenes, source, input.characters),
           ...(later ? { learnsIn: later.writingId } : {}),
-          certain: Boolean(later) || (!maybe.has(`${speaker}|${source.writingId}`) && (unknown.length >= 2 || score >= 2.5)),
+          certain: Boolean(later) || (!maybe.has(`${speaker}|${source.writingId}`) && chance < SURPRISING && (unknown.length >= 2 || score >= 2.5)),
         });
       }
     }

@@ -3,7 +3,7 @@ import { saveAs } from 'file-saver';
 import { useTranslation } from '@/i18n/useTranslation';
 import { cancelExport, readExport, readingBytes, startExport, type ExportView } from '@/services/reading/boltagon';
 import { exportLines, pronunciations } from '@/services/reading/chapter';
-import { fill, smallButton, smallField } from './copy';
+import { actionButton, fill, smallButton, smallField } from './copy';
 import type { ChapterCast } from './useChapterCast';
 
 const RUNNING = new Set(['queued', 'speaking', 'joining']);
@@ -46,7 +46,7 @@ export default function ExportReading({ state }: { state: ChapterCast }) {
           <label className="flex items-center gap-1.5">{t('reading.format')}
             <select value={chosen} onChange={(event) => setFormat(event.target.value)} className={smallField}>{formats.map((id) => <option key={id} value={id}>{id.toUpperCase()}</option>)}</select>
           </label>
-          <button type="button" data-testid="reading-export-start" className="rounded-md border border-border px-2 py-1 text-text-primary hover:border-accent-gold" onClick={() => void start()}>{t('reading.export')}</button>
+          <button type="button" data-testid="reading-export-start" className={actionButton} onClick={() => void start()}>{t('reading.export')}</button>
         </>
       )}
       {busy && (

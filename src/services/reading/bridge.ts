@@ -40,7 +40,7 @@ export const READING_HANDLERS = {
     const { projectId, writing, reading } = await chapterOf(args);
     const only = optBoolean(args, 'onlyDoubtful');
     return {
-      projectId, writingId: writing.id, title: writing.title, language: reading.lang, lines: reading.lines.length, doubtful: reading.lines.filter((line) => !line.speakerId).length,
+      projectId, writingId: writing.id, title: writing.title, language: reading.lang, lines: reading.lines.length, doubtful: reading.lines.filter((line) => !line.speakerId && !line.unknownName).length,
       ...(reading.narratorId ? { narrator: reading.names[reading.narratorId] } : {}),
       sentences: reading.script.filter((segment) => !only || segment.doubtful).map((segment) => ({
         paragraph: segment.paragraph, column: segment.column, kind: segment.kind, text: segment.text,

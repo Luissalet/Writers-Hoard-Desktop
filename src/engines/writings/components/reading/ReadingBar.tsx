@@ -125,7 +125,7 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
     controller?.setHold(settings.stopOnFindings === false ? undefined : (segment) => {
       const line = latest.current.script.find(({ id }) => id === segment.id)?.lineId;
       const finding = line ? findings.find((f) => f.lineId === line && f.certain && !passed.current.has(f.id)) : undefined;
-      if (finding) { passed.current.add(finding.id); setHeldOn(finding.id); }
+      if (finding) { passed.current.add(finding.id); setHeldOn(finding.id); setOpen(null); }
       return Boolean(finding);
     });
   }, [controller, findings, settings.stopOnFindings]);
@@ -195,7 +195,7 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
           {open === 'cast' ? <CastEditor projectId={projectId} writingId={writingId} state={state} /> : <ExportReading state={state} />}
         </div>
       )}
-      {held && knowledge.report && (
+      {held && !open && knowledge.report && (
         <div className="mb-2 border-b border-border pb-2" role="alert">
           <FindingCard compact report={knowledge.report} finding={held} onSource={() => onOpen(held.source.writingId, held.source.quote)} onClear={(as, note) => clear(held, as, note)}>
             <button type="button" data-testid="reading-continue" className={smallButton} onClick={() => controller?.resume()}>{t('knows.continue')}</button>
@@ -228,7 +228,7 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
             ) : <span className="truncate text-text-primary">{who}</span>}
             {active?.doubtful && <span className="text-[11px] text-[var(--color-warning,#d4a843)]">{t('reading.doubt')}</span>}
             <span role="status" className="truncate text-[11px] text-text-dim">
-              {waiting ? t('reading.waiting') : status === 'finished' ? t('reading.finished') : segments.length ? `${voice ? `${voice} · ` : ''}${fill(t('reading.of'), { n: activeIndex + 1, total: segments.length })}` : ''}
+              {waiting ? t('reading.waiting') : status === 'finished' ? t('reading.finished') : segments.length ? `${voice ? `${voice}, ` : ''}${fill(t('reading.of'), { n: activeIndex + 1, total: segments.length })}` : ''}
             </span>
           </div>
 

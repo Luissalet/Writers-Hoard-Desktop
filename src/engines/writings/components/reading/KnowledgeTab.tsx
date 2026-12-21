@@ -42,7 +42,7 @@ export default function KnowledgeTab({ projectId, writingId, eraId, cursor, run,
   const passage = (row: PassageRef, label: string, index: number) => (
     <li key={`${row.writingId}:${row.paragraph}:${row.column}:${index}`} data-testid="knows-passage" className="py-1.5">
       <button type="button" disabled={row.paragraph < 0} className="block w-full text-left font-serif text-[12px] text-text-primary hover:underline disabled:no-underline" onClick={() => onOpen(row.writingId, row.quote)}><span className="line-clamp-2">{row.quote}</span></button>
-      <p className="text-[11px] text-text-dim">{label} · {report.chapters[row.writingId] ?? ''}</p>
+      <p className="flex justify-between gap-3 text-[11px] text-text-dim"><span>{label}</span><span className="truncate">{report.chapters[row.writingId] ?? ''}</span></p>
     </li>
   );
   return (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { ClearAs, KnowledgeReport, MarkedFinding } from '@/services/continuity/knowledgeReport';
 import type { Opinion } from '@/services/reading/doubts';
-import { fill, smallButton, smallField } from './copy';
+import { actionButton, fill, smallButton, smallField } from './copy';
 
 /** A line its speaker could not say, the passage that proves it, and the ways to settle it. */
 export default function FindingCard({ report, finding, opinion, onLine, onSource, onClear, onUnmark, compact = false, children }: {
@@ -23,6 +23,13 @@ export default function FindingCard({ report, finding, opinion, onLine, onSource
   const name = (id: string) => report.titles[id] ?? id;
   const chapter = (id: string) => `«${report.chapters[id] ?? ''}»`;
   const { source } = finding;
+  const places = (
+    <span className="flex flex-wrap gap-0.5">
+      {onLine && <button type="button" className={smallButton} onClick={onLine}>{t('knows.goLine')}</button>}
+      <button type="button" className={smallButton} onClick={onSource}>{t('knows.goSource')}</button>
+      {children}
+    </span>
+  );
   return (
     <div data-testid="knows-finding" data-certain={finding.certain} className="space-y-1.5 text-[12px] text-text-primary">
       <p><strong className="font-semibold">{fill(t('knows.finding'), { name: name(finding.characterId) })}</strong>{!finding.certain && <span className="ml-1.5 text-[11px] text-text-dim">{t('knows.maybe')}</span>}{compact && <span className="ml-1.5 text-text-muted">{finding.words.map((word) => `«${word}»`).join(', ')}</span>}</p>
@@ -35,21 +42,18 @@ export default function FindingCard({ report, finding, opinion, onLine, onSource
       {finding.intentional !== undefined ? (
         <p className="flex flex-wrap items-center gap-1 text-[11px] text-text-muted">{fill(t('knows.marked'), { note: finding.intentional })}{onUnmark && <button type="button" className={smallButton} onClick={onUnmark}>{t('knows.unmark')}</button>}</p>
       ) : noting ? (
-        <form className="flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); onClear('intended', note); setNoting(false); }}>
+        <form className="flex max-w-xl items-center gap-1" onSubmit={(event) => { event.preventDefault(); onClear('intended', note); setNoting(false); }}>
           <input autoFocus value={note} onChange={(event) => setNote(event.target.value)} placeholder={t('knows.note')} aria-label={t('knows.note')} className={`${smallField} flex-1`} />
-          <button type="submit" className={smallButton}>{t('knows.intended')}</button>
+          <button type="submit" className={actionButton}>{t('knows.intended')}</button>
         </form>
       ) : (
-        <div className="flex flex-wrap gap-0.5">
-          {(['offpage', 'witnessed', 'deduced'] as const).map((as) => <button key={as} type="button" data-testid={`knows-${as}`} className={smallButton} onClick={() => onClear(as)}>{t(`knows.${as}`)}</button>)}
-          <button type="button" data-testid="knows-intended" className={smallButton} onClick={() => setNoting(true)}>{t('knows.intended')}</button>
+        <div className="flex flex-wrap items-center gap-1">
+          {(['offpage', 'witnessed', 'deduced'] as const).map((as) => <button key={as} type="button" data-testid={`knows-${as}`} className={actionButton} onClick={() => onClear(as)}>{t(`knows.${as}`)}</button>)}
+          <button type="button" data-testid="knows-intended" className={actionButton} onClick={() => setNoting(true)}>{t('knows.intended')}</button>
+          {compact && places}
         </div>
       )}
-      <div className="flex flex-wrap gap-0.5">
-        {onLine && <button type="button" className={smallButton} onClick={onLine}>{t('knows.goLine')}</button>}
-        <button type="button" className={smallButton} onClick={onSource}>{t('knows.goSource')}</button>
-        {children}
-      </div>
+      {!(compact && finding.intentional === undefined && !noting) && places}
     </div>
   );
 }

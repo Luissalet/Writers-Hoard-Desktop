@@ -116,7 +116,7 @@ export function buildScript(writingId: string, paragraphs: readonly ReadParagrap
         out.push({
           id: `${writingId}:${paragraph.index}:${column}`, paragraph: paragraph.index, column, text: text.slice(piece.start, piece.end), kind: span.kind,
           ...(own ? { lineId: line.id } : {}), speakerId, attribution: own ? line.attribution : null, confidence: own ? line.speakerId ? line.confidence : line.guess?.confidence ?? 0 : 1,
-          ...(own && !line.speakerId ? { doubtful: true } : {}), ...(own && line.unknownName ? { unknownName: line.unknownName } : {}),
+          ...(own && !line.speakerId && !line.unknownName ? { doubtful: true } : {}), ...(own && line.unknownName ? { unknownName: line.unknownName } : {}),
           delivery, pauseMs: index < pieces.length - 1 ? PAUSE.sentence : PAUSE.turn, ...(scene ? { scene: true } : {}),
         });
         scene = false;

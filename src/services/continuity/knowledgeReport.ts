@@ -2,13 +2,13 @@
 // together. The continuity panel, the reading and the AI bridge share it.
 import { db } from '@/db';
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
-import { readChapter, type VoiceCharacter } from '@/engines/writings/voice/dialogue';
+import { readChapter, type ReadParagraph, type VoiceCharacter, type VoiceSource } from '@/engines/writings/voice/dialogue';
 import { knowledgeAt, readKnowledge, type KnowledgeBook, type KnowledgeFinding, type KnowledgeView } from '@/engines/writings/continuity/knowledge';
 import type { PlacedLine } from '@/engines/writings/continuity/ledger';
 import type { LearningHow } from '@/engines/writings/continuity/types';
 import { readAliases } from '@/services/codexReference/aliases';
 import { languageOf } from '@/services/reading/chapter';
-import { voiceCharacters, voiceSources } from '@/services/voice/report';
+import { inStoryOrder, voiceCharacters, voiceSource } from '@/services/voice/report';
 import { listEraRows } from '@/services/worldEras/store';
 import type { CodexEntry, Writing } from '@/types';
 import { addLedgerEntry, setIntentional, type ContinuityReceipt } from './ledgerOps';
@@ -29,6 +29,21 @@ export interface KnowledgeReport {
 
 const ENTITY_TYPES = new Set(['item', 'location', 'faction', 'creature', 'event', 'concept', 'object', 'place', 'organization']);
 
+interface ChapterRead { content: string; stamp: string; source: VoiceSource; paragraphs: ReadParagraph[] }
+let kept: { cast: string; chapters: Map<string, ChapterRead> } = { cast: '', chapters: new Map() };
+/** Every chapter as read, from memory while neither its text nor the cast change. */
+function readChapters(writings: readonly Writing[], characters: VoiceCharacter[], narratorId?: string): ChapterRead[] {
+  const cast = JSON.stringify(characters), before = kept.cast === cast ? kept.chapters : new Map<string, ChapterRead>();
+  const reads = inStoryOrder(writings).map((writing): ChapterRead => {
+    const stamp = JSON.stringify([writing.title, writing.chapter, writing.narratorId ?? narratorId, writing.speakers]), same = before.get(writing.id);
+    if (same && same.stamp === stamp && same.content === writing.content) return same;
+    const source = voiceSource(writing, narratorId);
+    return { content: writing.content, stamp, source, paragraphs: readChapter(source, characters) };
+  });
+  kept = { cast, chapters: new Map(reads.map((read) => [read.source.writingId, read])) };
+  return reads;
+}
+
 export async function buildKnowledgeReport(projectId: string, eraId?: string, live?: { writingId: string; content: string }): Promise<KnowledgeReport> {
   const scope = { projectId, eraId };
   const [project, rows, codex, continuity] = await Promise.all([
@@ -41,16 +56,16 @@ export async function buildKnowledgeReport(projectId: string, eraId?: string, li
   const characters = voiceCharacters(codex);
   const cards = Object.fromEntries(codex.filter((e) => e.type === 'character').map((e) => [e.id, `${Object.values(e.fields ?? {}).join(' ')} ${htmlToText(e.content)}`]));
   const days = new Map(continuity.chapters.map((c) => [c.writingId, c]));
-  const sources = voiceSources(writings, project?.readingCast?.narratorId);
+  const reads = readChapters(writings, characters, project?.readingCast?.narratorId);
   const presences = Object.entries(continuity.appearances).flatMap(([characterId, list]) => list.map((a) => ({ characterId, chapter: 0, writingId: a.writingId, lineId: '', label: a.label })));
   const book = readKnowledge({
-    chapters: sources.map((source) => ({
-      writingId: source.writingId, chapter: source.chapter, title: source.title, paragraphs: readChapter(source, characters), breaks: source.breaks, narratorId: source.narratorId,
+    chapters: reads.map(({ source, paragraphs }) => ({
+      writingId: source.writingId, chapter: source.chapter, title: source.title, paragraphs, breaks: source.breaks, narratorId: source.narratorId,
       start: days.get(source.writingId)?.start ?? null, end: days.get(source.writingId)?.end ?? null,
     })),
     characters, cards, placed: continuity.placed, presences,
     entities: codex.filter((e) => e.type !== 'character' && ENTITY_TYPES.has(e.type)).map((e) => ({ id: e.id, names: [e.title, ...readAliases(e.fields ?? {})] })),
-    locale: languageOf(sources.map((s) => s.text.slice(0, 400)).join(' '), 'es'),
+    locale: languageOf(reads.map(({ source }) => source.text.slice(0, 400)).join(' '), 'es'),
   });
   const notes = new Map(continuity.characters.map((c) => [c.id, c.continuity.intentional ?? {}]));
   return {

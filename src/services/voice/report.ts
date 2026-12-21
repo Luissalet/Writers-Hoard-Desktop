@@ -5,7 +5,8 @@ import { db } from '@/db';
 import type { Scene, DialogBlock } from '@/engines/dialog-scene/types';
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
 import { readAliases } from '@/services/codexReference/aliases';
-import { extractDialogue, readEpithets, readVoiceGender, type DialogueLine, type VoiceCharacter, type VoiceSource } from '@/engines/writings/voice/dialogue';
+import { extractDialogue, hasGenderField, readEpithets, readVoiceGender, type DialogueLine, type VoiceCharacter, type VoiceSource } from '@/engines/writings/voice/dialogue';
+import { inferGender } from '@/engines/writings/voice/gender';
 import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import { buildProfiles, findOutliers, type VoiceOutlier, type VoiceProfile } from '@/engines/writings/voice/profile';
 import { compareVoices, type VoiceSimilarity } from '@/engines/writings/voice/similarity';
@@ -29,19 +30,26 @@ export interface VoiceReport {
   similarity: VoiceSimilarity;
 }
 
+/** What the card says, or what its names and trade let on. */
+export function cardGender(entry: Pick<CodexEntry, 'title' | 'fields'>) {
+  const fields = entry.fields ?? {};
+  return readVoiceGender(fields) ?? (hasGenderField(fields) ? undefined : inferGender(entry.title, readAliases(fields), fields));
+}
+
 /** The project's characters as the dialogue reader looks for them. */
 export function voiceCharacters(codex: readonly CodexEntry[]): VoiceCharacter[] {
   return codex.filter((e) => e.type === 'character')
-    .map((e) => ({ id: e.id, name: e.title, aliases: readAliases(e.fields ?? {}), gender: readVoiceGender(e.fields ?? {}), epithets: readEpithets(e.fields ?? {}) }))
+    .map((e) => ({ id: e.id, name: e.title, aliases: readAliases(e.fields ?? {}), gender: cardGender(e), epithets: readEpithets(e.fields ?? {}) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Chapters in story order, with their italics, rules and corrected speakers. */
-export function voiceSources(writings: readonly Writing[], narratorId?: string): VoiceSource[] {
-  return [...writings].sort((a, b) => (a.chapter ?? 1e9) - (b.chapter ?? 1e9) || a.title.localeCompare(b.title)).map((w) => {
-    const teller = w.narratorId ?? narratorId;
-    return { writingId: w.id, chapter: typeof w.chapter === 'number' ? w.chapter : null, title: w.title, ...readManuscriptText(w.content), marks: w.speakers, ...(teller ? { narratorId: teller } : {}) };
-  });
+export const inStoryOrder = (writings: readonly Writing[]): Writing[] =>
+  [...writings].sort((a, b) => (a.chapter ?? 1e9) - (b.chapter ?? 1e9) || a.title.localeCompare(b.title));
+
+/** A chapter as the dialogue reader takes it, with its italics, rules and corrected speakers. */
+export function voiceSource(w: Writing, narratorId?: string): VoiceSource {
+  const teller = w.narratorId ?? narratorId;
+  return { writingId: w.id, chapter: typeof w.chapter === 'number' ? w.chapter : null, title: w.title, ...readManuscriptText(w.content), marks: w.speakers, ...(teller ? { narratorId: teller } : {}) };
 }
 
 export async function readVoiceInputs(projectId: string, eraId?: string) {
@@ -64,7 +72,7 @@ export function summarizeVoice({ projectId, eraId, writings, codex, scenes, bloc
   const characters = voiceCharacters(codex);
   const known = new Set(characters.map((c) => c.id));
   const lines = extractDialogue(
-    voiceSources(writings, narratorId),
+    inStoryOrder(writings).map((w) => voiceSource(w, narratorId)),
     characters,
     blocks.filter((b) => b.type === 'dialog' && b.characterId && known.has(b.characterId)).sort((a, b) => a.sceneId.localeCompare(b.sceneId) || a.order - b.order)
       .map((b) => ({ id: b.id, sceneId: b.sceneId, characterId: b.characterId!, text: htmlToText(b.content) })),

@@ -3,16 +3,28 @@ import { useNavigate } from 'react-router-dom';
 import { BookUser, ChevronDown, ChevronRight, MessageSquareQuote } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { DialogueAnchor } from '@/engines/writings/voice/dialogue';
+import type { VoiceReport } from '@/services/voice/report';
 import { useVoiceReport } from '@/services/voice/useVoiceReport';
 import AlikeVoices from '../reading/AlikeVoices';
 import CastEditor from '../reading/CastEditor';
 import ReadingProblem from '../reading/ReadingProblem';
-import SpeakerLines from '../reading/SpeakerLines';
+import SpeakerLines, { type DoubtsElsewhere } from '../reading/SpeakerLines';
 import { useChapterCast } from '../reading/useChapterCast';
 import BlindTest from './BlindTest';
 import VoiceOutliers from './VoiceOutliers';
 import VoiceProfileCard from './VoiceProfileCard';
 import { fillVoice, voiceButton } from './voiceUi';
+
+/** Chapters other than the open one with lines nobody could be given to. */
+function doubtsElsewhere(report: VoiceReport, writingId: string): DoubtsElsewhere[] {
+  const chapters = new Map<string, DoubtsElsewhere>();
+  for (const line of report.lines) {
+    if (line.speakerId || line.unknownName || !line.writingId || line.writingId === writingId) continue;
+    const row = chapters.get(line.writingId) ?? { writingId: line.writingId, title: report.sources[line.writingId] ?? '', count: 0, anchor: line.anchor };
+    chapters.set(line.writingId, { ...row, count: row.count + 1 });
+  }
+  return [...chapters.values()];
+}
 
 const TABS = ['cast', 'lines', 'profiles', 'alike', 'outliers', 'blind'] as const;
 type Tab = (typeof TABS)[number];
@@ -81,7 +93,7 @@ export default function VoicePanel({ projectId, writingId, onOpenLine }: { proje
               {tab === 'blind' && <BlindTest report={report} />}
               {tab === 'alike' && <AlikeVoices report={report} onOpenLine={onOpenLine} />}
               {tab === 'cast' && (casting.problem ? <ReadingProblem problem={casting.problem} onRetry={casting.retry} /> : <CastEditor projectId={projectId} writingId={writingId} state={casting} />)}
-              {tab === 'lines' && <SpeakerLines projectId={projectId} writingId={writingId} state={casting} onOpenLine={onOpenLine} />}
+              {tab === 'lines' && <SpeakerLines projectId={projectId} writingId={writingId} state={casting} elsewhere={doubtsElsewhere(report, writingId)} onOpenLine={onOpenLine} />}
             </>
           )}
         </div>

@@ -4,7 +4,7 @@ import { useTranslation } from '@/i18n/useTranslation';
 import { choiceFor, sentencesBySpeaker } from '@/services/reading/chapter';
 import { setChapterNarrator, setReadingSettings, setReadingVoice, undoReadingSettings, undoReadingVoice } from '@/services/reading/ops';
 import { FALLBACK_NARRATOR, type VoiceChoice } from '@/services/reading/types';
-import { fill, smallButton, smallField } from './copy';
+import { actionButton, fill, smallButton, smallField } from './copy';
 import type { ChapterCast } from './useChapterCast';
 import { useVoiceSample } from './useVoiceSample';
 import { voiceLabel } from './voiceNames';
@@ -71,17 +71,19 @@ export default function CastEditor({ projectId, writingId, state }: { projectId:
     </li>
   );
   return (
-    <div data-testid="reading-cast" className="space-y-2">
+    <div data-testid="reading-cast" className="flex flex-wrap items-start gap-x-8 gap-y-2">
+     <div className="min-w-0 flex-[3_1_24rem] space-y-2">
       <ul className="divide-y divide-border">
         {!reading.narratorId && row(null, t('reading.narrator'), cast.narrator ?? { voice: FALLBACK_NARRATOR }, (choice) => void saveNarrator(choice), undefined, cast.narratorProposed)}
         {people.map((entry) => row(entry.id, entry.title, choiceFor({ kind: 'speech', speakerId: entry.id }, cast), (choice) => void saveVoice(entry.id, entry.title, choice),
           fill(t('reading.sentences'), { n: counts.get(entry.id)! }), cast.byId[entry.id]?.proposed))}
       </ul>
       {!people.length && <p className="text-[11px] text-text-dim">{t('reading.noSpeakers')}</p>}
-      {(proposed.length > 0 || cast.narratorProposed) && <button type="button" data-testid="reading-keep-cast" className="rounded-md border border-border px-2 py-1 text-[11px] text-text-primary hover:border-accent-gold" onClick={() => void keepAll()}>{t('reading.keepCast')}</button>}
+      {(proposed.length > 0 || cast.narratorProposed) && <button type="button" data-testid="reading-keep-cast" className={actionButton} onClick={() => void keepAll()}>{t('reading.keepCast')}</button>}
       {undo && <p className="flex items-center gap-2 text-[11px] text-text-muted"><span className="truncate">{undo.label}</span><button type="button" data-testid="reading-cast-undo" className={smallButton} onClick={() => void run('', async () => { await undo.run(); })}><Undo2 size={11} aria-hidden="true" />{t('reading.undo')}</button></p>}
       {(failure ?? sample.failure) && <p role="alert" className="text-[11px] text-red-300">{failure ?? sample.failure}</p>}
-      <div className="grid gap-1.5 border-t border-border pt-2 text-[11px] text-text-muted">
+     </div>
+      <div className="grid flex-[1_1_14rem] gap-1.5 py-1.5 text-[11px] text-text-muted">
         <label className="flex items-center justify-between gap-2">{t('reading.firstPerson')}
           <span className="flex min-w-0 items-center gap-1.5">
             <select value={reading.narratorId ?? ''} className={smallField} onChange={(event) => {

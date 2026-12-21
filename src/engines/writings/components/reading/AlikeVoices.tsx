@@ -51,7 +51,7 @@ export default function AlikeVoices({ report, onOpenLine }: { report: VoiceRepor
   );
   return (
     <div className="space-y-2" data-testid="voice-alike">
-      {!alike.length && <p className="text-[11px] text-text-dim">{t('alike.none')}</p>}
+      {pairs.length > 0 && !alike.length && <p className="text-[11px] text-text-dim">{t('alike.none')}</p>}
       <ul className="divide-y divide-border">{pairs.slice(0, 20).map(pairView)}</ul>
       {tooFew.length > 0 && <p className="text-[11px] text-text-dim">{fill(t('alike.tooFew'), { names: tooFew.map((row) => `${name(row.characterId)} (${row.lines})`).join(', ') })}</p>}
     </div>

@@ -4,7 +4,7 @@ import { foldText, readChapter, type DialogueLine, type ReadParagraph, type Voic
 import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import { buildScript, type ReadingSegment } from '@/engines/writings/voice/script';
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
-import { voiceCharacters } from '@/services/voice/report';
+import { cardGender, voiceCharacters } from '@/services/voice/report';
 import type { CodexEntry, Project, Writing } from '@/types';
 import { suggestCast, type SpokenLine } from './boltagon';
 import { FALLBACK_NARRATOR, STRANGER_VOICE, type CastSuggestion, type ReadingCast, type ReadingSettings, type VoiceChoice } from './types';
@@ -60,7 +60,7 @@ export function castRow(entry: CodexEntry, lines: number, voice?: string) {
   const field = (pattern: RegExp) => Object.entries(entry.fields ?? {}).find(([key, value]) => pattern.test(foldText(key.trim())) && value.trim())?.[1].trim().slice(0, 200);
   const about = [...Object.entries(entry.fields ?? {}).filter(([key, value]) => !AGE_FIELD.test(foldText(key)) && !GENDER_FIELD.test(foldText(key)) && !/alias/i.test(key) && value.trim()).map(([, value]) => value.trim()),
     entry.voice?.description ?? '', htmlToText(entry.content)].join(' ').replace(/\s+/g, ' ').trim().slice(0, 4000);
-  const age = field(AGE_FIELD), gender = field(GENDER_FIELD);
+  const age = field(AGE_FIELD), gender = field(GENDER_FIELD) ?? { feminine: 'mujer', masculine: 'hombre', neutral: undefined }[cardGender(entry) ?? 'neutral'];
   return { id: entry.id, name: entry.title.slice(0, 200) || entry.id, lines, ...(age ? { age } : {}), ...(gender ? { gender } : {}), ...(about ? { about } : {}), ...(voice ? { voice } : {}) };
 }
 

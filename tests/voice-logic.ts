@@ -68,7 +68,7 @@ export function runVoiceLogicTests(): string[] {
     const [line] = analyze(paragraph);
     assert.equal(line.speakerId, 'ana');
     assert.equal(line.attribution, 'tag');
-    assert.equal(line.text, 'Cierra las ventanas Ahora mismo.');
+    assert.equal(line.text, 'Cierra las ventanas. Ahora mismo.');
   }
   assert.equal(analyze('“Close the windows,” said Ana while Bonifacio turned.')[0].speakerId, 'ana');
   assert.equal(analyze('—Cierra —dijo alguien a Ana.')[0].speakerId, null);

@@ -97,10 +97,14 @@ const GENDER_VALUES: Partial<Record<string, VoiceGender>> = {
   'no binario': 'neutral', 'no binaria': 'neutral', nonbinary: 'neutral', 'non-binary': 'neutral',
 };
 
+const GENDER_FIELD = /^(gender|genero|sex|sexo)$/;
+/** The card has something to say about it, even if it is not one of the words above. */
+export const hasGenderField = (fields: Record<string, string>) => Object.entries(fields).some(([key, value]) => GENDER_FIELD.test(foldText(key.trim())) && value.trim());
+
 /** Codex supports author-defined fields, including gender in either language. */
 export function readVoiceGender(fields: Record<string, string>): VoiceGender | undefined {
   const values = Object.entries(fields)
-    .filter(([key, value]) => /^(gender|genero|sex|sexo)$/.test(foldText(key.trim())) && value.trim())
+    .filter(([key, value]) => GENDER_FIELD.test(foldText(key.trim())) && value.trim())
     .map(([, value]) => foldText(value.trim()))
     .map((key) => Object.hasOwn(GENDER_VALUES, key) ? GENDER_VALUES[key] : undefined);
   return values.every((value) => value === values[0]) ? values[0] : undefined;
@@ -145,7 +149,30 @@ const wordsOf = (text: string) => foldText(text).match(/\p{L}+/gu) ?? [];
 const hasVerb = (text: string, verbs: ReadonlySet<string>) => wordsOf(text).some((word) => verbs.has(word));
 const isThoughtAside = (text: string) => hasVerb(text, THOUGHT_VERBS) || REFLEXIVE_THOUGHT.test(foldText(text)) || /(^|\P{L})pense(?=$|\P{L})/u.test(foldText(text));
 
+/** «*Aquí el Santa Brígida*, dijo la radio»: the first word after the italics says so. */
+function saidAfter(text: string): boolean {
+  const [first = '', second = ''] = wordsOf(text.slice(0, 40));
+  return /^["”»]?\s*[,;]?\s*\p{Ll}/u.test(text) && SPEECH_VERBS.has(/^(le|les|me|nos)$/.test(first) ? second : first);
+}
+
+const READS = '(?:decia|decian|ponia|ponian|rezaba|rezaban|read|reads|said)';
+const WRITTEN = /(^|\P{L})(notas?|cartas?|letra|letras|anotacion|anotaciones|cuaderno|cartel|letrero|rotulo|mensajes?|papel|papelito|titular|pantalla|telegrama|postal|lapida|inscripcion|dedicatoria|diario|note|letter|sign|message|notebook|headline|screen|telegram|postcard|inscription|diary)(?=$|\P{L})/u;
+/** «Buscó el cuaderno. Decía: «Todo en orden»»: something read, not something said. */
+function isWritten(before: string): boolean {
+  const folded = foldText(before), last = folded.split(/[.!?…]\s+/).at(-1) ?? '';
+  if (!new RegExp(`(^|\\P{L})${READS}\\s*:?\\s*$`, 'u').test(folded)) return false;
+  return WRITTEN.test(last) || (new RegExp(`^\\s*${READS}\\s*:?\\s*$`, 'u').test(last) && WRITTEN.test(folded.slice(-240)));
+}
+
 interface Parsed { spans: ParagraphSpan[]; asides: string[]; continued: boolean; open: boolean }
+
+/** The words said, joined with the punctuation an aside leaves behind: «Sí —dijo Ana—. Ya voy» is «Sí. Ya voy». */
+function wordsSaid(text: string, said: readonly ParagraphSpan[]): string {
+  return said.map(({ start, end }, n) => {
+    const stop = n ? /[—―-]\s*([.,;:]+)\s*$/.exec(text.slice(said[n - 1].end, start))?.[1] ?? '' : '';
+    return `${n ? `${stop} ` : ''}${text.slice(start, end)}`;
+  }).join('');
+}
 
 function trimSpan(text: string, kind: SpanKind, start: number, end: number): ParagraphSpan | null {
   const raw = text.slice(start, end);
@@ -175,7 +202,7 @@ function quotedSpans(text: string, from: number, to: number, opens: boolean): { 
     const label = (inside.match(/[\p{L}\p{N}]+/gu) ?? []).length <= 4 && !/[.,!?…]\s*$/.test(inside);
     if (!closed && !(opens && n === matches.length - 1)) return;
     // «El cartel decía «Cerrado»»: words on a sign.
-    if (label && /(^|\P{L})(decia|decian|ponia|ponian|rezaba|rezaban|read|reads)\s*:?\s*$/u.test(foldText(before))) return;
+    if ((label && /(^|\P{L})(decia|decian|ponia|ponian|rezaba|rezaban|read|reads)\s*:?\s*$/u.test(foldText(before))) || isWritten(before)) return;
     if (!thought && !spoken && (angular ? !opens : inside.trim().length < 2 || (label && !(opens && n === 0)))) return;
     const start = from + match.index + 1;
     const spans = (pieces ? pieces.filter((_, k) => k % 2 === 0) : [[0, inside.length] as const])
@@ -245,11 +272,12 @@ function parseParagraph(paragraph: string, italics: ReadonlyArray<readonly [numb
   }
   const { found, open } = quotedSpans(paragraph, 0, paragraph.length, /^\s*[“"«]/.test(paragraph));
   for (const [start, end] of italics) {
-    const span = trimSpan(paragraph, 'thought', start, Math.min(end, paragraph.length));
+    const spoken = saidAfter(paragraph.slice(end));
+    const span = trimSpan(paragraph, spoken ? 'speech' : 'thought', start, Math.min(end, paragraph.length));
     if (!span || found.some((other) => span.start < other.end && other.start < span.end)) continue;
     const said = paragraph.slice(span.start, span.end), before = paragraph.slice(0, span.start).trimEnd(), after = paragraph.slice(span.end);
     const whole = /^[¿¡“"«]?\p{Lu}/u.test(said) && (!before || /[.!?…:]["”»]?$/.test(before))
-      && (/[.!?…]["”»]?$/.test(said) || !after.trim() || isThoughtAside(after.slice(0, 40)));
+      && (spoken || /[.!?…]["”»]?$/.test(said) || !after.trim() || isThoughtAside(after.slice(0, 40)));
     if (whole && (said.match(/\p{L}+/gu)?.length ?? 0) >= 2) found.push(span);
   }
   if (!found.length) return null;
@@ -353,7 +381,7 @@ function tagSubjects(asides: readonly string[], names: readonly NameIndex[], cha
       const holders = characters.filter((c) => (c.epithets ?? []).some((e) => nouns.includes(foldText(e))));
       if (holders.length === 1) { speakers.add(holders[0].id); epithet = true; }
       else if (Object.hasOwn(GENERIC_PEOPLE, nouns[0])) { const gender = GENERIC_PEOPLE[nouns[0]]; if (gender) pronouns.add(gender); }
-      else if (side === 'after') stranger ??= text.slice(0, described[0].length);
+      else if (side === 'after') stranger ??= text.slice(0, described[0].length).replace(/\s+(de|del|con|que|y|en|al|a|sin|desde|mientras|cuando|of|with|and|who|in|from|as|at)$/iu, '');
       return;
     }
     const proper = side === 'after' ? /^(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)?)/u.exec(text) : /(?:^|[.;,]\s*)(\p{Lu}[\p{L}'’-]+)$/u.exec(text);
@@ -425,10 +453,13 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
   let previousOpen = false;
   // Who has been around lately, for guesses only.
   const around = new Map<string, number>();
+  // A voice written in italics, as on a radio or a telephone: the italics that follow are the same voice.
+  let italicVoice: { id: string | null; name?: string } | null = null;
+  const inItalics = (index: number, { start, end }: ParagraphSpan) => Boolean(source.italics?.[index]?.some(([a, b]) => a <= start && end <= b));
 
   texts.forEach((paragraph, index) => {
     if (!paragraph.trim()) return;
-    if (source.breaks?.includes(index)) { around.clear(); run = []; previousNarration = null; previousOpen = false; }
+    if (source.breaks?.includes(index)) { around.clear(); run = []; previousNarration = null; previousOpen = false; italicVoice = null; }
     const split = parsed[index];
     const mark = marks.get(index);
     if (!split || mark?.speakerId === null) {
@@ -447,7 +478,7 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
     }
     const said = split.spans.filter(({ kind }) => kind !== 'narration');
     const quote = paragraph.slice(said[0].start, said[0].end);
-    const text = said.map(({ start, end }) => paragraph.slice(start, end)).join(' ');
+    const text = wordsSaid(paragraph, said);
     const line: DialogueLine = {
       id: `${source.writingId}:${index}`, writingId: source.writingId, chapter: source.chapter, paragraph: index,
       text, quote, anchor: { paragraph: index, column: said[0].start, quote },
@@ -461,9 +492,20 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
     const answering = lastCalled.length === 1 ? lastCalled[0] : null;
     const [a, b] = run.slice(-2).map(({ speakerId }) => speakerId);
     const sameVoice = split.continued || (previousOpen && !tagged.verb && !split.asides.join('').trim());
+    const italic = said.every((span) => inItalics(index, span));
+    // «Irene probó la puerta. Fría, pensó.»: whoever the paragraph opens with.
+    const opener = tagged.verb && !tagged.speakers.length && !tagged.pronouns.length && !tagged.firstPerson && !tagged.stranger
+      ? foldText(paragraph.slice(0, said[0].start)).trim().split(/(?<=[.!?…])\s+/).map((sentence) => names.find(({ after }) => after.test(sentence))?.characterId).filter(Boolean).at(-1) : undefined;
     if (mark?.speakerId) settle(mark.speakerId, mark.by, mark.by === 'author' ? 1 : mark.confidence ?? 0.7);
+    else if (italic && italicVoice && !tagged.verb) {
+      if (italicVoice.id) settle(italicVoice.id, 'continued', 0.7);
+      else line.unknownName = italicVoice.name;
+      delete line.thought;
+      for (const span of said) span.kind = 'speech';
+    }
     else if (sameVoice && last?.speakerId) settle(last.speakerId, 'continued', 0.95);
     else if (tagged.speakers.length === 1 && !tagged.pronouns.length) settle(tagged.speakers[0], tagged.epithet ? 'epithet' : 'tag', tagged.epithet ? 0.85 : tagged.verb ? 0.98 : 0.8);
+    else if (opener) settle(opener, 'beat', 0.76);
     else if (tagged.firstPerson && source.narratorId) settle(source.narratorId, 'narrator', 0.95);
     else if (!tagged.speakers.length && tagged.pronouns.length === 1) {
       if (a && b && a !== b && genders.get(a) && genders.get(b)) {
@@ -471,8 +513,11 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
         if (matches.length === 1) settle(matches[0], 'pronoun', 0.88);
       }
       if (!line.speakerId) {
-        const fits = [...around.keys()].filter((id) => genders.get(id) === tagged.pronouns[0] && !called.includes(id));
-        if (fits.length === 1) line.guess = { id: fits[0], confidence: 0.55 };
+        const fit = (ids: readonly string[]) => ids.filter((id) => genders.get(id) === tagged.pronouns[0] && !called.includes(id));
+        const near = fit([...around.keys()]), named = !run.length && previousNarration ? fit(previousNarration) : [];
+        if (near.length === 1 && [...around.keys()].every((id) => genders.get(id))) settle(near[0], 'pronoun', 0.78);
+        else if (named.length === 1) settle(named[0], 'pronoun', 0.7);
+        else if (near.length === 1) line.guess = { id: near[0], confidence: 0.55 };
       }
     } else if (tagged.stranger) line.unknownName = tagged.stranger;
     else if (!tagged.speakers.length && !tagged.pronouns.length && !tagged.firstPerson) {
@@ -486,10 +531,20 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
         const near = [...around].filter(([id, at]) => index - at <= NEARBY && id !== last?.speakerId && !called.includes(id)).map(([id]) => id);
         const [before, previous] = run.slice(-2).map((row) => row.speakerId ?? row.guess?.id);
         if (near.length === 1 && around.size === 2 && last?.speakerId) settle(near[0], 'turn', 0.64);
+        // Alone in the scene: «—No puede ser —dijo, y su voz le sonó ajena».
+        else if (around.size === 1 && tagged.verb && run.every((row) => row.thought)) settle([...around.keys()][0], 'beat', 0.68);
         else if (before && previous && before !== previous && !called.includes(before)) line.guess = { id: before, confidence: 0.5 };
         else if (near.length === 1) line.guess = { id: near[0], confidence: 0.45 };
       }
     } else if (tagged.speakers.length > 1) line.guess = { id: tagged.speakers[0], confidence: 0.45 };
+    // Two lines in a row are two people: a weak reading of the one before gives way.
+    if (last && line.speakerId && last.speakerId === line.speakerId && line.confidence >= 0.75 && last.confidence < 0.75 && !split.continued && line.attribution !== 'continued' && last.attribution !== 'model') {
+      const others = [...around.keys()].filter((id) => id !== line.speakerId && !calledIn(last.text, names).includes(id));
+      last.speakerId = null; last.attribution = null; last.confidence = 0;
+      if (others.length === 1) { last.speakerId = others[0]; last.attribution = 'turn'; last.confidence = 0.66; }
+      else if (others.length) last.guess = { id: others.at(-1)!, confidence: 0.45 };
+    }
+    if (italic && tagged.verb && !line.thought) italicVoice = line.speakerId ? { id: line.speakerId } : line.unknownName ? { id: null, name: line.unknownName } : null;
     if (line.speakerId) around.set(line.speakerId, index);
     for (const id of [...called, ...namedIn(split.asides.join(' '), names)]) around.set(id, index);
     run.push(line);

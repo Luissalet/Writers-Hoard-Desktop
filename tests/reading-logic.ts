@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
 import { extractDialogue, markQuote, readChapter, type SpeakerMark, type VoiceCharacter, type VoiceSource } from '@/engines/writings/voice/dialogue';
+import { inferGender } from '@/engines/writings/voice/gender';
 import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import { buildProfiles } from '@/engines/writings/voice/profile';
 import { buildScript, segmentAt, sentencesOf } from '@/engines/writings/voice/script';
@@ -34,7 +35,7 @@ export function runReadingLogicTests(): string[] {
   {
     const two: VoiceCharacter[] = [{ id: 'ann', name: 'Ann', aliases: [], gender: 'feminine' }, { id: 'tom', name: 'Tom Reed', aliases: [], gender: 'masculine' }];
     assert.deepEqual(who(p('Ann shut the door behind Tom.', '“I never touched it,” said Ann.', '“Then who did?”', '“Ask your brother.', '“And ask him today.”', 'The sign read “Closed”.', '“Tom, wait,” she said.', '“No.”'), two),
-      ['ann', 'tom', 'ann', 'ann', '?ann', 'tom']);
+      ['ann', 'tom', 'ann', 'ann', 'ann', 'tom']);
     assert.deepEqual(who(p('Teo miró a Irene.', '«Esta señora no me gusta —pensó—. Huele a lluvia.»')), ['teo']);
     assert.deepEqual(who(p('—Buenos días —dijo el cartero.', '—Pase usted —respondió Marta.', '—Gracias.')), ['!el cartero', '!Marta', '-']);
     assert.deepEqual(who(p('El cartel decía «Cerrado» y debajo «por defunción».')), []);
@@ -42,6 +43,23 @@ export function runReadingLogicTests(): string[] {
     assert.deepEqual(who(p('Remedios suspiró.', '—Teo, ven aquí.', '—¿Qué pasa?')), ['remedios', 'teo']);
     assert.deepEqual(who(p('«Ayer vi la barca —dijo Remedios—, y estaba vacía.»', '»Hoy ya no está.')).slice(0, 2), ['remedios', 'remedios']);
     done.push('English quotes, quotations that are not speech, strangers, first person, calls by name and following quotes');
+  }
+
+  {
+    // Alone, in italics on the radio, on paper, and a first reading that the next line puts right.
+    assert.deepEqual(who(p('Irene probó la puerta. <em>Fría de muchas horas</em>, pensó.', '—Está cerrada —dijo, y nadie contestó.')), ['irene', 'irene']);
+    assert.deepEqual(who(p('Irene encendió la radio.', '<em>Aquí el puerto</em>, dijo la radio.', '<em>¿Hay alguien ahí?</em>', '—Yo —contestó Irene.', '<em>Entonces no salga.</em>')), ['!la radio', '!la radio', 'irene', '!la radio']);
+    assert.deepEqual(who(p('Irene buscó el cuaderno de Gaspar. Decía: «Todo en orden. No abrir la barca».')), []);
+    assert.deepEqual(who(p('Irene dejó la carta en la mesa. Gaspar decía: «No la he escrito yo».')), ['gaspar']);
+    assert.deepEqual(who(p('Gaspar llegó primero. Irene llegó después, sin linterna.', '—¿Por qué no la enciende?', '—Porque nos ven —dijo ella.')), ['gaspar', 'irene']);
+    assert.deepEqual(who(p('—Se la llevó el agua —dijo Remedios.', 'Gaspar dejó de remover el café. Irene lo oyó.', '—¿Qué agua? —dijo ella.')), ['remedios', 'irene']);
+    const [line] = extractDialogue([source(p('—Siéntese, por favor —dijo Gaspar—. ¿Ha comido?'))], cast);
+    assert.equal(line.text, 'Siéntese, por favor. ¿Ha comido?');
+    assert.deepEqual([
+      inferGender('Inés Varo', [], {}), inferGender('Lope Ruiz', ['el farero'], {}), inferGender('Noor', [], { Oficio: 'Inspectora de aduanas' }), inferGender('Noor', [], { Oficio: 'Guardia' }),
+      inferGender('Ágata Sanz', [], { Oficio: 'Artista' }), inferGender('Mateo', ['la Roca'], {}),
+    ], ['feminine', 'masculine', 'feminine', undefined, 'feminine', undefined]);
+    done.push('somebody alone, a voice in italics, words on paper and a weak reading that the next line corrects');
   }
 
   {
