@@ -4457,6 +4457,7 @@ const en = {
   'settings.ai.imageCompanions.byHand': 'Added to the folders by hand (the app did not download these and will not delete them):',
   'settings.ai.imageCompanions.deleteConfirm': 'Delete {name} ({size}) from disk? It can be downloaded again.',
   'settings.ai.imageCompanions.deleteStopsServer': 'The image server is running with it, so the server stops first.',
+  'settings.ai.hub.name': 'Hub model',
   'settings.ai.kind.sdcpp': 'Local (sd.cpp)',
 
   'settings.ai.catalog.qwen3.5-9b': 'The sweet spot for 12 GB of VRAM: tools, vision and 256K context.',

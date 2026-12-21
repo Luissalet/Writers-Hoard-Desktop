@@ -14,7 +14,7 @@ import { sanitizeModelText } from './aiText';
 import { t } from '@/i18n/useTranslation';
 import { aiApi } from './aiRuntime/client';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
-import { DEFAULT_CONTEXT_TOKENS } from './aiRuntime/constants';
+import { BUILTIN_HUB_ID, DEFAULT_CONTEXT_TOKENS, HUB_MODEL_ID } from './aiRuntime/constants';
 import { pickBestChatModel } from './aiRuntime/pickModel';
 import type { AiCompleteResult, AiRouteSelection } from './aiRuntime/types';
 import { toast } from '@/components/common/toast';
@@ -26,6 +26,12 @@ import { toast } from '@/components/common/toast';
 export class LocalAiError extends Error {}
 
 const UNAVAILABLE_CODES = new Set(['no-connection', 'model-missing', 'connection-disabled', 'unreachable', 'timeout']);
+/** What a person calls the model behind a route: the Hub's is named by whatever it serves now. */
+export function routeLabel(route: AiRouteSelection): string {
+  const model = useAiRuntimeStore.getState().modelsByConnection[route.connectionId]?.models.find((m) => m.id === route.modelId);
+  return model?.label ?? (route.connectionId === BUILTIN_HUB_ID ? t('settings.ai.hub.name') : route.modelId);
+}
+
 /** Routes already announced as replaced this session — one toast per route, not per call. */
 const announcedFallbacks = new Set<string>();
 
@@ -37,9 +43,13 @@ const announcedFallbacks = new Set<string>();
 export async function localFallbackRoute(exclude: AiRouteSelection): Promise<AiRouteSelection | null> {
   const store = useAiRuntimeStore.getState();
   if (!store.connectionsLoaded) await store.loadConnections();
+  // The family's model first: it is already loaded and costs this machine nothing.
+  if (exclude.connectionId !== BUILTIN_HUB_ID && (await store.loadModels(BUILTIN_HUB_ID).catch(() => [])).length) {
+    return { connectionId: BUILTIN_HUB_ID, modelId: HUB_MODEL_ID };
+  }
   const local = useAiRuntimeStore
     .getState()
-    .connections.filter((c) => c.enabled && c.kind !== 'sdcpp' && (c.locality === 'embedded' || c.locality === 'loopback'));
+    .connections.filter((c) => c.enabled && c.kind !== 'sdcpp' && c.kind !== 'hub' && (c.locality === 'embedded' || c.locality === 'loopback'));
   await Promise.all(local.map((c) => store.loadModels(c.id).catch(() => [])));
   const state = useAiRuntimeStore.getState();
   const models = local
@@ -91,7 +101,7 @@ export async function callAi(
           const key = `${route.connectionId}::${route.modelId}`;
           if (!announcedFallbacks.has(key)) {
             announcedFallbacks.add(key);
-            toast.info(t('ai.fallbackNotice').replace('{failed}', route.modelId).replace('{model}', fallback.modelId), 6000);
+            toast.info(t('ai.fallbackNotice').replace('{failed}', routeLabel(route)).replace('{model}', routeLabel(fallback)), 6000);
           }
           res = retried;
         }

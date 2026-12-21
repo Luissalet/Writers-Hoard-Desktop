@@ -1054,7 +1054,14 @@ local / remoto), rechaza usuario:contraseña, query y fragmentos, y bloquea HTTP
 plano hacia fuera salvo consentimiento explícito. La pasarela no sigue
 redirecciones, acota cuerpos y redacta la clave de cualquier error.
 
-Dos adaptadores: **OpenAI compatible** (`/v1/models`, `/v1/chat/completions`
+La conexión integrada **Modelo del Hub** (`builtin-hub`, tipo `hub`, un solo modelo
+`hub`) pregunta al modelo de la familia por `POST <hub>/api/link/chat` con el token del
+puente: respuesta por partes, `effort` (`off` a `max`) y `json` (`true` o un esquema) en
+`AiChatRequest`. El Hub decide qué servidor contesta; `label` dice cuál es ahora. Es el
+modelo de texto mientras no se elija otro, y el primero al que se recurre si el elegido
+no contesta.
+
+Dos adaptadores más: **OpenAI compatible** (`/v1/models`, `/v1/chat/completions`
 en SSE con ensamblado de fragmentos de tool-calls, `/v1/images/generations`) y
 **Ollama nativo** (`/api/tags` con capacidades, `/api/show` de respaldo,
 `/api/chat` NDJSON con `num_ctx` 32K y reintento sin `think` para modelos que

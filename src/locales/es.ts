@@ -4457,6 +4457,7 @@ const es = {
   'settings.ai.imageCompanions.byHand': 'Añadidos a mano a las carpetas (la aplicación no los descargó y no los borrará):',
   'settings.ai.imageCompanions.deleteConfirm': '¿Borrar {name} ({size}) del disco? Se puede volver a descargar.',
   'settings.ai.imageCompanions.deleteStopsServer': 'El servidor de imagen está funcionando con él, así que primero se detiene.',
+  'settings.ai.hub.name': 'Modelo del Hub',
   'settings.ai.kind.sdcpp': 'Local (sd.cpp)',
 
   'settings.ai.catalog.qwen3.5-9b': 'Equilibrio ideal para 12 GB de VRAM: herramientas, visión y 256K de contexto.',

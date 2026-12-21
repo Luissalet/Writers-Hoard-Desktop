@@ -28,6 +28,7 @@ import {
 import { catalogEntry } from '@/services/aiRuntime/catalog';
 import { startOllama } from '../ollama';
 import {
+  BUILTIN_HUB_ID,
   BUILTIN_OLLAMA_ID,
   BUILTIN_SD_ID,
   getConnection,
@@ -41,6 +42,7 @@ import { ollamaAdapter } from './adapters/ollama';
 import { openAiCompatibleAdapter } from './adapters/openAiCompatible';
 import { sdcppAdapter } from './adapters/sdcpp';
 import { comfyuiAdapter } from './adapters/comfyui';
+import { hubAdapter } from './adapters/hub';
 import { getAllModelMetrics, recordModelUsage } from './modelMetrics';
 import { invalidateVramReport } from './vramRoom';
 import type { AdapterContext, ProviderAdapter } from './adapters/types';
@@ -63,6 +65,7 @@ let sequence = 0;
 
 function adapterFor(connection: AiConnectionSummary): ProviderAdapter {
   if (connection.kind.endsWith('-subscription')) return subscriptionAdapter;
+  if (connection.kind === 'hub') return hubAdapter;
   if (connection.kind === 'sdcpp') return sdcppAdapter;
   if (connection.kind === 'comfyui') return comfyuiAdapter;
   return connection.kind === 'ollama' ? ollamaAdapter : openAiCompatibleAdapter;
@@ -77,7 +80,8 @@ async function resolveContext(connectionId: string): Promise<AdapterContext> {
   if (!connection) throw new AdapterError('no-connection', `No connection "${connectionId}". Add one in AI settings.`);
   if (!connection.enabled) throw new AdapterError('connection-disabled', `Connection "${connection.name}" is switched off.`);
   // The managed image server is loopback by construction and starts on demand.
-  if (connection.id === BUILTIN_SD_ID) return { connection, secret: null };
+  // The Hub identifies this app by its own bridge token, which the adapter reads.
+  if (connection.id === BUILTIN_SD_ID || connection.id === BUILTIN_HUB_ID) return { connection, secret: null };
   const normalised = normaliseBaseUrl(connection.baseUrl);
   if (!normalised.ok) throw new AdapterError('policy', `Connection "${connection.name}" has an invalid address.`);
   if (!isTransportAcceptable(normalised, connection.allowInsecureRemote)) {

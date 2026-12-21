@@ -15,7 +15,7 @@ import type { Recipe } from './recipe';
  * Wire protocol a connection speaks. `sdcpp` is the managed local image
  * server (stable-diffusion.cpp) — never user-created, always the builtin.
  */
-export type AiConnectionKind = 'openai-compatible' | 'ollama' | 'sdcpp' | 'comfyui' | 'claude-subscription' | 'codex-subscription';
+export type AiConnectionKind = 'openai-compatible' | 'ollama' | 'sdcpp' | 'comfyui' | 'claude-subscription' | 'codex-subscription' | 'hub';
 
 export type AiModelType = 'chat' | 'image';
 
@@ -161,6 +161,10 @@ export interface AiChatRequest {
   contextTokens?: number;
   /** Thinking-family models: ask for a direct answer (faster). Default true. */
   disableThinking?: boolean;
+  /** The Hub's model only: how hard it reasons first. Wins over `disableThinking`. */
+  effort?: 'off' | 'low' | 'medium' | 'high' | 'max';
+  /** The Hub's model only: ask for one JSON object, optionally of this schema. */
+  json?: true | Record<string, unknown>;
   /**
    * Ollama only: unload the model as soon as this answer is done
    * (`keep_alive: 0`). For a text→image hand-off on one GPU, so the diffusion

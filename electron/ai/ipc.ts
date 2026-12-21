@@ -73,6 +73,8 @@ type Assert = (event: Electron.IpcMainInvokeEvent, channel: string) => void;
 
 const ID_RE = /^[A-Za-z0-9._:-]{1,80}$/;
 
+const EFFORTS: ReadonlySet<string> = new Set(['off', 'low', 'medium', 'high', 'max']);
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -102,6 +104,8 @@ function asChatRequest(value: unknown): AiChatRequest | null {
     temperature: typeof value.temperature === 'number' ? value.temperature : undefined,
     contextTokens: typeof value.contextTokens === 'number' ? value.contextTokens : undefined,
     disableThinking: typeof value.disableThinking === 'boolean' ? value.disableThinking : undefined,
+    effort: EFFORTS.has(value.effort as string) ? value.effort as AiChatRequest['effort'] : undefined,
+    json: value.json === true ? true : isRecord(value.json) ? value.json : undefined,
     releaseAfter: value.releaseAfter === true ? true : undefined,
   };
 }
