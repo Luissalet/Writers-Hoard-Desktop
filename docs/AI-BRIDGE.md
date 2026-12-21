@@ -2970,6 +2970,35 @@ Las tres herramientas leen el mismo informe que el panel «Voz por personaje» y
 - `wh_voice_describe` guarda `text` en la ficha y se deshace en la época del recibo. Un texto vacío quita la
   descripción. Si se omite `text`, el modelo global la redacta con las cifras y unas líneas.
 
+## Lectura con reparto
+
+Tres herramientas leen el guion de un capítulo y dos hablan con Boltagon a través del Hub (`boltagon` en la lista de la
+familia). Admiten `eraId`. Las que escriben se deshacen con su recibo.
+
+- `wh_reading_script` (lectura): `writingId`, `onlyDoubtful` opcional. Devuelve el capítulo frase a frase: `kind`
+  (`narration`, `speech`, `thought`), `speaker` y `speakerId`, `attribution` (`tag`, `epithet`, `pronoun`, `beat`, `turn`, `reply`,
+  `continued`, `narrator`, `author`, `model`), `confidence`, `doubtful`, `delivery` (cómo se dice) y `scene` donde empieza una escena.
+  Un hablante sin ficha («la radio», «el cartero») va en `speaker` sin `speakerId`.
+- `wh_reading_set_speaker`: `lines: [{paragraph, characterId}]`; `characterId` admite `narration` (nadie habla) y `text` (como
+  dice el texto). La corrección se guarda en el capítulo (`speakers`) por las palabras de la frase, así que la sigue si el texto cambia.
+- `wh_reading_cast` (lectura): la voz de cada personaje que habla en el capítulo, con `proposed` si aún no está en su ficha, y el
+  catálogo de voces, motores y formatos.
+- `wh_reading_set_voice`: `characterId` o `narrator: true`, con `voice` y `speed`; sin `voice` se quita.
+- `wh_reading_export`: `writingId` y `format` lo encargan; `exportId` dice cómo va y qué ficheros hay.
+
+El sexo del personaje sale del campo de la ficha y, si no lo tiene, de su nombre, su oficio o cómo lo llaman («la farera»).
+
+## Quién sabe qué
+
+- `wh_knowledge` (lectura): `characterId` y, para parar en una página, `writingId` y `paragraph`. `knows` trae cada pasaje con
+  `how` (`witnessed`, `told`, `said`, `learnt`) y `cannotKnow` los que se cuentan sin que esté delante.
+- `wh_knowledge_check` (lectura): las frases que usan algo que quien habla no puede saber: `line`, `givesAway` (las palabras),
+  `shownIn` (el pasaje, quién estaba) y `certain`. Las dudosas llevan `certain: false`.
+- `wh_knowledge_clear`: `findingId` y `as`: `offpage`, `witnessed` y `deduced` escriben un `learns` en el libro de estado del
+  personaje; `intended` usa la misma marca que `wh_continuity_mark`, con `note`.
+- `wh_voice_similarity` (lectura): parejas de personajes con `accuracy` (parte de las frases que se adivinan sin saber quién
+  habla; el azar es 0,5), `alike`, `traits` lado a lado y `swaps`. Hacen falta 8 parlamentos y 60 palabras por personaje.
+
 ## Radiografía de ritmo
 
 - `wh_pacing` (lectura) admite `eraId`, `writingId` y `outlineId`. `scenes` (por escena: `id` = `<writingId>#<n>`,

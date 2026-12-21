@@ -121,6 +121,34 @@ de personaje del Códex; los dos leen el mismo informe.
 - **Épocas y MCP.** El panel y la ficha usan la época activa. `wh_voice_profile`, `wh_voice_outliers` y
   `wh_voice_describe` admiten `eraId`. Guardar o quitar una descripción se deshace en la misma ficha.
 
+## Lectura con reparto
+
+El altavoz del editor abre una barra bajo la página que lee desde el cursor. Cada frase suena con la voz de quien la dice y se
+marca en el texto mientras suena.
+
+- Botones: frase anterior y siguiente, pausa, repetir, desde el cursor, velocidad, reparto, exportar y ver el guion.
+- El desplegable de la barra dice quién habla en la frase que suena; al cambiarlo, el resto del capítulo se recalcula.
+- «Reparto» propone una voz por personaje según su ficha; se prueba con una frase suya y se guarda en la ficha.
+- «Cuenta la historia» elige al personaje que narra en primera persona, en el capítulo o en todo el libro.
+- Si Boltagon está cerrado, la barra ofrece abrirlo o leer con la voz del sistema.
+- Las frases que el texto no aclara salen en «Voz por personaje», pestaña «Quién habla»; allí se asignan a mano o se le
+  preguntan al modelo, y lo que propone queda por aceptar.
+
+Herramientas: `wh_reading_script`, `wh_reading_set_speaker`, `wh_reading_cast`, `wh_reading_set_voice`, `wh_reading_export`.
+
+## Quién sabe qué
+
+Tercera pestaña de «Continuidad». Muestra las frases del capítulo que su personaje no podía decir, con el pasaje que lo prueba, y
+lo que cada personaje sabe o no puede saber hasta el cursor o hasta el final del capítulo.
+
+- Sale del manuscrito (quién está en cada escena, quién oye cada frase), de las fichas y del libro de estado.
+- «Se lo contaron fuera de escena», «Estaba delante» y «Lo deduce» apuntan un `learns` en el libro de estado; «Es a propósito»
+  solo quita el aviso. Todo se deshace.
+- La lectura en voz alta para antes de esas frases, si la opción del reparto está puesta.
+- «Se parecen», en «Voz por personaje», compara cómo hablan dos personajes.
+
+Herramientas: `wh_knowledge`, `wh_knowledge_check`, `wh_knowledge_clear`, `wh_voice_similarity`.
+
 ## Radiografía de ritmo
 
 Panel «Radiografía de ritmo» junto al capítulo abierto (debajo de Voz por personaje).

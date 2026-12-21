@@ -670,6 +670,23 @@ overwritten or treated as disposable.
   ids inside, so backups and duplicates carry it as is.
 - `WritingsView` reads `&quote=` on `?writing=` deep links and selects that passage (same path as the Judge).
 
+## Reading with a cast and who knows what
+
+- Script: `voice/dialogue.ts` `readChapter` splits every paragraph into narration, speech and thought spans and settles who
+  says each line (tag, epithet, pronoun with `voice/gender.ts`, beat, turn, reply, continued); under `SURE` it is only a
+  `guess`. `voice/script.ts` turns that into sentences with delivery and pauses. Corrections are `Writing.speakers`
+  (`SpeakerMark`: first words plus occurrence), resolved by `resolveMarks` after edits.
+- `services/reading/`: `chapter.ts` (one `ChapterReading` for the bar, the panel and the bridge), `boltagon.ts` (typed calls
+  through `family:call`, audio through the `family:readingAudio` IPC in `electron/readingAudio.ts`), `speechDriver.ts`
+  (`CastSpeechDriver` for `ReadAloudController`: asks a few sentences ahead and lets Boltagon cache by text and voice),
+  `ops.ts` (writes with receipts), `doubts.ts` (the model, only for doubtful lines and findings).
+- Storage: `CodexEntry.readingVoice`, `Project.readingCast`, `Writing.speakers`, `Writing.narratorId`. No Dexie version.
+  Project copy and JSON import remap them with the state ledger (`continuity/ledger.ts` `remapSpeakers`, `remapReadingCast`).
+- Knowledge: `continuity/knowledge.ts` `readKnowledge` derives scenes, presence and hearers from the same `readChapter`; it
+  stores nothing. A cleared finding is a `learns` ledger line (`how`, `quote`) or the usual intended mark, so there is one truth.
+- UI in `writings/components/reading/`; the page marks are a ProseMirror decoration plugin (`followPlugin.ts`), never content.
+- Tests: `npm run test:reading` (`tests/reading-logic.ts`, `tests/reading.browser.tsx`, chapter in `tests/fixtures/readingChapter.ts`).
+
 ## Pacing x-ray
 
 - Pure core `src/engines/writings/pacing/pacing.ts`: `splitScenes` (break lines), `measure` (dialogue through the
