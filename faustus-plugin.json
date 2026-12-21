@@ -86,6 +86,29 @@
     ]
   },
   "x-family": {
+    "materials": {
+      "v": 1,
+      "things": [
+        {"kind": "writing", "type": "text", "label": {"es": "Capítulo", "en": "Chapter"}, "formats": ["text/markdown", "text/plain", "text/html", "document/docx", "document/epub", "document/pdf"]},
+        {"kind": "character", "type": "character", "label": {"es": "Personaje", "en": "Character"}, "formats": ["character/json", "text/markdown", "image/png"]},
+        {"kind": "place", "type": "place", "label": {"es": "Lugar", "en": "Place"}, "formats": ["place/json", "text/markdown", "image/png"]},
+        {"kind": "codex", "type": "text", "label": {"es": "Ficha del Códex", "en": "Codex card"}, "formats": ["text/markdown", "data/json", "image/png"]},
+        {"kind": "note", "type": "text", "label": {"es": "Nota", "en": "Note"}, "formats": ["text/markdown", "text/plain"]},
+        {"kind": "map", "type": "image", "label": {"es": "Mapa", "en": "Map"}, "formats": ["image/png"]},
+        {"kind": "project", "type": "document", "label": {"es": "Libro", "en": "Book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]}
+      ],
+      "accepts": [
+        {"id": "chapter", "type": ["text/markdown", "text/plain"], "into": "project", "tool": "wh_create_writing", "args": {"projectId": "$into", "title": "$title", "content": "$text"}, "gives": {"kind": "writing", "id": "id"}, "does": {"es": "Crea un capítulo del libro con el texto", "en": "Creates a chapter of the book with the text"}, "time": "seconds"},
+        {"id": "append", "type": ["text/markdown", "text/plain"], "into": "writing", "tool": "wh_append_writing", "args": {"id": "$into", "content": "$text"}, "does": {"es": "Añade el texto al final del capítulo", "en": "Adds the text to the end of the chapter"}, "time": "seconds"},
+        {"id": "note", "type": ["text/markdown", "text/plain"], "tool": "wh_create_note", "args": {"inbox": true, "title": "$title?", "text": "$text", "source": "$uri?"}, "gives": {"kind": "note", "id": "id"}, "does": {"es": "Guarda el texto como nota", "en": "Keeps the text as a note"}, "time": "seconds"},
+        {"id": "document", "type": ["document/docx", "document/epub", "document/pdf"], "into": "project", "tool": "wh_receive_document", "args": {"projectId": "$into", "path": "$path", "name": "$name?"}, "gives": {"kind": "writing", "id": "id"}, "does": {"es": "Importa el documento como capítulos nuevos", "en": "Imports the document as new chapters"}, "time": "seconds", "quality": "good"},
+        {"id": "portrait", "type": ["image/png", "image/jpeg", "image/webp"], "into": "character", "tool": "wh_receive_image", "args": {"entryId": "$into", "path": "$path", "name": "$title?", "portrait": true}, "does": {"es": "Pone la imagen de retrato del personaje", "en": "Makes the picture the character’s portrait"}, "time": "seconds"},
+        {"id": "place-picture", "type": ["image/png", "image/jpeg", "image/webp"], "into": "place", "tool": "wh_receive_image", "args": {"entryId": "$into", "path": "$path", "name": "$title?", "portrait": true}, "does": {"es": "Pone la imagen en la ficha del lugar", "en": "Puts the picture on the place’s card"}, "time": "seconds"},
+        {"id": "character", "type": "character/json", "into": "project", "tool": "wh_receive_card", "args": {"projectId": "$into", "kind": "character", "card": "$json", "uri": "$uri?"}, "gives": {"kind": "character", "id": "id"}, "does": {"es": "Crea la ficha del personaje en el Códex", "en": "Creates the character’s card in the Codex"}, "time": "seconds"},
+        {"id": "place", "type": "place/json", "into": "project", "tool": "wh_receive_card", "args": {"projectId": "$into", "kind": "place", "card": "$json", "uri": "$uri?"}, "gives": {"kind": "place", "id": "id"}, "does": {"es": "Crea la ficha del lugar en el Códex", "en": "Creates the place’s card in the Codex"}, "time": "seconds"}
+      ],
+      "delivers": []
+    },
     "link_check": {"health_tool": "writer_link_health"},
     "isolated_instance": {
       "data_env": "WH_USER_DATA_DIR",

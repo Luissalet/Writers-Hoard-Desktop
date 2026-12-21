@@ -1394,6 +1394,7 @@ async function syncAiBridgeNow(): Promise<void> {
       version: app.getVersion(),
       hasWindow: () => Boolean(mainWindow && !mainWindow.isDestroyed()),
       openFamily: openFamilyDelivery,
+      manifest: path.join(app.getAppPath(), 'faustus-plugin.json'),
     });
   } catch (err) {
     // Port busy or refused: the app is entirely usable without the bridge.

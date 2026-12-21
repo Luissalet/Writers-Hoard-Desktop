@@ -1,8 +1,10 @@
 {
   "upstream": "https://github.com/Luissalet/HoardLink",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "files": {
-    "media.js": "b4249b303dcb9682b72702e7f52858d92e8482b894cf8fadc0a65d847a91f9b3",
+    "family-materials.json": "77d140363cba283faab4f05e7c686519c9b547e21dca5226c6681c2a53076458",
+    "materials.js": "3de702777ef6ea023e51ea30646bac82f1c7d660f3b4fa44745db3c5889cd845",
+    "media.js": "082989ff1c0fc995f53af47f3aea46cf3337a9b843d830a10c2ecf85d0e5860e",
     "text.js": "5630959f1d5ee83f08a3701f4e7fd585ea8625a95855b586a5690bf71cacc787",
     "web.js": "fc2fc37691b7b170b0b35e5ef182823850a0f1305e2133006845cf7fc4b0fee8"
   },

@@ -45,6 +45,7 @@ import { publishingService } from '../publishing/service';
 import { callPublishingCompat, publishingCompatModule, publishingCompatTools } from '../publishing/compat';
 import { emitFamilyEvent, familyHealthBlock } from './family';
 import { parseOpenDelivery, type OpenDelivery } from '../familyOpen';
+import { installFamilyMaterials, RouteTable } from './familyMaterials';
 import {
   appendAudit,
   getAuditRecord,
@@ -68,6 +69,9 @@ const MAX_BODY_BYTES = 96 * 1024 * 1024;
 
 export const AI_BRIDGE_URL = `http://${HOST}:${PORT}`;
 export const AI_BRIDGE_PORT = PORT;
+
+/** Routes of the family's shared helpers (things, previews, materials). */
+const familyRoutes = new RouteTable();
 
 let server: http.Server | null = null;
 let appVersion = '';
@@ -389,6 +393,11 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     return;
   }
 
+  if (familyRoutes.has(req.method ?? '', url)) {
+    await familyRoutes.handle(req, res, {});
+    return;
+  }
+
   if (compatModule && req.method === 'POST' && compatPath?.[2] === 'agent/call') {
     const body = await readJsonObject(req, res);
     if (!body) return;
@@ -615,6 +624,8 @@ export interface StartAiBridgeOptions {
   hasWindow: () => boolean;
   /** Bring the main window forward (creating it when there is none) and deliver the URI to it. */
   openFamily?: (delivery: OpenDelivery) => Promise<{ opened: boolean }>;
+  /** The app's faustus-plugin.json, which declares the things the family routes list. */
+  manifest?: string;
 }
 
 /** Resolves once listening. Rejects if the port is taken — non-fatal for the app. */
@@ -622,6 +633,7 @@ export function startAiBridge(options: StartAiBridgeOptions): Promise<void> {
   appVersion = options.version;
   hasWindow = options.hasWindow;
   if (options.openFamily) openFamily = options.openFamily;
+  if (options.manifest && !familyRoutes.has('GET', '/api/family/things')) installFamilyMaterials(familyRoutes, options.manifest);
   if (server) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const instance = http.createServer((req, res) => {

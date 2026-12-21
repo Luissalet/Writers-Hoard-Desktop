@@ -94,6 +94,7 @@ import {
 import { INQUIRY_TOOLS, SOURCE_TOOLS } from './manifestInquiry';
 import { FAMILY_TOOLS } from './manifestFamily';
 import { EVIDENCE_DRAFT_TOOLS } from './manifestEvidenceDraft';
+import { RECEIVE_TOOLS } from './manifestReceive';
 import { GENEALOGY_BRIDGE_TOOLS } from './tools/genealogy';
 import { CODEX_FOLDER_IMPORT_TOOLS } from './tools/codexFolderImport';
 import { BIBLE_TOOLS } from './manifestBible';
@@ -1599,6 +1600,8 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   // Hand-offs to Prospero's and Scheherazade's Hoards: they span engines, so no engineId.
   ...grouped('story', FAMILY_TOOLS),
   ...grouped('research', EVIDENCE_DRAFT_TOOLS),
+  // Things other apps put in here: they check the engine they write into themselves.
+  ...grouped('core', RECEIVE_TOOLS),
   // Beta reading (packages out, reader responses in): manifestBeta.ts.
   ...grouped('writing', inEngine('beta-reading', BETA_TOOLS)),
   ...grouped('analysis', inEngine('annotations', ANNOTATION_TOOLS)),

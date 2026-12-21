@@ -13,7 +13,7 @@ const sourceFlag = args.indexOf('--source');
 const defaultSource = ['Hoard Hub', 'HoardLink'].map(name => path.join(root, '..', name)).find(candidate => existsSync(path.join(candidate, 'js', 'hoard-commons'))) ?? path.join(root, '..', 'HoardLink');
 const source = path.resolve(sourceFlag >= 0 ? args[sourceFlag + 1] : defaultSource);
 const destination = path.join(root, 'electron', 'vendor', 'hoard-commons');
-const files = ['media.js', 'text.js', 'web.js'];
+const files = ['family-materials.json', 'materials.js', 'media.js', 'text.js', 'web.js'];
 const contents = await Promise.all(files.map(file => readFile(path.join(source, 'js', 'hoard-commons', file))));
 const license = await readFile(path.join(source, 'LICENSE'));
 const pyproject = await readFile(path.join(source, 'pyproject.toml'), 'utf8');

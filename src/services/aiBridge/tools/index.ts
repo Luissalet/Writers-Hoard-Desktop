@@ -36,6 +36,7 @@ import { PUBLISHING_HANDLERS } from './publishing';
 import { REVISION_HANDLERS } from './revisions';
 import { EDITORIAL_HANDLERS } from './editorialDocument';
 import { EVIDENCE_DRAFT_HANDLERS } from './evidenceDraft';
+import { RECEIVE_HANDLERS } from '@/services/familyMaterials/receive';
 import { PROOFING_HANDLERS } from './proofing';
 import { MODEL_HANDLERS } from '@/engines/model-viewer/bridge';
 import { RADAR_HANDLERS } from '@/engines/radar/bridge';
@@ -420,6 +421,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...REVISION_HANDLERS,
   ...EDITORIAL_HANDLERS,
   ...EVIDENCE_DRAFT_HANDLERS,
+  ...RECEIVE_HANDLERS,
   ...PROOFING_HANDLERS,
   wh_get_writing_headings: whGetWritingHeadings,
   ...codexFolderHandlers,
@@ -745,6 +747,10 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
  * their own HTTP routes.
  */
 export const INTERNAL_HANDLERS: Record<string, ToolHandler> = {
+  // The family's routes about this app's things (electron/aibridge/familyMaterials.ts).
+  __family_things: async (args) => (await import('@/services/familyMaterials')).familyThings(args as import('@/services/familyMaterials').ThingQuery),
+  __family_preview: async (args) => (await import('@/services/familyMaterials/preview')).familyPreview(String(args.kind), String(args.id)),
+  __family_material: async (args) => (await import('@/services/familyMaterials/material')).familyMaterial(String(args.kind), String(args.id), String(args.type)),
   __selftest: async (args) => {
     // Imported lazily so the self-test suite is not part of the chunk the
     // bridge loads to serve ordinary tool calls.

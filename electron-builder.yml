@@ -13,6 +13,7 @@ files:
   - dist/**/*
   - dist-electron/**/*
   - package.json
+  - faustus-plugin.json
   - electron/vendor/hoard-commons/LICENSE
   - electron/vendor/hoard-commons/manifest.json
   - '!**/*.map'
