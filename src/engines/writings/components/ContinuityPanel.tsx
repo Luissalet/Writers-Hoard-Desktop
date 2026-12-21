@@ -13,6 +13,7 @@ import { addLedgerEntry, removeLedgerEntry, revertContinuity, setIntentional, se
 import { parseCellPoint, searchWorldPlaces, type WorldPlaceHit } from '@/services/continuity/worldPlaces';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 import type { Writing } from '@/types';
+import KnowledgeTab from './reading/KnowledgeTab';
 
 const MODES: TravelMode[] = ['foot', 'horse', 'cart', 'boat', 'ship'];
 const VERDICT_STYLE: Record<string, string> = {
@@ -31,6 +32,10 @@ interface ContinuityPanelProps {
   writing: Pick<Writing, 'id' | 'title' | 'chapter'>;
   /** The chapter-metadata writer the editor uses, so an applied date goes through the same path. */
   onUpdateWriting: (id: string, changes: Partial<Writing>) => Promise<void>;
+  /** Show a passage of the manuscript, in this chapter or another. */
+  onOpenPassage: (writingId: string, quote: string) => void;
+  /** The paragraph the caret is in. */
+  cursorParagraph?: () => number | undefined;
 }
 
 /**
@@ -38,12 +43,12 @@ interface ContinuityPanelProps {
  * the state ledger (what each character knows, carries, where they are, whether
  * they live). Same report as the map trail and the AI bridge tools.
  */
-export default function ContinuityPanel({ projectId, writing, onUpdateWriting }: ContinuityPanelProps) {
+export default function ContinuityPanel({ projectId, writing, onUpdateWriting, onOpenPassage, cursorParagraph }: ContinuityPanelProps) {
   const { t } = useTranslation();
   const scope = useWorldEraScope(projectId);
   const { report, loading, error, refresh } = useContinuityReport(projectId, { eraId: scope.eraId });
   const [open, setOpen] = useState(true);
-  const [tab, setTab] = useState<'travel' | 'state'>('travel');
+  const [tab, setTab] = useState<'travel' | 'state' | 'knowledge'>('travel');
   const [undo, setUndo] = useState<Undo | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -71,8 +76,8 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting }:
       </div>
       {open && (
         <div className="space-y-3 p-3">
-          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-deep p-1">
-            {(['travel', 'state'] as const).map((id) => (
+          <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-deep p-1">
+            {(['travel', 'state', 'knowledge'] as const).map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`continuity-tab-${id}`} onClick={() => setTab(id)}
                 className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
                 {t(`continuity.tab.${id}`)}
@@ -89,6 +94,8 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting }:
           {!report ? <p className="text-[10px] text-text-dim">{t('continuity.loading')}</p>
             : tab === 'travel'
               ? <TravelTab report={report} projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onUpdateWriting={onUpdateWriting} />
+            : tab === 'knowledge'
+              ? <KnowledgeTab projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onOpen={onOpenPassage} cursor={cursorParagraph} />
               : <StateTab report={report} projectId={projectId} eraId={scope.eraId} writing={writing} run={run} receiptUndo={receiptUndo} />}
         </div>
       )}

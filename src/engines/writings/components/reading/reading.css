@@ -1,0 +1,9 @@
+.wh-reading-now {
+  background: color-mix(in srgb, var(--color-accent-gold) 22%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-gold) 22%, transparent);
+  border-radius: 1px;
+}
+.wh-reading-note {
+  text-decoration: underline wavy var(--color-warning, #d4a843) 1px;
+  text-underline-offset: 4px;
+}

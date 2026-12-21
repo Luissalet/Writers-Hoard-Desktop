@@ -80,8 +80,9 @@ import AiToolbar from './AiToolbar';
 import JudgePanel from './JudgePanel';
 import ContinuityPanel from './ContinuityPanel';
 import VoicePanel from './voice/VoicePanel';
+import ReadingBar from './reading/ReadingBar';
 import type { DialogueAnchor } from '../voice/dialogue';
-import { navigateEditorToDialogue } from '../voice/navigation';
+import { mapManuscript, navigateEditorToDialogue, placeIn } from '../voice/navigation';
 import PacingPanel from './pacing/PacingPanel';
 import EvidenceDraftPanel from './evidenceDraft/EvidenceDraftPanel';
 import DriftPanel from './planDrift/DriftPanel';
@@ -629,6 +630,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const [historyInitialSnapshotId, setHistoryInitialSnapshotId] = useState<string | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [showReadAloud, setShowReadAloud] = useState(false);
+  // The reading with a cast, under the text of this chapter.
+  const [readingCastFor, setReadingCastFor] = useState<string | null>(null);
   // Reading mode: the manuscript as one scroll, read-only. `readingStartId` is
   // the piece it opens on — the chapter that was in the editor, when reading
   // was entered from there.
@@ -1685,6 +1688,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const handleVoiceNavigate = useCallback((writingId: string, anchor: DialogueAnchor) => {
     handleJudgeNavigate(writingId, anchor.quote, undefined, anchor);
   }, [handleJudgeNavigate]);
+  const cursorParagraph = useCallback(
+    () => (liveEditor && !liveEditor.isDestroyed ? placeIn(mapManuscript(liveEditor.state.doc), liveEditor.state.selection.from).paragraph : undefined),
+    [liveEditor],
+  );
 
   const handleJudgeNavigateEntity = useCallback((engineId: string, entityId: string, quote: string) => {
     if (engineId === 'writings') {
@@ -2589,7 +2596,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
 
           <button
             type="button"
-            onClick={() => setShowReadAloud(true)}
+            onClick={() => setReadingCastFor((current) => (current === openWriting.id ? null : openWriting.id))}
+            aria-pressed={readingCastFor === openWriting.id}
             disabled={!hasReadableText}
             className="p-1.5 rounded-lg transition border text-text-muted border-border hover:text-accent-gold hover:border-accent-gold/40 hover:bg-elevated disabled:opacity-40"
             title={t('readAloud.integration.chapter')}
@@ -2941,6 +2949,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 projectId={projectId}
                 writing={openWriting}
                 onUpdateWriting={handleMetaUpdate}
+                onOpenPassage={handleJudgeNavigate}
+                cursorParagraph={cursorParagraph}
               />
               <EvidenceDraftPanel
                 key={`evidence-draft-${openWriting.id}`}
@@ -2984,6 +2994,20 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
               />
             </div>
           </div>
+        )}
+
+        {readingCastFor === openWriting.id && (
+          <ReadingBar
+            key={`reading-${openWriting.id}`}
+            projectId={projectId}
+            writingId={openWriting.id}
+            title={editedTitle}
+            content={editedContent}
+            editor={liveEditor}
+            onClose={() => setReadingCastFor(null)}
+            onOpen={handleJudgeNavigate}
+            onList={() => setShowReadAloud(true)}
+          />
         )}
 
         {/* Version history */}
