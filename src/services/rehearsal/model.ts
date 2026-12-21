@@ -1,0 +1,48 @@
+// The model that plays, directs and narrates: the project's own text route.
+// Every character's call goes out alone, so nothing here ever joins two of them.
+import { type Ask } from '@/engines/writings/rehearsal/engine';
+import { chatStream } from '@/services/aiRuntime/client';
+import { DEFAULT_CONTEXT_TOKENS } from '@/services/aiRuntime/constants';
+import type { AiRouteSelection } from '@/services/aiRuntime/types';
+import { getJudgeRouteInfo } from '@/services/judge/runner';
+import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
+
+export type ModelTrouble = 'no-route' | 'remote' | 'unavailable' | 'failed';
+export class RehearsalModelError extends Error {
+  readonly code: ModelTrouble;
+  constructor(code: ModelTrouble, message: string) { super(message); this.name = 'RehearsalModelError'; this.code = code; }
+}
+
+export interface RehearsalModel { ask: Ask; name: string }
+
+type Source = (projectId: string, options: { allowRemote?: boolean }) => Promise<RehearsalModel>;
+let override: Source | null = null;
+/** Tests and the scripted session only: replace whoever answers. */
+export function setRehearsalModel(source: Source | null): void { override = source; }
+
+/** The route the project writes with. A server outside this household is used only when the author has said so. */
+export async function rehearsalModel(projectId: string, options: { allowRemote?: boolean } = {}): Promise<RehearsalModel> {
+  if (override) return override(projectId, options);
+  let info: Awaited<ReturnType<typeof getJudgeRouteInfo>>;
+  try { info = await getJudgeRouteInfo(projectId); } catch { throw new RehearsalModelError('no-route', 'There is no text model for this project.'); }
+  if (info.locality === 'remote' && !info.remoteConsentPolicy && !options.allowRemote) throw new RehearsalModelError('remote', info.connectionName);
+  const model = useAiRuntimeStore.getState().modelsByConnection[info.route.connectionId]?.models.find(({ id }) => id === info.route.modelId);
+  return { name: model?.label ?? info.route.modelId, ask: askThrough(info.route) };
+}
+
+const askThrough = (route: AiRouteSelection): Ask => (messages, { kind, temperature, maxTokens, signal }) => new Promise<string>((resolve, reject) => {
+  let text = '', settled = false;
+  const finish = (end: () => void) => { if (settled) return; settled = true; signal?.removeEventListener('abort', abort); end(); };
+  const stopped = () => reject(new DOMException('Rehearsal stopped', 'AbortError'));
+  const handle = chatStream({
+    connectionId: route.connectionId, modelId: route.modelId, messages, maxTokens: maxTokens ?? 600, temperature, contextTokens: DEFAULT_CONTEXT_TOKENS, disableThinking: true, effort: 'off',
+    ...(kind === 'director' || kind === 'setup' ? { json: true as const } : {}),
+  }, (event) => {
+    if (event.type === 'delta') text += event.text;
+    else if (event.type === 'done') finish(() => resolve(text));
+    else if (event.type === 'cancelled') finish(stopped);
+    else if (event.type === 'error') finish(() => reject(new RehearsalModelError(['unreachable', 'no-model', 'model-missing', 'no-connection', 'connection-disabled'].includes(event.code) ? 'unavailable' : 'failed', event.message)));
+  });
+  function abort(): void { handle.cancel(); finish(stopped); }
+  if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
+});

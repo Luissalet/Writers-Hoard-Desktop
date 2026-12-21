@@ -1,0 +1,203 @@
+// The rehearsal without a window or a model: the wall between characters, the
+// reader, the tree of takes and what comes out of a whole scene played by a
+// scripted actor that misbehaves on purpose.
+import assert from 'node:assert/strict';
+import { DECK } from '../src/engines/writings/rehearsal/cards';
+import { cutPoint, direct, otherWays, play, playTurn, readOpening, withoutMinds, type Ask, type Craft } from '../src/engines/writings/rehearsal/engine';
+import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/measure';
+import { narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
+import { onlySpeech, readObject, readReaction } from '../src/engines/writings/rehearsal/parse';
+import { actorMessages, type Message } from '../src/engines/writings/rehearsal/prompts';
+import { askAgain, mustRepeat, readTurn, trim } from '../src/engines/writings/rehearsal/reader';
+import { styleOf, tellerOf } from '../src/engines/writings/rehearsal/style';
+import { randomFrom } from '../src/engines/writings/rehearsal/text';
+import { forkOf, keptBeats, pathTo, siblingsOf, stageAt, tipFrom } from '../src/engines/writings/rehearsal/tree';
+import type { Beat, Setup } from '../src/engines/writings/rehearsal/types';
+import { vicesIn } from '../src/engines/writings/rehearsal/vices';
+import { closedTo, leaksIn, seenBy, slipsIn } from '../src/engines/writings/rehearsal/wall';
+
+const SECRET_J = 'Ana lo ha echado de casa y duerme en el coche desde el domingo';
+const SECRET_M = 'ya ha cobrado cuatro mil euros de señal de un constructor de Ferrol';
+export const setup = (): Setup => ({
+  lang: 'es', opening: 'Marta entró en la cocina sin encender la luz.', place: 'La cocina de la casa de sus padres, de noche', things: ['frutero', 'paño', 'grifo', 'silla', 'cajón de los cubiertos'], seed: 11, length: 14,
+  teller: { roleId: 'm', person: 'third', tense: 'past' },
+  roles: [
+    { id: 'm', name: 'Marta', self: 'Cuarenta y un años, contable.', speech: { description: 'Seca, concreta.', samples: ['Eso no es de aquí.', 'Ya.', 'Son tres recibos, no dos.', 'Cierra.'], mean: 4, spread: 2, habits: [] }, memory: [{ text: 'Su madre firmó un papel en esta mesa.', how: 'witnessed', where: 'cap. 2' }], regards: { j: 'Tu hermano pequeño.' }, wants: 'que Julio firme la venta de la casa esta noche', hides: SECRET_M, saw: 'Entras en la cocina. Julio está sentado a oscuras con una maleta.' },
+    { id: 'j', name: 'Julio', self: 'Treinta y seis años, técnico de ascensores.', speech: { description: 'Se enrolla y se va por las ramas.', samples: ['Pues yo qué sé, si lo mismo mañana ni llueve y estamos aquí con las botas puestas como dos tontos.', 'A mí me lo explicó el del taller, que de eso sabe un rato, aunque luego cobra lo que cobra.'], mean: 12, spread: 6, habits: ['lo mismo'] }, memory: [], regards: { m: 'Tu hermana mayor.' }, wants: 'quedarse a dormir sin decir por qué', hides: SECRET_J, saw: 'Estás sentado a oscuras en la cocina. Entra Marta.' },
+  ],
+});
+const line = (says_: string, does = 'nada', more: Partial<Record<'noticed' | 'kept' | 'move' | 'urge', string>> = {}) => `NOTO: ${more.noticed ?? 'la maleta'}\nME GUARDO: ${more.kept ?? 'que no me fío'}\nBUSCO: ${more.move ?? 'tantear'}\nGANAS: ${more.urge ?? '6'}\nSE VE: ${does}\nSE OYE: ${says_}`;
+let n = 0;
+const craft = (ask: Ask, seed = 5, extra: Partial<Craft> = {}): Craft => ({ ask, random: randomFrom(seed), id: () => `b${++n}`, now: () => ++n, ...extra });
+const turn = (id: string, parent: string | null, role: string, said: string, does = '', more: Partial<Beat> = {}): Beat => ({ id, parent, at: ++n, kind: 'turn', role, says: said, does, ...more });
+
+export function testWall(): string {
+  const s = setup();
+  const path: Beat[] = [
+    turn('a', null, 'm', '¿Has cenado?', 'deja las llaves en el frutero', { inner: { kept: 'trae maleta y no me lo va a decir', noticed: 'la maleta junto a la pata' } }),
+    turn('b', 'a', 'j', 'Lo que pasa es que', '', { unsaid: 'llevo desde el domingo sin pisar mi casa', inner: { kept: 'como me pregunte por Ana me levanto y me voy' } }),
+    { id: 'n', parent: 'b', at: ++n, kind: 'note', role: 'm', text: 'no te creas nada de lo que diga de su trabajo' },
+    { id: 'e', parent: 'n', at: ++n, kind: 'event', text: 'suena un móvil dentro de la maleta', heard: ['j'] },
+  ];
+  const toMarta = actorMessages(s, path, 'm').map(({ content }) => content).join('\n'), toJulio = actorMessages(s, path, 'j').map(({ content }) => content).join('\n');
+  for (const hidden of [SECRET_J, 'quedarse a dormir sin decir por qué', 'como me pregunte por Ana', 'desde el domingo sin pisar', 'suena un móvil']) assert.ok(!toMarta.includes(hidden), `Marta's call carries «${hidden}»`);
+  for (const hidden of [SECRET_M, 'que Julio firme la venta', 'trae maleta y no me lo va a decir', 'no te creas nada']) assert.ok(!toJulio.includes(hidden), `Julio's call carries «${hidden}»`);
+  assert.ok(toMarta.includes(SECRET_M) && toMarta.includes('no te creas nada') && toJulio.includes('Suena un móvil') && toJulio.includes('Ibas a decir: «llevo desde el domingo'), 'each one keeps their own');
+  assert.ok(toMarta.includes('Lo que pasa es que—»'), 'the cut line is heard cut');
+  assert.deepEqual(leaksIn(toMarta, s, path, 'm'), []);
+  assert.deepEqual(leaksIn(toJulio, s, path, 'j'), []);
+  assert.equal(leaksIn(`${toMarta}\nAna lo ha echado de casa`, s, path, 'm')[0]?.what, 'hides', 'the guard sees a planted leak');
+  assert.ok(closedTo(s, path, 'm').some(({ what }) => what === 'unsaid') && closedTo(s, path, 'm').some(({ what }) => what === 'unseen'));
+  assert.equal(slipsIn('¿Ana te ha echado?', s, path, 'm').length > 0, true, 'a line that knows too much is caught');
+  assert.equal(slipsIn('¿Y esa maleta?', s, path, 'm').length, 0);
+  // Whoever is out of the room takes nothing in.
+  const away: Beat[] = [...path, { id: 'x', parent: 'e', at: ++n, kind: 'exit', role: 'j' }, turn('y', 'x', 'm', 'Son cuatro mil.', 'abre el cajón')];
+  assert.ok(!seenBy(s, away, 'j').some(({ text }) => text.includes('cuatro mil')) && !stageAt(s, away).present.has('j'));
+  return 'wall: every call carries one file and what that character took in; a planted leak is caught';
+}
+
+export function testReader(): string {
+  const s = setup(), path = [turn('a', null, 'm', '¿Has cenado?'), turn('b', 'a', 'j', 'Hay una tortilla de ayer, la he visto al entrar.', 'aparta la maleta con el pie')];
+  const read = (said: string, does = '', roleId = 'm', more = {}) => readTurn({ says: said, does }, { setup: s, path, roleId, ...more }).faults.map(({ id }) => id);
+  assert.deepEqual(read('Saca los platos.', 'abre el cajón de los cubiertos'), []);
+  assert.ok(read('Necesito que entiendas esto.').includes('clinic') && read('No es la casa. Es papá.').includes('poster') && read('', 'suspira').includes('stock'));
+  assert.ok(read('¿Una tortilla?').includes('echo') && read('Julio, siéntate.').includes('name') && read('Trae la maleta y no me lo dice', '', 'm', { kept: 'trae la maleta y no me dice nada' }).includes('aloud'));
+  assert.ok(read('Hay una tortilla de ayer en la nevera.').includes('again') && read('', 'aparta la maleta con el pie').includes('same'));
+  assert.ok(read('Ana te ha echado.').includes('slip') && read('', 'enciende un cigarrillo').includes('prop'));
+  assert.ok(read('Come algo.', '', 'm', { tried: ['Come algo.'] }).includes('taken'));
+  const bad = readTurn({ says: 'Saca los platos. Necesito que entiendas esto.', does: 'suspira' }, { setup: s, path, roleId: 'm' });
+  assert.ok(mustRepeat(bad, 0) && askAgain(bad.faults, 'es').includes('«Necesito que entiendas»'));
+  assert.deepEqual(trim({ says: 'Saca los platos. Necesito que entiendas esto.', does: 'suspira' }, bad.faults), { says: 'Saca los platos.', does: '' });
+  // A page of ordinary speech comes out clean.
+  const plain = ['Pues la caldera la pago yo.', '¿Quién ha movido la mesa?', 'El martes viene el del gas.', 'Baja la tele.', 'A mí no me ha llamado nadie.', 'Eso lo dejó tu padre ahí.', 'Trae, que lo rompes.', 'Doce euros. Doce.', 'Yo no voy a subir otra vez.', '¿Tú has visto cómo está esto?', 'Que no cierra, te digo.', 'Pregúntale a ella, a ver qué te dice.'];
+  assert.deepEqual(plain.flatMap((text) => vicesIn(text, 'says', 'es').map(({ quote }) => quote)), []);
+  return 'reader: the vices are found with their words, ordinary speech is let through, the last resort cuts the bad sentence';
+}
+
+export function testParsing(): string {
+  assert.deepEqual(readReaction(line('«—¿Has cenado? —dice, sin volverse—. Hay tortilla.»', 'Marta recoge las migas, las tira y se seca las manos'), 'Marta'), { says: '¿Has cenado? Hay tortilla.', does: 'recoge las migas, las tira y se seca las manos', noticed: 'la maleta', kept: 'que no me fío', move: 'tantear', urge: 6 });
+  assert.equal(readReaction('**SE VE:** nada\n**SE OYE:** No.', 'Marta')?.says, 'No.');
+  assert.equal(readReaction('SEEN: nothing\nHEARD: “Give me that.”', 'Ann')?.says, 'Give me that.');
+  assert.equal(readReaction('no sé', 'Marta'), null);
+  assert.equal(onlySpeech('Marta: (bajito) Vete.', 'Marta').says, 'Vete.');
+  assert.deepEqual(readObject('```json\n{"a": 1, "b": {"c": [1,2,],}\n```'), { a: 1, b: { c: [1, 2] } });
+  const cut = cutPoint('Lo que pasa es que yo no tengo ahora mismo el dinero de la luz', randomFrom(3))!;
+  assert.ok(cut.rest.split(' ').length >= 3 && cut.heard.split(' ').length >= 3);
+  assert.equal(cutPoint('No tengo dinero.', randomFrom(3)), null);
+  return 'parsing: labels, quotes, asides and broken JSON are read';
+}
+
+/** Plays both parts from lists, with a tired phrase now and then. */
+function actor(lines: Record<string, string[]>, seen: Message[][] = []): Ask {
+  const at: Record<string, number> = {};
+  return async (messages, { kind }) => {
+    if (kind === 'director') return '{"tension": 5, "sala": {"Marta": "junto al fregadero, con un paño"}, "vueltas": false, "cartas": {"Julio": "few"}, "corta": false, "ultimo": 1, "motivo": ""}';
+    seen.push(messages);
+    const who = /^Eres (\p{L}+)/u.exec(messages[0].content)![1];
+    const again = messages.at(-1)!.content.startsWith('[Otra vez');
+    const list = lines[who], k = at[who] = again ? at[who] : (at[who] ?? -1) + 1;
+    return again ? line(`Trae la silla ${k}.`, `mueve la silla ${k}`) : list[k % list.length];
+  };
+}
+const MARTA = ['¿Has cenado?', 'Son las once.', 'Eso va al trastero.', 'Quita los pies.', 'Mañana viene el notario.', 'Firma aquí.', 'El bolígrafo está en el cajón.', 'Doce euros.'].map((said, k) => line(said, ['deja las llaves en el frutero', 'cuelga el paño', 'nada', 'cierra el grifo', 'saca un sobre del cajón', 'pone el sobre en la mesa', 'nada', 'dobla el paño'][k], { kept: `cuenta ${k}`, urge: String(4 + (k % 5)) }));
+const JULIO = ['Hay tortilla de ayer, o de antes de ayer, que eso con el frío que hace aquí dura lo que quieras.', 'Lo mismo me quedo, que con la niebla la carretera de la costa está para matarse y los faros van como van.', 'Esa silla cojeaba ya cuando éramos críos y nadie se ha molestado en ponerle un taco.', 'Necesito que entiendas que me siento solo.', 'El del taller me dijo que pasara el jueves, o el viernes, que ya me avisaría si llegaba la pieza.'].map((said, k) => line(said, ['aparta la maleta con el pie', 'parte un trozo de pan', 'calza la silla con un cartón', 'suspira', 'nada'][k], { kept: `tapo ${k}`, urge: String(5 + (k % 4)) }));
+
+export async function testScene(): Promise<string> {
+  const s = setup(), beats: Beat[] = [], sent: Message[][] = [], back: string[] = [];
+  let leaked = 0;
+  const c = craft(actor({ Marta: MARTA, Julio: JULIO }, sent), 9, { leaked: () => { leaked++; }, watch: (event) => { if (event.type === 'returned') back.push(...event.faults); } });
+  for await (const step of play(s, [], c, { turns: 14 })) {
+    if (step.type === 'beats') beats.push(...step.beats);
+    if (step.type === 'direction') Object.assign(beats.find(({ id }) => id === step.beatId)!, step.direction);
+    if (step.type === 'cut') beats.push(step.beat);
+  }
+  const path = pathTo(beats, beats.at(-1)!.id), turns = path.filter(({ kind }) => kind === 'turn');
+  assert.equal(turns.length, 14);
+  assert.ok(turns.every((beat, k) => k === 0 || beat.role !== turns[k - 1].role), 'in a room of two nobody answers themselves');
+  assert.ok(!turns.some(({ says: said }) => /entiendas|me siento solo/.test(said ?? '')), 'the counselling line never makes it in');
+  assert.ok(back.includes('clinic') && turns.some(({ returned }) => returned?.length), 'it was sent back, and it is kept what was');
+  assert.equal(leaked, 0);
+  for (const messages of sent) {
+    const text = messages.map(({ content }) => content).join('\n'), marta = messages[0].content.startsWith('Eres Marta');
+    assert.ok(!text.includes(marta ? 'duerme en el coche' : 'constructor de Ferrol'), 'no call carries the other one\'s secret');
+  }
+  assert.equal(stageAt(s, path).room.m, 'junto al fregadero, con un paño');
+  const figures = figuresOf(s, path);
+  assert.equal(figures.leaks.length, 0);
+  assert.ok(figures.blind && figures.blind.accuracy >= 0.8, `two voices this far apart are told apart (${figures.blind?.accuracy})`);
+  // The same voice twice is not.
+  const twin = setup();
+  twin.roles.forEach((role) => { role.speech = { ...role.speech, samples: [] }; });
+  const flat = ['Trae la silla.', 'Cierra esa puerta.', 'Pon los platos.', 'Sube la leña.', 'Baja la persiana.', 'Apaga el horno.', 'Deja eso ahí.', 'Coge una llave.', 'Saca al perro.', 'Tira ese pan.', 'Dobla las mantas.', 'Llena el cubo.', 'Barre la entrada.', 'Guarda los vasos.', 'Quita la cadena.', 'Enciende el porche.'];
+  const same = blindTest(twin, flat.map((text, k) => ({ id: String(k), role: [0, 3, 5, 6, 9, 10, 12, 15].includes(k) ? 'm' : 'j', text })))!;
+  assert.ok(same.accuracy <= 0.7, `one voice for two is not (${same.accuracy})`);
+  return `scene: ${turns.length} turns, 0 leaks in ${sent.length} calls, ${back.length} faults sent back, ${figures.blind.accuracy * 100} % told apart without tags`;
+}
+
+export async function testTakes(): Promise<string> {
+  const s = setup(), a = turn('a', null, 'm', '¿Has cenado?'), b = turn('b', 'a', 'j', 'Hay tortilla de ayer en la nevera.', 'aparta la maleta con el pie', { inner: { move: 'despistar' } });
+  const pool = ['Me quedo en el sofá.', 'La niebla está en la curva.', 'He traído vino.', 'Llama tú a la tía Pura.', 'El perro de enfrente no calla.'].map((said, k) => line(said, 'nada', { kept: `otra ${k}`, move: `mover ${k}` }));
+  let k = 0;
+  const ways = await otherWays(s, [a], 'j', [b], craft(async () => k < 2 ? (k++, pool[0]) : pool[k++ % pool.length], 4));
+  assert.equal(ways.length, 3);
+  assert.equal(new Set(ways.map(({ says: said }) => said)).size, 3, 'no two alternatives say the same');
+  const beats = [a, b, ...ways, turn('c', 'b', 'm', 'Firma.'), turn('d', ways[0].id, 'm', 'Pues fuera.'), turn('d2', 'd', 'j', 'Con esta niebla no.')];
+  assert.equal(siblingsOf(beats, b).length, 4);
+  assert.deepEqual(forkOf(beats, 'c', 'd'), { shared: 'a', index: 1, left: 2, right: 2 });
+  assert.equal(tipFrom(beats, ways[0].id), 'd2');
+  assert.ok((apart(beats, 'c', 'd2') ?? 0) > 0.8);
+  // What happens in one branch is not known in the other.
+  assert.ok(!actorMessages(s, pathTo(beats, 'c'), 'm').some(({ content }) => content.includes('Me quedo en el sofá')));
+  const cut: Beat = { id: 'k', parent: 'd2', at: ++n, kind: 'cut', keep: 'd' };
+  assert.deepEqual(keptBeats(pathTo([...beats, cut], 'k'), { out: ['a'] }).map(({ id }) => id), [ways[0].id, 'd']);
+  return 'takes: other ways differ, branches do not know each other, the cut keeps what it says';
+}
+
+export async function testDirector(): Promise<string> {
+  const s = setup(), beats = Array.from({ length: 12 }, (_, k) => turn(`t${k}`, k ? `t${k - 1}` : null, k % 2 ? 'j' : 'm', `Línea ${k}.`));
+  const answer = '{"tension": 8, "sala": {"Julio": "en la puerta, con la maleta"}, "vueltas": true, "cartas": {}, "corta": true, "ultimo": 11, "motivo": "ya ha firmado"}';
+  const direction = (await direct(s, beats, craft(async () => answer)))!;
+  assert.deepEqual(direction, { tension: 8, room: { j: 'en la puerta, con la maleta' }, push: { m: 'turn', j: 'turn' }, cut: { keep: 't10', why: 'ya ha firmado' } });
+  assert.equal((await direct(s, beats.slice(0, 5), craft(async () => answer)))?.cut, undefined, 'no cut before the scene has had its time');
+  const exits = await playTurn(s, beats.slice(0, 4), craft(async () => line('Ahí te quedas.', 'coge la maleta y sale al patio')));
+  assert.equal(exits[1]?.kind, 'exit');
+  assert.ok(DECK.every((card) => card.name.es && card.name.en && card.say.es && card.say.en));
+  return 'director: reads, nudges with cards alone and cuts in time';
+}
+
+export async function testOpening(): Promise<string> {
+  const opening = 'Marta entró en la cocina sin encender la luz. Julio estaba sentado a oscuras. Marta pensó que su hermano le iba a pedir dinero otra vez. Había una maleta junto a la silla.';
+  const told = 'Entra Marta sin encender la luz. Marta piensa que le vas a pedir dinero otra vez. Tienes la maleta junto a la silla.';
+  assert.equal(withoutMinds(told, opening, 'Julio', ['Marta'], 'es'), 'Entra Marta sin encender la luz. Tienes la maleta junto a la silla.');
+  const notes = await readOpening(opening, [{ id: 'm', name: 'Marta', self: '' }, { id: 'j', name: 'Julio', self: '' }], 'es', craft(async () => JSON.stringify({ lugar: 'La cocina', cosas: ['maleta', 'silla.', 'silla'], personajes: { Marta: { esta: true, donde: 'en la puerta', visto: 'Entras. Piensas que te va a pedir dinero.' }, Julio: { esta: true, donde: 'sentado', visto: told } } })));
+  assert.deepEqual(notes.things, ['maleta', 'silla']);
+  assert.ok(notes.roles.m.saw.includes('dinero') && !notes.roles.j.saw.includes('dinero'), 'what one thinks is told only to that one');
+  return 'opening: each one gets what they saw, and nobody else\'s thoughts';
+}
+
+export async function testNarration(): Promise<string> {
+  const s = setup(), kept = [turn('a', null, 'm', '¿Has cenado?', 'deja las llaves en el frutero', { inner: { kept: 'trae maleta' } }), turn('b', 'a', 'j', 'Hay tortilla de ayer en la nevera.', 'aparta la maleta con el pie', { inner: { kept: 'que no me pregunte por Ana' } })];
+  const author = 'Inés subió los escalones contándolos. La linterna estaba fría. Puso la palma en el cristal y esperó.\n—No puede ser —dijo.\nEl viento venía del noroeste. Abajo alguien había dejado una luz.\n—¿Quién anda ahí?\nNo contestó nadie. Inés apagó la suya. Buscó el cuaderno de guardias y leyó la última línea. Era la letra de su padre, con la misma g cerrada de siempre, y su padre llevaba muerto nueve años.';
+  assert.deepEqual(tellerOf(author, 'es'), { person: 'third', tense: 'past' });
+  assert.deepEqual(tellerOf('Entro en la cocina y dejo las llaves. Mi hermano está sentado. Yo no digo nada. La maleta está en la puerta y él la mira.', 'es').tense, 'present');
+  const context = { setup: s, kept, path: kept };
+  const ids = (text: string, last = false) => readParagraph(text, context, last).map(({ id }) => id);
+  assert.deepEqual(ids('Marta dejó las llaves en el frutero.'), []);
+  assert.deepEqual(ids('—Hay tortilla de ayer —dijo Julio, y apartó la maleta con el pie.'), []);
+  assert.ok(ids('—No me pienso ir de esta casa —dijo Julio.').includes('invented') && ids('Julio pensó en Ana y no dijo nada.').includes('head') && ids('Algo en su voz la hizo dudar.').includes('worn'));
+  const pages = readPages('Marta dejó las llaves en el frutero. [1]\n\n—¿Has cenado?\n— Hay tortilla de ayer en la nevera. [2]', kept);
+  assert.deepEqual(pages.map(({ text, beats }) => [text, beats?.join()]), [['Marta dejó las llaves en el frutero.', 'a'], ['—¿Has cenado?', undefined], ['—Hay tortilla de ayer en la nevera.', 'b']]);
+  let calls = 0;
+  const draft = await narrate('t', context, { pages: [author], style: styleOf(author), before: '', after: '' }, craft(async (messages) => {
+    calls++;
+    if (messages.at(-1)!.content.startsWith('[Rehaz')) return 'Julio apartó la maleta con el pie.';
+    return 'Marta dejó las llaves en el frutero. [1]\n\n—¿Has cenado? [1]\n\nJulio pensó en Ana. [2]\n\n—Hay tortilla de ayer en la nevera. [2]';
+  }));
+  assert.equal(draft.versions?.length, 3);
+  assert.ok(calls >= 6 && draft.paragraphs.some(({ text }) => text === 'Julio apartó la maleta con el pie.') && !draft.paragraphs.some(({ text }) => text.includes('Ana')), 'the paragraph that entered another head was done again');
+  return 'narration: the author\'s person and tense, no invented lines, nobody else\'s head; what fails is redone alone';
+}
+
+export async function runRehearsalLogicTests(): Promise<string[]> {
+  return [testWall(), testReader(), testParsing(), await testScene(), await testTakes(), await testDirector(), await testOpening(), await testNarration()];
+}

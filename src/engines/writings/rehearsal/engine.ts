@@ -1,0 +1,383 @@
+// The rehearsal itself: who is asked, who gets the floor, what comes back, who
+// cuts in, when it ends. The model is a function that is handed in, so the same
+// scene runs in the app, in a test or from a script against a real server.
+import { cardOf, deal, moodOf, MOVES, type Card } from './cards';
+import { byName, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
+import { actorMessages, againMessages, directorMessages, openingMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
+import { askAgain, mustRepeat, readTurn, trim } from './reader';
+import { around, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
+import { stageAt, turnsOf } from './tree';
+import type { Beat, Lang, Returned, Role, Setup } from './types';
+import { leaksIn, namesOf, type Leak } from './wall';
+
+export interface AskOptions {
+  kind: 'actor' | 'director' | 'setup' | 'narrator';
+  temperature?: number;
+  maxTokens?: number;
+  signal?: AbortSignal;
+}
+export type Ask = (messages: Message[], options: AskOptions) => Promise<string>;
+
+export type Watch =
+  | { type: 'asking'; roles: string[] }
+  | { type: 'answered'; role: string; urge?: number }
+  | { type: 'returned'; role: string; faults: string[] }
+  | { type: 'director' };
+
+export interface Craft {
+  ask: Ask;
+  random: Random;
+  id: () => string;
+  now?: () => number;
+  signal?: AbortSignal;
+  /** Words the author does not want in this book. */
+  banned?: readonly string[];
+  watch?: (event: Watch) => void;
+  /** Told of every call that was stopped because it carried something its character must not know. */
+  leaked?: (leaks: Leak[], roleId: string) => void;
+  model?: string;
+}
+
+export class RehearsalError extends Error {
+  readonly code: 'nobody' | 'model' | 'leak';
+  constructor(code: 'nobody' | 'model' | 'leak', message: string) { super(message); this.name = 'RehearsalError'; this.code = code; }
+}
+
+const TRIES = 2;
+const HOT = 0.95;
+
+/** How long a line may run this time: drawn from how this character talks, shorter as things heat up. */
+export function lengthFor(role: Pick<Role, 'speech'>, tension: number, random: Random): number {
+  const mean = role.speech.mean ?? 7, spread = role.speech.spread ?? Math.max(2, mean * 0.5), roll = random();
+  const count = roll < 0.58 ? 1 : roll < 0.87 ? 2 : 3;
+  let words = 0;
+  for (let k = 0; k < count; k++) words += Math.max(1, around(mean, spread, random));
+  return Math.max(2, Math.min(48, Math.round(words * (1.15 - 0.035 * tension)) + 1));
+}
+
+interface Answer { role: Role; messages: Message[]; raw: string; reaction: Reaction; card?: Card; limit: number }
+
+async function call(setup: Setup, path: readonly Beat[], role: Role, order: Order, craft: Craft): Promise<{ messages: Message[]; raw: string; reaction: Reaction }> {
+  const messages = actorMessages(setup, path, role.id, order);
+  // The wall is checked on the very text that is sent, every time.
+  const leaks = leaksIn(messages.map(({ content }) => content).join('\n'), setup, path, role.id);
+  if (leaks.length) { craft.leaked?.(leaks, role.id); throw new RehearsalError('leak', `${role.name}: «${leaks[0].words}»`); }
+  const options: AskOptions = { kind: 'actor', temperature: HOT, maxTokens: 420, signal: craft.signal };
+  let raw = await craft.ask(messages, options), reaction = readReaction(raw, role.name);
+  if (!reaction) {
+    raw = await craft.ask(againMessages(messages, raw || '…', setup.lang === 'es' ? '- Faltan las líneas.' : '- The lines are missing.', setup.lang), options);
+    reaction = readReaction(raw, role.name);
+  }
+  if (!reaction) {
+    const { says } = onlySpeech(raw.split('\n').filter(Boolean).at(-1) ?? '', role.name);
+    if (!says) throw new RehearsalError('model', setup.lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
+    reaction = { says: says.slice(0, 300), does: '' };
+  }
+  return { messages, raw, reaction };
+}
+
+export interface TurnOrder {
+  /** Who has to go now. */
+  roleId?: string;
+  note?: string;
+  card?: string;
+  /** Lines already used at this moment in other takes. */
+  tried?: readonly string[];
+  move?: string;
+}
+
+/** Ask one character, and send it back until the reader lets it through or gives up. */
+async function insist(setup: Setup, path: readonly Beat[], first: Answer, order: TurnOrder, craft: Craft): Promise<{ answer: Answer; returned: Returned[] }> {
+  const { lang } = setup, { role, card, limit } = first;
+  const read = (reaction: Reaction) => readTurn(reaction, { setup, path, roleId: role.id, kept: reaction.kept, limit, card: card?.id, banned: craft.banned, tried: order.tried });
+  const returned: Returned[] = [];
+  const bare = turnsOf(path).slice(-3).every((beat) => !beat.does);
+  let answer = first, reading = read(first.reaction);
+  for (let tries = 0; tries < TRIES && mustRepeat(reading, tries); tries++) {
+    // A tired gesture beside a good line is dropped, not discussed; unless nobody has moved for a while.
+    const lineBad = reading.faults.some(({ part, weight }) => part === 'says' && weight >= 2);
+    if (!lineBad && answer.reaction.says && !(bare && tries === 0)) break;
+    returned.push({ says: answer.reaction.says, does: answer.reaction.does, faults: reading.faults.map(({ id, quote }) => ({ id, quote })) });
+    craft.watch?.({ type: 'returned', role: role.id, faults: reading.faults.map(({ id }) => id) });
+    const messages = againMessages(first.messages, answer.raw, askAgain(reading.faults, lang), lang);
+    const raw = await craft.ask(messages, { kind: 'actor', temperature: HOT + 0.05 * (tries + 1), maxTokens: 420, signal: craft.signal });
+    const reaction = readReaction(raw, role.name);
+    if (!reaction) continue;
+    const next = read(reaction);
+    if (next.score <= reading.score || !mustRepeat(next, tries + 1)) { answer = { ...answer, raw, reaction: { ...reaction, urge: reaction.urge ?? answer.reaction.urge } }; reading = next; }
+  }
+  if (reading.faults.some(({ weight }) => weight >= 2)) {
+    const cut = trim(answer.reaction, reading.faults);
+    answer = { ...answer, reaction: { ...answer.reaction, ...cut } };
+  }
+  return { answer, returned };
+}
+
+const HANGING = new Set('que de la el los las un una mi tu su me te se lo le les nos a con por para sin si cuando porque pero y o como donde al del en no the a an my your his her to of with for if when because but and or as that i you'.split(' '));
+/** Where somebody could cut in: after a word that leaves the rest hanging. */
+export function cutPoint(says: string, random: Random): { heard: string; rest: string } | null {
+  const words = says.split(/\s+/);
+  if (words.length < 8) return null;
+  const from = Math.max(3, Math.floor(words.length * 0.35)), to = Math.min(words.length - 3, Math.ceil(words.length * 0.8));
+  const spots = Array.from({ length: Math.max(0, to - from + 1) }, (_, k) => from + k).filter((k) => !/[.!?…:;]$/.test(words[k - 1]));
+  if (!spots.length) return null;
+  const good = spots.filter((k) => HANGING.has(fold(words[k - 1]).replace(/[^\p{L}]/gu, '')));
+  const at = pickOne(good.length ? good : spots, random);
+  return { heard: words.slice(0, at).join(' ').replace(/[,;:]$/, ''), rest: words.slice(at).join(' ') };
+}
+
+const LEAVES: Record<Lang, RegExp> = {
+  es: /(?:^|, |\by )(?:se va|se marcha|se larga|sale)(?: (?:de|a|al|por|hacia|dando|sin|con)\b|$)/u,
+  en: /(?:^|, |\band )(?:leaves|walks out|goes out|storms out)(?: (?:the|through|by|into|without)\b|$)/u,
+};
+const NOT_LEAVING = /\b(?:sale (?:humo|agua|vapor)|leaves (?:the )?(?:\w+ )?(?:on|in|by|under|open|there|keys|cup|plate|glass|bag|coat|letter|money))/u;
+
+/** One turn: the ones who are there take in the last thing, and one of them has the floor. */
+export async function playTurn(setup: Setup, path: readonly Beat[], craft: Craft, order: TurnOrder = {}): Promise<Beat[]> {
+  const stage = stageAt(setup, path), { random } = craft, now = craft.now ?? Date.now;
+  const cast = setup.roles.filter(({ id }) => stage.present.has(id));
+  if (!cast.length) throw new RehearsalError('nobody', setup.lang === 'es' ? 'No queda nadie en la sala.' : 'There is nobody left in the room.');
+  const played = turnsOf(path), last = played.at(-1), over = last?.unsaid !== undefined;
+  const wanted = order.roleId ? cast.filter(({ id }) => id === order.roleId) : [];
+  let asked = wanted.length ? wanted : cast.length === 1 ? cast : cast.filter(({ id }) => id !== last?.role);
+  if (over && !wanted.length && asked.length > 1) {
+    const eager = [...asked].sort((a, b) => (last?.others?.[b.id]?.urge ?? 5) - (last?.others?.[a.id]?.urge ?? 5))[0];
+    asked = [eager];
+  }
+  craft.watch?.({ type: 'asking', roles: asked.map(({ id }) => id) });
+  const alone = asked.length === 1;
+
+  const answers = await Promise.all(asked.map(async (role): Promise<Answer> => {
+    const mood = moodOf(role, path, stage.tension);
+    const card = order.card ? cardOf(order.card) : over ? undefined : deal(mood, random, { lang: setup.lang, push: stage.push[role.id], ...(cast.length === 1 ? { ban: ['few', 'order', 'yesbut', 'correct', 'mishear', 'aside', 'odd', 'lie'] } : {}) });
+    const limit = over ? Math.min(10, lengthFor(role, stage.tension, random)) : card?.max ?? lengthFor(role, stage.tension, random);
+    const made = await call(setup, path, role, { card, limit, cutIn: over, speak: over, note: order.note, tried: order.tried, move: order.move }, craft);
+    craft.watch?.({ type: 'answered', role: role.id, urge: made.reaction.urge });
+    return { role, ...made, card, limit };
+  }));
+
+  const chosen = alone ? answers[0] : whoGoes(answers, played, random);
+  const { answer, returned } = await insist(setup, path, chosen, order, craft);
+  const { reaction, role, card } = answer;
+  const others: NonNullable<Beat['others']> = {};
+  let moved = false;
+  for (const other of answers) {
+    if (other.role.id === role.id) continue;
+    const { noticed, kept, move, urge, does } = other.reaction;
+    const clean = does && !moved && random() < 0.55 && readTurn({ says: '', does }, { setup, path: [...path, { does: reaction.does } as Beat], roleId: other.role.id, banned: craft.banned }).score < 2;
+    if (clean) moved = true;
+    others[other.role.id] = { noticed, kept, move, urge, ...(clean ? { does } : {}) };
+  }
+  const cut = reaction.says && cast.length > 1 && !card?.max && !order.roleId && !played.slice(-3).some((beat) => beat.unsaid !== undefined) && random() < 0.08 + 0.03 * stage.tension
+    ? cutPoint(reaction.says, random) : null;
+  const whom = reaction.to && cast.find((other) => isNamed(reaction.to!, other.name) || fold(other.name).startsWith(fold(shortName(reaction.to!))));
+  const beat: Beat = {
+    id: craft.id(), parent: path.at(-1)?.id ?? null, at: now(), kind: 'turn', role: role.id,
+    says: cut ? cut.heard : reaction.says, does: reaction.does, ...(cut ? { unsaid: cut.rest } : {}), ...(whom && whom.id !== role.id && cast.length > 2 ? { to: [whom.id] } : {}),
+    inner: { noticed: reaction.noticed, kept: reaction.kept, move: reaction.move, urge: reaction.urge },
+    ...(Object.keys(others).length ? { others } : {}), ...(card ? { card: card.id } : {}), ...(returned.length ? { returned } : {}), ...(craft.model ? { model: craft.model } : {}),
+  };
+  if (reaction.does && LEAVES[setup.lang].test(fold(reaction.does)) && !NOT_LEAVING.test(fold(reaction.does))) {
+    return [beat, { id: craft.id(), parent: beat.id, at: now() + 1, kind: 'exit', role: role.id }];
+  }
+  return [beat];
+}
+
+/** The floor goes to whoever cannot wait, unless they have had it too much. */
+function whoGoes(answers: readonly Answer[], played: readonly Beat[], random: Random): Answer {
+  const recent = played.slice(-8), last = played.at(-1);
+  const score = ({ role, reaction, card }: Answer): number => {
+    const share = recent.length ? recent.filter((beat) => beat.role === role.id).length / recent.length : 0;
+    const called = last?.says && isNamed(last.says, role.name) ? 3 : 0;
+    return (reaction.urge ?? 5) + (random() - 0.5) * 3 + called - share * 7 + (reaction.says ? 2 : card?.silent ? 0 : -2);
+  };
+  return [...answers].map((answer) => ({ answer, at: score(answer) })).sort((a, b) => b.at - a.at)[0].answer;
+}
+
+export interface Direction {
+  tension?: number;
+  room?: Record<string, string>;
+  push?: Record<string, string>;
+  /** The scene ends, and with which beat. */
+  cut?: { keep: string; why: string };
+}
+
+/** The director looks at the whole scene and says how it stands. Null when the answer cannot be read. */
+export async function direct(setup: Setup, path: readonly Beat[], craft: Craft, hold = 0): Promise<Direction | null> {
+  const shown = path.filter((beat) => !['cut', 'note', 'goal'].includes(beat.kind)), earliest = Math.max(4, Math.round(setup.length * 0.55), hold);
+  if (!shown.length) return null;
+  craft.watch?.({ type: 'director' });
+  const answer = readObject(await craft.ask(directorMessages(setup, path, earliest), { kind: 'director', temperature: 0.3, maxTokens: 500, signal: craft.signal }));
+  if (!answer) return null;
+  const names = namesOf(setup), tension = Number(answer.tension);
+  const room = byName(answer.sala ?? answer.room, names, (row) => textOf(row).slice(0, 160) || undefined);
+  const push = byName(answer.cartas ?? answer.cards, names, (row) => cardOf(textOf(row).split(/[\s(]/)[0])?.id);
+  if (answer.vueltas === true || answer.circling === true) for (const { id } of setup.roles) push[id] ??= 'turn';
+  const wants = answer.corta === true || answer.cut === true, over = turnsOf(path).length >= Math.max(setup.length, hold) + 4;
+  const at = Math.round(Number(answer.ultimo ?? answer.last));
+  const keep = shown[Number.isFinite(at) ? Math.max(0, Math.min(shown.length, at) - 1) : shown.length - 1];
+  const enough = turnsOf(path).length >= earliest;
+  return {
+    ...(Number.isFinite(tension) ? { tension: Math.max(0, Math.min(10, tension)) } : {}), ...(Object.keys(room).length ? { room } : {}), ...(Object.keys(push).length ? { push } : {}),
+    ...((wants && enough) || over ? { cut: { keep: keep.id, why: textOf(answer.motivo ?? answer.why).slice(0, 160) } } : {}),
+  };
+}
+
+/** When the director is worth asking: every few turns, and whenever somebody comes, goes or something happens. */
+export function directorDue(setup: Setup, path: readonly Beat[]): boolean {
+  const since = [...path].reverse().findIndex((beat) => beat.tension !== undefined);
+  const recent = path.slice(since < 0 ? 0 : path.length - since);
+  const turns = turnsOf(recent).length;
+  if (recent.some((beat) => ['event', 'enter', 'exit'].includes(beat.kind)) && turns >= 1) return true;
+  return turns >= (turnsOf(path).length >= setup.length * 0.6 ? 2 : 3);
+}
+
+export type Step = { type: 'beats'; beats: Beat[] } | { type: 'direction'; beatId: string; direction: Direction } | { type: 'cut'; beat: Beat };
+
+/**
+ * Let it run. The director reads while the next turn is being played, so the
+ * scene never waits; when the cut comes, the turn played meanwhile is left
+ * after it, out of the scene but there to be read.
+ */
+export async function* play(setup: Setup, start: readonly Beat[], craft: Craft, options: { turns?: number; order?: TurnOrder; /** What the author has thrown in meanwhile, already hung from the last beat. */ between?: (last: string | null) => Promise<Beat[]>; /** No cut before this many turns: the author has asked for more. */ hold?: number } = {}): AsyncGenerator<Step, void> {
+  let path = [...start];
+  let looking: { beatId: string; done: Promise<Direction | null> } | null = null;
+  const limit = options.turns ?? Math.max(setup.length - turnsOf(start).length, 0) + 6;
+  const settle = async function* (wait: boolean): AsyncGenerator<Step, boolean> {
+    if (!looking) return false;
+    const { beatId, done } = looking;
+    const state = wait ? await done : await Promise.race([done, Promise.resolve(undefined)]);
+    if (state === undefined) return false;
+    looking = null;
+    if (!state) return false;
+    path = path.map((beat) => beat.id === beatId ? { ...beat, ...(state.tension !== undefined ? { tension: state.tension } : {}), ...(state.room ? { room: state.room } : {}), ...(state.push ? { push: state.push } : {}) } : beat);
+    yield { type: 'direction', beatId, direction: state };
+    if (!state.cut) return false;
+    const beat: Beat = { id: craft.id(), parent: path.at(-1)!.id, at: (craft.now ?? Date.now)(), kind: 'cut', keep: state.cut.keep, why: state.cut.why };
+    path.push(beat);
+    yield { type: 'cut', beat };
+    return true;
+  };
+  for (let n = 0; n < limit; n++) {
+    if (craft.signal?.aborted) return;
+    path.push(...await options.between?.(path.at(-1)?.id ?? null) ?? []);
+    const beats = await playTurn(setup, path, craft, n === 0 ? options.order : undefined);
+    path.push(...beats);
+    yield { type: 'beats', beats };
+    if (yield* settle(true)) return;
+    const present = stageAt(setup, path).present.size;
+    // With nobody left to talk to there is one more thing to see: what the one who stays does.
+    if (present <= 1 && setup.roles.length > 1 && beats.at(-1)?.kind !== 'exit' && path.some((beat) => beat.kind === 'exit')) {
+      const beat: Beat = { id: craft.id(), parent: path.at(-1)!.id, at: (craft.now ?? Date.now)(), kind: 'cut', keep: path.filter((b) => b.kind === 'turn' || b.kind === 'exit').at(-1)!.id, why: setup.lang === 'es' ? 'Se queda a solas' : 'Left alone' };
+      path.push(beat);
+      yield { type: 'cut', beat };
+      return;
+    }
+    if (directorDue(setup, path)) {
+      const done = direct(setup, path, craft, options.hold).catch((error: unknown) => { if (craft.signal?.aborted) throw error; return null; });
+      done.catch(() => undefined);
+      looking = { beatId: path.at(-1)!.id, done };
+    }
+  }
+  yield* settle(true);
+}
+
+/** The same moment played other ways, each with a different aim and none like another. */
+export async function otherWays(setup: Setup, before: readonly Beat[], roleId: string, used: readonly Beat[], craft: Craft, count = 3): Promise<Beat[]> {
+  const role = setup.roles.find(({ id }) => id === roleId)!, { random } = craft, stage = stageAt(setup, before);
+  const tried = used.flatMap((beat) => beat.says ? [beat.says + (beat.unsaid ? ` ${beat.unsaid}` : '')] : []);
+  const moves = new Set(used.map((beat) => beat.inner?.move).filter(Boolean)), cards = new Set(used.map((beat) => beat.card));
+  const wanted: Array<{ move: string; card?: Card }> = [];
+  while (wanted.length < count) {
+    const free = MOVES[setup.lang].filter((move) => !moves.has(move));
+    const move = pickOne(free.length ? free : MOVES[setup.lang], random);
+    moves.add(move);
+    const card = deal(moodOf(role, before, stage.tension), random, { lang: setup.lang, ban: [...cards].filter((id): id is string => Boolean(id)), always: wanted.length > 0 });
+    cards.add(card?.id);
+    wanted.push({ move, card });
+  }
+  craft.watch?.({ type: 'asking', roles: [roleId] });
+  const one = async ({ move, card }: (typeof wanted)[number], also: readonly string[]): Promise<Beat> => {
+    const limit = card?.max ?? lengthFor(role, stage.tension, random), order: TurnOrder = { roleId, tried: [...tried, ...also], move };
+    const made = await call(setup, before, role, { card, limit, tried: order.tried, move }, craft);
+    const { answer, returned } = await insist(setup, before, { role, ...made, card, limit }, order, craft);
+    const { says, does, noticed, kept, move: aim, urge } = answer.reaction;
+    return {
+      id: craft.id(), parent: before.at(-1)?.id ?? null, at: (craft.now ?? Date.now)(), kind: 'turn', role: roleId, says, does, inner: { noticed, kept, move: aim ?? move, urge },
+      ...(card ? { card: card.id } : {}), ...(returned.length ? { returned } : {}), ...(craft.model ? { model: craft.model } : {}),
+    };
+  };
+  const made = await Promise.all(wanted.map((row) => one(row, [])));
+  // They were asked at once, so two may still coincide: the later one goes again knowing the others.
+  for (let k = 1; k < made.length; k++) {
+    if (made.slice(0, k).some((other) => alike(other, made[k]) >= 0.5)) made[k] = await one(wanted[k], made.slice(0, k).flatMap(({ says }) => says ? [says] : []));
+  }
+  return made.map((beat, k) => ({ ...beat, at: beat.at + k }));
+}
+
+/** How close two ways of playing a moment are, 0 to 1. */
+export function alike(a: Beat, b: Beat): number {
+  if (!a.says && !b.says) return jaccard(meaning(a.does ?? ''), meaning(b.does ?? ''));
+  if (!a.says || !b.says) return 0;
+  const x = meaning(a.says), y = meaning(b.says);
+  return x.length && y.length ? jaccard(x, y) : wordsIn(a.says).join(' ') === wordsIn(b.says).join(' ') ? 1 : 0;
+}
+
+export interface OpeningNotes { place: string; things: string[]; roles: Record<string, { away: boolean; at: string; saw: string }> }
+
+const MIND: Record<Lang, RegExp> = {
+  es: /(?<!\p{L})(?:pens|piens|sab(?:ia|e )|supo|record|recuerd|sinti|sient|sent(?:ia|ir)|temi|tem(?:ia|e )|quer(?:ia|e )|quier|quiso|imagin|sospech|comprend|entend|entiend|decid|olvid|dese|cre(?:ia|yo|e )|se (?:dijo|dice)|se pregunt|ocult|escond|callab|mentir|mient|mintio)/u,
+  en: /(?<!\p{L})(?:thought|thinks?|knew|knows?|remember|felt|fear|want|imagin|suspect|understood|decid|forgot|wish|believ|wonder|hid |hiding|lied|kept to)/u,
+};
+/** Whose head a sentence is in: whoever is named closest before the verb that tells it. Empty when it does not say; null when it tells nothing of the kind. */
+export function headOf(sentence: string, people: readonly string[], lang: Lang): string | null {
+  const folded = fold(sentence), verb = MIND[lang].exec(folded);
+  if (!verb) return null;
+  let whose = '', at = -1;
+  for (const name of people) { const near = namedAt(folded, name).filter((index) => index < verb.index).at(-1) ?? -1; if (near > at) { at = near; whose = name; } }
+  return whose;
+}
+/** Sentences that tell what goes on inside this one. */
+export const mindsOf = (text: string, name: string, people: readonly string[], lang: Lang): string[] => sentences(text).filter((sentence) => headOf(sentence, people, lang) === name);
+
+/** Take from what a character is told anything that came out of somebody else's head. */
+export function withoutMinds(told: string, source: string, own: string, others: readonly string[], lang: Lang): string {
+  const people = [own, ...others];
+  const inside = sentences(source).filter((sentence) => { const head = headOf(sentence, people, lang); return head !== null && head !== own; }).map(meaning);
+  return sentences(told).filter((sentence) => {
+    const head = headOf(sentence, people, lang), stems = meaning(sentence);
+    if (head === own) return true;
+    if (head) return false;
+    return !inside.some((theirs) => stems.length >= 3 && theirs.length >= 3 && jaccard(stems, theirs) >= 0.6);
+  }).join(' ');
+}
+
+export async function readOpening(opening: string, cast: ReadonlyArray<Draftee & { id: string }>, lang: Lang, craft: Craft): Promise<OpeningNotes> {
+  const answer = readObject(await craft.ask(openingMessages(opening, cast, lang), { kind: 'setup', temperature: 0.4, maxTokens: 1400, signal: craft.signal }));
+  if (!answer) throw new RehearsalError('model', lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
+  const names = Object.fromEntries(cast.map(({ id, name }) => [id, name]));
+  const rows = byName(answer.personajes ?? answer.characters, names, (row) => {
+    const value = (row ?? {}) as Record<string, unknown>;
+    return { away: value.esta === false || value.here === false, at: textOf(value.donde ?? value.where).slice(0, 200), saw: textOf(value.visto ?? value.saw).slice(0, 1600) };
+  });
+  return {
+    place: textOf(answer.lugar ?? answer.place).slice(0, 240), things: [...new Set(listOf(answer.cosas ?? answer.things).map((thing) => thing.replace(/[.\s]+$/, '')))].slice(0, 18),
+    roles: Object.fromEntries(cast.map(({ id, name }) => {
+      const row = rows[id] ?? { away: false, at: '', saw: '' };
+      return [id, { ...row, saw: withoutMinds(row.saw, opening, name, cast.filter((other) => other.id !== id).map((other) => other.name), lang) }];
+    })),
+  };
+}
+
+export async function proposeWants(opening: string, place: string, cast: ReadonlyArray<Draftee & { id: string }>, lang: Lang, craft: Craft): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
+  const answer = readObject(await craft.ask(wantsMessages(opening, place, cast, lang), { kind: 'setup', temperature: 0.9, maxTokens: 1200, signal: craft.signal }));
+  return byName(answer, Object.fromEntries(cast.map(({ id, name }) => [id, name])), (row) => Array.isArray(row)
+    ? row.map((pair) => { const value = (pair ?? {}) as Record<string, unknown>; return { wants: textOf(value.quiere ?? value.wants).slice(0, 200), hides: textOf(value.calla ?? value.hides).slice(0, 200) }; }).filter(({ wants }) => wants) : undefined);
+}
+
+export interface VoiceIdea { name: string; how: string; lines: string[] }
+export async function proposeVoices(person: Draftee, others: ReadonlyArray<{ name: string; samples: readonly string[] }>, lang: Lang, craft: Craft): Promise<VoiceIdea[]> {
+  const answer = readObject(await craft.ask(voiceMessages(person, others, lang), { kind: 'setup', temperature: 1, maxTokens: 1200, signal: craft.signal }));
+  const rows = answer?.voces ?? answer?.voices;
+  return (Array.isArray(rows) ? rows : []).map((row) => { const value = (row ?? {}) as Record<string, unknown>; return { name: textOf(value.nombre ?? value.name), how: textOf(value.como ?? value.how), lines: listOf(value.frases ?? value.lines).map((line) => onlySpeech(line).says).filter(Boolean).slice(0, 8) }; }).filter(({ lines }) => lines.length >= 3);
+}

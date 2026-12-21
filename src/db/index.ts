@@ -69,12 +69,14 @@ import type {
 } from '@/engines/inquiry/types';
 import type { BetaCommentRow, BetaPackageRow, BetaResponseRow } from '@/services/betaReading/types';
 import type { ReferencePinRow } from '@/services/codexReference/pins';
+import type { Rehearsal } from '@/engines/writings/rehearsal/types';
+import type { BeatRow } from '@/services/rehearsal/store';
 import type { GenealogyLinkRow } from '@/engines/genealogy/genealogyStore';
 import { migrateLegacyBoards } from './legacyBoardMigration';
 import { migrateGenealogyLinkV36toV37 } from '@/engines/genealogy/genealogyStore';
 
 /** Single source of truth for migration and compatibility tests. */
-export const CURRENT_DB_VERSION = 46;
+export const CURRENT_DB_VERSION = 47;
 
 export class WritersHoardDB extends Dexie {
   localToolPackages!: Table<import('@/engines/local/runtimeTypes').LocalRuntimePackageRow>;
@@ -163,6 +165,8 @@ export class WritersHoardDB extends Dexie {
   betaResponses!: Table<BetaResponseRow>;
   betaComments!: Table<BetaCommentRow>;
   referencePins!: Table<ReferencePinRow>;
+  rehearsals!: Table<Rehearsal>;
+  rehearsalBeats!: Table<BeatRow>;
   genealogyLinks!: Table<GenealogyLinkRow>;
   localToolAssetFiles!: Table<LocalAssetFile>;
   localMediaAssets!: Table<LocalMediaAsset>;
@@ -1050,6 +1054,10 @@ export class WritersHoardDB extends Dexie {
     this.version(45).stores({localToolAssetFiles:'id, projectId, [projectId+kind], &[projectId+kind+sha256+mime]'});
     // Immutable executable packages are exported explicitly, never as project data.
     this.version(46).stores({localToolPackages:'contentHash, namespace, installedAt, *memberNamespaces'});
+    this.version(47).stores({
+      rehearsals: 'id, projectId, writingId, updatedAt',
+      rehearsalBeats: 'id, projectId, rehearsalId',
+    });
 
     installDocumentHistory(this);
   }

@@ -450,6 +450,24 @@ const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
   referencePins: [
     { label: 'entryIds', values: many('entryIds'), targets: fixed('codexEntries'), contained: false },
   ],
+  rehearsals: [
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+    {
+      label: 'setup.roles[].characterId',
+      values: (row) => {
+        const roles = row.setup && typeof row.setup === 'object' && !Array.isArray(row.setup) ? (row.setup as Row).roles : undefined;
+        return Array.isArray(roles)
+          ? roles.flatMap((role) => role && typeof role === 'object' && !Array.isArray(role) ? one('characterId')(role as Row) : [])
+          : [];
+      },
+      targets: fixed('codexEntries'),
+      contained: false,
+    },
+  ],
+  rehearsalBeats: [
+    { label: 'rehearsalId', values: one('rehearsalId'), targets: fixed('rehearsals'), contained: true },
+    { label: 'parent', values: one('parent'), targets: fixed('rehearsalBeats'), contained: true },
+  ],
   writingSnapshots: [
     { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: true },
   ],

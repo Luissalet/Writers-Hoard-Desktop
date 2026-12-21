@@ -25,7 +25,7 @@ const prefixes: Record<string,string> = {
   generatedWorlds:'world',worldWaypoints:'waypoint',localMediaAssets:'media',localToolAssetFiles:'asset-file',annotations:'ann',annotationReferences:'annref',
   worldEraAssets:'era-asset',worldEraVariants:'era-variant',documentHistory:'history',documentArchives:'archive',
   snapshots:'snap',outlines:'outline',outlineBeats:'beat',seeds:'seed',payoffs:'payoff',characterArcs:'arc',arcBeats:'arcbeat',
-  biographies:'bio',biographyFacts:'fact',storyboards:'storyboard',storyboardPanels:'panel',storyboardConnectors:'connector',
+  biographies:'bio',biographyFacts:'fact',storyboards:'storyboard',storyboardPanels:'panel',storyboardConnectors:'connector',rehearsals:'reh',rehearsalBeats:'rbeat',
 };
 const engineTables:Record<string,string>={codex:'codexEntries','codex-entry':'codexEntries','local-tool':'source-tool',writings:'writings',maps:'worldMaps',board:'boards',timeline:'timelines',worldgen:'generatedWorlds',notes:'notes',media:'localMediaAssets',
   'dialog-scene':'scenes',outline:'outlines',seeds:'seeds',biography:'biographies','character-arc':'characterArcs',gallery:'inspirationImages',scrapper:'snapshots',links:'snapshots',
@@ -55,6 +55,8 @@ const refs:Record<string,Record<string,string>>={
   storyClaims:{fromMomentId:'narrativeMoments',untilMomentId:'narrativeMoments',acquiredAtMomentId:'narrativeMoments',revealedAtMomentId:'narrativeMoments',codexEntryId:'codexEntries'},
   inquiryClaims:{'placeIds.*':'atlasPlaces','supports.*.citationId':'citations','supports.*.evidenceId':'evidence'},inquiryRatings:{hypothesisId:'inquiryHypotheses',claimId:'inquiryClaims'},
   enrichmentRuns:{entryId:'codexEntries',citationId:'citations','createdCitationIds.*':'citations'},betaResponses:{packageId:'betaPackages'},betaComments:{responseId:'betaResponses',packageId:'betaPackages',writingId:'writings'},
+  rehearsals:{writingId:'writings',eraId:'era','setup.roles.*.characterId':'codexEntries','takes.*.head':'rehearsalBeats','takes.*.out.*':'rehearsalBeats','draft.paragraphs.*.beats.*':'rehearsalBeats','draft.versions.*.paragraphs.*.beats.*':'rehearsalBeats'},
+  rehearsalBeats:{rehearsalId:'rehearsals',parent:'rehearsalBeats',keep:'rehearsalBeats'},
   localMediaAssets:{'linkedEntryIds.*':'codexEntries'},genealogyLinks:{from:'codexEntries',to:'codexEntries',linkId:'genealogy-link'},
 };
 const richFields:Record<string,string[]>={codexEntries:['content'],writings:['content'],writingSnapshots:['content'],boardNodes:['richContent'],diaryEntries:['content'],biographyFacts:['content'],snapshots:['htmlContent']};
