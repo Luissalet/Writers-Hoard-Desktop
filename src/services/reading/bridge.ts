@@ -83,6 +83,10 @@ export const READING_HANDLERS = {
     await assertEngineEnabled(projectId, 'codex');
     const voice = optString(args, 'voice')?.trim(), speed = optNumber(args, 'speed');
     const choice = voice ? { voice, ...(speed !== undefined ? { speed } : {}) } : null;
+    if (voice) {
+      const { voices } = await asBridge(fetchVoices());
+      if (!voices.some(({ id }) => id === voice)) throw new BridgeError('not-found', `No voice "${voice}". There are: ${voices.map(({ id }) => id).join(', ')}.`);
+    }
     if (optBoolean(args, 'narrator')) {
       const receipt = await asBridge(setReadingSettings(projectId, { narrator: choice ?? undefined }));
       return withAudit({ narrator: receipt.after?.narrator ?? null }, { projectId, entityId: projectId, kind: 'update', summary: 'Set the narrator of the reading', before: { __readingSettings: receipt } });

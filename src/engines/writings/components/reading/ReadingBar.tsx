@@ -188,7 +188,7 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
   const toggle = (id: 'cast' | 'export') => setOpen((value) => (value === id ? null : id));
 
   return (
-    <section aria-label={t('reading.title')} data-testid="reading-bar" data-status={status} className="sticky -bottom-6 z-20 border-t border-border bg-surface px-3 py-2"
+    <section aria-label={t('reading.title')} data-testid="reading-bar" data-status={status} className="@container sticky -bottom-6 z-20 border-t border-border bg-surface px-3 py-2"
       onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
       {open && !system && (
         <div className="mb-2 max-h-[40vh] overflow-y-auto border-b border-border pb-2">
@@ -215,7 +215,7 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
           </button>
           <button type="button" className={iconButton} aria-label={t('reading.next')} title={t('reading.next')} disabled={!controller || activeIndex >= segments.length - 1} onClick={() => controller?.skip(1)}><SkipForward size={15} aria-hidden="true" /></button>
           <button type="button" className={iconButton} aria-label={t('reading.repeat')} title={t('reading.repeat')} disabled={!controller || !segments.length} onClick={() => controller?.repeat()}><Repeat size={15} aria-hidden="true" /></button>
-          <button type="button" data-testid="reading-from-cursor" className={smallButton} disabled={!controller || !editor} onClick={fromCursor}><LocateFixed size={13} aria-hidden="true" />{t('reading.fromCursor')}</button>
+          <button type="button" data-testid="reading-from-cursor" aria-label={t('reading.fromCursor')} title={t('reading.fromCursor')} className={smallButton} disabled={!controller || !editor} onClick={fromCursor}><LocateFixed size={14} aria-hidden="true" /><span className="@max-[56rem]:hidden">{t('reading.fromCursor')}</span></button>
 
           <div className="flex min-w-[9rem] flex-1 items-center gap-2 px-1 text-[12px]">
             {correctable ? (
@@ -235,8 +235,8 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
           <select aria-label={t('reading.speed')} title={t('reading.speed')} value={speed} className={smallField} onChange={(event) => { setSpeed(Number(event.target.value)); localStorage.setItem(SPEED_KEY, event.target.value); }}>
             {[...new Set([...SPEEDS, speed])].sort((a, b) => a - b).map((value) => <option key={value} value={value}>{value.toLocaleString(locale)}×</option>)}
           </select>
-          {!system && <button type="button" data-testid="reading-open-cast" aria-expanded={open === 'cast'} className={smallButton} onClick={() => toggle('cast')}><UsersRound size={13} aria-hidden="true" />{t('reading.cast')}</button>}
-          {!system && <button type="button" data-testid="reading-open-export" aria-expanded={open === 'export'} className={smallButton} onClick={() => toggle('export')}><Download size={13} aria-hidden="true" />{t('reading.export')}</button>}
+          {!system && <button type="button" data-testid="reading-open-cast" aria-label={t('reading.cast')} title={t('reading.cast')} aria-expanded={open === 'cast'} className={smallButton} onClick={() => toggle('cast')}><UsersRound size={14} aria-hidden="true" /><span className="@max-[44rem]:hidden">{t('reading.cast')}</span></button>}
+          {!system && <button type="button" data-testid="reading-open-export" aria-label={t('reading.export')} title={t('reading.export')} aria-expanded={open === 'export'} className={smallButton} onClick={() => toggle('export')}><Download size={14} aria-hidden="true" /><span className="@max-[44rem]:hidden">{t('reading.export')}</span></button>}
           {system && <button type="button" className={smallButton} onClick={() => { setSystem(false); state.retry(); }}><AudioLines size={13} aria-hidden="true" />Boltagon</button>}
           <button type="button" className={iconButton} aria-label={t('reading.list')} title={t('reading.list')} onClick={() => { controller?.stop(); onList(); }}><FileText size={15} aria-hidden="true" /></button>
           <button type="button" data-testid="reading-close" className={iconButton} aria-label={t('reading.close')} title={t('reading.close')} onClick={onClose}><X size={15} aria-hidden="true" /></button>

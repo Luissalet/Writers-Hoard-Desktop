@@ -166,13 +166,13 @@ function digestOf(paragraph: ReadParagraph, lexicon: Lexicon, locale: 'es' | 'en
   const kept = digests.get(paragraph);
   if (kept?.key === lexicon.key) return kept;
   const told = paragraph.spans.filter(({ kind }) => kind !== 'narration'), narrated = paragraph.spans.filter(({ kind }) => kind === 'narration');
-  const read = (spans: typeof told): Told | null => {
+  const read = (spans: typeof told, words?: string): Told | null => {
     if (!spans.length) return null;
-    const quote = spans.map(({ start, end }) => paragraph.text.slice(start, end)).join(' ');
+    const quote = words ?? spans.map(({ start, end }) => paragraph.text.slice(start, end)).join(' ');
     return { column: spans[0].start, quote, terms: termsOf(quote, lexicon) };
   };
   const made: Digest = {
-    key: lexicon.key, narrated: read(narrated), told: paragraph.line ? read(told) : null,
+    key: lexicon.key, narrated: read(narrated), told: paragraph.line ? read(told, paragraph.line.text) : null,
     acts: narrated.flatMap(({ start: from, end: to }) => {
       const text = paragraph.text.slice(from, to);
       return sentencesOf(text, locale).flatMap(({ start, end }) => actingIn(text.slice(start, end), lexicon));

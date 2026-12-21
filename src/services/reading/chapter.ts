@@ -6,7 +6,7 @@ import { buildScript, type ReadingSegment } from '@/engines/writings/voice/scrip
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
 import { cardGender, voiceCharacters } from '@/services/voice/report';
 import type { CodexEntry, Project, Writing } from '@/types';
-import { suggestCast, type SpokenLine } from './boltagon';
+import { fetchVoices, suggestCast, type SpokenLine } from './boltagon';
 import { FALLBACK_NARRATOR, STRANGER_VOICE, type CastSuggestion, type ReadingCast, type ReadingSettings, type VoiceChoice } from './types';
 
 export interface ChapterReading {
@@ -83,10 +83,13 @@ export async function castFor(reading: ChapterReading, codex: readonly CodexEntr
   const speaking = sentencesBySpeaker(reading.script);
   if (reading.narratorId && !speaking.has(reading.narratorId)) speaking.set(reading.narratorId, 1);
   const cards = codex.filter((entry) => speaking.has(entry.id)).sort((a, b) => a.title.localeCompare(b.title));
-  const byId: ReadingCast['byId'] = Object.fromEntries(cards.flatMap((entry) => entry.readingVoice ? [[entry.id, entry.readingVoice]] : []));
-  let narrator: VoiceChoice | undefined = settings.narrator, narratorProposed = false;
-  if (cards.some((entry) => !entry.readingVoice) || (!narrator && !reading.narratorId)) {
-    const answer = await suggestCast(cards.map((entry) => castRow(entry, speaking.get(entry.id) ?? 0, entry.readingVoice?.voice)), narrator?.voice);
+  // A card may keep a voice that is no longer there: it is proposed again.
+  const there = new Set((await fetchVoices()).voices.map(({ id }) => id));
+  const own = (choice?: VoiceChoice) => (choice && there.has(choice.voice) ? choice : undefined);
+  const byId: ReadingCast['byId'] = Object.fromEntries(cards.flatMap((entry) => own(entry.readingVoice) ? [[entry.id, entry.readingVoice!]] : []));
+  let narrator = own(settings.narrator), narratorProposed = false;
+  if (cards.some((entry) => !byId[entry.id]) || (!narrator && !reading.narratorId)) {
+    const answer = await suggestCast(cards.map((entry) => castRow(entry, speaking.get(entry.id) ?? 0, byId[entry.id]?.voice)), narrator?.voice);
     for (const row of answer.cast) if (!byId[row.id]) byId[row.id] = { voice: row.voice, proposed: true, reasons: row.reasons as CastSuggestion['reasons'] };
     if (!narrator) { narrator = { voice: answer.narrator }; narratorProposed = true; }
   }

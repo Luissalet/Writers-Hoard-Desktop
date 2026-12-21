@@ -62,7 +62,7 @@ export function useChapterCast(projectId: string, writingId: string, live?: { co
     const fail = (error: unknown) => {
       if (alive) setProblem({ closed: error instanceof ReadingError && error.closed, message: error instanceof Error ? error.message : String(error) });
     };
-    if (!knownVoices) fetchVoices().then((found) => { knownVoices = found; if (alive) setVoices(found); }, fail);
+    if (!knownVoices) fetchVoices(attempt > 0).then((found) => { knownVoices = found; if (alive) setVoices(found); }, fail);
     castFor(reading, codex, settings).then((cast) => { if (alive) { setAnswer({ key, cast }); setProblem(null); } }, fail);
     return () => { alive = false; };
     // `key` holds everything the proposal depends on.

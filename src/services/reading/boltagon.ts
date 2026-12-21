@@ -31,7 +31,16 @@ export interface ExportView {
   files?: Array<{ kind: 'audio' | 'srt' | 'labels' | 'marks'; name: string; path: string; bytes: number }>;
 }
 
-export const fetchVoices = () => call<VoiceCatalogue>('reading_voices', {}, 15);
+let catalogue: Promise<VoiceCatalogue> | null = null;
+/** The voices there are. They do not change while Boltagon is open; `fresh` asks again. */
+export function fetchVoices(fresh = false): Promise<VoiceCatalogue> {
+  if (fresh || !catalogue) {
+    const asked = call<VoiceCatalogue>('reading_voices', {}, 15);
+    catalogue = asked;
+    asked.catch(() => { if (catalogue === asked) catalogue = null; });
+  }
+  return catalogue;
+}
 export const suggestCast = (characters: Array<Record<string, unknown>>, narrator?: string) =>
   call<{ narrator: string; cast: CastSuggestion[] }>('reading_cast_suggest', { characters, ...(narrator ? { narrator } : {}) }, 20);
 export const prepareLines = (lines: SpokenLine[], options: { engine: ReadingEngine; session: string; urgent?: number; dictionary?: Record<string, string>; waitMs?: number }) =>
