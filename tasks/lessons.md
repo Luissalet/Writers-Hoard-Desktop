@@ -10,17 +10,17 @@ A prepared test declared an effective fixture adaptation while a case-sensitive 
 
 ## Writer1095 — Claim the user's actual reference tab
 
-When Luis identifies his Brave tab as active, inspect the Browser inventory and claim that user tab through its Browser provider. A failed generic tab binding does not prove the extension is inactive. Do not ask Luis to reactivate a working extension or silently substitute an internal browser. Keep Writer QA in its isolated background browser and never use desktop input.
+When the author identifies his Brave tab as active, inspect the Browser inventory and claim that user tab through its Browser provider. A failed generic tab binding does not prove the extension is inactive. Do not ask the author to reactivate a working extension or silently substitute an internal browser. Keep Writer QA in its isolated background browser and never use desktop input.
 
 ## Writer1095 — Continue parity from the live reference
 
-Luis corrected a drift toward bridge credentials, delivery bookkeeping and stopping after a batch. The ongoing objective is to exercise VVD's live website and SDK, then give Writer the same functions or more with equal or better behavior, excluding external paid/API dependencies. A completed delivery is the next baseline, not completion of that objective. Source labels and passing Writer tests do not prove reference parity: record the actual reference flow, reproduce it in Writer and close the concrete difference.
+The author corrected a drift toward bridge credentials, delivery bookkeeping and stopping after a batch. The ongoing objective is to exercise VVD's live website and SDK, then give Writer the same functions or more with equal or better behavior, excluding external paid/API dependencies. A completed delivery is the next baseline, not completion of that objective. Source labels and passing Writer tests do not prove reference parity: record the actual reference flow, reproduce it in Writer and close the concrete difference.
 
-Luis repeated “Sigue, no lo hemos igualado aún” after another delivery. Do not use a successful commit, a manual update or two completed features as the stopping condition. Continue with the next observed offline difference while productive work is available; reserve completion for the agreed parity scope or a concrete external blocker, and keep operational bookkeeping proportionate to feature work.
+The author repeated “Sigue, no lo hemos igualado aún” after another delivery. Do not use a successful commit, a manual update or two completed features as the stopping condition. Continue with the next observed offline difference while productive work is available; reserve completion for the agreed parity scope or a concrete external blocker, and keep operational bookkeeping proportionate to feature work.
 
 ## Writer1095 — Keep the desktop available during UI verification
 
-Luis explicitly requested Browser control for Writer so he can keep working. Use a background browser and isolated data. Native IPC/API checks may use an isolated hidden host, but never use desktop input or bring its window forward.
+The author explicitly requested Browser control for Writer so he can keep working. Use a background browser and isolated data. Native IPC/API checks may use an isolated hidden host, but never use desktop input or bring its window forward.
 
 ## 99. Settings on an inherited era row fork the whole world
 **Date:** 2026-10-21
@@ -64,12 +64,12 @@ Luis explicitly requested Browser control for Writer so he can keep working. Use
 
 ## 80. A category inventory does not establish workflow or visual parity
 **Date:** 2026-10-20
-**Context:** Luis rejected an extensive comparison because populated maps and individual controls had not been explored deeply enough. Passing implementation tests and matching category names missed current workflows and material visual differences.
+**Context:** The author rejected an extensive comparison because populated maps and individual controls had not been explored deeply enough. Passing implementation tests and matching category names missed current workflows and material visual differences.
 **Rule:** Inspect real populated tools, every relevant submenu, and current changelogs. Separate authenticated observations, documentation, source evidence and historical claims. Compare representative complex content at useful scales, let asynchronous rendering settle, and demonstrate the actual before/after. Never infer complete parity from a tool name, a small fixture or test counts.
 
 ## 79. Consolidation follows the approved ownership map and the host router
 **Date:** 2026-10-19
-**Context:** Luis corrected the map: Cicero stays separate; all of Borges (Library, Links and Kafka) belongs to Writer together with Gutenberg, preserving the fiction engine. Home/Cook and People/Dorian stay separate. The desktop host owns the window hash, so copying a module hash router would navigate away from Writer.
+**Context:** The author corrected the map: Cicero stays separate; all of Borges (Library, Links and Kafka) belongs to Writer together with Gutenberg, preserving the fiction engine. Home/Cook and People/Dorian stay separate. The desktop host owns the window hash, so copying a module hash router would navigate away from Writer.
 **Rule:** Freeze the approved owner map before implementation. Inventory every incorporated package, native editor, format, data tree and MCP schema. Mount complete views in the host and keep their navigation/events local. Never interpret incorporation as links, an iframe or a launcher for retired servers. Do not restart unfinished Theseus work as a side effect.
 
 
@@ -499,7 +499,7 @@ petición: cuerpo bajo try y `.catch(→ seguir)` en la juntura.
 **Contexto:** La vía rgba de la Forja (píxeles crudos cruzando la frontera de
 proceso, mapa de bits refabricado al llegar) no se ejercitaba en NINGÚN banco
 ni en el smoke: los Web Workers entregan `reply.bitmap` directo. En la máquina
-de Luis `createImageBitmap` rechazaba para CADA tesela y el `resolve(null)` de
+del autor `createImageBitmap` rechazaba para CADA tesela y el `resolve(null)` de
 su rama de error no decía palabra: «✓ entregada» contado, pantalla borrosa,
 0/28 eterno. Tres capturas y un volcado de consola costó encontrarlo; el log
 lo desenmascaró por una sola huella (el mismo suelo re-naciendo 100 ms después
@@ -524,7 +524,7 @@ asumía que la otra re-pedía; ninguna lo hacía. El banco de retención lo midi
 sin ambigüedad: 60 nacimientos justos y un plan 0/60 durante cuatro minutos
 de reposo absoluto — el cuadrado borroso eterno sobre mapa quieto. Con la
 cámara EN MOVIMIENTO el mismo agujero se disfraza de lo contrario (tormenta
-de renacimientos), que es lo que enseñaba el volcado de Luis.
+de renacimientos), que es lo que enseñaba el volcado del autor.
 **Regla:** Cada guarda de deduplicación debe LIMPIARSE en el mismo sitio donde
 muere aquello que deduplicaba: el asentamiento vacío de una promesa borra la
 memoria del nivel que la habría bloqueado. Nunca dos capas de dedupe sin un
@@ -573,7 +573,7 @@ un banco ciego a la mejora la retrata como regresión.
 **Contexto:** «Los lugares al grifo» codificó el grifo como ausencia-de-edición
 = cerrado. Correcto para mundos NUEVOS; para los EXISTENTES — cuyas listas de
 ediciones son de antes de que el grifo existiera — significó abrir la app y
-encontrarse los mapas sin sus ciudades ni caminos. Luis: «Había mapas con
+encontrarse los mapas sin sus ciudades ni caminos. El autor: «Había mapas con
 ciudades y caminos ya. Los has borrado. Una cosa es lo que te pedí para
 NUEVOS mundos… pero no te pedí que borrases lo existente.»
 **Regla:** La AUSENCIA de un dato nuevo significa LEGADO (lo que ese contenido
@@ -589,7 +589,7 @@ RESTAURACIÓN: contenido viejo antes == contenido viejo después, bit a bit.
 cabeza. El `want` pide del centro afuera → lo más CERCANO al centro entra
 primero → es lo más viejo → el desborde lo mata primero, y los restos del
 nivel que el lector ya dejó despachaban por delante del plan que MIRA. En el
-log de Luis: las z10 del centro renaciendo en bucle, el río pixelado
+log del autor: las z10 del centro renaciendo en bucle, el río pixelado
 eternamente, y — con la cámara quieta y una ola entera descartada en nulos —
 un 0/60 congelado sin nada que volviera a dibujar. renderd no tiene este
 fallo porque su cola ES un escalafón (reqPrio→req→reqLow→dirty→bulk, drenado
@@ -609,7 +609,7 @@ familias, los 20 huecos de vuelo clavados en el acquire (re-armados
 eternamente por el progreso de las sábanas: caducadas 0 con todo muerto), y
 el funeral del renderer («RangeError: Array buffer allocation failed») por
 los clones de mundo de cada contexto nacido y muerto — 24-58 por sesión de
-uso. Cada cura destapaba el siguiente. Luis: «Nuestra prioridad es que
+uso. Cada cura destapaba el siguiente. El autor: «Nuestra prioridad es que
 funcione, no conservar la arquitectura si NO funciona» — y tenía razón antes
 que yo.
 **Regla:** Cuando el mismo subsistema acumula el TERCER modo de fallo
@@ -624,7 +624,7 @@ son robustez — son la lista de sus cadáveres.
 ## #46 — Que las teselas lleguen no basta si cada LOD cuenta otro mundo
 **Fecha:** 2026-08-14
 **Contexto:** La primera corrección consiguió terreno, caminos, ciudades y ríos
-durante el zoom, pero Luis detectó que la geografía mutaba demasiado entre la
+durante el zoom, pero el autor detectó que la geografía mutaba demasiado entre la
 vista lejana y la cercana, que la ciudad seguía siendo sólo un punto, que el
 bosque revelaba la retícula y que el primer montaje parecía congelado. El
 transporte ya funcionaba; faltaba continuidad cartográfica y respuesta visual.
@@ -638,7 +638,7 @@ no aceptación visual del mapa.
 **Fecha:** 2026-08-14
 **Contexto:** Tras unificar la geometría, el río principal seguía el mismo valle
 al acercarse, pero el canon olvidaba su caudal mundial y recalculaba la anchura
-desde la cuenca visible/local. Luis detectó que los ríos grandes perdían su
+desde la cuenca visible/local. El autor detectó que los ríos grandes perdían su
 grandeza y ya no se distinguían de los riachuelos.
 **Regla:** La identidad hidrológica que cruza niveles incluye RECORRIDO y
 MAGNITUD. Un tronco mundial transporta su caudal global hasta la tinta profunda;
@@ -723,14 +723,14 @@ ciudades de su propio mundo de pruebas, las dos sobre estuarios de 600 m.
 que cualquier rama condicional que consuma un sorteo desplaza a todas las de
 detrás. El interruptor «Río» de la ficha movía el FOSO en 61 de 120 planos —y en
 38 de 200 lo AÑADÍA, que es imposible por geometría— además de los lóbulos, los
-barrios y las plazas. Luis lo vio antes que cualquier banco: «¿por qué "río"
+barrios y las plazas. El autor lo vio antes que cualquier banco: «¿por qué "río"
 añade un foso?».
 **Regla:** Una decisión que el usuario puede encender y apagar necesita su propio
 hilo derivado de la semilla (`createRng(seed, 'city:moat')`). Y al sacarla del
 hilo común hay que SEGUIR GASTANDO el sorteo que ocupaba, o el arreglo de una
 cosa cambia todas las demás: quitarlo bajó la fachada a espacio público del
 92,3 % al 89,3 % sin que nada estuviera peor, sólo distinto.
-**Corolario, y es de Luis:** lo que se ofrece como opción tiene que ser lo que
+**Corolario, y es del autor:** lo que se ofrece como opción tiene que ser lo que
 alguien DECIDIÓ, no dónde está la cosa. Murallas, ciudadela, catedral y foso son
 opciones; río y costa son el sitio, y ofrecerlos permitía apagarle el río a una
 ciudad fluvial y contradecir el mapa a un clic de distancia. Si el emplazamiento
@@ -829,7 +829,7 @@ misma. Dos expresiones que «son lo mismo» divergen en cuanto una de las dos
 aprende algo (aquí, el medio de la celda).
 **Corolario de diagnóstico:** un desfase CONSTANTE y en diagonal hacia el
 noroeste es la firma de una esquina de celda donde debería haber un centro. La
-captura de Luis dijo dónde mirar antes que ninguna traza.
+captura del autor dijo dónde mirar antes que ninguna traza.
 **Y el motivo de que durase tanto:** una cuenta metida en un `.tsx` no tiene
 banco posible sin montar React. Sacarla a `townFrame` en un módulo es lo que
 permitió medirla sobre 154 poblaciones de un mundo de verdad en vez de
@@ -1308,7 +1308,7 @@ palabras, no lo toques hasta contar a mano: nueve eran ocho más un pedazo de at
 
 ## #62 — Vite recarga el renderer, no el preload: para probar algo que cruza el IPC hay que reiniciar
 
-**Qué pasó (2026-09-02).** Extraje la iteración 2 en la máquina de Luis con la app de desarrollo en
+**Qué pasó (2026-09-02).** Extraje la iteración 2 en la máquina del autor con la app de desarrollo en
 marcha y fui a probar el botón «Buscar las coordenadas». No estaba. El código estaba bien: el botón
 sólo se dibuja si existe `window.electronAPI.atlas.geocode`, y eso lo expone el PRELOAD, que es un
 bundle del proceso principal. Vite había recargado el renderer con el botón dentro, pero Electron
@@ -1322,7 +1322,7 @@ mía y la reinicio sin más.
 
 ## #63 — Un paquete «desde HEAD~1» no es «lo que falta en la otra máquina»
 
-**Qué pasó (2026-09-02, 23:38).** Abrí el Generador de Mundos en la app de Luis y Vite escupió
+**Qué pasó (2026-09-02, 23:38).** Abrí el Generador de Mundos en la app del autor y Vite escupió
 «Failed to resolve import ../core/measure». Los ficheros nuevos de worldgen (regla, leyenda,
 teclado) NUNCA habían llegado a Windows: la ronda eran varios commits y mi `push.sh HEAD~1`
 empaquetaba sólo el último. Las puertas de Windows habían salido verdes porque el `Map2D.tsx`
@@ -1356,7 +1356,7 @@ HTML tarda un segundo y me habría ahorrado el paquete extra.
 
 **Qué pasó.** Un `git status` lanzado desde el shell de la VM sobre `mnt/Writers hoard desktop`
 creó `.git/index.lock` y no pudo borrarlo («Operation not permitted»: el montaje no permite
-unlink). Git en Windows quedó bloqueado hasta que Luis lo pidió y lo quité con PowerShell.
+unlink). Git en Windows quedó bloqueado hasta que el autor lo pidió y lo quité con PowerShell.
 
 **Regla.** Nunca `git` (ni nada que cree y borre ficheros temporales) desde el shell de la VM sobre
 la carpeta montada: git va SIEMPRE por PowerShell (Desktop Commander). Si aparece
@@ -1549,7 +1549,7 @@ read the recorded review outcome before calling an older submission unvoted, and
 obtain a fresh revision-bound vote for the amended commit.
 
 97. For this comparison, control the actual Brave tabs through Browser; desktop
-input prevents Luis from using his computer and the in-app browser is a different
+input prevents the author from using his computer and the in-app browser is a different
 session. A control deadline is not proof that the extension is disabled: recheck
 the bound Brave inventory and current page state before asking for reconnection.
 Keep implementation and read-only research moving while control recovers. Report
@@ -1559,7 +1559,7 @@ observed capabilities and remaining gaps; one delivered batch is not full parity
 
 99. Write/read source as explicit UTF8 and compare exact baseline bytes before repairing a visible separator; do not recode unrelated inherited text. Preserve legacy DOM text nodes, accessible names and readonly HTML/CSP when adding a paint layer. Keep raw storage baselines separate from projected world-calendar labels. Independent copy must distinguish an explicit form override from unchanged manual fields travelling with a full patch. Run unchanged original oracles as well as new ones; legitimate enum/table inventory changes need a causal proof, not weaker guards. Choose the harness that actually supplies native IPC before registering a native test: missing qaNative in a focused runner is a harness error, not a product defect or a licence to start a rejected host. Preserve RED logs, attribution and receipt-bound review; do not turn a historical Browser checkpoint into a claim about later bytes.
 
-100. When Luis asks to continue until complete parity, delivering one feature is a checkpoint rather than the stopping condition. Maintain the complete current offline gap list, reconcile historical rows against shipped code, and continue directly with the next confirmed gap. Finish only when the agreed scope has verified functional equivalence; unknown behavior stays unresolved and exclusions must follow the user's external-API/payment boundary. Compare the real web session and SDK, keep Browser in Brave, and never substitute internal bookkeeping for product progress.
+100. When the author asks to continue until complete parity, delivering one feature is a checkpoint rather than the stopping condition. Maintain the complete current offline gap list, reconcile historical rows against shipped code, and continue directly with the next confirmed gap. Finish only when the agreed scope has verified functional equivalence; unknown behavior stays unresolved and exclusions must follow the user's external-API/payment boundary. Compare the real web session and SDK, keep Browser in Brave, and never substitute internal bookkeeping for product progress.
 
 
 101. An action acknowledgement plus a snapshot does not prove that a SPA has

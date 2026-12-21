@@ -1,10 +1,6 @@
 # Arquitectura de teselas — el rediseño «como las apps que ya lo resolvieron»
 
-2026-08-13. Encargo de Luis, literal: «Si está mal pensado (llevas muchísimas
-sesiones ya fallando) quiero que investigues en profundidad cómo se hacen este
-tipo de aplicaciones de mapas con mucha calma y si es necesario reestructures»
-· «Haz la sesión más gorda del mundo… esto ya se ha resuelto en otras apps» ·
-«Tiene que ser literalmente un google maps».
+Estudio de cómo resuelven esto las aplicaciones de mapas y qué se adopta aquí.
 
 ## 1 · Lo que hacen las referencias (investigado, no recordado)
 
@@ -42,7 +38,7 @@ las referencias NO hacen:
 - Peticiones con promesa+cancelación+plazo por tesela contra **sesiones CON
   ESTADO casadas por identidad de objeto** (mundo+geografía+revisión). Cada
   fase de la app (generar, geografía por pasadas, comarcas) deja sesiones
-  huérfanas; el pool se llena de muertos; el log de Luis del 2026-08-13:
+  huérfanas; el pool se llena de muertos; un log real del 2026-08-13:
   **las 404 peticiones de la sesión entera por UNA sola sesión**
   (region-context-21) — la fila india.
 - Cinco capas de maquinaria compensatoria (vigilantes que matan sesiones,
@@ -136,7 +132,7 @@ desaparece.
   F1 delante, la cola honda del pool ya no puede formarse — el desguace es
   quitar andamios que ya no cargan peso. Bancos: pool paralelo N sesiones
   sirviendo un plan (medido), retención, ink, smoke, canon-*.
-- **F3 — limpieza**: DEBUG fuera cuando Luis confirme, PENDIENTE/lecciones.
+- **F3 — limpieza**: DEBUG fuera al confirmar en uso, y lecciones.
 
 ## 5 · Qué NO cambia
 El generador (mundo, canon, ciudades), la pirámide y sus claves, el canon

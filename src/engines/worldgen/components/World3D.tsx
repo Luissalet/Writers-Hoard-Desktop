@@ -252,7 +252,7 @@ const MESH_STEPS = [512, 1024, 1536];
  * resolver. Intenté renderizar la pintura para la ventana de la cámara y el
  * agua pintada dejó de caer sobre el cauce excavado en el terreno, de una forma
  * que no supe encontrar razonando y que no puedo mirar desde donde trabajo.
- * Quitado del todo antes que dejado a medias. Ver tasks/todo-2d-satelite.md.
+ * Quitado del todo antes que dejado a medias.
  */
 const VIEWPORT_REPORT_MS = 180;
 

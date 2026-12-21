@@ -36,11 +36,6 @@ table widths, packaged licences, 650 undoable edits, redo and atomic batch rollb
 The editor reviewer reran 37 checks after reading submission revision 2. These are
 independent receipts; they are not counted as additional distinct Rust tests.
 
-Evidence is retained under
-`D:/LocalAI/research-inbox/wordcraft-writers-20261011/qa`,
-`D:/LocalAI/diagnostics/writers-native-review-20261011` and
-`D:/LocalAI/diagnostics/writers-editor-review-20261011`.
-
 Main received the exact reviewed native executable after source equivalence and
 SHA verification. Its normal desktop build and development launcher compile the
 owned Rust source themselves. The historical asset attribution notice is retained

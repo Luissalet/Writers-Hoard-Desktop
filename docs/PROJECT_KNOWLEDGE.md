@@ -781,15 +781,5 @@ packaging warning remains. QA, manual and repository documentation are complete;
 Git integration remains pending.
 Installation, the real user profile and total feature parity are not certified.
 
-The packaged CPU probe resolves Transformers, ONNX common/node 1.30.0 and sharp,
-creates a native 2x2 canvas, and finds both local classifier bundles and four
-native engines. This is dependency availability, not model-inference proof.
-Evidence lives under `D:/LocalAI/projectlesswork/`: `worldcraft1041-vvd-suite-corrected-final.log`,
-`worldcraft1041-critical-final-composed.log`, the final-composed build/budget/lint/
-conformance logs, production audit JSON, document-service native log, package-dir
-and packaged-smoke logs, and `worldcraft1041-packaged-dependencies.json`.
-Earlier failed runs and bounded independent reviews remain historical evidence.
-
-Manual update used the required document revision and exact content readback;
-see `../tasks/evidence/worldcraft1041-manual-verification.json`. The final
-composed limits are in [final verification](../tasks/worldcraft1041-final-verification.md).
+Manual update used the required document revision and exact content readback; The final
+composed limits are in final verification.

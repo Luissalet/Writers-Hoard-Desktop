@@ -15,14 +15,6 @@
     "pdf": 23,
     "distinctTotal": 747
   },
-  "evidence": {
-    "reviewFixes": "native/verification-review-fixes.txt",
-    "pdfAndLayoutAfterReview": "native/verification-pdf-layout-review.txt",
-    "docAndDocx": "native/verification-legacy-core.txt",
-    "docxIntegration": "native/verification-docx-roundtrip.txt",
-    "releaseBuild": "native/verification-build-unlimited-undo.txt",
-    "unlimitedUndo": "native/verification-unlimited-undo.txt"
-  },
   "checks": [
     "Independent Electron service reports 14 passing tests against previous reviewed binary f9744339",
     "Independent isolated full application reports 5 passing checks against previous reviewed binary f9744339",

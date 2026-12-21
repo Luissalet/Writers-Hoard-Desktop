@@ -420,7 +420,7 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
   const out: ReadParagraph[] = [];
   let run: DialogueLine[] = [];
   let previousNarration: string[] | null = null;
-  // «Ana miró a Luis.» before an untagged line: whoever opens the last sentence.
+  // «Ana miró a Pablo.» before an untagged line: whoever opens the last sentence.
   let previousSubject: string | null = null;
   let previousOpen = false;
   // Who has been around lately, for guesses only.
@@ -436,7 +436,7 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
       run = [];
       previousNarration = namedIn(paragraph, names);
       const lastSentence = foldText(paragraph.trim().split(/(?<=[.!?…])\s+/).at(-1) ?? '');
-      // «Ana y Luis callaban» is about both.
+      // «Ana y Pablo callaban» is about both.
       const subject = names.find(({ after }) => after.test(lastSentence));
       previousSubject = subject && !/^\s*(?:,|y |e |and )/.test(lastSentence.slice(subject.folded.length)) ? subject.characterId : null;
       for (const id of previousNarration) around.set(id, index);
