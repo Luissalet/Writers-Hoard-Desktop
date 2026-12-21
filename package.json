@@ -32,7 +32,6 @@
     "test:chapter-proposals": "electron scripts/run-focused-browser-tests.cjs tests/chapter-proposals.browser.ts testChapterProposals 120000",
     "test:family": "electron scripts/run-focused-browser-tests.cjs tests/family-exchange.browser.ts testFamilyExchange && electron scripts/run-focused-browser-tests.cjs tests/family-ui.browser.tsx testFamilyUi 250000",
     "test:beta": "node scripts/run-beta-reading-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/beta-reading.browser.tsx testBetaReading 250000",
-    "test:readers": "node scripts/run-readers-tests.mjs",
     "test:inquiry": "node scripts/run-inquiry-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/inquiry.browser.ts testInquiry && electron scripts/run-focused-browser-tests.cjs tests/inquiry-enrichment.browser.ts testInquiryEnrichment && electron scripts/run-focused-browser-tests.cjs tests/inquiry-ui.browser.tsx testInquiryUi 250000 && electron scripts/run-focused-browser-tests.cjs tests/inquiry-bridge.browser.ts testInquiryBridge 200000 && electron scripts/run-focused-browser-tests.cjs tests/ai-bridge-selftest.browser.ts testBridgeSelfTest 400000",
     "test:reference": "node scripts/run-reference-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/codex-reference-panel.browser.tsx testCodexReferencePanel 200000",
     "test:reference:ui": "electron scripts/run-reference-ui.cjs",
