@@ -60,15 +60,20 @@ async function main() {
   if (bridgePortIndex !== -1 && (!Number.isInteger(bridgePort) || bridgePort < 1024 || bridgePort > 65535)) {
     throw new Error('Choose a bridge port between 1024 and 65535.');
   }
-  // Prepare the owned document executable before any renderer can use it.
-  await new Promise((resolve, reject) => {
+  // Prepare the owned document executable before any renderer can use it. Without a Rust toolchain
+  // (another machine, a travel copy) Writer still opens: only what needs that executable is missing.
+  await new Promise(resolve => {
+    const skipped = reason => {
+      console.warn(`[desktop] document engine not rebuilt (${reason}); continuing with what is there`);
+      resolve();
+    };
     const builder = spawn(process.execPath, [path.join(scriptDirectory, 'build-document-engine.mjs')], {
       cwd: projectRoot,
       stdio: 'inherit',
       windowsHide: true,
     });
-    builder.once('error', reject);
-    builder.once('close', code => code === 0 ? resolve() : reject(new Error(`Document build failed (${code}).`)));
+    builder.once('error', error => skipped(error.message));
+    builder.once('close', code => code === 0 ? resolve() : skipped(`exit ${code}`));
   });
   // Bundle main + preload before starting the renderer. Importing the build
   // module is equivalent to `npm run electron:build` but keeps one process tree.
