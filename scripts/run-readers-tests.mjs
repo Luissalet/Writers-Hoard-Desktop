@@ -9,6 +9,7 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const cacheDirectory = path.join(projectRoot, 'node_modules', '.cache', 'writers-hoard-tests');
 const suites = [
   ['up-to-logic.ts', 'runUpToLogicTests'],
+  ['readers-logic.ts', 'runReadersLogicTests'],
 ];
 
 await fs.mkdir(cacheDirectory, { recursive: true });
