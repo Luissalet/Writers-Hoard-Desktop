@@ -74,6 +74,8 @@ async function main() {
   // module is equivalent to `npm run electron:build` but keeps one process tree.
   await import('../electron/build.mjs');
 
+  // The renderer's server forwards this app's things to the bridge.
+  if (bridgePort) process.env.WH_AIBRIDGE_PORT = String(bridgePort);
   devServer = await createServer({
     root: projectRoot,
     configFile: path.join(projectRoot, 'vite.config.ts'),

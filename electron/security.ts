@@ -8,6 +8,7 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   'faustus:request': ['main'],
   'faustus:cancel': ['main'],
   'window:openMenu': ['main'],
+  'window:look': ['main'],
   'media:saveTeleprompterMp4': ['main'],
   'media:compressAsset': ['main'],
   'media:cancelCompress': ['main'],
@@ -99,6 +100,9 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   'family:pendingOpen': ['main'],
   'family:open': ['main'],
   'family:recall': ['main'],
+  // An agent's proposed changes to the open chapter or card, kept or discarded
+  // by the author (electron/aibridge/familyProposals.ts).
+  'proposals:call': ['main'],
   // Closing the window. `beforeunload` cannot ask this question in Electron —
   // its preventDefault silently cancels the close and shows nothing — so main
   // owns the veto and asks the renderer that owns the unsaved text.

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "./services/workspaceAppearance/defaultTheme.css";
+@import "./services/workspaceAppearance/lightTheme.css";
+/* The family's look, under the utilities and over the reset. */
+@import "../electron/vendor/hoard-commons/hoard-theme.css" layer(components);
 
 /* Shared by the tree and Board controls; preserve native ReactFlow behavior. */
 .wh-canvas-controls.react-flow__controls {
@@ -32,19 +35,106 @@
   background: color-mix(in srgb, var(--color-accent-gold) 14%, transparent);
 }
 
-/* Reserve the native caption controls; only this strip drags the window. */
+/* The row over a pane (components/project/workspace/PaneStrip.tsx). */
+.wh-strip {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  height: 34px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--hoard-linea);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  container-type: inline-size;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wh-strip-group {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+.wh-strip-select {
+  width: auto;
+  max-width: 15rem;
+  height: 24px;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+}
+.wh-strip-fold > summary {
+  display: flex;
+  height: 24px;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  padding: 0 8px;
+  font-size: var(--hoard-f1);
+  color: var(--color-text-muted);
+}
+.wh-strip-fold > summary::-webkit-details-marker { display: none; }
+.wh-strip-fold > summary:hover { background: var(--hoard-pasar); color: var(--color-text-primary); }
+.wh-strip-fold[open] > summary { background: var(--hoard-elegido); color: var(--color-text-primary); }
+.wh-strip-fold > :not(summary),
+.wh-strip-panel {
+  position: absolute;
+  top: 34px;
+  left: 8px;
+  width: min(60rem, calc(100cqw - 16px));
+  max-height: min(70vh, 40rem);
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: var(--hoard-r3);
+  background: var(--color-surface);
+  box-shadow: var(--hoard-s3);
+  white-space: normal;
+}
+.wh-strip-fold.wh-strip-end > :not(summary) {
+  left: auto;
+  right: 8px;
+  width: min(34rem, calc(100cqw - 16px));
+}
+.wh-strip-more { max-width: 14rem; }
+@container (max-width: 1100px) { .wh-strip-more { display: none; } }
+@container (max-width: 860px) { .wh-strip-label { display: none; } .wh-strip-select { max-width: 8rem; } }
+@media (max-width: 760px) {
+  .wh-strip { height: 44px; padding: 0 4px; }
+  .wh-strip-fold > summary { height: 40px; }
+  .wh-strip-fold > :not(summary), .wh-strip-panel { top: 44px; }
+}
+
+/* The window's one bar. Its right end belongs to the native caption controls
+   (Windows); what the page puts in the slot does not drag the window. */
 .desktop-titlebar {
   -webkit-app-region: drag;
   app-region: drag;
-  flex: 0 0 36px;
+  flex: 0 0 40px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 160px 0 16px;
-  background: var(--color-deep);
+  gap: 4px;
+  padding: 0 8px;
+  padding-right: calc(8px + var(--wh-caption, 0px));
+  background: var(--hoard-alza);
+  border-bottom: 1px solid var(--hoard-linea);
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   user-select: none;
+}
+.desktop-titlebar[data-caption] {
+  --wh-caption: calc(100vw - env(titlebar-area-width, calc(100vw - 138px)));
+}
+.desktop-titlebar-slot {
+  display: contents;
+}
+.desktop-titlebar :is(button, input, a, [role='status']) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
 .desktop-titlebar-menu {
@@ -62,9 +152,9 @@
   app-region: no-drag;
 }
 
-/* Font files are intentionally not declared until they ship. The desktop app
-   uses the explicit local system stacks below without network requests or
-   invalid missing-asset responses in Chromium. */
+/* The interface speaks in one face and few sizes, none over 19 px; prose has
+   its own below. The files come from the window's own address
+   (electron/familyPage/server.ts), with a system stack behind them. */
 
 @theme {
   /* Compatibility names used by existing engine controls. */
@@ -72,27 +162,92 @@
   --color-bg-elevated: var(--color-elevated);
   --color-bg-base: var(--color-deep);
   --color-text-secondary: var(--color-text-muted);
-  --color-accent-amber: #e4a853;
-  --color-accent-plum: #7c5cbf;
-  --color-accent-plum-light: #9b7ed8;
+  --color-accent-amber: #f6ca6d;
+  /* One accent: what used to be a second one is ink. */
+  --color-accent-plum: #8f8d88;
+  --color-accent-plum-light: #c2c1bd;
+  --color-purple-300: #d8d7d3;
+  --color-purple-400: #c2c1bd;
+  --color-purple-500: #8f8d88;
+  --color-violet-300: #d8d7d3;
+  --color-violet-400: #c2c1bd;
+  --color-violet-500: #8f8d88;
+  --color-blue-300: #b9cbd6;
+  --color-blue-400: #a3bccb;
+  --color-blue-500: #7f9bac;
+  --color-sky-300: #b9cbd6;
+  --color-sky-400: #a3bccb;
+  --color-sky-500: #7f9bac;
+  --color-emerald-300: #a9ccad;
+  --color-emerald-400: #8dbb93;
+  --color-emerald-500: #6f9c76;
+  --color-green-300: #a9ccad;
+  --color-green-400: #8dbb93;
+  --color-green-500: #6f9c76;
+  --color-red-300: #f3b1a6;
+  --color-red-400: #f09a8c;
+  --color-red-500: #e0705f;
+  --color-rose-400: #f09a8c;
+  --color-rose-500: #e0705f;
+  --color-amber-300: #f6ca6d;
+  --color-amber-400: #f0c672;
+  --color-amber-500: #ecb84f;
   --color-yarn-red: #c4463a;
   --color-yarn-green: #4a9e6d;
   --color-yarn-blue: #4a7ec4;
   --color-yarn-yellow: #d4a843;
-  --color-success: #4a9e6d;
-  --color-warning: #d4a843;
-  --color-danger: #c4463a;
+  --color-success: #8dbb93;
+  --color-warning: #f0c672;
+  --color-danger: #f09a8c;
 
   /* The bundled face first, then a real system stack — not a bare generic.
      A missing .woff2 must land on a chosen fallback, not on whatever the
      platform calls `serif`. These are the same stacks the reading settings
      use below, so the app has ONE typographic vocabulary. */
-  --font-serif: 'Cinzel', 'Iowan Old Style', Charter, Georgia, 'Liberation Serif',
-    'Noto Serif', 'Times New Roman', serif;
-  --font-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Noto Sans', 'Liberation Sans', Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+  --font-serif: 'Radio Canada', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Radio Canada', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
     'Liberation Mono', 'DejaVu Sans Mono', monospace;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 19px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 15px;
+  --text-lg--line-height: 22px;
+  --text-xl: 17px;
+  --text-xl--line-height: 24px;
+  --text-2xl: 19px;
+  --text-2xl--line-height: 26px;
+  --text-3xl: 19px;
+  --text-3xl--line-height: 26px;
+  --text-4xl: 19px;
+  --text-4xl--line-height: 26px;
+  --text-5xl: 19px;
+  --text-5xl--line-height: 26px;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 5px;
+  --radius-xl: 7px;
+  --radius-2xl: 7px;
+  --radius-3xl: 11px;
+}
+
+/* Labels read as they are written. */
+@utility uppercase {
+  text-transform: none;
+}
+@utility tracking-wide {
+  letter-spacing: 0;
+}
+@utility tracking-wider {
+  letter-spacing: 0;
+}
+@utility tracking-widest {
+  letter-spacing: 0;
 }
 
 /* ── Reading (manuscript prose only) ──────────────────────────────────────────
@@ -100,17 +255,13 @@
    `data-reading-*` attributes and resolved to custom properties here, so the
    values have one home and TypeScript never carries a font stack.
 
-   The stacks are system fonts on purpose: a manuscript should be set in a face
-   the writer's own machine renders well at length, and none of the three
-   families this app's chrome uses is a reading face — Cinzel is a Roman titling
-   design. `--wh-face-sans` and `--wh-face-mono` still name the bundled families
-   first, which now resolve from `public/fonts/` rather than from the network. */
+   Literata is a book face and comes with the app; behind it are the ones a
+   writer's own machine renders well at length. */
 :root {
-  --wh-face-serif: 'Iowan Old Style', Charter, 'Bitstream Charter', Georgia,
+  --wh-face-serif: 'Literata', 'Iowan Old Style', Charter, 'Bitstream Charter', Georgia,
     'Liberation Serif', 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif;
-  --wh-face-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Noto Sans', 'Liberation Sans', Arial, sans-serif;
-  --wh-face-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+  --wh-face-sans: 'Radio Canada', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --wh-face-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
     'Liberation Mono', 'DejaVu Sans Mono', monospace;
 
   /* Defaults, matching DEFAULT_READING in stores/appStore.ts: prose is already
@@ -183,7 +334,7 @@ button:disabled { cursor: not-allowed; }
   outline: 2px solid var(--color-accent-gold);
   outline-offset: 3px;
 }
-::selection { background: #d5b57540; color: var(--color-text-primary); }
+::selection { background: color-mix(in srgb, var(--hoard-acento) 34%, transparent); color: inherit; }
 input, textarea { caret-color: var(--color-accent-gold); }
 
 @media (max-width: 800px) {
@@ -255,8 +406,7 @@ input, textarea { caret-color: var(--color-accent-gold); }
   margin: 0.5em 0;
 }
 
-/* Cinzel is a Roman titling face: right for the app's own chrome, wrong for a
-   chapter heading, which belongs to the same family as the prose it opens.
+/* A chapter heading belongs to the same family as the prose it opens.
    Tailwind's preflight resets heading size and weight to `inherit`, so both
    have to be stated here or the headings stop reading as headings. */
 .tiptap-editor .ProseMirror h1,

@@ -1,6 +1,6 @@
 import {localToolAtomKey,localToolAtomPending} from '@/engines/local/blocks/pending';
 import {selectManuscriptWritings} from '../manuscripts';
-import {dockMetadataAdvance} from '../toolDock/authoredSave';
+import {cardOnlyChange} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import {chapterBlocks as sourceChapterBlocks,CHAPTER_HEADING_NAME as SOURCE_CHAPTER_HEADING} from '@/components/editor/chapterHeading/chapterBlocks';
@@ -86,6 +86,7 @@ import {
 } from '../operations';
 import { writeWritingRecoveryDraft, registerWritingRecoveryOwner } from '../recoveryJournal';
 import { useEraWritingOperations, useEraSnapshotOperations } from '@/services/worldEras/writings';
+import { registerLiveChapter } from '../proposals/liveChapters';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 
 /** Debounce for the autosave (ms) — the single-chapter editor's. */
@@ -569,7 +570,7 @@ export default function BookEditor({
           const entry = session.baseline.get(id);
           if (!entry || session.contested.has(id)) return;
           if (!row) moved.push({ writingId: id, kind: 'gone' });
-          else if(row.updatedAt!==entry.version){if(dockMetadataAdvance({title:entry.persistedTitle??entry.title,content:entry.persisted,wordCount:entry.wordCount,updatedAt:entry.version,toolDock:entry.toolDock},row))session.baseline.set(id,{...entry,version:row.updatedAt,toolDock:row.toolDock});else moved.push({writingId:id,kind:'moved',current:row});}
+          else if(row.updatedAt!==entry.version){if(cardOnlyChange({title:entry.persistedTitle??entry.title,content:entry.persisted,wordCount:entry.wordCount,updatedAt:entry.version,toolDock:entry.toolDock},row))session.baseline.set(id,{...entry,version:row.updatedAt,toolDock:row.toolDock});else moved.push({writingId:id,kind:'moved',current:row});}
         });
         if (moved.length === 0) return;
         if (!session.dirty && session.contested.size === 0) {
@@ -749,6 +750,18 @@ export default function BookEditor({
     flushSaveRef.current = flushSave;
     journalRef.current = journalDirtySections;
   });
+  // A change kept from another app is written into the chapter as it stands here.
+  useEffect(() => {
+    if (!editorInstance || !loaded || scope.eraId) return;
+    const range = (id: string) => () => {
+      const type = editorInstance.schema.nodes[CHAPTER_HEADING_NAME];
+      const block = type ? chapterBlocks(editorInstance.state.doc, type).find((item) => item.writingId === id) : undefined;
+      const heading = block && block.headingPos !== null ? editorInstance.state.doc.nodeAt(block.headingPos) : null;
+      return block ? { from: heading ? block.headingPos! + heading.nodeSize : block.from, to: block.to } : null;
+    };
+    const release = loaded.rows.map((row) => registerLiveChapter(row.id, { editor: editorInstance, range: range(row.id), save: () => flushSaveRef.current() }));
+    return () => release.forEach((off) => off());
+  }, [editorInstance, loaded, scope.eraId]);
 
   /** Every edit: mark the book dirty and (re)arm the debounce. */
   const handleChange = () => {

@@ -13,7 +13,7 @@ const sourceFlag = args.indexOf('--source');
 const defaultSource = ['Hoard Hub', 'HoardLink'].map(name => path.join(root, '..', name)).find(candidate => existsSync(path.join(candidate, 'js', 'hoard-commons'))) ?? path.join(root, '..', 'HoardLink');
 const source = path.resolve(sourceFlag >= 0 ? args[sourceFlag + 1] : defaultSource);
 const destination = path.join(root, 'electron', 'vendor', 'hoard-commons');
-const files = ['family-materials.json', 'materials.js', 'media.js', 'text.js', 'web.js'];
+const files = ['fam-gestures.js', 'fam-proposals.js', 'family-materials.json', 'fonts/literata-italic.woff2', 'fonts/literata.woff2', 'fonts/radio-canada.woff2', 'gestures.js', 'hoard-theme.css', 'materials.js', 'media.js', 'proposal-tools.json', 'proposals.js', 'server.js', 'text.js', 'web.js'];
 const contents = await Promise.all(files.map(file => readFile(path.join(source, 'js', 'hoard-commons', file))));
 const license = await readFile(path.join(source, 'LICENSE'));
 const pyproject = await readFile(path.join(source, 'pyproject.toml'), 'utf8');
@@ -25,7 +25,7 @@ const manifest = Buffer.from(JSON.stringify({
   license: createHash('sha256').update(license).digest('hex'),
 }, null, 2) + '\n');
 const entries = [...files.map((file, i) => [file, contents[i]]), ['LICENSE', license], ['manifest.json', manifest]];
-if (!check) await mkdir(destination, { recursive: true });
+if (!check) await mkdir(path.join(destination, 'fonts'), { recursive: true });
 let drift = false;
 for (const [file, bytes] of entries) {
   const target = path.join(destination, file);

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Editor } from '@tiptap/react';
-import { Check, ChevronDown, GitCompareArrows, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { describeRevisions, getRevisionTracking, proposeRevision, resolveRevisions, setRevisionTracking, type RevisionSummary } from '@/engines/writings/revisions';
 import { chapterBlocks, CHAPTER_HEADING_NAME } from '../chapterHeading/chapterBlocks';
 
@@ -131,13 +131,11 @@ export default function RevisionControls({ editor, locale = 'es' }: { editor: Ed
     try { setRevisionTracking(editor, { enabled: tracking.enabled, author: tracking.author, source: tracking.source, ...patch }); feedback(''); }
     catch (error) { feedback('', error instanceof Error ? error.message : copy.error); }
   };
-  return <div data-revision-controls className="w-full min-w-0 border-b border-border bg-surface/50 px-2 py-1.5">
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className={button} aria-label={copy.panel} aria-controls={panelId} aria-expanded={open} onClick={() => setOpen(value => !value)}><GitCompareArrows size={15} aria-hidden="true" />{copy.title}<ChevronDown size={13} aria-hidden="true" /></button>
-      <label className="inline-flex items-center gap-2 text-xs text-text-primary"><input type="checkbox" role="switch" className="accent-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold" aria-label={copy.track} checked={tracking.enabled} disabled={!editable} onChange={event => configure({ enabled: event.target.checked })} />{copy.track}</label>
-      {tracking.warning && <span role="status" className="text-xs text-text-secondary">{tracking.warning.startsWith('This structural edit was kept normally;') ? copy.trackingScope : tracking.warning}</span>}
-    </div>
-    {open && <section id={panelId} aria-label={copy.panel} className="mt-3 min-w-0 space-y-3 text-xs text-text-primary" onKeyDown={event => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } }}>
+  return <div data-revision-controls className="wh-fold">
+    <button type="button" className="wh-fold-button" aria-label={copy.panel} aria-controls={panelId} aria-expanded={open} onClick={() => setOpen(value => !value)}>{copy.title}</button>
+    <label className="wh-track" data-on={open || tracking.enabled || undefined}><input type="checkbox" role="switch" className="h-int" aria-label={copy.track} checked={tracking.enabled} disabled={!editable} onChange={event => configure({ enabled: event.target.checked })} />{copy.track}</label>
+    {tracking.warning && <span role="status" className="text-xs text-text-secondary">{tracking.warning.startsWith('This structural edit was kept normally;') ? copy.trackingScope : tracking.warning}</span>}
+    {open && <section id={panelId} aria-label={copy.panel} className="wh-fold-body min-w-0 space-y-3 text-xs text-text-primary" onKeyDown={event => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } }}>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">{copy.author}<input className={control} aria-label={copy.author} value={tracking.author} disabled={!editable} onChange={event => configure({ author: event.target.value })} /></label>
         <label className="flex min-w-0 flex-1 flex-col gap-1">{copy.source}<input className={control} aria-label={copy.source} value={tracking.source} disabled={!editable} onChange={event => configure({ source: event.target.value })} /></label>

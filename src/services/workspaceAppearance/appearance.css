@@ -20,7 +20,6 @@
 .workspace-appearance-pane[data-workspace-performance] [class*='bg-black/'] { background-color: var(--color-deep); }
 .workspace-appearance-pane[data-workspace-performance] [class*='blur'] { filter: none !important; }
 .workspace-appearance-pane[data-workspace-performance] > .workspace-decoration { display: none; }
-.workspace-appearance-form { max-width: 64rem; }
 .workspace-appearance-form[open] .appearance-disclosure { transform: rotate(180deg); }
 .workspace-appearance-form input, .workspace-appearance-form select { accent-color: var(--color-accent-gold); color-scheme: inherit; }
 .workspace-appearance-form input:focus-visible, .workspace-appearance-form select:focus-visible, .workspace-appearance-form button:focus-visible, .workspace-appearance-form summary:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 2px; }

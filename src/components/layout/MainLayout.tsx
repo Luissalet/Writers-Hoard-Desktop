@@ -29,6 +29,7 @@ export default function MainLayout() {
   const loadLocale = useLocaleStore(state => state.loadLocale);
   const loadMotion = useAppStore(state => state.loadMotion);
   const loadSidebar = useAppStore(state => state.loadSidebar);
+  const setLook = useAppStore(state => state.setLook);
   const [focus] = useState(createWorkspaceFocusController);
   const focusState = useSyncExternalStore(focus.subscribe, focus.getState, focus.getState);
   const exclusivePane = useSyncExternalStore(focus.subscribe, focus.getExclusivePane, focus.getExclusivePane);
@@ -57,8 +58,9 @@ export default function MainLayout() {
       loadLocale(),
       loadMotion(),
       loadSidebar(),
+      setLook(useAppStore.getState().look),
     ]).catch(error => console.error('Application initialization failed', error));
-  }, [loadAiSettings, loadLocale, loadMotion, loadSidebar]);
+  }, [loadAiSettings, loadLocale, loadMotion, loadSidebar, setLook]);
 
   // The sidebar's hide key, bound to the window like the palette's: it has to
   // work from inside the chapter editor, which is exactly where a writer

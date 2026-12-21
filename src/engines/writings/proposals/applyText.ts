@@ -12,6 +12,7 @@ import { Fragment, Slice, type Mark, type Node as PmNode } from '@tiptap/pm/mode
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { closeHistory } from '@tiptap/pm/history';
 import { diffText } from './diff';
+import { readEmphasis } from './emphasis';
 import { blockAt, PARAGRAPH_BREAK, positionAt, rangesOf, textMapOf, type TextMap } from './textMap';
 
 const TRACKED = new Set(['whRevisionInsertion', 'whRevisionDeletion']);
@@ -37,13 +38,14 @@ function inlineOf(doc: PmNode, line: string, marks: readonly Mark[]): PmNode[] {
 
 /**
  * A transaction that leaves the text of `range` reading `next`, or null when it
- * already does. The document text afterwards is exactly `next`.
+ * already does. The document text afterwards is exactly `next`, except that
+ * *italics* and **bold** written in it become formatting.
  */
 export function applyTextChange(state: EditorState, next: string, range?: { from: number; to: number }): Transaction | null {
   const map = textMapOf(state.doc, range);
-  const target = next.replace(/\r\n?/g, '\n');
+  const { text: target, marks: emphasis } = readEmphasis(next.replace(/\r\n?/g, '\n'), map.text);
   const hunks = diffText(map.text, target);
-  if (!hunks.length) return null;
+  if (!hunks.length && !emphasis.length) return null;
   const tr = closeHistory(state.tr);
   for (const hunk of [...hunks].reverse()) {
     const marks = marksFor(state.doc, map, hunk.start, hunk.end);
@@ -79,6 +81,13 @@ export function applyTextChange(state: EditorState, next: string, range?: { from
     lines[lines.length - 1].push(...kept);
     const content = Fragment.fromArray(lines.map(line => paragraph.create(attrs, line)));
     tr.replace(from, to, lines.length === 1 ? new Slice(Fragment.fromArray(lines[0]), 0, 0) : new Slice(content, 1, 1));
+  }
+  if (emphasis.length) {
+    const after = textMapOf(tr.doc, range && { from: range.from, to: tr.mapping.map(range.to) });
+    for (const { start, end, mark } of emphasis) {
+      const type = state.schema.marks[mark];
+      if (type) for (const piece of rangesOf(after, start, end)) tr.addMark(piece.from, piece.to, type.create());
+    }
   }
   return tr;
 }

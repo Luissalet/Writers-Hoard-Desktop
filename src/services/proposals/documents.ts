@@ -1,0 +1,138 @@
+// ============================================================================
+// Reading and writing this app's things for the family's proposals
+// ============================================================================
+//
+// A chapter is { title, synopsis, text }; a card is { title, aliases, fields,
+// text }. `text` is plain: paragraphs separated by a blank line, as the editor
+// shows them. Writing goes through the operations the screens use, so a kept
+// change leaves the usual version behind, and through the open editor when the
+// chapter is on screen.
+
+import { db } from '@/db';
+import { updateCodexEntry } from '@/db/operations';
+import { notifyDataChanged } from '@/engines/_shared/dataChanged';
+import { PROPOSAL_WRITE } from '@/components/editor/proposals/meta';
+import { eraWritingOperations } from '@/services/worldEras/writings';
+import { markdownToTiptapHtml } from '@/services/aiBridge/markdown';
+import { BridgeError, type ToolArgs } from '@/services/aiBridge/tools/shared';
+import { isAliasField, readAliases, replaceAliases } from '@/services/codexReference/aliases';
+import { applyTextChange } from '@/engines/writings/proposals/applyText';
+import { changedChapterHtml, chapterPlainText, parseChapter } from '@/engines/writings/proposals/chapterText';
+import { proposedText } from '@/engines/writings/proposals/emphasis';
+import { liveChapter, liveTitle } from '@/engines/writings/proposals/liveChapters';
+import { PARAGRAPH_BREAK, textMapOf } from '@/engines/writings/proposals/textMap';
+import { sanitizeRichHtml } from '@/utils/sanitizeRichHtml';
+import { countWords } from '@/utils/text';
+import type { CodexEntry } from '@/types';
+
+type Doc = Record<string, unknown>;
+const CODEX = new Set(['character', 'place', 'codex']);
+
+function chapterText(id: string, html: string): string {
+  const live = liveChapter(id);
+  return live ? textMapOf(live.editor.state.doc, live.range?.() ?? undefined).text : chapterPlainText(html);
+}
+
+export async function loadProposalDocument(kind: string, id: string): Promise<Doc | null> {
+  if (kind === 'writing') {
+    const row = await db.writings.get(id);
+    return row ? { title: liveTitle(id)?.read() ?? row.title, synopsis: row.synopsis ?? '', text: chapterText(id, row.content) } : null;
+  }
+  if (CODEX.has(kind)) {
+    const entry = await db.codexEntries.get(id);
+    if (!entry) return null;
+    const fields = Object.fromEntries(Object.entries(entry.fields ?? {}).filter(([key, value]) => !isAliasField(key) && typeof value === 'string'));
+    return { title: entry.title, aliases: readAliases(entry.fields).join(', '), fields, text: chapterPlainText(entry.content) };
+  }
+  return null;
+}
+
+const told = (table: string, entityId: string, projectId: string) => notifyDataChanged({ source: 'ai', tool: 'proposal_decide', table, entityId, projectId });
+
+async function writeChapter(id: string, path: string, value: string): Promise<void> {
+  const row = await db.writings.get(id);
+  if (!row) throw new BridgeError('not-found', 'The chapter no longer exists.');
+  const ops = eraWritingOperations({ projectId: row.projectId });
+  if (path === 'text') {
+    const live = liveChapter(id);
+    if (live) {
+      const tr = applyTextChange(live.editor.state, value, live.range?.() ?? undefined);
+      // Not a step of the author's own history: it is taken back from the proposal, whole.
+      if (!tr) return;
+      live.editor.view.dispatch(tr.setMeta(PROPOSAL_WRITE, true).setMeta('addToHistory', false));
+      // «Kept» is said once it is in the library too, not only on the page.
+      await new Promise(resolve => setTimeout(resolve, 40));
+      await live.save?.();
+      return;
+    }
+    const content = changedChapterHtml(row.content, value);
+    if (content === null) return;
+    const clean = sanitizeRichHtml(content);
+    const done = await ops.replaceWritingWithSnapshot(id, { content: clean, wordCount: countWords(clean) }, row.updatedAt);
+    if (done.status !== 'applied') throw new BridgeError('conflict', 'The chapter changed while the proposal was being written.');
+  } else if (path === 'title') {
+    const live = liveTitle(id);
+    if (live) { live.write(value); return; }
+    await ops.updateWriting(id, { title: value }, row.updatedAt);
+  } else if (path === 'synopsis') await ops.updateWriting(id, { synopsis: value }, row.updatedAt);
+  else throw new BridgeError('bad-args', `A chapter has no «${path}».`);
+  told('writings', id, row.projectId);
+}
+
+async function writeCard(id: string, parts: string[], value: unknown, remove: boolean): Promise<void> {
+  const entry = await db.codexEntries.get(id);
+  if (!entry) throw new BridgeError('not-found', 'The card no longer exists.');
+  const text = remove ? '' : String(value ?? ''), changes: Partial<CodexEntry> = {};
+  if (parts[0] === 'title' && text.trim()) changes.title = text.trim();
+  else if (parts[0] === 'aliases') changes.fields = replaceAliases(entry.fields, text.split(',').map(alias => alias.trim()).filter(Boolean));
+  else if (parts[0] === 'fields' && parts.length === 2) { const fields = { ...entry.fields }; if (remove) delete fields[parts[1]]; else fields[parts[1]] = text; changes.fields = fields; }
+  else if (parts[0] === 'text') { const content = changedChapterHtml(entry.content, text); if (content === null) return; changes.content = sanitizeRichHtml(content); }
+  else throw new BridgeError('bad-args', `A card has no «${parts.join('/')}».`);
+  await updateCodexEntry(id, changes);
+  told('codexEntries', id, entry.projectId);
+}
+
+export async function applyProposalChange(kind: string, id: string, parts: string[], value: unknown, remove: boolean): Promise<null> {
+  if (kind === 'writing') await writeChapter(id, parts.join('/'), remove ? '' : String(value ?? ''));
+  else if (CODEX.has(kind)) await writeCard(id, parts, value, remove);
+  else throw new BridgeError('bad-args', `Nothing is known about «${kind}».`);
+  return null;
+}
+
+/**
+ * What a normal call means as changes, for an agent working in propose mode:
+ * `{ uri, changes }`, or null when the call has to wait whole.
+ */
+export async function proposeFromCall(name: string, args: ToolArgs): Promise<{ uri: string; changes: Doc[] } | null> {
+  const id = typeof args.id === 'string' ? args.id : '';
+  if (!id || args.eraId) return null;
+  const known = Object.keys(args).filter(key => args[key] !== undefined && key !== 'id' && key !== 'projectId');
+  if (name === 'wh_update_writing' || name === 'wh_append_writing') {
+    const allowed = new Set(['title', 'synopsis', 'content']);
+    if (known.some(key => !allowed.has(key))) return null;
+    const doc = await loadProposalDocument('writing', id);
+    if (!doc) return null;
+    const changes: Doc[] = [];
+    if (typeof args.title === 'string') changes.push({ path: 'title', after: args.title });
+    if (typeof args.synopsis === 'string') changes.push({ path: 'synopsis', after: args.synopsis });
+    if (typeof args.content === 'string') {
+      const current = String(doc.text), next = proposedText(parseChapter(sanitizeRichHtml(markdownToTiptapHtml(args.content))), current);
+      changes.push({ path: 'text', after: name === 'wh_append_writing' ? [current, next].filter(Boolean).join(PARAGRAPH_BREAK) : next });
+    }
+    return { uri: `hoard://writer/writing/${encodeURIComponent(id)}`, changes };
+  }
+  if (name === 'wh_update_codex_entry') {
+    const allowed = new Set(['title', 'content', 'fields', 'aliases']);
+    if (known.some(key => !allowed.has(key))) return null;
+    const entry = await db.codexEntries.get(id);
+    if (!entry) return null;
+    const current = chapterPlainText(entry.content), changes: Doc[] = [];
+    if (typeof args.title === 'string') changes.push({ path: 'title', after: args.title });
+    if (Array.isArray(args.aliases)) changes.push({ path: 'aliases', after: args.aliases.join(', ') });
+    if (args.fields && typeof args.fields === 'object') for (const [key, value] of Object.entries(args.fields)) if (!isAliasField(key)) changes.push({ path: `fields/${key.replaceAll('%', '%25').replaceAll('/', '%2F')}`, after: String(value) });
+    if (typeof args.content === 'string') changes.push({ path: 'text', after: proposedText(parseChapter(sanitizeRichHtml(markdownToTiptapHtml(args.content))), current) });
+    const kind = entry.type === 'character' ? 'character' : entry.type === 'location' ? 'place' : 'codex';
+    return { uri: `hoard://writer/${kind}/${encodeURIComponent(id)}`, changes };
+  }
+  return null;
+}

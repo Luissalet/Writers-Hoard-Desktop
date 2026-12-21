@@ -348,6 +348,7 @@ export interface ElectronAPI {
   isDesktop: true;
   platform: string;
   openWindowMenu: () => void;
+  setWindowLook?: (look: 'dark' | 'light') => void;
   media: import('./engines/media/voiceTypes').VoiceRuntimeAPI & {
     saveTeleprompterMp4: (webm: ArrayBuffer, suggestedName: string) => Promise<SaveResult>;
     /** Optional: absent in older shells and in the web build. */
@@ -490,6 +491,11 @@ export interface ElectronAPI {
     open: (request: FamilyOpenRequest) => Promise<FamilyOpenResponse>;
     /** Ask the family's central memory, through the hub. */
     recall: (request: FamilyRecallRequest) => Promise<FamilyRecallResponse>;
+  };
+  /** Changes an agent proposes for a chapter or a card (electron/aibridge/familyProposals.ts). */
+  proposals?: {
+    call: (request: import('@/services/proposals/protocol').ProposalRequest) => Promise<unknown>;
+    onChanged: (callback: (detail: { type: string; uri?: string; proposal?: string }) => void) => () => void;
   };
   ollama: {
     getStatus: () => Promise<OllamaStatus>;

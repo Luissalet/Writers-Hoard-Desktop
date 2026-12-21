@@ -8,7 +8,7 @@
 // resolved at runtime from node_modules (electron-updater/ffmpeg-static are
 // production deps; ffmpeg-static is also asar-unpacked for execution).
 
-import { copyFile, readFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -32,25 +32,28 @@ const common = {
  * The family's shared modules are ES modules that find their data beside
  * themselves and carry a command line. In the CommonJS bundle, "beside" is
  * dist-electron and the command line (a top-level await) has no place.
+ * `link` is what stands for the family client those modules import.
  */
-const sharedModules = {
+const sharedModules = link => ({
   define: { 'import.meta.url': '__whModuleUrl' },
   banner: { js: "const __whModuleUrl = require('node:url').pathToFileURL(__filename).href;" },
   plugins: [{
     name: 'shared-modules',
     setup(builder) {
+      builder.onResolve({ filter: /^\.\.\/hoard-link\.js$/ }, () => ({ path: path.join(ROOT, link) }));
       builder.onLoad({ filter: /vendor[\\/]hoard-commons[\\/][^\\/]+\.js$/ }, async ({ path: file }) => ({
         loader: 'js',
         contents: (await readFile(file, 'utf8')).replace(/^if \(process\.argv\[1\] && import\.meta\.url [^\r\n]*$/m, ''),
       }));
     },
   }],
-};
+});
 
 await Promise.all([
   build({ ...common, entryPoints: ['electron/entityDetection/worker.ts'], outfile: 'dist-electron/entityDetection/worker.cjs' }),
   build({ ...common, entryPoints: ['electron/visualSearch/worker.ts'], outfile: 'dist-electron/visualSearch/worker.cjs' }),
-  build({ ...common, ...sharedModules, entryPoints: ['electron/main.ts'], outfile: 'dist-electron/main.cjs' }),
+  build({ ...common, ...sharedModules('electron/aibridge/hoardLink.ts'), entryPoints: ['electron/main.ts'], outfile: 'dist-electron/main.cjs' }),
+  build({ ...common, ...sharedModules('electron/familyPage/link.ts'), entryPoints: ['electron/familyPage/server.ts'], outfile: 'dist-electron/familyPage.cjs' }),
   build({ ...common, entryPoints: ['electron/preload.ts'], outfile: 'dist-electron/preload.cjs' }),
   build({ ...common, entryPoints: ['electron/migrationPreload.ts'], outfile: 'dist-electron/migrationPreload.cjs' }),
   // La Forja: the worldgen engine bundled for dedicated OS processes.
@@ -87,6 +90,8 @@ await Promise.all([
     outfile: 'dist-electron/aibridge/mcpStdio.cjs',
   }),
 ]);
-await copyFile(path.join(ROOT, 'electron/vendor/hoard-commons/family-materials.json'), path.join(ROOT, 'dist-electron/family-materials.json'));
+await mkdir(path.join(ROOT, 'dist-electron/fonts'), { recursive: true });
+await Promise.all(['family-materials.json', 'proposal-tools.json', 'proposals.js', 'gestures.js', 'hoard-theme.css', 'fonts/radio-canada.woff2', 'fonts/literata.woff2', 'fonts/literata-italic.woff2']
+  .map(file => copyFile(path.join(ROOT, 'electron/vendor/hoard-commons', file), path.join(ROOT, 'dist-electron', file))));
 
 console.log('[electron] bundled main.cjs + preload.cjs + forge/*.cjs + aibridge/mcpStdio.cjs + wikiHosting/writer-wiki-host.cjs → dist-electron/');

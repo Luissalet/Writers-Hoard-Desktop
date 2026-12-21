@@ -53,6 +53,7 @@ import type { Citation } from '@/types/projectTools';
 import { AdvancedEditorToolbar, TableControls, createAdvancedExtensions } from './advanced';
 import DocumentTools from './documents/DocumentTools';
 import { createRevisionExtensions } from '@/engines/writings/revisions';
+import { registerLiveChapter } from '@/engines/writings/proposals/liveChapters';
 import RevisionControls from './revisions/RevisionControls';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
@@ -138,6 +139,10 @@ interface TiptapEditorProps {
   referenceContext?: { projectId: string; scopeId: string; entryId?: string;eraId?:string };
   /** Optional. Extra buttons rendered at the end of the toolbar's left group. */
   toolbarExtra?: React.ReactNode;
+  /** `page`: the editor is the screen (a chapter), not a field in one. No frame, the tools stay in view and the text sits on a sheet. */
+  surface?: 'page';
+  /** Shown at the head of the sheet, above the text: the chapter's title. */
+  heading?: React.ReactNode;
   /**
    * `flow` (default) is the continuous editor; `page` sets the prose on
    * fixed-size sheets. The wrapper carries it as `data-editor-layout`, and
@@ -227,9 +232,7 @@ function ToolButton({ active, onClick, title, pressed, children }: {
       title={title}
       aria-label={pressed === undefined ? undefined : title}
       aria-pressed={pressed}
-      className={`p-1.5 rounded transition ${
-        active ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-muted hover:text-text-primary hover:bg-elevated'
-      }`}
+      data-on={active || undefined}
     >
       {children}
     </button>
@@ -248,6 +251,8 @@ export default function TiptapEditor({
   onEditorReady,
   copilotIdentity, entityCandidateContext,
   toolbarExtra,
+  surface,
+  heading,
   layout = 'flow',
   pageLayout,
   footnoteStyle = 'numbers',
@@ -402,6 +407,11 @@ export default function TiptapEditor({
     return () => { if (!editor.isDestroyed) editor.unregisterPlugin(inlineMentionsKey); };
   }, [editor, editorialProjectId, mentionEntries, referenceEntryId, referenceScopeId, projectDictionaries, pane?.navigate, entityDetectionPreferences]);
   const copilotKind = copilotIdentity?.kind;
+  // A change kept from anywhere is written into the chapter that is open, not under it.
+  const liveWritingId = copilotKind === 'writings' && !editorialEraId ? copilotObjectId : undefined;
+  const saveNow = useRef(prepareExternal);
+  useEffect(() => { saveNow.current = prepareExternal; }, [prepareExternal]);
+  useEffect(() => editor && liveWritingId ? registerLiveChapter(liveWritingId, { editor, save: async () => saveNow.current?.() }) : undefined, [editor, liveWritingId]);
   useEffect(() => {
     if (!editor || !copilotProjectId || !copilotObjectId || !copilotKind) return;
     return registerCopilotEditor(editor, { projectId: copilotProjectId, objectId: copilotObjectId, kind: copilotKind, paneId: pane?.instanceId });
@@ -657,7 +667,7 @@ export default function TiptapEditor({
       data-reading-measure={reading.measure}
       data-editor-layout={layout}
       data-footnote-style={footnoteStyle}
-      className="tiptap-editor relative border border-border rounded-lg overflow-hidden bg-elevated"
+      className={surface === 'page' ? 'tiptap-editor wh-surface-page relative' : 'tiptap-editor relative border border-border rounded-lg overflow-clip bg-elevated'}
     >
       {/* Floating selection actions over a non-empty selection. */}
       {dictionarySelection && dictionarySelection.projectId === editorialProjectId && dictionarySelection.eraId === editorialEraId && <Suspense fallback={null}><SelectionDictionaryDialog key={`${editorialProjectId}:${editorialEraId ?? 'base'}`} projectId={dictionarySelection.projectId} eraId={dictionarySelection.eraId} selection={dictionarySelection.text} onClose={() => { setDictionarySelection(undefined); editor.commands.focus(); }} /></Suspense>}
@@ -713,8 +723,9 @@ export default function TiptapEditor({
           )}
         </div>
       )}
-      {/* Toolbar */}
-      <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border bg-surface/50 flex-wrap">
+      {/* One row of tools. Formatting, changes and document drawers open under it. */}
+      <div className="wh-editor-chrome" data-editor-chrome>
+      <div className="wh-tools">
         <ToolButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
           <Bold size={16} />
         </ToolButton>
@@ -777,15 +788,14 @@ export default function TiptapEditor({
         </ToolButton>
       </div>
 
-      {/* Find & replace, inside the document it searches */}
-      <details className="border-b border-border bg-surface/50" data-editor-advanced-disclosure>
-        <summary className="w-fit cursor-pointer rounded px-3 py-2 text-xs text-text-muted hover:text-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold">{locale === 'es' ? 'Formato avanzado' : 'Advanced formatting'}</summary>
+      <details data-editor-advanced-disclosure>
+        <summary title={locale === 'es' ? 'Formato avanzado' : 'Advanced formatting'}>{locale === 'es' ? 'Formato' : 'Format'}</summary>
         <AdvancedEditorToolbar editor={editor} locale={locale} />
       </details>
       <RevisionControls editor={editor} locale={locale} />
-      <details className="border-b border-border bg-surface/50" data-editor-document-tools>
-        <summary className="w-fit cursor-pointer rounded px-3 py-2 text-xs text-text-muted hover:text-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold">{locale === 'es' ? 'Referencias y herramientas del documento' : 'References and document tools'}</summary>
-      <div className="flex flex-wrap items-start gap-2 border-b border-border bg-surface/50 px-2 py-1.5">
+      <details data-editor-document-tools>
+        <summary title={locale === 'es' ? 'Referencias y herramientas del documento' : 'References and document tools'}>{locale === 'es' ? 'Documento' : 'Document'}</summary>
+      <div className="flex flex-wrap items-start gap-2 px-2 py-1.5">
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><EditorialControls editor={editor} locale={locale} references={editorialReferences ?? []} /></div>
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><HeadingNavigator editor={editor} locale={locale} /></div>
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><ProofingControls editor={editor} locale={locale} projectId={editorialProjectId} /></div>
@@ -799,6 +809,8 @@ export default function TiptapEditor({
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><DocumentTools editor={editor} locale={locale} /></div>
       </div>
       </details>
+      </div>
+      {/* Find & replace, inside the document it searches */}
       {findSession && (
         <FindReplaceBar
           editor={editor}
@@ -844,7 +856,10 @@ export default function TiptapEditor({
       )}
 
       {/* Editor */}
-      <EditorContent editor={editor} />
+      <div className="wh-paper">
+        {heading}
+        <EditorContent editor={editor} />
+      </div>
       <TableControls editor={editor} locale={locale} />
       <SlashMenu editor={editor} wrapperRef={wrapperRef} locale={locale} />
       <SlashToolHost editor={editor} locale={locale} projectId={editorialProjectId} eraId={editorialEraId} />

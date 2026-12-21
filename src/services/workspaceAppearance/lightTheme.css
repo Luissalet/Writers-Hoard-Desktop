@@ -1,0 +1,47 @@
+/* The same names as defaultTheme.css over paper grey. */
+:root[data-theme='light'] {
+  --color-deep: #ececea;
+  --color-surface: #f5f5f3;
+  --color-elevated: #ffffff;
+  --color-border: #cbccc9;
+  --color-border-hover: #9c9d99;
+  --color-text-primary: #1c1d1c;
+  --color-text-muted: #4b4c4a;
+  --color-text-dim: #575855;
+  --color-accent-gold: #7b5200;
+  color-scheme: light;
+}
+:root[data-theme='light'] {
+  --color-accent-amber: #7b5200;
+  --color-accent-plum: #8a8b88;
+  --color-accent-plum-light: #4b4c4a;
+  --color-purple-300: #3c3d3b;
+  --color-purple-400: #4b4c4a;
+  --color-purple-500: #8a8b88;
+  --color-violet-300: #3c3d3b;
+  --color-violet-400: #4b4c4a;
+  --color-violet-500: #8a8b88;
+  --color-blue-300: #2f5a72;
+  --color-blue-400: #3b6d88;
+  --color-blue-500: #5f8aa1;
+  --color-sky-300: #2f5a72;
+  --color-sky-400: #3b6d88;
+  --color-sky-500: #5f8aa1;
+  --color-emerald-300: #2b6033;
+  --color-emerald-400: #34723c;
+  --color-emerald-500: #5d9465;
+  --color-green-300: #2b6033;
+  --color-green-400: #34723c;
+  --color-green-500: #5d9465;
+  --color-red-300: #8d2517;
+  --color-red-400: #a12e1f;
+  --color-red-500: #b83a29;
+  --color-rose-400: #a12e1f;
+  --color-rose-500: #b83a29;
+  --color-amber-300: #694500;
+  --color-amber-400: #7b5200;
+  --color-amber-500: #a8730a;
+  --color-success: #34723c;
+  --color-warning: #7b5200;
+  --color-danger: #a12e1f;
+}

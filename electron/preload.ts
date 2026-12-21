@@ -359,6 +359,8 @@ const api = {
   isDesktop: true as const,
   platform: process.platform,
   openWindowMenu: (): void => ipcRenderer.send('window:openMenu'),
+  /** The native caption buttons follow the look of the page. */
+  setWindowLook: (look: 'dark' | 'light'): void => ipcRenderer.send('window:look', look),
 
   // Export pipelines that need native muscle (ffmpeg, PDF printing, save dialog).
   media: {
@@ -608,6 +610,16 @@ const api = {
     open: (request: FamilyOpenRequest): Promise<FamilyOpenResponse> => ipcRenderer.invoke('family:open', request),
     // A question to the family's central memory, through the hub.
     recall: (request: FamilyRecallRequest): Promise<FamilyRecallResponse> => ipcRenderer.invoke('family:recall', request),
+  },
+
+  // Changes an agent proposes for a chapter or a card (electron/aibridge/familyProposals.ts).
+  proposals: {
+    call: (request: unknown): Promise<unknown> => ipcRenderer.invoke('proposals:call', request),
+    onChanged: (callback: (detail: { type: string; uri?: string; proposal?: string }) => void): (() => void) => {
+      const listener = (_e: unknown, detail: { type: string; uri?: string; proposal?: string }) => callback(detail);
+      ipcRenderer.on('proposals:changed', listener);
+      return () => ipcRenderer.removeListener('proposals:changed', listener);
+    },
   },
 
   updates: {

@@ -134,14 +134,13 @@ export default function ProjectDetail() {
         subtitle={`${t(`project.type.${project.type}`)} · ${t(`project.status.${project.status}`)}`}
       />
 
-      {/* What the family's other apps hold about the project, or about the chapter
-          or codex entry the address names. Only that title or name is sent. */}
-      {window.electronAPI?.family?.recall && <ProjectFamilyRelated projectId={project.id} projectTitle={project.title} />}
-
       <div className="flex-1 overflow-hidden flex flex-col">
         {error && <ReadErrorNotice onRetry={refresh} />}
         {/* Engine content — no more tab bar */}
-        <ProjectWorkspace key={id} projectId={id!} engines={engines}>
+        <ProjectWorkspace key={id} projectId={id!} engines={engines}
+          /* What the family's other apps hold about the project, or about the chapter
+             or codex entry the address names. Only that title or name is sent. */
+          related={window.electronAPI?.family?.recall && <ProjectFamilyRelated projectId={project.id} projectTitle={project.title} />}>
           {tab === 'overview' ? (
             <EngineErrorBoundary
               resetKey={`${id}:overview`}

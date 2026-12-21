@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Accessibility, BookOpen, Bot, ChevronRight, Globe, Sparkles } from 'lucide-react';
+import { Accessibility, BookOpen, Bot, ChevronRight, Globe, Sparkles, SunMoon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/common/Modal';
 import { useLocaleStore, type Locale } from '@/stores/localeStore';
@@ -70,6 +70,8 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
   const reading = useAppStore((s) => s.reading);
   const setReading = useAppStore((s) => s.setReading);
   const loadReading = useAppStore((s) => s.loadReading);
+  const look = useAppStore((s) => s.look);
+  const setLook = useAppStore((s) => s.setLook);
   const motion = useAppStore((s) => s.motion);
   const setMotion = useAppStore((s) => s.setMotion);
   const loadMotion = useAppStore((s) => s.loadMotion);
@@ -200,6 +202,26 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
               { id: 'full', label: t('settings.motion.full') },
             ]}
             onChange={(preference) => void setMotion(preference)}
+          />
+        </section>
+
+        <div className="border-t border-border" />
+
+        {/* ── Look: the family's dark and light ── */}
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <SunMoon size={14} className="text-accent-gold" aria-hidden="true" />
+            <h3 className="text-sm font-medium text-text-primary">{t('settings.look')}</h3>
+          </div>
+          <Choice
+            label={t('settings.look')}
+            value={look}
+            options={[
+              { id: 'dark', label: t('settings.look.dark') },
+              { id: 'light', label: t('settings.look.light') },
+              { id: 'system', label: t('settings.look.system') },
+            ]}
+            onChange={setLook}
           />
         </section>
 

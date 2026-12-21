@@ -8,6 +8,7 @@ export type ReadingMeasure = 'narrow' | 'wide';
 export type ReadingLayout = 'flow' | 'page';
 export type ReadingPageSize = 'a4' | 'letter';
 export type MotionPreference = 'system' | 'reduce' | 'full';
+export type LookPreference = 'dark' | 'light' | 'system';
 
 /** How the manuscript is set. Interface chrome is not affected. */
 export interface ReadingPreferences {
@@ -37,6 +38,8 @@ const DEFAULT_READING: ReadingPreferences = {
 
 const READING_KEY = 'ui_reading';
 const MOTION_KEY = 'ui_motion';
+/** Read before the first paint by public/renderer-prelude.js, so it is in localStorage. */
+const LOOK_KEY = 'wh:look';
 const SIDEBAR_KEY = 'ui_sidebar';
 
 /**
@@ -80,6 +83,20 @@ const LAYOUTS: readonly ReadingLayout[] = ['flow', 'page'];
 const PAGE_SIZES: readonly ReadingPageSize[] = ['a4', 'letter'];
 const MOTION_PREFERENCES: readonly MotionPreference[] = ['system', 'reduce', 'full'];
 
+const LOOKS: readonly LookPreference[] = ['dark', 'light', 'system'];
+const lightScreen = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches;
+
+function readLook(): LookPreference {
+  try { return pick(LOOKS, localStorage.getItem(LOOK_KEY), 'dark'); } catch { return 'dark'; }
+}
+
+function applyLook(look: LookPreference): void {
+  if (typeof document === 'undefined') return;
+  const light = look === 'light' || (look === 'system' && lightScreen());
+  if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  void window.electronAPI?.setWindowLook?.(light ? 'light' : 'dark');
+}
+
 function applyMotionPreference(preference: MotionPreference): void {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.motion = preference;
@@ -122,6 +139,7 @@ interface AppState {
   readingLoaded: boolean;
   motion: MotionPreference;
   motionLoaded: boolean;
+  look: LookPreference;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebarHidden: () => void;
@@ -133,6 +151,7 @@ interface AppState {
   setShowEngineManager: (open: boolean) => void;
   setReading: (patch: Partial<ReadingPreferences>) => Promise<void>;
   loadReading: () => Promise<void>;
+  setLook: (look: LookPreference) => void;
   setMotion: (preference: MotionPreference) => Promise<void>;
   loadMotion: () => Promise<void>;
 }
@@ -154,6 +173,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   readingLoaded: false,
   motion: 'system',
   motionLoaded: false,
+  look: readLook(),
   toggleSidebar: () => {
     const open = !get().sidebarOpen;
     set({ sidebarOpen: open, sidebarLoaded: true });
@@ -207,6 +227,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         set({ readingLoaded: true });
       });
     await readingRead;
+  },
+
+  setLook: (look) => {
+    set({ look });
+    try { localStorage.setItem(LOOK_KEY, look); } catch { /* kept for this session */ }
+    applyLook(look);
   },
 
   setMotion: async (motion) => {

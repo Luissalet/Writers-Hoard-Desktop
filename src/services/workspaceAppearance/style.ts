@@ -10,7 +10,7 @@ export function appearanceContrast(a: string, b: string): number {
 type WorkspaceStyle = CSSProperties & Record<`--${string}`, string | number | undefined>;
 export function workspaceAppearanceStyle(values: WorkspaceAppearanceValues): WorkspaceStyle {
   const customized = values.mode || values.background || values.accent;
-  const background = values.background ?? (values.mode === 'light' ? '#f3efe6' : '#17191a');
+  const background = values.background ?? (values.mode === 'light' ? '#ececea' : '#212120');
   const light = appearanceContrast('#000000', background) > appearanceContrast('#ffffff', background), ink = light ? '#000000' : '#ffffff';
   const surface = mix(background, light ? '#ffffff' : '#000000', .045), elevated = mix(background, light ? '#ffffff' : '#000000', .09);
   const readable = (color: string) => { let result = color; for (let i = 0; i < 60 && [background, surface, elevated].some(target => appearanceContrast(result, target) < 4.5); i++) result = mix(result, ink, .12); return result; };

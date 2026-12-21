@@ -28,6 +28,8 @@ export async function testChapterText(): Promise<string[]> {
 
   html = change('—No puede ser —dijo.', '—No puede ser —dijo.\n\nY no podía.\n\nPero era.');
   assert(html.includes('<p>—No puede ser —dijo.</p><p>Y no podía.</p><p>Pero era.</p><blockquote>'), html);
+  html = change('—No puede ser —dijo.\n\n', '');
+  assert(html.includes('sin hablar.</p><blockquote><p>Relevo hecho.'), html);
   html = change('sin hablar.\n\n—No puede ser', 'sin hablar. —No puede ser');
   assert(!html.includes('hablar.</p><p>—No'), html);
   html = change('Uno\n\n', 'Primero\n\nSegundo\n\n');

@@ -100,14 +100,14 @@ export default function TagInput({ tags, onChange, placeholder, suggestions = []
 
   return (
     <div className="relative">
-      <div className="flex flex-wrap gap-1.5 p-2 bg-elevated border border-border rounded-lg min-h-[42px] focus-within:border-accent-gold transition">
+      <div className="flex min-h-8 flex-wrap items-center gap-1 rounded bg-[var(--hoard-campo)] px-1.5 py-1 shadow-[inset_0_0_0_1px_var(--hoard-linea),0_1px_0_var(--hoard-linea-suave)] focus-within:shadow-[inset_0_0_0_1px_var(--hoard-acento),0_0_0_1px_var(--hoard-acento)]">
         {tags.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-plum/20 text-accent-plum-light text-sm rounded"
+            className="h-ins gap-1"
           >
             {tag}
-            <button onClick={() => removeTag(tag)} className="hover:text-white transition" title={t('common.remove')} aria-label={t('common.remove')}>
+            <button onClick={() => removeTag(tag)} className="text-text-dim hover:text-text-primary" title={t('common.remove')} aria-label={t('common.remove')}>
               <X size={12} aria-hidden="true" />
             </button>
           </span>
@@ -120,7 +120,7 @@ export default function TagInput({ tags, onChange, placeholder, suggestions = []
           onKeyDown={handleKeyDown}
           onBlur={() => commitInput()}
           placeholder={tags.length === 0 ? resolvedPlaceholder : ''}
-          className="flex-1 min-w-[80px] bg-transparent border-none outline-none text-text-primary text-sm"
+          className="min-w-[80px] flex-1 border-none bg-transparent px-1 text-sm text-text-primary outline-none"
         />
       </div>
 

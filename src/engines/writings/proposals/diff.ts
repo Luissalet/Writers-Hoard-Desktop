@@ -9,9 +9,18 @@ const tokens = (text: string): string[] => text.match(TOKEN) ?? [];
 /** Above this many cells the middle is replaced whole instead of being compared. */
 const MAX_CELLS = 12_000_000;
 
-/** Of the two equal ways to take a word out or put one in, the one that leaves the space with the word after it. */
+/**
+ * Of the two equal ways to take a word out or put one in, the one that leaves
+ * the space with the word after it. A whole paragraph comes and goes with the
+ * break before it, so it belongs with the block above and not with a quote or
+ * a list that follows.
+ */
 function settle(before: string, hunk: TextHunk): TextHunk {
   const { start, end, text } = hunk;
+  if (start > 1 && before.slice(start - 2, start) === '\n\n') {
+    if (!text && end > start && before.slice(end - 2, end) === '\n\n') return { start: start - 2, end: end - 2, text };
+    if (start === end && text.endsWith('\n\n')) return { start: start - 2, end: end - 2, text: `\n\n${text.slice(0, -2)}` };
+  }
   if (start > 0 && before[start - 1] === ' ') {
     if (!text && end > start && before[end - 1] === ' ') return { start: start - 1, end: end - 1, text };
     if (start === end && text.endsWith(' ')) return { start: start - 1, end: end - 1, text: ` ${text.slice(0, -1)}` };

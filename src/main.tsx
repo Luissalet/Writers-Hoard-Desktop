@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import {ensureLocalRuntimeTools} from './engines/local/bootstrap'
+import { installFamilyGestures } from './services/familyGestures/install'
 
 // AI bridge: only the desktop shell has one, and only this window serves it.
 // Loaded dynamically so its tool table stays out of the entry chunk (the
@@ -13,6 +14,7 @@ await ensureLocalRuntimeTools();
 if (typeof window !== 'undefined' && window.electronAPI?.aiBridge) {
   void import('./services/aiBridge/dispatch')
 }
+if (window.electronAPI) installFamilyGestures()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

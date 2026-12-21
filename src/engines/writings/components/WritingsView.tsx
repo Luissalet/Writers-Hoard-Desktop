@@ -3,11 +3,11 @@ import ReaderBookCover from './ReaderBookCover';
 import {safeReaderPresentation} from '../readerPresentation';
 import ManuscriptsPanel from './ManuscriptsPanel';
 import {manuscriptProject,manuscriptMetadata,manuscriptSummary,manuscriptChapterUpdatedIso,selectManuscriptWritings,writingManuscriptId} from '../manuscripts';
-import {saveAuthoredWriting,dockMetadataAdvance} from '../toolDock/authoredSave';
+import {saveAuthoredWriting,cardOnlyChange} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import { useEraNavigate } from '@/services/worldEras/navigation';
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -49,6 +49,9 @@ import {
   List,
   Columns3,
   Rows3,
+  Moon,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -69,6 +72,12 @@ import { FOCUS_MODE_SHORTCUT, matchesShortcut, shortcutCaps } from '@/components
 import BookEditor from './BookEditor';
 import ParallelDraftWorkspace, { type ParallelWorkspaceStart } from './ParallelDraftWorkspace';
 import FocusChrome from './FocusChrome';
+import FocusControls from './FocusControls';
+import { statusName, useFocusPage, useFocusPrefs, useInspector, useMarginFits, usePaperTone, useViewportWidth, type InspectorTab } from './chapterPage';
+import './chapterPage.css';
+import ProposalMargin, { FieldProposal, ProposalBar, ProposalSheet } from '@/components/editor/proposals/ProposalMargin';
+import { useReview } from '@/components/editor/proposals/useReview';
+import { registerLiveTitle } from '../proposals/liveChapters';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
@@ -338,14 +347,15 @@ function WritingMetaFields({
   writing,
   tagSuggestions,
   onUpdate,
+  underSynopsis,
 }: {
   projectId: string;
   writing: Writing;
   tagSuggestions: string[];
   onUpdate: (id: string, changes: Partial<Writing>) => Promise<void>;
+  underSynopsis?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const pane = useEnginePane();
   const hours = useWorldCalendar(projectId)?.calendar.hoursPerDay;
   const timeField = useDebouncedField(writing.sceneTime ?? '', async (value) => {
     const time = value.trim();
@@ -363,21 +373,25 @@ function WritingMetaFields({
 
   return (
     <>
-    <div className={`grid grid-cols-1 gap-4 items-start ${pane?.width !== undefined ? pane.width >= 1024 ? 'grid-cols-[minmax(0,1fr)_320px]' : '' : 'lg:grid-cols-[minmax(0,1fr)_320px]'}`}>
+    <div className="grid gap-3.5">
+      <div>
       <label className="block">
-        <span className="block mb-1.5 text-[10px] text-text-dim uppercase tracking-wider font-medium">
+        <span className="wh-label">
           {t('writings.synopsisOptional')}
         </span>
-        <input
+        <textarea
+          rows={2}
           value={synopsisField.value}
           onChange={(e) => synopsisField.onChange(e.target.value)}
           onBlur={synopsisField.onBlur}
           placeholder={t('writings.synopsisPlaceholder')}
-          className="w-full px-3 py-2 bg-elevated border border-border rounded-lg text-sm text-text-primary outline-none focus:border-accent-gold transition"
+          className="h-campo field-sizing-content"
         />
       </label>
+      {underSynopsis}
+      </div>
       <div>
-        <span className="block mb-1.5 text-[10px] text-text-dim uppercase tracking-wider font-medium">
+        <span className="wh-label">
           {t('common.tags')}
         </span>
         <TagInput
@@ -388,27 +402,27 @@ function WritingMetaFields({
       </div>
     </div>
     <ChapterWorldDate projectId={projectId} writing={writing} onUpdate={onUpdate} />
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-      <label className="block text-sm text-text-muted">
-        {t('production.sceneTime')}
+    <div className="grid gap-3.5">
+      <label className="block">
+        <span className="wh-label">{t('production.sceneTime')}</span>
         <input
           value={timeField.value}
           onChange={event => timeField.onChange(event.target.value)}
           onBlur={timeField.onBlur}
           aria-invalid={invalidTime}
           placeholder="HH:mm"
-          className="mt-1 block w-full rounded-lg border border-border bg-elevated px-3 py-2 text-text-primary"
+          className="h-campo max-w-24"
         />
         {invalidTime && <span className="text-xs text-red-300">{t('production.invalidTime')}</span>}
       </label>
-      <label className="block text-sm text-text-muted">
-        {t('production.preserveDetails')}
+      <label className="block">
+        <span className="wh-label">{t('production.preserveDetails')}</span>
         <textarea
           value={detailsField.value}
           onChange={event => detailsField.onChange(event.target.value)}
           onBlur={detailsField.onBlur}
           rows={2}
-          className="mt-1 block w-full rounded-lg border border-border bg-elevated px-3 py-2 text-text-primary"
+          className="h-campo field-sizing-content"
         />
       </label>
     </div>
@@ -603,6 +617,13 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // failed, so there is nothing left for the app to try on its own.
   const [pendingClose, setPendingClose] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [focusPrefs, setFocusPrefs] = useFocusPrefs();
+  const [paper, setPaper] = usePaperTone();
+  const [inspector, setInspector] = useInspector();
+  const viewportWidth = useViewportWidth();
+  const chapterRootRef = useRef<HTMLDivElement>(null);
+  const chapterMainRef = useRef<HTMLDivElement>(null);
+  const reviewSurfaceRef = useRef<HTMLDivElement>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [recoveredDraft, setRecoveredDraft] = useState(false);
@@ -669,6 +690,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   } | null>(null);
   // Flow or page, A4 or Letter: the writer's reading preferences (global).
   const readingPrefs = useAppStore((s) => s.reading);
+  // Changes an agent proposes for the open chapter. An era's own version of a
+  // chapter shares its id with the base one, and proposals are about the base.
+  const review = useReview(openWriting && !scope.eraId ? `hoard://writer/writing/${encodeURIComponent(openWriting.id)}` : undefined, liveEditor, reviewSurfaceRef);
+  const marginFits = useMarginFits(chapterRootRef, chapterMainRef, openWriting?.id, readingPrefs.layout === 'page');
+  const focusSession = useFocusPage({ active: focusMode, editor: liveEditor, root: chapterRootRef, prefs: focusPrefs, words: countWords(editedContent) });
   const setReadingPrefs = useAppStore((s) => s.setReading);
   const pageCount = usePageCount(liveEditor);
   // Only while the panel is open: `editedContent` changes on every keystroke,
@@ -1073,6 +1099,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     return () => window.removeEventListener('keydown', handler);
   }, [openWriting, flushSave, pane, referencePrefs,canLeaveOwned]);
 
+  // A proposed title is written into the field that is open, like a proposed text into the page.
+  const liveTitleId = openWriting && !scope.eraId ? openWriting.id : undefined;
+  useEffect(() => liveTitleId ? registerLiveTitle(liveTitleId, { read: () => editorRef.current.title, write: setEditedTitle }) : undefined, [liveTitleId]);
+
   // Focus mode is the page and nothing else: the overlay below hides the
   // app's own furniture, and the window goes to full screen for the rest —
   // title bar, taskbar, the other windows' edges. The Fullscreen API rather
@@ -1402,7 +1432,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           // question up twice.
           if (session.savePromise) return;
 
-          if(dockMetadataAdvance({title:session.savedTitle,content:session.savedContent,wordCount:session.savedWordCount,updatedAt:session.savedVersion,toolDock:session.savedToolDock},row)){
+          // Only the chapter's card changed (its synopsis, its tags, a tool):
+          // the page is still the one that was saved, with or without the
+          // author's new words over it.
+          if(cardOnlyChange({title:session.savedTitle,content:session.savedContent,wordCount:session.savedWordCount,updatedAt:session.savedVersion,toolDock:session.savedToolDock},row)){
             session.savedVersion=row.updatedAt;session.savedToolDock=row.toolDock;
             setOpenWriting(current=>current?.id===row.id?row:current);
             return;
@@ -1570,6 +1603,18 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     setRecoveryConflict(null);
     setIncoming(null);
   }, []);
+
+  // The address stops naming the open chapter (the sidebar's «Escritos», the
+  // Back button): the list is what it names now.
+  const linkedBefore = useRef(deepLinkedWritingId);
+  useEffect(() => {
+    const before = linkedBefore.current;
+    linkedBefore.current = deepLinkedWritingId;
+    if (!before || deepLinkedWritingId || parallelWorkspace || editorRef.current.openId !== before) return;
+    if (!canLeaveOwned() || !canLeaveToolDocks(projectId, scope.eraId, pane?.instanceId)) return;
+    deepLinkOpened.current = null;
+    void flushSave().then(saved => { if (editorRef.current.openId !== before) return; if (saved) leaveEditor(); else setPendingLeave(true); });
+  }, [deepLinkedWritingId, parallelWorkspace, flushSave, leaveEditor, canLeaveOwned, projectId, scope.eraId, pane?.instanceId]);
 
   const handleOpenParallelWorkspace = useCallback(async (start: ParallelWorkspaceStart) => {
     if (!canLeaveOwned()||!canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId)) return;
@@ -2438,8 +2483,6 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
 
   // ---- Writing Editor View ----
   if (openWriting) {
-    const config = STATUS_CONFIG[openWriting.status];
-    const StatusIcon = config.icon;
     const wc = countWords(editedContent);
     const exportTitle = editedTitle.trim() || openWriting.title.trim() || projectTitle;
     // The page plugin is swapped on the live editor by TiptapEditor itself, so
@@ -2451,8 +2494,6 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       footerLabel: (page, total) =>
         t('editor.page.footer').replace('{page}', String(page)).replace('{total}', String(total)),
     };
-    const pageMode = readingPrefs.layout === 'page';
-
     // The publishing studio seeded with this chapter and nothing else. Sending
     // one chapter to a beta reader through the manuscript export meant
     // unchecking every other writing by hand, one at a time.
@@ -2473,465 +2514,335 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       updatedAt: 0,
     };
 
-    // Focus mode is local to this view — the app has no global immersive
-    // layout to borrow, and inventing one for a single editor would put a
-    // layout mode in everyone's way. A fixed overlay at the app's own
-    // background colour covers the sidebar and the copilot dock, the window
-    // goes to full screen (see the effect above), and what is left is the
-    // page: the header row below slides in from the top edge when the
-    // pointer goes looking for it, the way Word's Focus view brings its
-    // ribbon back, and the counts sit in a corner. Esc exits; modals still
-    // sit above it at z-50.
+    // Focus mode is local to this view: the same page, with the same editor on
+    // it, laid over everything else. Nothing is mounted again, so the caret,
+    // the undo history and the text not saved yet go in and come back out.
+    // The window goes to full screen (see the effect above); the bar slides in
+    // from the top edge when the pointer goes looking for it. Esc leaves;
+    // modals still sit above it at z-50.
+    const es = locale === 'es';
     const focusShortcut = (shortcutCaps(FOCUS_MODE_SHORTCUT)[0] ?? [])
       .map((cap) => (cap.localeKey ? t(cap.localeKey) : cap.text))
       .join(' ');
+    const docked = (pane?.width ?? viewportWidth) >= referenceDockPx(false);
+    const inspectorShown = !focusMode && inspector.open;
+    const saved = (
+      <span
+        className="wh-saved"
+        data-state={saveState}
+        title={saveState === 'conflict' ? t('writings.externalChange.hint') : saveError ?? t('writings.autosaveHint')}
+        aria-live="polite"
+      >
+        {saveState === 'saved' ? <Check size={12} /> : saveState === 'saving' ? <LoaderCircle size={12} className="animate-spin" /> : saveState === 'error' || saveState === 'conflict' ? <CircleAlert size={12} /> : <PenLine size={12} />}
+        {saveState === 'saved'
+          ? t('writings.savedIndicator')
+          : saveState === 'saving'
+            ? t('common.saving')
+            : saveState === 'error'
+              ? t('writings.saveErrorIndicator')
+              : saveState === 'conflict'
+                ? t('writings.externalChange.indicator')
+                : recoveredDraft
+                  ? t('writings.recoveredIndicator')
+                  : t('writings.unsavedIndicator')}
+      </span>
+    );
     const headerRow = (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button
-            onClick={handleCloseWriting}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-text-muted hover:text-text-primary transition rounded-lg hover:bg-elevated"
-          >
-            <ArrowLeft size={16} />
-            {t('common.back')}
-          </button>
-
-          {/* Previous / next chapter — reading two in a row used to mean a
-              round trip through the list for every one of them. */}
-          <ChapterNav
-            previous={previousWriting}
-            next={nextWriting}
-            onNavigate={(target) => void handleNavigateWriting(target)}
-          />
-
-          {/* Autosave indicator. `conflict` is amber rather than red: nothing
-              has failed and nothing is lost, the app is simply not writing
-              until the question in the banner below is answered. */}
-          <span
-            className={`flex items-center gap-1 text-xs transition ${
-              saveState === 'saved'
-                ? 'text-text-dim'
-                : saveState === 'error'
-                  ? 'text-danger'
-                  : saveState === 'saving'
-                    ? 'text-blue-400'
-                    : 'text-accent-amber'
-            }`}
-            title={
-              saveState === 'conflict'
-                ? t('writings.externalChange.hint')
-                : saveError ?? t('writings.autosaveHint')
-            }
-            aria-live="polite"
-          >
-            {saveState === 'saved' ? (
-              <Check size={12} />
-            ) : saveState === 'saving' ? (
-              <LoaderCircle size={12} className="animate-spin" />
-            ) : saveState === 'error' || saveState === 'conflict' ? (
-              <CircleAlert size={12} />
-            ) : (
-              <PenLine size={12} />
-            )}
-            {saveState === 'saved'
-              ? t('writings.savedIndicator')
-              : saveState === 'saving'
-                ? t('common.saving')
-                : saveState === 'error'
-                  ? t('writings.saveErrorIndicator')
-                  : saveState === 'conflict'
-                    ? t('writings.externalChange.indicator')
-                    : recoveredDraft
-                      ? t('writings.recoveredIndicator')
-                      : t('writings.unsavedIndicator')}
-          </span>
-
-          <div className="flex-1" />
-
-          {focusMode&&<ToolDockPanel scope={scope} owner={{kind:'writings',documentId:openWriting.id}} temporary/>}
-          {!focusMode && (
-            /* Status switcher */
-            <div className="flex items-center gap-1 bg-surface border border-border rounded-lg px-1 py-0.5">
-              {(Object.entries(STATUS_CONFIG) as [WritingStatus, typeof config][]).map(([st, cfg]) => {
-                const Icon = cfg.icon;
-                return (
-                  <button
-                    key={st}
-                    onClick={() => handleStatusChange(openWriting.id, st)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs transition ${
-                      openWriting.status === st
-                        ? 'font-semibold'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                    style={openWriting.status === st ? { color: cfg.color, backgroundColor: cfg.bg } : {}}
-                  >
-                    <Icon size={13} />
-                    {statusLabel(st)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Writing sprint — in focus mode it moves to the corner pill,
-              which stays on screen; a countdown you cannot see is not a
-              countdown. (It seeds itself from the stored sprint, so the
-              remount paints the running clock straight away.) */}
-          {!focusMode && (
-            <SprintControl
-              projectId={projectId}
-              writingId={openWriting.id}
-              getProjectWords={getProjectWords}
-            />
-          )}
-
-          {/* Read on from here: the manuscript as one scroll, opening on this
-              chapter. Read-only, so the editor is closed (and flushed) first. */}
-          <button
-            onClick={() => void handleReadFromHere()}
-            className="p-1.5 rounded-lg transition border text-text-muted border-border hover:text-text-primary hover:bg-elevated"
-            title={t('writings.reading.fromHere')}
-          >
-            <BookOpen size={15} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setReadingCastFor((current) => (current === openWriting.id ? null : openWriting.id))}
-            aria-pressed={readingCastFor === openWriting.id}
-            disabled={!hasReadableText}
-            className="p-1.5 rounded-lg transition border text-text-muted border-border hover:text-accent-gold hover:border-accent-gold/40 hover:bg-elevated disabled:opacity-40"
-            title={t('readAloud.integration.chapter')}
-          >
-            <Volume2 size={15} aria-hidden="true" />
-          </button>
-
-          {/* The whole book as one document, with this chapter among the rest. */}
-          <button
-            onClick={() => void handleOpenBookFromEditor()}
-            className="p-1.5 rounded-lg transition border text-text-muted border-border hover:text-text-primary hover:bg-elevated"
-            title={t('writings.book.hint')}
-          >
-            <BookOpenText size={15} />
-          </button>
-
-          {/* Continuous text or Word-style sheets. A reading preference, so it
-              follows the writer to every chapter and to the settings modal. */}
-          <div
-            className="flex items-center rounded-lg border border-border overflow-hidden"
-            title={t('editor.layout.hint')}
-            role="group"
-          >
-            <button
-              onClick={() => void setReadingPrefs({ layout: 'flow' })}
-              className={`p-1.5 transition ${
-                readingPrefs.layout === 'flow'
-                  ? 'text-accent-gold bg-accent-gold/10'
-                  : 'text-text-muted hover:text-text-primary hover:bg-elevated'
-              }`}
-              title={t('editor.layout.flow')}
-              aria-pressed={readingPrefs.layout === 'flow'}
-            >
-              <AlignJustify size={15} />
-            </button>
-            <button
-              onClick={() => void setReadingPrefs({ layout: 'page' })}
-              className={`p-1.5 transition ${
-                readingPrefs.layout === 'page'
-                  ? 'text-accent-gold bg-accent-gold/10'
-                  : 'text-text-muted hover:text-text-primary hover:bg-elevated'
-              }`}
-              title={t('editor.layout.page')}
-              aria-pressed={readingPrefs.layout === 'page'}
-            >
-              <File size={15} />
-            </button>
-          </div>
-
-          {/* Export just this writing. The studio reads the saved rows from
-              Dexie, so the flush has to land before it opens — same rule as
-              version history. */}
-          <button
-            onClick={() => {
-              void flushSave().then((saved) => {
-                if (saved) setShowExport(true);
-              });
-            }}
-            className="p-1.5 rounded-lg transition border text-text-muted border-border hover:text-text-primary hover:bg-elevated"
-            title={t('writings.exportThis')}
-          >
-            <FileDown size={15} />
-          </button>
-
-          {/* Version history */}
-          <button type="button" onClick={() => void handleOpenParallelWorkspace({ writingId: openWriting.id })} className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-accent-gold hover:border-accent-gold/40" title={t('writings.parallel.open')}><Columns3 size={15} />{t('writings.parallel.open')}</button>
-          <button
-            onClick={() => {
-              void flushSave().then((saved) => {
-                if (saved) {
-                  setHistoryInitialSnapshotId(null);
-                  setShowHistory(true);
-                }
-              });
-            }}
-            className="p-1.5 rounded-lg transition border text-text-muted border-border hover:text-text-primary hover:bg-elevated"
-            title={t('writings.history.title')}
-          >
-            <History size={15} />
-          </button>
-
-          {/* Focus mode toggle. `requestFullscreen` wants a user gesture,
-              and this click is one; the effect that calls it runs right
-              after the state lands, well inside the gesture's window. */}
-          <button
-            onClick={() => {if(canLeaveOwned())setFocusMode(!focusMode);}}
-            className={`p-1.5 rounded-lg transition border ${
-              focusMode
-                ? 'text-accent-gold border-accent-gold/40 bg-accent-gold/10'
-                : 'text-text-muted border-border hover:text-text-primary hover:bg-elevated'
-            }`}
-            title={`${focusMode ? t('writings.exitFocusMode') : t('writings.focusMode')} (${focusShortcut})`}
-            aria-label={focusMode ? t('writings.exitFocusMode') : t('writings.focusMode')}
-            aria-pressed={focusMode}
-          >
-            {focusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </button>
-
-          <button
-            onClick={() => void handleSaveContent()}
-            disabled={saveState === 'saving'}
-            className="px-4 py-1.5 bg-accent-gold text-deep font-semibold text-sm rounded-lg hover:bg-accent-amber transition disabled:opacity-60"
-            title="Ctrl+S"
-          >
-            {saveState === 'saving' ? t('common.saving') : t('writings.save')}
-          </button>
-        </div>
-    );
-
-    // Word count, chapter & Google Doc badge.
-    // The chapter used to be a read-only chip: a number could be given at
-    // creation and never changed, so renumbering meant recreating the
-    // chapter. It is an input now — empty clears the number.
-    const metaRow = (
-        <div className="flex items-center gap-4 text-xs text-text-muted">
-          <span>{wc.toLocaleString()} {t('writings.words')}</span>
-          {readingPrefs.layout === 'page' && (
-            <span>{t('editor.page.count').replace('{n}', String(pageCount))}</span>
-          )}
-          <ChapterNumberField
-            key={`chapter-number-${openWriting.id}`}
-            writing={openWriting}
-            onUpdate={handleMetaUpdate}
-          />
-          <ChapterBookFields
-            key={`chapter-book-${openWriting.id}`}
-            writing={openWriting}
-            onUpdate={handleMetaUpdate}
-          />
-          <span>
-            <StatusIcon size={12} className="inline mr-1" style={{ color: config.color }} />
-            {statusLabel(openWriting.status)}
-          </span>
-          {openWriting.isGoogleDoc && (
-            <GoogleDocBadge
-              lastSyncedAt={openWriting.lastSyncedAt}
-              googleDocUrl={openWriting.googleDocUrl}
-            />
-          )}
-        </div>
-    );
-
-    const editorBody = (
-      <>
-        {/* Header — in focus mode it lives in the strip at the top edge. */}
-        {!focusMode && headerRow}
-
-        {/* Title */}
-        <input
-          value={editedTitle}
-          onChange={(e) => setEditedTitle(e.target.value)}
-          className="w-full text-2xl font-serif font-bold bg-transparent border-none outline-none text-text-primary placeholder:text-text-dim"
-          placeholder={t('writings.untitled')}
-        />
-
-        {/* Which beat this chapter is written against, when one points here. */}
-        <LinkedBeatChip projectId={projectId} writingId={openWriting.id} />
-
-        {/* Counts and chapter number — in focus mode, the corner pill. */}
-        {!focusMode && metaRow}
-
-        {/* Synopsis + tags — planning furniture, so it follows the AI toolbar
-            out of the way in focus mode. */}
-        {!focusMode && (
-          <WritingMetaFields
-            key={`writing-meta-${openWriting.id}`}
-            projectId={projectId}
-            writing={openWriting}
-            tagSuggestions={tagSuggestions}
-            onUpdate={handleMetaUpdate}
-          />
-        )}
-
-        {/* AI Toolbar — hidden in focus mode. Keyed by chapter for the same
-            reason as the linked-document toolbar above: one instance must not
-            carry chapter A's fetched text and pending summary into chapter B. */}
-        {!focusMode && (
-          <AiToolbar
-            key={`ai-toolbar-${openWriting.id}`}
-            writing={{ ...openWriting, content: editedContent }}
-            projectId={projectId}
-            onSynopsisUpdate={handleSynopsisUpdate}
-          />
-        )}
-
-        {/* Editor + Margin notes.
-
-            Keyed by chapter, for the reason the AI toolbar above is: one
-            instance must not carry chapter A into chapter B. Here what it
-            carries is the UNDO HISTORY. `useEditor` builds its editor once per
-            mount and the chevrons swap `content` in place; `setContent` is a
-            ProseMirror transaction like any other, so the swap itself lands on
-            the undo stack. One Ctrl+Z in chapter B therefore undid the arrival
-            of chapter B — putting chapter A's whole body back on screen, which
-            fires `onUpdate`, which is `setEditedContent`, which the autosave
-            wrote into chapter B's row 1.2 seconds later under a green "Saved".
-            A key gives each chapter its own editor and its own history, so the
-            walk back through a chapter now stops where the chapter starts. */}
-        {/* Two live versions of this chapter, and a question about them.
-
-            A BANNER, and deliberately not a modal. The writer is mid-sentence:
-            a dialog would take the caret away and demand an answer about two
-            texts it is covering up, and the honest answer to "which of these
-            wins" is often "let me read them first". A banner sits above the
-            page, says what happened, and waits — the writer can keep typing
-            while they think, and the recovery journal keeps taking every
-            keystroke exactly as it did before.
-
-            Nor is it a silent reload. Replacing what is on screen would throw
-            away the paragraph the writer is in the middle of, which is the same
-            loss the guard was added to prevent, only pointed the other way.
-            (When the editor is CLEAN there is nothing to throw away, and the
-            reload happens silently with a toast — see the listener above.)
-
-            Autosave is paused while this is up, so neither text can reach the
-            row until the question is answered. Both buttons file the version
-            that is about to leave the screen before they do anything, so
-            neither of them can lose a word; the only difference between them is
-            which text stays in the editor and which is one click away in
-            History. */}
-        {incoming && (
-          <div
-            role="status"
-            className="flex flex-wrap items-center gap-3 rounded-lg border border-accent-amber/40 bg-accent-amber/10 px-3.5 py-2.5"
-          >
-            <CircleAlert size={16} className="flex-shrink-0 text-accent-amber" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-text-primary">
-                {t('writings.externalChange.title')}
-              </p>
-              <p className="text-xs text-text-muted">
-                {t('writings.externalChange.message')
-                  .replace('{mine}', wc.toLocaleString())
-                  .replace('{theirs}', incoming.wordCount.toLocaleString())}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleKeepMyChapter}
-              className="rounded-md border border-accent-gold/40 px-2.5 py-1 text-xs font-semibold text-accent-gold transition hover:bg-accent-gold/10"
-            >
-              {t('writings.externalChange.keepMine')}
-            </button>
-            <button
-              type="button"
-              onClick={handleTakeIncomingChapter}
-              className="rounded-md border border-border px-2.5 py-1 text-xs text-text-primary transition hover:bg-elevated"
-            >
-              {t('writings.externalChange.takeIncoming')}
-            </button>
-          </div>
-        )}
+      <div className="wh-chapter-bar" data-tour="chapter-bar">
+        <button type="button" onClick={handleCloseWriting} className="h-btn h-btn-0" title={t('common.back')}>
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span className="wh-wide">{t('common.back')}</span>
+        </button>
+        {/* Previous / next chapter: reading two in a row without the list in between. */}
+        <ChapterNav previous={previousWriting} next={nextWriting} onNavigate={(target) => void handleNavigateWriting(target)} />
+        {saved}
+        <span className="h-crece" />
 
         {focusMode ? (
           <>
-          <TiptapEditor
-            key={`focus-editor-${openWriting.id}`}
-            entityCandidateContext={{ kind: 'writings', documentId: openWriting.id }} copilotIdentity={{ projectId, objectId: openWriting.id, kind: 'writings' }}
-            prepareExternal={flushSave}
-            canAcceptExternalBlock={()=>{const session=editorRef.current;return !session.savePromise&&session.content===session.savedContent&&session.title===session.savedTitle;}}
-            content={editedContent}
-            onChange={setEditedContent}
-            placeholder={t('writings.startWriting')}
-            onGenerateImage={(sel) => void generateImageFromSelection(projectId, sel)}
-            extensions={CHAPTER_EDITOR_EXTENSIONS}
-            onEditorReady={acceptEditor}
-            layout={readingPrefs.layout}
-            pageLayout={pageLayout}
-            footnoteStyle={footnoteStyle}
-            ghostText={ghostText}
-          />
-          {/* Focus mode has no side column: "Consultar" is a temporary
-              drawer over the page, opened from its own floating button or
-              Ctrl+Alt+R, closed with Esc, and never moves the selection. */}
-          <ReferencePanel
-            key={`reference-focus-${openWriting.id}`}
-            projectId={projectId}
-            writingId={openWriting.id}
-            content={editedContent}
-            editor={liveEditor}
-            prefs={referencePrefs}
-            mode="temporary"
-            anchor="left"
-          />
+            <FocusControls prefs={focusPrefs} onChange={setFocusPrefs} locale={es ? 'es' : 'en'} />
+            <ToolDockPanel scope={scope} owner={{ kind: 'writings', documentId: openWriting.id }} temporary />
           </>
         ) : (
-          // A sheet is 794px wide (A4) or 816px (Letter): beside a 320px panel
-          // it only fits from 1440px up, so in page mode the panel goes
-          // underneath on anything narrower rather than squeezing the paper.
-          <div
-            className={`grid grid-cols-1 gap-4 items-start ${
-              pane?.width !== undefined ? pane.width >= referenceDockPx(pageMode) ? 'grid-cols-[minmax(0,1fr)_var(--wh-side-w,320px)]' : '' : pageMode
-                ? 'min-[1440px]:grid-cols-[minmax(0,1fr)_var(--wh-side-w,320px)]'
-                : 'lg:grid-cols-[minmax(0,1fr)_var(--wh-side-w,320px)]'
-            }`}
-            // The reference panel, when open, widens the side column to the
-            // width the writer chose (320px otherwise).
-            style={
-              referencePrefs.open
-                ? ({ '--wh-side-w': `${Math.max(320, referencePrefs.width)}px` } as React.CSSProperties)
-                : undefined
-            }
-          >
-            <TiptapEditor
-              key={`editor-${openWriting.id}`}
-              entityCandidateContext={{ kind: 'writings', documentId: openWriting.id }} copilotIdentity={{ projectId, objectId: openWriting.id, kind: 'writings' }}
-            prepareExternal={flushSave}
-            canAcceptExternalBlock={()=>{const session=editorRef.current;return !session.savePromise&&session.content===session.savedContent&&session.title===session.savedTitle;}}
-              content={editedContent}
-              onChange={setEditedContent}
-              placeholder={t('writings.startWriting')}
-              onAnnotate={(anchor) => setPendingAnchor(anchor)}
-              onGenerateImage={(sel) => void generateImageFromSelection(projectId, sel)}
-              extensions={CHAPTER_EDITOR_EXTENSIONS}
-              onEditorReady={acceptEditor}
-              layout={readingPrefs.layout}
-              pageLayout={pageLayout}
-              footnoteStyle={footnoteStyle}
-              ghostText={ghostText}
-            />
-            <div
-              className={`space-y-5 ${
-                pane?.width !== undefined ? pane.width >= referenceDockPx(pageMode) ? 'sticky top-4' : '' : pageMode ? 'min-[1440px]:sticky min-[1440px]:top-4' : 'lg:sticky lg:top-4'
-              }`}
-            >
-              <ReferencePanel
-                key={`reference-${openWriting.id}`}
+          <>
+            <label className="wh-status-choice">
+              <span className="sr-only">{es ? 'Estado del capítulo' : 'Chapter status'}</span>
+              <select className="h-sel" value={openWriting.status} onChange={(event) => void handleStatusChange(openWriting.id, event.target.value as WritingStatus)}>
+                {(Object.keys(STATUS_CONFIG) as WritingStatus[]).map((st) => <option key={st} value={st}>{statusName(st, es)}</option>)}
+              </select>
+            </label>
+            {/* In focus mode the sprint moves to the status line, which stays on
+                screen; it seeds itself from the stored sprint. */}
+            <SprintControl projectId={projectId} writingId={openWriting.id} getProjectWords={getProjectWords} />
+            <span className="wh-bar-line" aria-hidden="true" />
+          </>
+        )}
+
+        {/* Read on from here: the manuscript as one scroll, opening on this
+            chapter. Read-only, so the editor is closed (and flushed) first. */}
+        <button type="button" onClick={() => void handleReadFromHere()} className="h-btn h-btn-0 h-btn-i" title={t('writings.reading.fromHere')} aria-label={t('writings.reading.fromHere')}>
+          <BookOpen size={15} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => setReadingCastFor((current) => (current === openWriting.id ? null : openWriting.id))} aria-pressed={readingCastFor === openWriting.id} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={t('readAloud.integration.chapter')} aria-label={t('readAloud.integration.chapter')}>
+          <Volume2 size={15} aria-hidden="true" />
+        </button>
+        {/* The whole book as one document, with this chapter among the rest. */}
+        <button type="button" onClick={() => void handleOpenBookFromEditor()} className="h-btn h-btn-0 h-btn-i" title={t('writings.book.hint')} aria-label={t('writings.book.hint')}>
+          <BookOpenText size={15} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => void handleOpenParallelWorkspace({ writingId: openWriting.id })} className="h-btn h-btn-0 h-btn-i" title={t('writings.parallel.open')} aria-label={t('writings.parallel.open')}>
+          <Columns3 size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => { void flushSave().then((ok) => { if (ok) { setHistoryInitialSnapshotId(null); setShowHistory(true); } }); }}
+          className="h-btn h-btn-0 h-btn-i"
+          title={t('writings.history.title')}
+          aria-label={t('writings.history.title')}
+        >
+          <History size={15} aria-hidden="true" />
+        </button>
+        {/* The studio reads the saved rows, so the flush lands before it opens. */}
+        <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok) setShowExport(true); }); }} className="h-btn h-btn-0 h-btn-i" title={t('writings.exportThis')} aria-label={t('writings.exportThis')}>
+          <FileDown size={15} aria-hidden="true" />
+        </button>
+        <span className="wh-bar-line" aria-hidden="true" />
+        {/* Continuous text or sheets, and the tone of the page: reading
+            preferences, so they follow the author to every chapter. */}
+        <div className="h-seg" title={t('editor.layout.hint')} role="group" aria-label={t('editor.layout.hint')}>
+          <button type="button" onClick={() => void setReadingPrefs({ layout: 'flow' })} title={t('editor.layout.flow')} aria-label={t('editor.layout.flow')} aria-pressed={readingPrefs.layout === 'flow'}><AlignJustify size={14} aria-hidden="true" /></button>
+          <button type="button" onClick={() => void setReadingPrefs({ layout: 'page' })} title={t('editor.layout.page')} aria-label={t('editor.layout.page')} aria-pressed={readingPrefs.layout === 'page'}><File size={14} aria-hidden="true" /></button>
+        </div>
+        <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={paper === 'night'} onClick={() => setPaper(paper === 'night' ? 'light' : 'night')} title={paper === 'night' ? (es ? 'Hoja clara' : 'Light page') : (es ? 'Hoja oscura' : 'Dark page')} aria-label={es ? 'Hoja oscura' : 'Dark page'}>
+          <Moon size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => { if (canLeaveOwned()) setFocusMode(!focusMode); }}
+          className="h-btn h-btn-0 h-btn-i"
+          title={`${focusMode ? t('writings.exitFocusMode') : t('writings.focusMode')} (${focusShortcut})`}
+          aria-label={focusMode ? t('writings.exitFocusMode') : t('writings.focusMode')}
+          aria-pressed={focusMode}
+        >
+          {focusMode ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+        </button>
+        <button type="button" onClick={() => void handleSaveContent()} disabled={saveState === 'saving'} className="h-btn" title="Ctrl+S">
+          {saveState === 'saving' ? t('common.saving') : t('writings.save')}
+        </button>
+        {!focusMode && (
+          <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={inspector.open} onClick={() => setInspector({ ...inspector, open: !inspector.open })} title={es ? 'Ficha y notas del capítulo' : 'Chapter card and notes'} aria-label={es ? 'Ficha y notas del capítulo' : 'Chapter card and notes'}>
+            {inspector.open ? <PanelRightClose size={15} aria-hidden="true" /> : <PanelRightOpen size={15} aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+    );
+
+    // The counts, where a status bar keeps them.
+    const metaRow = (
+      <div className="wh-chapter-status">
+        <span>{wc.toLocaleString(locale)} {t('writings.words')}</span>
+        {readingPrefs.layout === 'page' && <span>{t('editor.page.count').replace('{n}', String(pageCount))}</span>}
+        {focusMode && <span>{focusSession(wc, es)}</span>}
+        <span className="h-crece" />
+        {openWriting.isGoogleDoc && <GoogleDocBadge lastSyncedAt={openWriting.lastSyncedAt} googleDocUrl={openWriting.googleDocUrl} />}
+        {focusMode && <SprintControl projectId={projectId} writingId={openWriting.id} getProjectWords={getProjectWords} menuPlacement="above" />}
+      </div>
+    );
+
+    const pageHeading = (
+      <div className="wh-page-heading" data-look="content">
+        <span className="wh-page-kicker">{openWriting.kicker || (openWriting.chapter !== undefined ? `${t('writings.chapter')} ${openWriting.chapter}` : '')}</span>
+        <input value={editedTitle} onChange={(e) => setEditedTitle(e.target.value)} className="wh-page-title" placeholder={t('writings.untitled')} aria-label={es ? 'Título del capítulo' : 'Chapter title'} />
+        <FieldProposal review={review} path="title" locale={es ? 'es' : 'en'} />
+      </div>
+    );
+
+    const referencePanel = (docked && !focusMode) ? (
+      <ReferencePanel
+        key={`reference-${openWriting.id}`}
+        projectId={projectId}
+        writingId={openWriting.id}
+        content={editedContent}
+        editor={liveEditor}
+        prefs={referencePrefs}
+        narrowBreakpoint={referenceDockPx(false)}
+      />
+    ) : (
+      // Without a side column "Consultar" is a temporary drawer over the page,
+      // opened from its own button or Ctrl+Alt+R, closed with Esc; it never
+      // moves the selection.
+      <ReferencePanel
+        key={`reference-over-${openWriting.id}`}
+        projectId={projectId}
+        writingId={openWriting.id}
+        content={editedContent}
+        editor={liveEditor}
+        prefs={referencePrefs}
+        mode="temporary"
+        anchor="left"
+      />
+    );
+    const inspectorTabs: Array<[InspectorTab, string]> = [
+      ['chapter', es ? 'Capítulo' : 'Chapter'],
+      ['review', es ? 'Revisión' : 'Review'],
+      ['notes', es ? 'Notas' : 'Notes'],
+      ...(docked ? [['lookup', es ? 'Consulta' : 'Look up'] as [InspectorTab, string]] : []),
+    ];
+    const inspectorTab = !docked && inspector.tab === 'lookup' ? 'chapter' : inspector.tab;
+
+    return (
+      <div ref={chapterRootRef} className={`wh-chapter${focusMode ? ' fixed inset-0 z-40 overflow-y-auto' : ''}`} data-focus-mode={focusMode || undefined} data-wh-paper={paper} data-inspector={inspectorShown || undefined} data-reviewing={review.waiting > 0 || undefined} data-dim={focusMode ? focusPrefs.dim : undefined} data-typewriter={(focusMode && focusPrefs.typewriter) || undefined}>
+        {/* The bar: at the top of the page, or out of sight behind the top edge. */}
+        {focusMode ? (
+          <FocusChrome key="chapter-chrome" hint={t('writings.focusHint').replace('{shortcut}', focusShortcut)}>{headerRow}</FocusChrome>
+        ) : (
+          <div key="chapter-chrome" className="wh-chapter-top">{headerRow}</div>
+        )}
+        <div key="chapter-body" className="wh-chapter-body">
+          <div className="wh-chapter-main" ref={chapterMainRef} data-margin={(review.placed.length > 0 && marginFits) || undefined}>
+            <ProposalBar review={review} locale={es ? 'es' : 'en'} />
+            {/* Two live versions of this chapter, and a question about them.
+
+                A BANNER, and deliberately not a modal. The writer is mid-sentence:
+                a dialog would take the caret away and demand an answer about two
+                texts it is covering up, and the honest answer to "which of these
+                wins" is often "let me read them first". A banner sits above the
+                page, says what happened, and waits — the writer can keep typing
+                while they think, and the recovery journal keeps taking every
+                keystroke exactly as it did before.
+
+                Nor is it a silent reload. Replacing what is on screen would throw
+                away the paragraph the writer is in the middle of, which is the same
+                loss the guard was added to prevent, only pointed the other way.
+                (When the editor is CLEAN there is nothing to throw away, and the
+                reload happens silently with a toast — see the listener above.)
+
+                Autosave is paused while this is up, so neither text can reach the
+                row until the question is answered. Both buttons file the version
+                that is about to leave the screen before they do anything, so
+                neither of them can lose a word; the only difference between them is
+                which text stays in the editor and which is one click away in
+                History. */}
+            {incoming && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-accent-amber/40 bg-accent-amber/10 px-3.5 py-2.5"
+              >
+                <CircleAlert size={16} className="flex-shrink-0 text-accent-amber" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-text-primary">
+                    {t('writings.externalChange.title')}
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    {t('writings.externalChange.message')
+                      .replace('{mine}', wc.toLocaleString())
+                      .replace('{theirs}', incoming.wordCount.toLocaleString())}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleKeepMyChapter}
+                  className="rounded-md border border-accent-gold/40 px-2.5 py-1 text-xs font-semibold text-accent-gold transition hover:bg-accent-gold/10"
+                >
+                  {t('writings.externalChange.keepMine')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTakeIncomingChapter}
+                  className="rounded-md border border-border px-2.5 py-1 text-xs text-text-primary transition hover:bg-elevated"
+                >
+                  {t('writings.externalChange.takeIncoming')}
+                </button>
+              </div>
+            )}
+            <div className="wh-chapter-page" ref={reviewSurfaceRef}>
+              {/* Editor + Margin notes.
+
+                  Keyed by chapter, for the reason the AI toolbar above is: one
+                  instance must not carry chapter A into chapter B. Here what it
+                  carries is the UNDO HISTORY. `useEditor` builds its editor once per
+                  mount and the chevrons swap `content` in place; `setContent` is a
+                  ProseMirror transaction like any other, so the swap itself lands on
+                  the undo stack. One Ctrl+Z in chapter B therefore undid the arrival
+                  of chapter B — putting chapter A's whole body back on screen, which
+                  fires `onUpdate`, which is `setEditedContent`, which the autosave
+                  wrote into chapter B's row 1.2 seconds later under a green "Saved".
+                  A key gives each chapter its own editor and its own history, so the
+                  walk back through a chapter now stops where the chapter starts. */}
+              <TiptapEditor
+                key={`editor-${openWriting.id}`}
+                surface="page"
+                heading={pageHeading}
+                entityCandidateContext={{ kind: 'writings', documentId: openWriting.id }}
+                copilotIdentity={{ projectId, objectId: openWriting.id, kind: 'writings' }}
+                prepareExternal={flushSave}
+                canAcceptExternalBlock={()=>{const session=editorRef.current;return !session.savePromise&&session.content===session.savedContent&&session.title===session.savedTitle;}}
+                content={editedContent}
+                onChange={setEditedContent}
+                placeholder={t('writings.startWriting')}
+                onAnnotate={focusMode ? undefined : (anchor) => { setPendingAnchor(anchor); setInspector({ open: true, tab: 'notes' }); }}
+                onGenerateImage={(sel) => void generateImageFromSelection(projectId, sel)}
+                extensions={CHAPTER_EDITOR_EXTENSIONS}
+                onEditorReady={acceptEditor}
+                layout={readingPrefs.layout}
+                pageLayout={pageLayout}
+                footnoteStyle={footnoteStyle}
+                ghostText={ghostText}
+              />
+              {review.waiting > 0 && marginFits && <ProposalMargin editor={liveEditor} review={review} surface={reviewSurfaceRef} locale={es ? 'es' : 'en'} />}
+            </div>
+            {review.waiting > 0 && !marginFits && <ProposalSheet review={review} locale={es ? 'es' : 'en'} />}
+            {/* The reading follows the text above it, in focus mode too. */}
+            {readingCastFor === openWriting.id && (
+              <ReadingBar
+                key={`reading-${openWriting.id}`}
                 projectId={projectId}
                 writingId={openWriting.id}
+                title={editedTitle}
                 content={editedContent}
                 editor={liveEditor}
-                prefs={referencePrefs}
-                narrowBreakpoint={referenceDockPx(pageMode)}
+                onClose={() => setReadingCastFor(null)}
+                onOpen={handleJudgeNavigate}
+                onList={() => setShowReadAloud(true)}
               />
+            )}
+            {metaRow}
+          </div>
+
+          {/* The panels stay mounted behind their tabs: what one of them is
+              working out goes on while another is read. */}
+          <aside className="wh-inspector h-panel" hidden={!inspectorShown} aria-label={es ? 'Ficha y notas del capítulo' : 'Chapter card and notes'}>
+            <div className="h-tabs" role="tablist">
+              {inspectorTabs.map(([id, label]) => (
+                <button key={id} type="button" role="tab" id={`wh-inspector-tab-${id}`} aria-controls={`wh-inspector-${id}`} aria-selected={inspectorTab === id} onClick={() => { setInspector({ open: true, tab: id }); if (id === 'lookup') referencePrefs.setOpen(true); }}>{label}</button>
+              ))}
+              <button type="button" className="wh-inspector-close h-btn h-btn-0 h-btn-i" aria-label={t('common.close')} onClick={() => setInspector({ ...inspector, open: false })}><X size={15} aria-hidden="true" /></button>
+            </div>
+            <div id="wh-inspector-chapter" role="tabpanel" aria-labelledby="wh-inspector-tab-chapter" className="wh-inspector-body" hidden={inspectorTab !== 'chapter'}>
+              <div className="wh-chapter-place">
+                <ChapterNumberField key={`chapter-number-${openWriting.id}`} writing={openWriting} onUpdate={handleMetaUpdate} />
+                <ChapterBookFields key={`chapter-book-${openWriting.id}`} writing={openWriting} onUpdate={handleMetaUpdate} />
+              </div>
+              <LinkedBeatChip projectId={projectId} writingId={openWriting.id} />
+              <WritingMetaFields
+                key={`writing-meta-${openWriting.id}`}
+                projectId={projectId}
+                writing={openWriting}
+                tagSuggestions={tagSuggestions}
+                onUpdate={handleMetaUpdate}
+                underSynopsis={<FieldProposal review={review} path="synopsis" locale={es ? 'es' : 'en'} />}
+              />
+              {/* Keyed by chapter: one instance must not carry chapter A's
+                  fetched text and pending summary into chapter B. */}
+              <AiToolbar
+                key={`ai-toolbar-${openWriting.id}`}
+                writing={{ ...openWriting, content: editedContent }}
+                projectId={projectId}
+                onSynopsisUpdate={handleSynopsisUpdate}
+              />
+              {!focusMode && <ToolDockPanel scope={scope} owner={{ kind: 'writings', documentId: openWriting.id }} />}
+            </div>
+            <div id="wh-inspector-review" role="tabpanel" aria-labelledby="wh-inspector-tab-review" className="wh-inspector-body" hidden={inspectorTab !== 'review'}>
               <JudgePanel
                 key={`judge-${openWriting.id}`}
                 projectId={projectId}
@@ -2952,13 +2863,6 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 onOpenPassage={handleJudgeNavigate}
                 cursorParagraph={cursorParagraph}
               />
-              <EvidenceDraftPanel
-                key={`evidence-draft-${openWriting.id}`}
-                writingId={openWriting.id}
-                content={editedContent}
-                prepare={flushSave}
-                onOpen={handleJudgeNavigate}
-              />
               <VoicePanel
                 key={`voice-${openWriting.id}`}
                 projectId={projectId}
@@ -2976,14 +2880,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 projectId={projectId}
                 writingId={openWriting.id}
               />
-              <FootnotesPanel
-                editor={liveEditor}
-                style={footnoteStyle}
-                onStyleChange={handleFootnoteStyle}
-                placement={footnotePlacement}
-                onPlacementChange={handleFootnotePlacement}
-              />
-              <ToolDockPanel scope={scope} owner={{kind:'writings',documentId:openWriting.id}}/>
+            </div>
+            <div id="wh-inspector-notes" role="tabpanel" aria-labelledby="wh-inspector-tab-notes" className="wh-inspector-body" hidden={inspectorTab !== 'notes'}>
               <AnnotationSurface
                 projectId={projectId}
                 engineId="writings"
@@ -2992,23 +2890,25 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 pendingAnchor={pendingAnchor}
                 onPendingAnchorConsumed={() => setPendingAnchor(null)}
               />
+              <FootnotesPanel
+                editor={liveEditor}
+                style={footnoteStyle}
+                onStyleChange={handleFootnoteStyle}
+                placement={footnotePlacement}
+                onPlacementChange={handleFootnotePlacement}
+              />
+              <EvidenceDraftPanel
+                key={`evidence-draft-${openWriting.id}`}
+                writingId={openWriting.id}
+                content={editedContent}
+                prepare={flushSave}
+                onOpen={handleJudgeNavigate}
+              />
             </div>
-          </div>
-        )}
-
-        {readingCastFor === openWriting.id && (
-          <ReadingBar
-            key={`reading-${openWriting.id}`}
-            projectId={projectId}
-            writingId={openWriting.id}
-            title={editedTitle}
-            content={editedContent}
-            editor={liveEditor}
-            onClose={() => setReadingCastFor(null)}
-            onOpen={handleJudgeNavigate}
-            onList={() => setShowReadAloud(true)}
-          />
-        )}
+            {docked && !focusMode && <div id="wh-inspector-lookup" role="tabpanel" aria-labelledby="wh-inspector-tab-lookup" className="wh-inspector-body" hidden={inspectorTab !== 'lookup'}>{referencePanel}</div>}
+          </aside>
+        </div>
+        {(!docked || focusMode) && referencePanel}
 
         {/* Version history */}
         <Modal
@@ -3089,34 +2989,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         {confirmDeleteDialog}
         {confirmLeaveDialog}
         {recoveryConflictDialog}
-      </>
-    );
-
-    return focusMode ? (
-      <div className="fixed inset-0 z-40 overflow-y-auto bg-deep" data-focus-mode>
-        {/* The header, at the top edge, out of sight until asked for. */}
-        <FocusChrome hint={t('writings.focusHint').replace('{shortcut}', focusShortcut)}>
-          {headerRow}
-        </FocusChrome>
-        {/* The reading column in flow; in page mode a sheet plus the desk's
-            padding, or the paper would be clipped by its own column. */}
-        <div className={`${pageMode ? 'max-w-[calc(816px+4rem)]' : 'max-w-3xl'} mx-auto px-6 pt-20 pb-16 space-y-4`}>
-          {editorBody}
-        </div>
-        {/* The counts, where a status bar keeps them: a corner, dim, and
-            not in the way of the last line on the page. */}
-        <div className="fixed bottom-3 right-4 z-10 flex items-center gap-4 rounded-full border border-border/60 bg-surface/80 px-3 py-1.5 backdrop-blur opacity-60 transition hover:opacity-100 focus-within:opacity-100">
-          <SprintControl
-            projectId={projectId}
-            writingId={openWriting.id}
-            getProjectWords={getProjectWords}
-            menuPlacement="above"
-          />
-          {metaRow}
-        </div>
       </div>
-    ) : (
-      <div className="space-y-4">{editorBody}</div>
     );
   }
 

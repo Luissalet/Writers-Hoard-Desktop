@@ -7,12 +7,13 @@ import { fileURLToPath } from 'node:url'
 import {localToolReleasePlugin} from './scripts/local-tool-release-plugin'
 import { modelReaderRuntimePlugin } from './scripts/model-reader-runtime-plugin'
 import { wikiHostingPlugin } from './scripts/wiki-hosting-plugin'
+import { familyPagePlugin } from './scripts/family-page-plugin'
 
 const root = fileURLToPath(new URL('./', import.meta.url))
 
 export default defineConfig({
   base: process.env.VITE_BASE_URL || '/',
-  plugins: [react(), tailwindcss(), localToolPresencePlugin(), modelReaderRuntimePlugin(), localToolReleasePlugin(), wikiHostingPlugin()],
+  plugins: [react(), tailwindcss(), localToolPresencePlugin(), modelReaderRuntimePlugin(), localToolReleasePlugin(), wikiHostingPlugin(), familyPagePlugin()],
   resolve: {
     alias: {
       '@': path.resolve(root, 'src'),

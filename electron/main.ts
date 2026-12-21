@@ -22,6 +22,7 @@ import {
   shell,
   Menu,
   protocol,
+  nativeTheme,
   net,
   globalShortcut,
   utilityProcess,
@@ -79,6 +80,8 @@ import { familyOpenInHub, familyRecall, type OpenDelivery } from './familyOpen';
 import type { FamilyOpenDelivery } from '../src/services/familyOpen/targets';
 import { familyCall, familyRefs } from './familyCall';
 import { readingAudio, startReading } from './readingAudio';
+import { installFamilyRoutes } from './aibridge/server';
+import { proposalRequest } from './aibridge/familyProposals';
 import { closeFiction, configureFiction, fictionService, isFictionRunning } from './fiction/service';
 import { closePublishing, configurePublishing, publishingService, isPublishingRunning } from './publishing/service';
 import { registerVoiceIpc, configureVoice, closeVoice } from './media/register';
@@ -749,14 +752,14 @@ async function createWindow(): Promise<void> {
     y: state.y,
     minWidth: 940,
     minHeight: 600,
-    backgroundColor: '#17191a',
+    backgroundColor: '#212120',
     show: false,
     title: 'Writers Hoard',
     icon: path.join(isDev ? path.join(__dirname, '..', 'public') : PACKAGED_RENDERER_DIR, 'app-icon.png'),
     autoHideMenuBar: true,
     ...(process.platform !== 'darwin' ? {
       titleBarStyle: 'hidden' as const,
-      titleBarOverlay: { color: '#17191a', symbolColor: '#eeeae2', height: 36 },
+      titleBarOverlay: { ...CAPTION.dark, height: 39 },
     } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -1387,6 +1390,14 @@ async function openFamilyDelivery(delivery: OpenDelivery): Promise<{ opened: boo
   return { opened: true };
 }
 
+/** The strip under the native caption buttons, in both looks. */
+const CAPTION = { dark: { color: '#2a2a29', symbolColor: '#ecebe8' }, light: { color: '#f5f5f3', symbolColor: '#1c1d1c' } } as const;
+
+const familyRouteOptions = () => ({
+  manifest: path.join(app.getAppPath(), 'faustus-plugin.json'),
+  proposalChanged: (detail: Record<string, unknown>) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('proposals:changed', detail); },
+});
+
 /** Start or stop the listener to match the switch; never fatal. */
 async function syncAiBridgeNow(): Promise<void> {
   if (awaitingHubRenderer) return;
@@ -1395,7 +1406,7 @@ async function syncAiBridgeNow(): Promise<void> {
       version: app.getVersion(),
       hasWindow: () => Boolean(mainWindow && !mainWindow.isDestroyed()),
       openFamily: openFamilyDelivery,
-      manifest: path.join(app.getAppPath(), 'faustus-plugin.json'),
+      ...familyRouteOptions(),
     });
   } catch (err) {
     // Port busy or refused: the app is entirely usable without the bridge.
@@ -1419,7 +1430,14 @@ function registerIpc(): void {
   app.once('will-quit', () => { void entityDetection.close(); });
   ipcMain.on('window:openMenu', (event) => {
     if (!acceptIpcSender(event, 'window:openMenu') || !mainWindow) return;
-    Menu.getApplicationMenu()?.popup({ window: mainWindow, x: 12, y: 36 });
+    Menu.getApplicationMenu()?.popup({ window: mainWindow, x: 12, y: 40 });
+  });
+  ipcMain.on('window:look', (event, look: unknown) => {
+    if (!acceptIpcSender(event, 'window:look') || !mainWindow) return;
+    const light = look === 'light';
+    nativeTheme.themeSource = light ? 'light' : 'dark';
+    mainWindow.setBackgroundColor(light ? '#ececea' : '#212120');
+    if (process.platform === 'win32') mainWindow.setTitleBarOverlay({ ...CAPTION[light ? 'light' : 'dark'], height: 39 });
   });
   // Teleprompter video: re-encode the renderer's WebM capture to MP4 and save it.
   ipcMain.handle(
@@ -2107,6 +2125,11 @@ function registerIpc(): void {
     assertIpcSender(event, 'fiction:request');
     return fictionService().request(method, apiPath, body);
   });
+  ipcMain.handle('proposals:call', (event, request: unknown) => {
+    assertIpcSender(event, 'proposals:call');
+    installFamilyRoutes(familyRouteOptions());
+    return proposalRequest(request);
+  });
   ipcMain.handle('family:link', (event, request: unknown) => {
     assertIpcSender(event, 'family:link');
     return familyRefs(request);
@@ -2471,7 +2494,9 @@ if (!gotLock) {
 
     if (!isDev) {
       try {
-        await startRendererServer(PACKAGED_RENDERER_DIR, undefined, wikiHostingConfig(app.getPath('userData')));
+        await startRendererServer(PACKAGED_RENDERER_DIR, undefined, wikiHostingConfig(app.getPath('userData')), {
+          tokenFile: path.join(app.getPath('userData'), 'aibridge', 'token'), bridgeUrl: `http://127.0.0.1:${AI_BRIDGE_PORT}`, root: app.getAppPath(),
+        });
       } catch (err) {
         const busy = (err as NodeJS.ErrnoException)?.code === 'EADDRINUSE';
         dialog.showErrorBox(

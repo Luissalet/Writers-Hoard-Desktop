@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Loader2, X } from 'lucide-react';
 import FaustusMark from './FaustusMark';
+import { createPortal } from 'react-dom';
+import { useAssistantSlot } from '@/components/layout/titleBarSlot';
 import { fictionContext } from '@/engines/fiction/context';
 import { publishingContext } from '@/engines/publishing/context';
 import { api as fictionApi } from '@/engines/fiction/native/lib/api';
@@ -49,6 +51,14 @@ function loadPanel(url: string): Promise<void> {
   });
 }
 
+/** It sits in the window's bar; without one, at the edge of the page while the panel is closed. */
+function AssistantButton({ open, onClick }: { open?: boolean; onClick: () => void }) {
+  const slot = useAssistantSlot();
+  if (!slot && open) return null;
+  const button = <button type="button" aria-label="Faustus" title="Faustus" aria-pressed={open} onClick={onClick} className={slot ? 'grid size-7 shrink-0 place-items-center rounded hover:bg-elevated aria-pressed:bg-[var(--hoard-elegido)]' : 'fixed bottom-10 right-3 z-30 rounded border border-border bg-surface p-2'}><FaustusMark size={18} /></button>;
+  return slot ? createPortal(button, slot) : button;
+}
+
 export default function CopilotDock() {
   const { id, tab } = useParams<{ id?: string; tab?: string }>();
   const { pathname } = useLocation();
@@ -70,11 +80,11 @@ export default function CopilotDock() {
     return () => window.removeEventListener('hoard:copilot-context-changed', refresh);
   }, []);
   if (pathname === '/publishing' && publishing.enabled && window.electronAPI?.faustus) {
-    if (!fictionOpen) return <button type="button" aria-label="Faustus" title="Faustus" onClick={() => { setDockOpen(true); setFictionOpen(true); }} className="fixed bottom-5 right-5 z-30 rounded-lg border border-border bg-surface p-3"><FaustusMark /></button>;
+    if (!fictionOpen) return <AssistantButton onClick={() => { setDockOpen(true); setFictionOpen(true); }} />;
     return <WriterDock key={`publishing:${publishing.module}:${nativeRoute}`} projectId={publishing.module} engine="publishing" publishing={publishing.module} onClose={() => setFictionOpen(false)} />;
   }
   if ((pathname === '/fiction' || tab === 'fiction') && window.electronAPI?.faustus) {
-    if (!fictionOpen) return <button type="button" aria-label="Faustus" title="Faustus" onClick={() => { setDockOpen(true); setFictionOpen(true); }} className="fixed bottom-5 right-5 z-30 rounded-lg border border-border bg-surface p-3"><FaustusMark /></button>;
+    if (!fictionOpen) return <AssistantButton onClick={() => { setDockOpen(true); setFictionOpen(true); }} />;
     return <WriterDock key={`fiction:${worldId}`} projectId={worldId || 'fiction-library'} engine="fiction" fiction onClose={() => setFictionOpen(false)} />;
   }
   if (!id || !window.electronAPI?.faustus) return null;
@@ -177,7 +187,7 @@ function WriterDock({ projectId, engine, fiction = false, publishing, onClose }:
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
   };
   return <>
-    {!dockOpen && <button type="button" onClick={() => setDockOpen(true)} aria-label="Faustus" title="Faustus" className="fixed right-0 top-1/2 z-30 rounded-l-lg border border-border bg-surface p-2 text-text-muted"><FaustusMark size={24} /></button>}
+    <AssistantButton open={dockOpen} onClick={() => setDockOpen(!dockOpen)} />
     <aside hidden={!dockOpen} aria-label={t('copilot.title')} className={`${!dockOpen ? 'hidden' : 'flex'} ${windowWidth < 1200 ? 'absolute right-0 top-0 bottom-0 z-30 shadow-2xl' : 'relative'} h-full flex-col border-l border-border bg-surface`} style={{ width: Math.min(dockWidth, windowWidth), minWidth: Math.min(COPILOT_DOCK_MIN_WIDTH, windowWidth), maxWidth: COPILOT_DOCK_MAX_WIDTH }}>
       <div role="separator" aria-orientation="vertical" onMouseDown={resize} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent-gold/40" />
       <div className="flex items-center gap-2 border-b border-border px-3 py-2"><FaustusMark size={20} /><span className="flex-1 text-sm">Faustus</span><button type="button" title={t('common.close')} onClick={() => { setDockOpen(false); onClose?.(); }}><X size={16} /></button></div>
