@@ -15,7 +15,7 @@ import { canonicalJson, sha256Hex, recipeHash, type Recipe } from '@/services/ai
 import { fingerprintConversionTarget } from '@/services/projectTools';
 import { genealogyLinkKey } from '@/engines/genealogy/genealogyStore';
 import { remapToolDockLayout } from '@/engines/writings/toolDock/types';
-import { remapIntentionalMarks, remapStoryEditsJson, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
+import { remapIntentionalMarks, remapReadingCast, remapSpeakers, remapStoryEditsJson, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
 import type { DuplicateRow as Row, ProjectDuplicateSnapshot } from './types';
 
 const prefixes: Record<string,string> = {
@@ -33,7 +33,7 @@ const engineTables:Record<string,string>={codex:'codexEntries','codex-entry':'co
   dictionary:'language',tables:'table',genealogy:'tree','relation-tree':'tree','character-sheets':'sheet',radar:'radar','model-viewer':'model',
   'board-node':'boardNodes','outline-beat':'outlineBeats','timeline-event':'timelineEvents','timeline-connection':'timelineConnections'};
 const refs:Record<string,Record<string,string>>={
-  codexEntries:{templateId:'template','referenceFields.*.*':'codexEntries','relations.*.targetId':'codexEntries','continuity.ledger.*.writingId':'writings','continuity.ledger.*.itemId':'codexEntries','continuity.ledger.*.toId':'codexEntries','continuity.ledger.*.entryId':'codexEntries','continuity.ledger.*.seedId':'seeds','continuity.ledger.*.place.worldId':'generatedWorlds','continuity.ledger.*.place.entryId':'codexEntries'},
+  codexEntries:{templateId:'template','referenceFields.*.*':'codexEntries','relations.*.targetId':'codexEntries','continuity.ledger.*.writingId':'writings','continuity.ledger.*.itemId':'codexEntries','continuity.ledger.*.toId':'codexEntries','continuity.ledger.*.fromId':'codexEntries','continuity.ledger.*.entryId':'codexEntries','continuity.ledger.*.seedId':'seeds','continuity.ledger.*.place.worldId':'generatedWorlds','continuity.ledger.*.place.entryId':'codexEntries'},
   timelineEvents:{timelineId:'timelines','bannerPreset.ownerTimelineId':'timelines',linkedEntryId:'codexEntries','linkedEntryIds.*':'codexEntries'},
   timelineConnections:{timelineId:'timelines',sourceEventId:'timelineEvents',targetEventId:'timelineEvents'},
   boardNodes:{boardId:'boards',layerId:'boardLayers','memberNodeIds.*':'boardNodes'},boardLayers:{boardId:'boards'},
@@ -164,6 +164,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(table==='imageRecipes'&&typeof input.hash==='string')value.hash=recipeHash(value as unknown as Recipe);
     if(table==='generatedWorlds')at(value,['manuscriptLinks','*'],item=>object(item)?row('entityLinks',item):item);
     if(table==='generatedWorlds'&&typeof input.edits==='string')value.edits=remapStoryEditsJson(input.edits,continuityIds);
+    if(table==='writings')Object.assign(value,remapSpeakers(input,continuityIds));
     if(table==='codexEntries'&&object(value.continuity)&&object(input.continuity)&&object(input.continuity.intentional))value.continuity.intentional=remapIntentionalMarks(input.continuity.intentional,continuityIds);
     if(table==='judgeFindings')pointer(value,'internal');
     if(table==='creativeBranches'){pointer(value,'root','kind');const kind=object(input.root)?String(input.root.kind):'',id=object(input.root)?input.root.entityId:undefined;const original=snapshot.tables[engineTables[kind]]?.find(item=>item.id===id);if(original&&typeof input.baseHash==='string'&&input.baseHash===sha256Hex(canonicalJson({kind,value:original})))value.baseHash=sha256Hex(canonicalJson({kind,value:row(engineTables[kind],original)}));}
@@ -221,7 +222,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(copied.dataTables)copied.dataTables=copied.dataTables.map((table,index)=>({...table,rows:table.rows.map((item,rowIndex)=>({...item,cells:Object.fromEntries(project.dataTables![index].columns.map(column=>{const value=project.dataTables![index].rows[rowIndex].cells[column.id]??'';return[column.id.startsWith('property:')?column.id:remap(column.id,'column'),column.kind==='reference'&&value&&!value.startsWith('=')?remap(value,'codex'):value];}))}))}));
     return copied;
   }
-  const metadata=()=>({...sourceProject,...metadataFor(sourceProject),...remapProjectDuplicateExtras(sourceProject,remap,entity)});
+  const metadata=()=>({...sourceProject,...(sourceProject.readingCast?{readingCast:remapReadingCast(sourceProject.readingCast,continuityIds)}:{}),...metadataFor(sourceProject),...remapProjectDuplicateExtras(sourceProject,remap,entity)});
   return {remap,entity,row,document,archive,metadata,rich};
 }
 

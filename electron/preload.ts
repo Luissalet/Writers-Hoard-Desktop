@@ -32,7 +32,7 @@ import type { SdBackend, SdOpResult, SdProgress, SdRuntimeStatus } from '@/servi
 import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
-import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest } from '@/services/familyBridge/protocol';
+import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 /** Result of a native "save file" flow. */
@@ -594,6 +594,9 @@ const api = {
       ipcRenderer.invoke('family:call', request),
     link: (request: FamilyRefsRequest): Promise<{ ok: true } | { ok: false; code: string; error: string }> =>
       ipcRenderer.invoke('family:link', request),
+    // Audio of the reading with a cast (electron/readingAudio.ts).
+    readingAudio: (request: ReadingAudioRequest): Promise<ReadingAudioResponse> => ipcRenderer.invoke('family:readingAudio', request),
+    readingStart: (): Promise<ReadingStartResponse> => ipcRenderer.invoke('family:readingStart'),
     // The hub asked this window to show one of this app's items (electron/familyOpen.ts).
     onOpen: (callback: (delivery: FamilyOpenDelivery) => void): (() => void) => {
       const listener = (_event: unknown, delivery: FamilyOpenDelivery) => callback(delivery);

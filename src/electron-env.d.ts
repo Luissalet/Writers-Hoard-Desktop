@@ -23,7 +23,7 @@ import type { SdBackend, SdOpResult, SdProgress, SdRuntimeStatus } from '@/servi
 import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
-import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest } from '@/services/familyBridge/protocol';
+import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 export interface SaveResult {
@@ -479,6 +479,9 @@ export interface ElectronAPI {
     call: (request: FamilyCallRequest) => Promise<FamilyCallResponse>;
     /** Record on the hub that two hoard:// records are the same thing in two apps. */
     link: (request: FamilyRefsRequest) => Promise<{ ok: true } | { ok: false; code: string; error: string }>;
+    /** A spoken phrase or a file of an export, from Boltagon (electron/readingAudio.ts). */
+    readingAudio?: (request: ReadingAudioRequest) => Promise<ReadingAudioResponse>;
+    readingStart?: () => Promise<ReadingStartResponse>;
     /** The hub asked this window to show one of this app's items (electron/familyOpen.ts). */
     onOpen: (callback: (delivery: FamilyOpenDelivery) => void) => () => void;
     /** The delivery that arrived before the renderer was listening, handed over once. */

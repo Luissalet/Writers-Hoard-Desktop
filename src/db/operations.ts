@@ -7,6 +7,7 @@ import {validateWritingOwner,assertWritingOwnerUnchanged} from '@/engines/writin
 import { encodeManuscriptSource, decodeManuscriptSources, cloneManuscriptSource, cloneManuscriptWritingSource } from '@/engines/writings/manuscriptReview/portability';
 import { validateCodexOptionLists } from '@/engines/codex/optionListTypes';
 import {validateLocalToolBlockRichContent} from '@/engines/local/blocks/types';
+import { remapContinuity, remapReadingCast, remapSpeakers, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
 import {remapToolDockLayout,validateToolDockWritingMetadata} from '@/engines/writings/toolDock/types';
 import { preserveLegacyProjectMetadata, preserveLegacyWritingToolDock, preserveLegacyEraWritingToolDock, validateProjectArchiveMetadata } from '@/services/projectArchiveMetadata';
 import { decodeDocumentHistory, validateDocumentHistory, cloneDocumentHistory } from '@/services/documentHistory/portability';
@@ -796,6 +797,10 @@ export async function importProjectData(
     db.imageCollections, db.inspirationImages, db.snapshots, db.localMediaAssets, db.localToolAssetFiles, db.worldEraVariants, db.worldEraAssets, db.notes, db.writingSnapshots, db.timelineConnections, db.generatedWorlds, db.worldWaypoints,
   ], async () => {
     suppressDocumentHistoryForTransaction();
+    const writingIds = new Set((data.writings ?? []).map(({ id }) => id)), worldIds = new Set((data.generatedWorlds ?? []).map(({ id }) => id));
+    const ownIds: DuplicateIdLookups = {
+      codex: (id) => (codexIds.has(id) ? remap(id, 'codex') : undefined), writing: (id) => (writingIds.has(id) ? remap(id, 'wr') : undefined), world: (id) => (worldIds.has(id) ? remap(id, 'world') : undefined),
+    };
     // Project
     await db.projects.add({
       ...withoutLocalRuntimeTrial(data.project!),
@@ -819,12 +824,14 @@ export async function importProjectData(
         exports: workflow.exports.filter(item => data.writings?.some(row => row.id === item.writingId))
           .map(item => ({ ...item, writingId: remap(item.writingId, 'wr') })),
       })),
+      ...(data.project!.readingCast ? { readingCast: remapReadingCast(data.project!.readingCast, ownIds) } : {}),
       updatedAt: Date.now(),
     });
 
     // Codex entries
     for (const e of data.codexEntries || []) {
       await db.codexEntries.add({ ...e, id: remap(e.id, 'codex'), projectId: newProjectId,
+        ...(e.continuity ? { continuity: remapContinuity(e.continuity, ownIds) } : {}),
         content: richContent(e.content),
         templateId: e.templateId ? remap(e.templateId, 'template') : undefined,
         referenceFields: e.referenceFields ? Object.fromEntries(Object.entries(e.referenceFields).map(([key, ids]) => [key, ids.filter(id => data.codexEntries?.some(entry => entry.id === id)).map(id => remap(id, 'codex'))])) : undefined,
@@ -836,7 +843,7 @@ export async function importProjectData(
     for (const source of sources) await db.manuscriptSources.add(cloneManuscriptSource(source, newProjectId, remap));
     // Writings
     for (const w of data.writings || []) {
-      await db.writings.add({ ...w,...(w.manuscriptId?{manuscriptId:remap(w.manuscriptId,'manuscript')}:{}), toolDock:remapToolDockLayout(w.toolDock,remap,richProse), id: remap(w.id, 'wr'), projectId: newProjectId, manuscriptSource: cloneManuscriptWritingSource(w.manuscriptSource, remap), content: richContent(w.content) });
+      await db.writings.add({ ...w,...(w.manuscriptId?{manuscriptId:remap(w.manuscriptId,'manuscript')}:{}), toolDock:remapToolDockLayout(w.toolDock,remap,richProse), id: remap(w.id, 'wr'), projectId: newProjectId, manuscriptSource: cloneManuscriptWritingSource(w.manuscriptSource, remap), ...remapSpeakers(w, ownIds), content: richContent(w.content) });
     }
 
     for(const asset of assetFiles)await db.localToolAssetFiles.add({...asset,id:remap(asset.id,'asset-file'),projectId:newProjectId});

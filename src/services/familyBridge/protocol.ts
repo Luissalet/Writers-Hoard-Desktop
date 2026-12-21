@@ -31,9 +31,19 @@ export const ALLOWED_CALLS: Readonly<Record<string, readonly string[]>> = {
   atlas: ['atlas_projects', 'atlas_file_download', 'atlas_file_upload', 'register_work_file'],
   cicero: ['deck_from_sections', 'family_delivery_get'],
   kafka: ['kafka_dossier_status', 'kafka_dossier_prepare', 'archive_revision', 'family_delivery_get'],
+  // Reading a chapter aloud with a voice per character. The audio itself comes through `family:readingAudio`.
+  boltagon: ['reading_voices', 'reading_cast_suggest', 'reading_prepare', 'reading_status', 'reading_forget', 'reading_export', 'reading_export_status', 'reading_export_cancel'],
 };
 
-export type FamilyCallApp = 'prospero' | 'scheherazade' | 'coase' | 'nightingale' | 'mopple' | 'atlas' | 'cicero' | 'kafka';
+export type FamilyCallApp = 'prospero' | 'scheherazade' | 'coase' | 'nightingale' | 'mopple' | 'atlas' | 'cicero' | 'kafka' | 'boltagon';
+
+/** Audio Boltagon has ready: one spoken phrase, or a file of a finished export. */
+export type ReadingAudioRequest = { clip: string; waitMs?: number } | { exportId: string; file: 'audio' | 'srt' | 'labels' | 'marks' };
+export type ReadingAudioResponse =
+  | { ok: true; bytes: ArrayBuffer; type: string; name?: string }
+  | { ok: false; code: 'bad-request' | 'desktop-only' | 'pending' | 'app_unavailable' | 'failed'; error: string };
+/** Ask the hub to start Boltagon when it is closed. */
+export type ReadingStartResponse = { ok: true } | { ok: false; error: string };
 
 /** The hub's own link store: "this record here came from / went to that record there". */
 export const REF_RELATIONS = ['sent_to', 'imported_from', 'derived_from'] as const;
@@ -80,7 +90,7 @@ export type FamilyCallResponse =
   | { ok: false; code: FamilyCallFailure; error: string; app?: string; tool?: string };
 
 /** Human labels for toasts and tool results. */
-export const APP_LABEL: Readonly<Record<FamilyCallApp, string>> = { prospero: 'Prospero', scheherazade: 'Scheherazade', coase: 'Coase', nightingale: 'Nightingale', mopple: 'Mopple', atlas: 'Atlas', cicero: 'Cicero', kafka: 'Kafka' };
+export const APP_LABEL: Readonly<Record<FamilyCallApp, string>> = { prospero: 'Prospero', scheherazade: 'Scheherazade', coase: 'Coase', nightingale: 'Nightingale', mopple: 'Mopple', atlas: 'Atlas', cicero: 'Cicero', kafka: 'Kafka', boltagon: 'Boltagon' };
 
 export function isFamilyCallApp(value: unknown): value is FamilyCallApp {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ALLOWED_CALLS, value);

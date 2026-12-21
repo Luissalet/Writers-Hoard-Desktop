@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isIpcChannelAllowedForRole } from '../electron/security';
 import { callApp, refsLink } from '../electron/aibridge/family';
 import { checkFamilyCall, checkFamilyRefs, familyCall, familyRefs } from '../electron/familyCall';
+import { readingAudio } from '../electron/readingAudio';
 import type { FamilyDeps, FamilyPostResult } from '../electron/familySearch';
 import { ALLOWED_CALLS, isAllowedCall } from '../src/services/familyBridge/protocol';
 
@@ -22,13 +23,38 @@ export async function runFamilyCallMainTests(temporaryDirectory: string): Promis
   const passed: string[] = [];
 
   // ---- Who may use the channels -----------------------------------------------------------------
-  for (const channel of ['family:call', 'family:link']) {
+  for (const channel of ['family:call', 'family:link', 'family:readingAudio', 'family:readingStart']) {
     assert(isIpcChannelAllowedForRole(channel, 'main'), `the main window has no ${channel} channel`);
     assert(!isIpcChannelAllowedForRole(channel, 'quick-note'), `the quick-note window can use ${channel}`);
   }
 
   // ---- The family call allowlist ----------------------------------------------------
-  assert(Object.keys(ALLOWED_CALLS).sort().join() === 'atlas,cicero,coase,kafka,mopple,nightingale,prospero,scheherazade', 'only the eight declared family apps may be called');
+  assert(Object.keys(ALLOWED_CALLS).sort().join() === 'atlas,boltagon,cicero,coase,kafka,mopple,nightingale,prospero,scheherazade', 'only the nine declared family apps may be called');
+  assert(isAllowedCall('boltagon', 'reading_prepare') && !isAllowedCall('boltagon', 'voice_profile_list'), 'Boltagon: read a chapter, nothing else');
+  {
+    const asked: string[] = [];
+    const answers = async (input: string | URL | Request) => {
+      const url = String(input);
+      asked.push(url);
+      if (url.includes('/api/apps/boltagon')) return new Response(JSON.stringify({ url: 'http://127.0.0.1:5999' }));
+      if (url.includes('/clips/')) return url.includes('b'.repeat(40)) ? new Response('{}', { status: 202 }) : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/wav' } });
+      return new Response(new Uint8Array([9]), { headers: { 'content-type': 'audio/mpeg', 'content-disposition': "attachment; filename*=utf-8''La%20llave.mp3" } });
+    };
+    const audio = (request: unknown) => readingAudio(request, { fetch: answers as typeof fetch, hubUrl: () => 'http://127.0.0.1:8810' });
+    const clip = await audio({ clip: 'a'.repeat(40), waitMs: 999_999 });
+    assert(clip.ok && clip.bytes.byteLength === 3 && asked.at(-1) === `http://127.0.0.1:5999/api/reading/clips/${'a'.repeat(40)}?wait_ms=60000`, 'the phrase does not come from the address the hub gives');
+    const pending = await audio({ clip: 'b'.repeat(40) });
+    assert(!pending.ok && pending.code === 'pending', 'a phrase still being spoken is not told apart');
+    const file = await audio({ exportId: 'c'.repeat(32), file: 'audio' });
+    assert(file.ok && file.name === 'La llave.mp3', 'the export file lost its name');
+    const before = asked.length;
+    for (const bad of [null, {}, { clip: '../../etc' }, { clip: 'A'.repeat(40) }, { exportId: 'c'.repeat(32), file: 'path' }, { exportId: '..', file: 'audio' }]) {
+      const answer = await audio(bad);
+      assert(!answer.ok && answer.code === 'bad-request', `audio request should have been refused: ${JSON.stringify(bad)}`);
+    }
+    assert(asked.length === before, 'a refused audio request reached the network');
+    passed.push('Reading audio: phrases by id and export files from the address the hub gives, nothing else');
+  }
   assert(isAllowedCall('atlas', 'atlas_file_download') && !isAllowedCall('atlas', 'atlas_file_delete'), 'Atlas: exchange files without deleting them');
   assert(isAllowedCall('cicero', 'deck_from_sections') && !isAllowedCall('cicero', 'world_import'), 'Cicero: turn sections into a deck');
   assert(isAllowedCall('kafka', 'archive_revision') && !isAllowedCall('kafka', 'deadline_add'), 'Kafka: archive revisions without managing deadlines');

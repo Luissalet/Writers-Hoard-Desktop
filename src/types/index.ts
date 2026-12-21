@@ -23,6 +23,8 @@ export type FootnotePlacement = 'chapter' | 'book';
 
 export interface Project {
   manuscriptCatalog?: import('@/engines/writings/manuscripts').ManuscriptCatalog;
+  /** Reading aloud with a cast: the narrator and how it is read. Each character's voice is on their card. */
+  readingCast?: import('@/services/reading/types').ReadingSettings;
   id: string;
   title: string;
   mode: ProjectMode;                    // Writer type / engine preset
@@ -189,6 +191,8 @@ export interface CodexEntry {
    * author kept it from the voice profile (the statistics are computed, not stored).
    */
   voice?: { description: string; at: number; model?: string };
+  /** Only meaningful on `character` entries: who reads their lines aloud. */
+  readingVoice?: import('@/services/reading/types').VoiceChoice;
   createdAt: number;
   updatedAt: number;
 }
@@ -594,6 +598,10 @@ export interface Writing {
   familySent?: import('@/services/evidenceDraft/types').FamilySent[];
   /** Author-set scene tension with prose boundary anchors. */
   sceneTension?: import('@/engines/writings/pacing/pacing').SceneTension[];
+  /** Who says a line, corrected by the author or proposed by the model; it follows the line by its words. */
+  speakers?: import('@/engines/writings/voice/dialogue').SpeakerMark[];
+  /** The character who tells this chapter in the first person, when it is not the project's. */
+  narratorId?: string;
   id: string;
   projectId: string;
   title: string;

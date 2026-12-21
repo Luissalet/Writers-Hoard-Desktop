@@ -78,6 +78,7 @@ import { familySearch } from './familySearch';
 import { familyOpenInHub, familyRecall, type OpenDelivery } from './familyOpen';
 import type { FamilyOpenDelivery } from '../src/services/familyOpen/targets';
 import { familyCall, familyRefs } from './familyCall';
+import { readingAudio, startReading } from './readingAudio';
 import { closeFiction, configureFiction, fictionService, isFictionRunning } from './fiction/service';
 import { closePublishing, configurePublishing, publishingService, isPublishingRunning } from './publishing/service';
 import { registerVoiceIpc, configureVoice, closeVoice } from './media/register';
@@ -2063,6 +2064,15 @@ function registerIpc(): void {
   ipcMain.handle('family:call', (event, request: unknown) => {
     assertIpcSender(event, 'family:call');
     return familyCall(request);
+  });
+  // Phrases and exports of the reading with a cast (electron/readingAudio.ts).
+  ipcMain.handle('family:readingAudio', (event, request: unknown) => {
+    assertIpcSender(event, 'family:readingAudio');
+    return readingAudio(request);
+  });
+  ipcMain.handle('family:readingStart', (event) => {
+    assertIpcSender(event, 'family:readingStart');
+    return startReading();
   });
   // ---- Family links, related items and the central memory -------------------
   // `family:pendingOpen` hands over (once) the URI the hub asked this window to

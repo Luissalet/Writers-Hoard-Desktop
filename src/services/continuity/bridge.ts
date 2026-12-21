@@ -8,6 +8,7 @@ import type { TravelMode } from '@/engines/worldgen/core/travel';
 import { buildContinuityReport, characterStateAt, dayText, type ContinuityReport } from './report';
 import { addLedgerEntry, removeLedgerEntry, setIntentional, setTravelMode, type ContinuityReceipt } from './ledgerOps';
 import { VOICE_HANDLERS } from '@/services/voice/bridge';
+import { READING_HANDLERS } from '@/services/reading/bridge';
 import { PACING_HANDLERS } from '@/services/pacing/bridge';
 import { PLAN_DRIFT_HANDLERS } from '@/services/planDrift/bridge';
 
@@ -129,6 +130,7 @@ export const CONTINUITY_HANDLERS = {
   }),
   // The novelist checks that read the manuscript beside continuity.
   ...VOICE_HANDLERS,
+  ...READING_HANDLERS,
   ...PACING_HANDLERS,
   ...PLAN_DRIFT_HANDLERS,
 };

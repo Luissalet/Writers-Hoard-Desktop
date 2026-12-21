@@ -154,6 +154,17 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     return { undone: true, kind, entityId, what: summary };
   }
 
+  if (typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && ('__speakers' in entry.before || '__readingVoice' in entry.before || '__readingSettings' in entry.before)) {
+    const { undoReadingSettings, undoReadingVoice, undoSpeakers } = await import('@/services/reading/ops');
+    const before = entry.before as { __speakers?: import('@/services/reading/types').SpeakerReceipt; __readingVoice?: import('@/services/reading/types').VoiceChoiceReceipt; __readingSettings?: Parameters<typeof undoReadingSettings>[1] };
+    try {
+      if (before.__speakers) await undoSpeakers(entry.projectId, before.__speakers);
+      else if (before.__readingVoice) await undoReadingVoice(entry.projectId, before.__readingVoice);
+      else if (before.__readingSettings) await undoReadingSettings(entry.projectId, before.__readingSettings);
+    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
+    return { undone: true, kind, entityId, what: summary };
+  }
+
   if (entry.tool === 'wh_voice_describe' && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && '__voiceDescription' in entry.before) {
     const { revertVoiceDescription } = await import('@/services/voice/ops');
     const receipt = (entry.before as { __voiceDescription: import('@/services/voice/ops').VoiceReceipt }).__voiceDescription;

@@ -37,6 +37,7 @@ export interface ReadAloudCopy {
   stateError: string;
   kindProse: string;
   kindDialogue: string;
+  kindThought: string;
   kindStageDirection: string;
   kindAction: string;
   kindTransition: string;
@@ -83,6 +84,7 @@ const COPY: Record<ReadAloudLocale, ReadAloudCopy> = {
     stateError: 'La lectura se interrumpi\u00f3',
     kindProse: 'Prosa',
     kindDialogue: 'Di\u00e1logo',
+    kindThought: 'Pensamiento',
     kindStageDirection: 'Acotaci\u00f3n',
     kindAction: 'Acci\u00f3n',
     kindTransition: 'Transici\u00f3n',
@@ -127,6 +129,7 @@ const COPY: Record<ReadAloudLocale, ReadAloudCopy> = {
     stateError: 'Reading was interrupted',
     kindProse: 'Prose',
     kindDialogue: 'Dialogue',
+    kindThought: 'Thought',
     kindStageDirection: 'Stage direction',
     kindAction: 'Action',
     kindTransition: 'Transition',
