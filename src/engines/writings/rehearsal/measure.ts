@@ -13,6 +13,8 @@ export interface TakeFigures {
   words: number;
   /** Share of turns in which nobody says anything. */
   silent: number;
+  /** Share of turns in which somebody does something that can be seen. */
+  moving: number;
   /** Lines somebody cuts short. */
   cutIns: number;
   /** Of the questions asked, share answered straight. */
@@ -81,7 +83,7 @@ export function figuresOf(setup: Setup, path: readonly Beat[]): TakeFigures {
     return slipsIn(beat.says, setup, before, beat.role).slice(0, 1).map(({ words }) => ({ beatId: beat.id, words }));
   });
   return {
-    turns: turns.length, words: said.reduce((sum, beat) => sum + wordsIn(beat.says!).length, 0), silent: share(turns.length - said.length, turns.length), cutIns: turns.filter((beat) => beat.unsaid !== undefined).length,
+    turns: turns.length, words: said.reduce((sum, beat) => sum + wordsIn(beat.says!).length, 0), silent: share(turns.length - said.length, turns.length), moving: share(turns.filter((beat) => beat.does).length, turns.length), cutIns: turns.filter((beat) => beat.unsaid !== undefined).length,
     answered: questions ? share(answered, questions) : null, pingPong,
     lengths: Object.fromEntries(setup.roles.map((role) => [role.id, median(said.filter((beat) => beat.role === role.id).map((beat) => wordsIn(beat.says!).length))])),
     blind: blindTest(setup, said.map((beat) => ({ id: beat.id, role: beat.role!, text: beat.says! }))),

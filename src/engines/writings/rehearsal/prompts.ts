@@ -58,7 +58,7 @@ ${L.says}: lo que dices, palabra por palabra, sin acotaciones. Si te callas, «$
 - No contestas siempre a lo que te preguntan: contestas a lo de antes, a otra cosa, o no contestas.
 - No dices lo que sientes ni lo que quieres. Se nota porque insistes, porque das un rodeo o porque te ocupas de una tontería.
 - No explicas lo que la otra persona ya sabe, no resumes, no sacas conclusiones.
-- Nombras cosas: una factura, el martes, el abrigo de alguien. Nunca «el pasado», «la verdad» o «todo esto».
+- Hablas de lo que se puede tocar, contar o apuntar en una agenda, y es tuyo o de los que están: nada de ejemplos que valdrían en cualquier casa. Nunca «el pasado», «la verdad» o «todo esto».
 - No das la razón por educación. Nadie va a arreglar nada hoy.
 - Te equivocas, mientes, no te enteras, cambias de tema, dejas frases sin acabar.
 - Nada de gestos de novela: ni suspiros, ni miradas, ni sonrisas, ni mandíbulas, ni silencios.`,
@@ -84,7 +84,7 @@ ${L.says}: what you say, word for word, no stage directions. If you keep quiet, 
 - You do not always answer what you are asked: you answer the thing before, something else, or not at all.
 - You do not say what you feel or what you want. It shows because you insist, go the long way round or busy yourself with something silly.
 - You do not explain what the other person already knows, sum up or draw conclusions.
-- You name things: a bill, Tuesday, somebody's coat. Never “the past”, “the truth” or “all this”.
+- You talk about what can be touched, counted or put in a diary, and it is yours or belongs to those here: nothing that would do in any house. Never “the past”, “the truth” or “all this”.
 - You do not agree out of politeness. Nobody is going to fix anything today.
 - You get things wrong, lie, miss the point, change the subject, leave sentences unfinished.
 - No novel gestures: no sighs, looks, smiles, jaws or silences.`,
@@ -107,6 +107,8 @@ export interface Order {
   /** They have to speak, even over somebody. */
   speak?: boolean;
   cutIn?: boolean;
+  /** They talk without doing anything: hands that move at every line are a tic. */
+  still?: boolean;
   /** Ways already tried at this moment, and the move wanted now. */
   tried?: readonly string[];
   move?: string;
@@ -140,6 +142,7 @@ export function actorMessages(setup: Setup, path: readonly Beat[], roleId: strin
     order.tried?.length ? es ? `Ya has probado así y no sirve:\n${order.tried.map((t) => `«${t}»`).join('\n')}\nVe por otro lado.` : `You have tried this and it does not work:\n${order.tried.map((t) => `“${t}”`).join('\n')}\nGo another way.` : '',
     order.move ? es ? `Esta vez, ${LABEL.es.move}: ${order.move}.` : `This time, ${LABEL.en.move}: ${order.move}.` : '',
     card ? `${es ? 'Esta vez' : 'This time'}: ${card.say[lang]}` : '',
+    order.still ? es ? `No te mueves. ${LABEL.es.does}: ${LABEL.es.none}.` : `You do not move. ${LABEL.en.does}: ${LABEL.en.none}.` : '',
     order.speak && !card?.silent ? es ? 'Di algo.' : 'Say something.' : '',
     order.limit && !card?.silent ? es ? `Como mucho, ${order.limit} palabras.` : `${order.limit} words at most.` : '',
   ].filter(Boolean).join('\n');
@@ -205,7 +208,7 @@ export function directorMessages(setup: Setup, path: readonly Beat[], earliest: 
  "ultimo": ${n},
  "motivo": ""}
 
-- sala: dónde está cada uno ahora y qué tiene en las manos, solo lo que se ve. Ejemplo: "junto al fregadero, con un paño".
+- sala: dónde está cada uno ahora y qué tiene en las manos, solo lo que se ve. Sitio y manos, en menos de diez palabras.
 - vueltas: verdadero si los últimos turnos repiten la misma pelea sin que cambie nada.
 - cartas: como mucho una por personaje, y solo si hace falta para que la escena respire o avance. Claves: ${cards}. Vacío si va bien sola.
 - corta: verdadero en cuanto alguien haya conseguido o perdido lo que quería, o haya hecho algo que no tiene vuelta atrás, y antes de que nadie lo comente. No antes del turno ${earliest}.
@@ -223,7 +226,7 @@ export function directorMessages(setup: Setup, path: readonly Beat[], earliest: 
  "last": ${n},
  "why": ""}
 
-- room: where each one is now and what is in their hands, only what can be seen. Example: "by the sink, holding a cloth".
+- room: where each one is now and what is in their hands, only what can be seen. Place and hands, under ten words.
 - circling: true when the last turns repeat the same fight and nothing changes.
 - cards: one per character at most, only if the scene needs it to breathe or move. Keys: ${cards}. Empty if it is going well.
 - cut: true as soon as somebody has got or lost what they wanted, or done something that cannot be undone, and before anybody comments on it. Not before turn ${earliest}.
@@ -269,7 +272,7 @@ export function wantsMessages(opening: string, place: string, cast: readonly Dra
     { role: 'user', content: `ARRANQUE\n${opening.trim()}\n\nLugar: ${place}\n\nPERSONAJES\n${files}\n\nPara cada uno, tres parejas distintas de querer y callar:
 {${cast.map(({ name }) => `"${name}": [{"quiere": "", "calla": ""}, {"quiere": "", "calla": ""}, {"quiere": "", "calla": ""}]`).join(',\n ')}}
 
-- quiere: algo que se puede conseguir o perder en esta conversación y que tiene el otro: que firme, que se quede a dormir, que devuelva las llaves. Nunca un sentimiento ni «que le entienda».
+- quiere: algo que se puede conseguir o perder en esta conversación y que depende del otro: que haga, dé, enseñe, deje o admita una cosa con nombre. Que salga de este arranque y de estas personas, no de cualquier pelea. Nunca un sentimiento ni «que le entienda».
 - calla: un hecho concreto que lo cambiaría todo si se supiera, o que le da vergüenza.
 - La primera pareja de cada uno choca con la primera de los demás; la segunda con la segunda; la tercera con la tercera. La tercera, la menos esperada.
 - Frases de menos de quince palabras, en infinitivo o con «que».` },
@@ -279,7 +282,7 @@ export function wantsMessages(opening: string, place: string, cast: readonly Dra
     { role: 'user', content: `OPENING\n${opening.trim()}\n\nPlace: ${place}\n\nCHARACTERS\n${files}\n\nFor each one, three different pairs of want and hide:
 {${cast.map(({ name }) => `"${name}": [{"wants": "", "hides": ""}, {"wants": "", "hides": ""}, {"wants": "", "hides": ""}]`).join(',\n ')}}
 
-- wants: something that can be won or lost in this conversation and that the other one holds: a signature, that they stay the night, the keys back. Never a feeling or “to be understood”.
+- wants: something that can be won or lost in this conversation and that depends on the other one: that they do, give, show, leave or admit a thing with a name. It should come from this opening and these people, not from any quarrel. Never a feeling or “to be understood”.
 - hides: a concrete fact that would change everything if it came out, or that shames them.
 - Each one's first pair clashes with the others' first pair; the second with the second; the third with the third. The third is the least expected.
 - Under fifteen words each.` },

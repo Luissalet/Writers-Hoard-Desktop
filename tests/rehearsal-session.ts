@@ -28,7 +28,7 @@ function overHttp({ url, model }: SessionOptions, tally: Tally): Ask {
     for (let tries = 0; ; tries++) {
       try {
         const answer = await fetch(`${url.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(240_000),
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hoard-App': 'writer', 'X-Hoard-For': 'scene-rehearsal', 'X-Hoard-Fresh': '1' }, signal: AbortSignal.timeout(240_000),
           body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens ?? 600, chat_template_kwargs: { enable_thinking: false, thinking: false }, ...(json ? { response_format: { type: 'json_object' } } : {}) }),
         });
         if (!answer.ok) throw new Error(`${answer.status} ${(await answer.text()).slice(0, 200)}`);
@@ -151,7 +151,7 @@ export async function compareWays(options: SessionOptions): Promise<string> {
   }));
   for (const [key, { won, of }] of Object.entries(score).sort()) lines.push(`${key}: ${Math.round((100 * won) / of)} % para el primero (${of} escenas)`);
   const mean = (rows: Array<number | null | undefined>) => { const known = rows.filter((x): x is number => typeof x === 'number'); return known.length ? Math.round((100 * known.reduce((a, b) => a + b, 0)) / known.length) / 100 : '—'; };
-  for (const [way, rows] of Object.entries(figures)) lines.push(`${way}: ${rows.length} tomas, ${mean(rows.map(({ seconds, figures: f }) => seconds / Math.max(1, f.turns)))} s por turno, a ciegas ${mean(rows.map(({ figures: f }) => f.blind?.accuracy))}, el modelo ${mean(rows.map(({ blindByModel: g }) => g))}, saben de más ${mean(rows.map(({ figures: f }) => f.leaks.length))}, repite ${mean(rows.map(({ figures: f }) => f.repeated))}, contestan ${mean(rows.map(({ figures: f }) => f.answered))}, callan ${mean(rows.map(({ figures: f }) => f.silent))}, devueltas ${mean(rows.map(({ figures: f }) => f.returned))}`);
+  for (const [way, rows] of Object.entries(figures)) lines.push(`${way}: ${rows.length} tomas, ${mean(rows.map(({ seconds, figures: f }) => seconds / Math.max(1, f.turns)))} s por turno, a ciegas ${mean(rows.map(({ figures: f }) => f.blind?.accuracy))}, el modelo ${mean(rows.map(({ blindByModel: g }) => g))}, saben de más ${mean(rows.map(({ figures: f }) => f.leaks.length))}, repite ${mean(rows.map(({ figures: f }) => f.repeated))}, contestan ${mean(rows.map(({ figures: f }) => f.answered))}, callan ${mean(rows.map(({ figures: f }) => f.silent))}, se mueven ${mean(rows.map(({ figures: f }) => f.moving))}, devueltas ${mean(rows.map(({ figures: f }) => f.returned))}`);
   const summary = [...lines, '', ...reasons.sort()].join('\n');
   writeFileSync(path.join(options.out, 'comparacion.txt'), summary);
   return summary;
@@ -171,7 +171,7 @@ export async function runRehearsalSession(options: SessionOptions): Promise<stri
       const base = options.baseline ? await inOneGo(scene, setup, options) : null;
       if (base) writeFileSync(path.join(options.out, `${scene.id}-de-una-vez.md`), base.text);
       const pct = (x: number | null | undefined) => x === null || x === undefined ? '—' : `${Math.round(x * 100)} %`;
-      for (const { report: { take, figures, blindByModel: guessed, seconds, cut, tally: used } } of takes) rows.push(`${scene.id} ${take}: ${figures.turns} turnos en ${Math.round(seconds)} s, ${used.calls} llamadas; a ciegas ${pct(figures.blind?.accuracy)} (azar ${pct(figures.blind?.chance)}), el modelo ${pct(guessed)}; saben de más ${figures.leaks.length}; repite ${pct(figures.repeated)}; contestan ${pct(figures.answered)}; seguidas ${figures.pingPong}; callan ${pct(figures.silent)}; cortes ${figures.cutIns}; devueltas ${figures.returned}; ${cut ?? 'sin corte'}`);
+      for (const { report: { take, figures, blindByModel: guessed, seconds, cut, tally: used } } of takes) rows.push(`${scene.id} ${take}: ${figures.turns} turnos en ${Math.round(seconds)} s, ${used.calls} llamadas; a ciegas ${pct(figures.blind?.accuracy)} (azar ${pct(figures.blind?.chance)}), el modelo ${pct(guessed)}; saben de más ${figures.leaks.length}; repite ${pct(figures.repeated)}; contestan ${pct(figures.answered)}; seguidas ${figures.pingPong}; callan ${pct(figures.silent)}; se mueven ${pct(figures.moving)}; cortes ${figures.cutIns}; devueltas ${figures.returned}; ${cut ?? 'sin corte'}`);
       if (far !== null) rows.push(`${scene.id}: las dos tomas, ${pct(far)} distintas`);
       if (base) rows.push(`${scene.id} de una vez: a ciegas ${pct(base.figures.blind?.accuracy)}, el modelo ${pct(base.blind)}; saben de más ${base.figures.leaks.length}; contestan ${pct(base.figures.answered)}; seguidas ${base.figures.pingPong}; callan ${pct(base.figures.silent)}`);
     } catch (error) { rows.push(`${scene.id}: ${error instanceof Error ? error.message : String(error)}`); }

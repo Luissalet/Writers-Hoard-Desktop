@@ -48,6 +48,14 @@ export class RehearsalError extends Error {
   constructor(code: 'nobody' | 'model' | 'leak', message: string) { super(message); this.name = 'RehearsalError'; this.code = code; }
 }
 
+const HANDS = new Set(['busy', 'yesbut', 'quiet']);
+/** Whether this turn goes without a gesture: the likelier the more hands have been moving. */
+function keepsStill(path: readonly Beat[], card: Card | undefined, random: Random): boolean {
+  if (card && HANDS.has(card.id)) return false;
+  const last = turnsOf(path).slice(-4), moved = last.filter(({ does }) => does).length;
+  return random() < [0.1, 0.3, 0.5, 0.7, 0.85][moved];
+}
+
 const TRIES = 2;
 const HOT = 0.95;
 
@@ -60,7 +68,7 @@ export function lengthFor(role: Pick<Role, 'speech'>, tension: number, random: R
   return Math.max(2, Math.min(48, Math.round(words * (1.15 - 0.035 * tension)) + 1));
 }
 
-interface Answer { role: Role; messages: Message[]; raw: string; reaction: Reaction; card?: Card; limit: number }
+interface Answer { role: Role; messages: Message[]; raw: string; reaction: Reaction; card?: Card; limit: number; still?: boolean }
 
 async function call(setup: Setup, path: readonly Beat[], role: Role, order: Order, craft: Craft): Promise<{ messages: Message[]; raw: string; reaction: Reaction }> {
   const messages = actorMessages(setup, path, role.id, order);
@@ -91,6 +99,9 @@ export interface TurnOrder {
   move?: string;
 }
 
+/** Asked to keep still they often move all the same; the line stays and the gesture goes. */
+const settled = (reaction: Reaction, still: boolean | undefined): Reaction => still && reaction.says ? { ...reaction, does: '' } : reaction;
+
 /** Ask one character, and send it back until the reader lets it through or gives up. */
 async function insist(setup: Setup, path: readonly Beat[], first: Answer, order: TurnOrder, craft: Craft): Promise<{ answer: Answer; returned: Returned[] }> {
   const { lang } = setup, { role, card, limit } = first;
@@ -106,9 +117,9 @@ async function insist(setup: Setup, path: readonly Beat[], first: Answer, order:
     craft.watch?.({ type: 'returned', role: role.id, faults: reading.faults.map(({ id }) => id) });
     const messages = againMessages(first.messages, answer.raw, askAgain(reading.faults, lang), lang);
     const raw = await craft.ask(messages, { kind: 'actor', temperature: HOT + 0.05 * (tries + 1), maxTokens: 420, signal: craft.signal });
-    const reaction = readReaction(raw, role.name);
-    if (!reaction) continue;
-    const next = read(reaction);
+    const again = readReaction(raw, role.name);
+    if (!again) continue;
+    const reaction = settled(again, first.still), next = read(reaction);
     if (next.score <= reading.score || !mustRepeat(next, tries + 1)) { answer = { ...answer, raw, reaction: { ...reaction, urge: reaction.urge ?? answer.reaction.urge } }; reading = next; }
   }
   if (reading.faults.some(({ weight }) => weight >= 2)) {
@@ -162,9 +173,9 @@ export async function playTurn(setup: Setup, path: readonly Beat[], craft: Craft
     return Array.from({ length: drafts }, (_, k) => !k || first?.silent ? first : deal(mood, random, { lang: setup.lang, ban: [...ban, 'quiet', ...(first ? [first.id] : [])] }));
   };
   const one = async (role: Role, card: Card | undefined): Promise<Answer> => {
-    const limit = over ? Math.min(10, lengthFor(role, stage.tension, random)) : card?.max ?? lengthFor(role, stage.tension, random);
-    const made = await call(setup, path, role, { card, limit, cutIn: over, speak: over, note: order.note, tried: order.tried, move: order.move }, craft);
-    return { role, ...made, card, limit };
+    const limit = over ? Math.min(10, lengthFor(role, stage.tension, random)) : card?.max ?? lengthFor(role, stage.tension, random), still = !order.note && keepsStill(path, card, random);
+    const made = await call(setup, path, role, { card, limit, still, cutIn: over, speak: over, note: order.note, tried: order.tried, move: order.move }, craft);
+    return { role, ...made, reaction: settled(made.reaction, still), card, limit, still };
   };
   const spare = new Map<string, Answer[]>();
   const answers = await Promise.all(asked.map(async (role): Promise<Answer> => {

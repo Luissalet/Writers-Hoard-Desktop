@@ -39,7 +39,9 @@ const askThrough = (route: AiRouteSelection): Ask => (messages, { kind, temperat
   const finish = (end: () => void) => { if (settled) return; settled = true; signal?.removeEventListener('abort', abort); end(); };
   const stopped = () => reject(new DOMException('Rehearsal stopped', 'AbortError'));
   const handle = chatStream({
-    connectionId: route.connectionId, modelId: route.modelId, messages, maxTokens: maxTokens ?? 600, temperature, contextTokens: DEFAULT_CONTEXT_TOKENS, disableThinking: true, effort: 'off',
+    connectionId: route.connectionId, modelId: route.modelId, messages, maxTokens: maxTokens ?? 600, temperature, contextTokens: DEFAULT_CONTEXT_TOKENS, disableThinking: true, effort: 'off', task: 'scene-rehearsal',
+    // Drafts and second tries ask the same thing again and want something else.
+    ...(kind === 'pick' || kind === 'director' ? {} : { fresh: true }),
     ...(kind === 'director' || kind === 'setup' ? { json: true as const } : {}),
   }, (event) => {
     if (event.type === 'delta') text += event.text;

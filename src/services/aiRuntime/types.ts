@@ -165,6 +165,8 @@ export interface AiChatRequest {
   effort?: 'off' | 'low' | 'medium' | 'high' | 'max';
   /** The Hub's model only: what the call is for, a short fixed name. The family's queue shows it and counts by it. */
   task?: string;
+  /** The Hub's model only: another answer to the same question, not the one it already gave. */
+  fresh?: boolean;
   /** The Hub's model only: ask for one JSON object, optionally of this schema. */
   json?: true | Record<string, unknown>;
   /**
