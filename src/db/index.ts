@@ -1088,8 +1088,8 @@ export class WritersHoardDB extends Dexie {
       playPages: 'id, projectId, gameId, parent',
     }).upgrade(tx => tx.table('projects').toCollection().modify((project: Project) => {
       if (!project.enabledEngines?.includes('codex') || !project.enabledEngines.includes('writings') || project.enabledEngines.includes('play')) return;
+      project.engineOrder = [...(project.engineOrder ?? project.enabledEngines).filter(id => id !== 'play'), 'play'];
       project.enabledEngines = [...project.enabledEngines, 'play'];
-      project.engineOrder = [...(project.engineOrder ?? []).filter(id => id !== 'play'), 'play'];
     }));
 
     installDocumentHistory(this);
