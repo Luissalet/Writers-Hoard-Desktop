@@ -1,11 +1,11 @@
 // Who says each sentence and to whom, over the translator's own paragraphs.
 // The reading of the dialogue is the manuscript's (engines/writings/voice).
-import { calledIn, nameIndex, readChapter, SURE, type SpanKind, type VoiceCharacter } from '@/engines/writings/voice/dialogue';
+import { calledIn, nameIndex, readChapter, type SpanKind, type VoiceCharacter } from '@/engines/writings/voice/dialogue';
 import type { Writing } from '@/types';
 import type { SourceBlock } from './source';
 
 export interface SentenceCast { kind: SpanKind; speakerId?: string; toId?: string; sure?: boolean }
-export interface CastLine { block: number; speakerId: string; toId?: string; /** They call the other by name. */ called?: boolean; text: string; confidence: number }
+export interface CastLine { block: number; speakerId: string; toId?: string; /** They call the other by name. */ called?: boolean; /** The text, or the author, says whose line it is; otherwise it is a guess from the turns. */ sure: boolean; text: string; confidence: number }
 export interface ChapterCast {
   /** By paragraph and sentence. */
   of: (block: number, sentence: number) => SentenceCast;
@@ -14,7 +14,7 @@ export interface ChapterCast {
 }
 
 const EMPTY: SentenceCast = { kind: 'narration' };
-const NEAR = 6, LIKELY = 0.6;
+const NEAR = 6, LIKELY = 0.6, SAID = 0.9;
 
 export function castOf(blocks: readonly SourceBlock[], writing: Pick<Writing, 'id' | 'title' | 'chapter' | 'speakers' | 'narratorId'>, characters: readonly VoiceCharacter[], narratorId?: string): ChapterCast {
   const body = blocks.filter((block) => block.role === 'text');
@@ -52,7 +52,7 @@ export function castOf(blocks: readonly SourceBlock[], writing: Pick<Writing, 'i
   const lines = said.map(({ index, line, id, sure, called }, i): CastLine => {
     const near = (step: 1 | -1) => { for (let k = i + step; k >= 0 && k < said.length; k += step) { if (scenes.get(said[k].index) !== scenes.get(index) || Math.abs(said[k].index - index) > NEAR) return undefined; if (said[k].id !== id) return said[k].id; } return undefined; };
     const toId = called.length === 1 ? called[0] : near(-1) ?? near(1);
-    return { block: body[index].index, speakerId: id, ...(toId ? { toId } : {}), ...(called.length === 1 ? { called: true } : {}), text: line.text, confidence: sure };
+    return { block: body[index].index, speakerId: id, ...(toId ? { toId } : {}), ...(called.length === 1 ? { called: true } : {}), sure: sure >= SAID || called.length === 1, text: line.text, confidence: sure };
   });
   const byBlock = new Map(lines.map((line) => [line.block, line])), paragraphs = new Map(read.map((p) => [body[p.index]?.index, p]));
   const sentences = new Map(body.map((block) => [block.index, block]));
@@ -64,7 +64,7 @@ export function castOf(blocks: readonly SourceBlock[], writing: Pick<Writing, 'i
       const span = paragraph.spans.find((s) => s.kind !== 'narration' && s.start < sentence.end && sentence.start < s.end);
       if (!span) return EMPTY;
       const line = byBlock.get(block), speakerId = line?.speakerId ?? paragraph.line.speakerId;
-      return { kind: span.kind, ...(speakerId ? { speakerId, sure: Boolean(paragraph.line.speakerId) && paragraph.line.confidence >= SURE } : {}), ...(line?.toId ? { toId: line.toId } : {}) };
+      return { kind: span.kind, ...(speakerId ? { speakerId, sure: line ? line.sure : paragraph.line.confidence >= SAID } : {}), ...(line?.toId ? { toId: line.toId } : {}) };
     },
   };
 }

@@ -7,7 +7,7 @@ import { languageName } from './languages';
 import { plainOf } from './markup';
 import type { Cell } from './match';
 import { unitsOf, type Unit } from './source';
-import { termsIn } from './terms';
+import { findForms, termsIn } from './terms';
 import type { AddressForm, Term } from './types';
 
 export interface BriefLine {
@@ -84,7 +84,7 @@ export function briefFor(book: Book, writingId: string, n: number): Brief | null
   return {
     chapter, unit, units: units.length, lines,
     terms: termsIn(text, book.translation.terms, book.translation.source).map(({ term }) => term),
-    people: [...new Set(lines.flatMap((l) => [l.speaker, l.to].filter((id): id is string => Boolean(id))))],
+    people: book.characters.filter((c) => lines.some((l) => l.sure && (l.speaker === c.id || l.to === c.id)) || findForms(text, [c.name, ...c.aliases]).length > 0).map((c) => c.id),
     before: { source: tail(chapter.blocks.filter((b) => b.role === 'text' && b.index < firstBlock).slice(-2).map((b) => b.plain).join('\n\n'), 90), target: tail(target, 220) },
     after: head(next, 90), echoes: echoesFor(book, lines),
   };
@@ -108,8 +108,9 @@ export function briefText(book: Book, brief: Brief): string {
     ...charter.voices.filter((v) => present.has(v.characterId)).map((v) => `${names[v.characterId] ?? '?'}: ${v.source}${v.target ? ` In the translation: ${v.target}` : ''}`),
     ...charter.address.filter((a) => present.has(a.from) && present.has(a.to)).map((a) => `${names[a.from]} to ${names[a.to]}: ${a.target}`),
   ]);
-  const said = brief.lines.filter((l) => l.speaker).map((l) => `${l.n}: ${names[l.speaker!] ?? '?'}${l.to ? ` to ${names[l.to]}` : ''}${l.form ? `, ${FORM[l.form]}` : ''}${l.sure ? '' : ' (probably)'}`);
-  section('Whose line each one is', said.length ? [said.join('; ')] : []);
+  // A guess about who talks would weigh as much as a fact: the rest is read in the scene.
+  const said = brief.lines.filter((l) => l.speaker && l.sure).map((l) => `${l.n}: ${names[l.speaker!] ?? '?'}${l.to && l.form ? ` to ${names[l.to]}, ${FORM[l.form]}` : ''}`);
+  section('Whose line it is, where the text says so', said.length ? [said.join('; ')] : []);
   section('The book has said this before', brief.echoes.map((e) => `${e.source} → ${e.target}`));
   section('Just before, already translated', [brief.before.target]);
   if (!brief.before.target) section('Just before, in the original', [brief.before.source]);

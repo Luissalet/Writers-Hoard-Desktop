@@ -62,7 +62,7 @@ ${DOUBTS(locale)}
 Only words that need a decision for the whole book and are not in the list you were given. Write [] when there are none. Inside the lists use curly quotes, never straight ones.`,
     user: `${briefText(book, brief)}
 
-# The passage (${brief.chapter.writing.title ? `chapter «${brief.chapter.writing.title}», ` : ''}part ${brief.unit.n} of ${brief.units})
+# The passage (${typeof brief.chapter.writing.chapter === 'number' ? `chapter ${brief.chapter.writing.chapter}, ` : ''}${brief.chapter.writing.title ? `«${brief.chapter.writing.title}», ` : ''}part ${brief.unit.n} of ${brief.units})
 ${passageText(brief.lines, (line) => brief.chapter.blocks[line.cell.block].role)}`,
   };
 }

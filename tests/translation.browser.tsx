@@ -146,6 +146,7 @@ export async function testTranslation(): Promise<string[]> {
   const pair = made.charter.address.find((a) => a.from === 'eladio' && a.to === 'nuria');
   equal(pair?.stages.map((s) => [s.form, s.writingId]), [['usted', 'c1'], ['tu', 'c3']], 'He stops calling her usted in the last chapter');
   assert(pair!.target.includes('capítulo 3'), `Plan: ${pair!.target}`);
+  equal(made.charter.address.find((a) => a.from === 'nuria' && a.to === 'eladio')?.stages.map((s) => [s.form, s.writingId]), [['usted', 'c2'], ['tu', 'c3']], 'And she answers in kind');
   assert(!made.charter.address.some((a) => a.from === 'eladio' && a.to === 'chispa'), 'What he says once, to somebody else, is not how he talks to his granddaughter');
   assert(made.charter.voices.find((v) => v.characterId === 'eladio')?.source.includes('Refranes torcidos'), 'His voice is not on the letter');
   const term = (source: string, from = made) => from.terms.find((t) => t.source === source);
@@ -181,7 +182,7 @@ export async function testTranslation(): Promise<string[]> {
   equal([doubt?.kind, doubt?.options.length], ['pun', 2], 'The pun reaches the margin with its ways out');
   assert(term('anís', await row())?.target === 'anisette', 'A new word was not kept');
   const draft = calls[0].user;
-  assert(draft.includes('Torre Partida → the Parted Tower') && /Eladio Quiroga to Nuria Beltrán: Distancia/.test(draft) && /Whose line each one is\n[^\n]*Eladio Quiroga to Nuria Beltrán, formal «usted»/.test(draft), `The brief is short:\n${draft.slice(0, 2500)}`);
+  assert(draft.includes('Torre Partida → the Parted Tower') && /Eladio Quiroga to Nuria Beltrán: Distancia/.test(draft) && /Whose line it is[^\n]*\n[^\n]*Eladio Quiroga to Nuria Beltrán, formal «usted»/.test(draft) && !/: Nuria Beltrán to Eladio Quiroga, informal/.test(draft), `The brief is short:\n${draft.slice(0, 2500)}`);
   equal(checkBook(book, 'c1').get('c1')!.filter((f) => f.level === 'wrong').map((f) => `${f.kind}:${f.what}`), [], 'Nothing wrong after the passes');
   passed.push('a chapter goes through its passes: what the draft missed is asked for again, the comparison and the reading fix what is theirs, and each change keeps its reason');
 

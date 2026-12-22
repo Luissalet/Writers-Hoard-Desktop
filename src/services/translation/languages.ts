@@ -37,7 +37,7 @@ export function normalizeTag(value: string): string | null {
 }
 
 export function languageName(tag: string, inLocale: string): string {
-  try { return new Intl.DisplayNames([inLocale], { type: 'language', languageDisplay: 'standard' }).of(tag) ?? tag; } catch { return tag; }
+  try { return new Intl.DisplayNames([inLocale], { type: 'language', languageDisplay: 'dialect' }).of(tag) ?? tag; } catch { return tag; }
 }
 
 /** Outer and inner quotation marks. */

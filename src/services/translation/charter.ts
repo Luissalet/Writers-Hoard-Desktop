@@ -90,7 +90,8 @@ export function readAddress(chapters: readonly CharterChapter[], source: string)
   if (!forms) return [];
   const pairs = new Map<string, Address>(), named = new Set<string>();
   for (const { writing, blocks, cast } of chapters) for (const line of cast.lines) {
-    if (!line.toId) continue;
+    // A form of address only counts when the text itself says who is talking.
+    if (!line.toId || !line.sure) continue;
     const counts = forms.map(([form, pattern]) => ({ form, hits: line.text.match(pattern)?.length ?? 0 }));
     if (line.called && baseOf(source) === 'es' && ORDER.test(line.text)) counts.find((c) => c.form === 'tu')!.hits++;
     const best = counts.filter((c) => c.hits).sort((a, b) => b.hits - a.hits);
@@ -119,7 +120,7 @@ function addressPlan(pair: Address, target: string, chapters: readonly CharterCh
   const said = (form: AddressForm | undefined) => two ? form === 'usted' ? two.usted : two.tu
     : form === 'usted' ? es ? 'distancia: apellido o «sir»/«ma’am», frases completas, sin contracciones' : 'distance: surname or “sir”/“ma’am”, full sentences, no contractions'
       : es ? 'cercanía: nombre de pila y contracciones' : 'closeness: first name and contractions';
-  if (where && first !== last) return es ? `${cap(said(first))}. Desde el ${where}, ${said(last)}.` : `${cap(said(first))}. From ${where} on, ${said(last)}.`;
+  if (where && first !== last) return es ? `${cap(said(first))}. Desde ${where.startsWith('«') ? '' : 'el '}${where}, ${said(last)}.` : `${cap(said(first))}. From ${where} on, ${said(last)}.`;
   return `${cap(said(first))}.`;
 }
 const cap = (text: string) => text ? text[0].toUpperCase() + text.slice(1) : text;
@@ -144,7 +145,7 @@ function voiceNotes({ codex, profiles, descriptions, turns = {}, locale }: Chart
   }).slice(0, 24);
 }
 
-const RUN = 5;
+const RUN = 5, REFRAIN = 7;
 /** Words no phrase ends on. */
 const LOOSE = set('y e o u la el los las lo le les de del que a al en un una con por para su sus se me te no and or the a an of to in on at with for his her its their that he she it');
 /** Runs of words the book says more than once, as long as they go: a refrain, a formula, a way of starting. */
@@ -165,6 +166,8 @@ export function refrainsOf(sentences: readonly string[]): Array<{ text: string; 
       while (run.length && LOOSE.has(run.at(-1)!.word)) run.pop();
       const key = run.map((w) => w.word).join(' ');
       if (run.length < RUN || run.length > 18 || run.filter((w) => w.word.length >= 5).length < 2) continue;
+      // «En el escalón cuarenta y uno», twice, is a place in the story; a refrain is long, or insists.
+      if (run.length < REFRAIN) { const text = run.map((w) => w.word).join(' '); if (lists.filter((l) => ` ${l.map((w) => w.word).join(' ')} `.includes(` ${text} `)).length < 3) continue; }
       const row = found.get(key) ?? { text: sentences[i].slice(run[0].start, run.at(-1)!.end), where: new Set([i]) };
       row.where.add(j);
       found.set(key, row);
