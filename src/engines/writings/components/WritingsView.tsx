@@ -529,6 +529,12 @@ const collectPageNotes = (doc: ProseMirrorNode): PageNote[] =>
 const CHAPTER_EDITOR_EXTENSIONS = [FootnoteNode];
 
 const AUTOSAVE_MS = 1200;
+/**
+ * Somebody who types without stopping is saved too, this often. The journal alone
+ * does not cover them: the browser takes minutes to put a long chapter's draft on
+ * the disk, and a power cut took everything written since the last pause.
+ */
+const AUTOSAVE_MAX_MS = 8000;
 /** Throttled journal writes protect active typing without blocking every keypress. */
 const RECOVERY_JOURNAL_MS = 250;
 /** Rehearsing takes the whole view and brings its own engine: it is read when somebody goes in. */
@@ -581,6 +587,8 @@ interface EditorSession {
    */
   contested: boolean;
   lastFlushAt: number;
+  /** When the oldest words not saved yet were written; null when there are none. */
+  unsavedSince: number | null;
   savePromise: Promise<boolean> | null;
   journalTimer: number | null;
 }
@@ -811,6 +819,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     savedVersion: 0,
     contested: false,
     lastFlushAt: 0,
+    unsavedSince: null,
     savePromise: null,
     journalTimer: null,
   });
@@ -902,6 +911,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         const writingId = session.openId;
         const content = session.content;
         const title = session.title;
+        session.unsavedSince = null;
         const wordCount = countWords(content);
         const previousWordCount = session.savedWordCount;
         const now = Date.now();
@@ -1031,9 +1041,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         persistRecoveryDraft(s);
       }, RECOVERY_JOURNAL_MS);
     }
+    s.unsavedSince ??= Date.now();
     const autosaveTimer = window.setTimeout(() => {
       void flushSave();
-    }, AUTOSAVE_MS);
+    }, Math.max(0, Math.min(AUTOSAVE_MS, s.unsavedSince + AUTOSAVE_MAX_MS - Date.now())));
     return () => window.clearTimeout(autosaveTimer);
   }, [editedContent, editedTitle, flushSave, incoming, persistRecoveryDraft, projectId, recoveryOwner]);
 
@@ -1369,6 +1380,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       savedVersion: writing.updatedAt,
       contested: false,
       lastFlushAt: Date.now(),
+      unsavedSince: null,
       savePromise: null,
       journalTimer: null,
     };

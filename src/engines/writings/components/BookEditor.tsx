@@ -96,6 +96,8 @@ import { useWorldEraScope } from '@/services/worldEras/hooks';
 
 /** Debounce for the autosave (ms) — the single-chapter editor's. */
 const AUTOSAVE_MS = 1200;
+/** Somebody who types without stopping is saved too, this often. */
+const AUTOSAVE_MAX_MS = 8000;
 /** A book this size or smaller opens whole. */
 const WHOLE_BOOK_MAX_CHAPTERS = 60;
 const WHOLE_BOOK_MAX_WORDS = 120_000;
@@ -174,6 +176,8 @@ interface BookSession {
   confirmedDeletes: Set<string>;
   contested: Map<string, BookConflict>;
   dirty: boolean;
+  /** When it last went from saved to not saved. */
+  dirtySince: number;
   savePromise: Promise<boolean> | null;
   timer: number | null;
   firstChapter: number;
@@ -221,6 +225,7 @@ function newSession(): BookSession {
     confirmedDeletes: new Set(),
     contested: new Map(),
     dirty: false,
+    dirtySince: 0,
     savePromise: null,
     timer: null,
     firstChapter: 1,
@@ -775,6 +780,7 @@ export default function BookEditor({
     const live = liveEditor();
     if (!live) return;
     const session = ensureSession(live.editor, live.book);
+    if (!session.dirty) session.dirtySince = Date.now();
     session.dirty = true;
     setSaveError(null);
     setSaveState((state) => (state === 'conflict' ? state : 'dirty'));
@@ -782,7 +788,7 @@ export default function BookEditor({
     session.timer = window.setTimeout(() => {
       session.timer = null;
       void flushSave();
-    }, AUTOSAVE_MS);
+    }, Math.max(0, Math.min(AUTOSAVE_MS, session.dirtySince + AUTOSAVE_MAX_MS - Date.now())));
   };
 
   // Flush on unmount (sidebar navigation, a jump from search). Best effort:
