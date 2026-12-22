@@ -27,10 +27,10 @@ export default function FamilyRelated({ title, uri, excludeApps, className }: Fa
     <details className={className ?? 'border-b border-border bg-surface px-4 py-1.5 text-xs lg:px-6'} data-testid="family-related" data-state={state}>
       <summary className="flex cursor-pointer list-none items-center gap-2 text-text-muted hover:text-text-primary">
         <Network size={13} aria-hidden="true" />
-        <span className="wh-strip-label font-medium">{t('family.related.title')}</span>
-        <span className="wh-strip-more truncate text-text-dim">{fill(t('family.related.for'), { title: query })}</span>
+        <span className="font-medium">{t('family.related.title')}</span>
+        <span className="truncate text-text-dim">{fill(t('family.related.for'), { title: query })}</span>
         <span className="ml-auto shrink-0 tabular-nums" role="status">
-          {state === 'loading' ? t('family.related.loading') : state === 'ready' ? hits.length : state === 'empty' ? '0' : null}
+          {state === 'loading' ? t('family.related.loading') : state === 'ready' ? hits.length : state === 'empty' ? '0' : '—'}
         </span>
       </summary>
       <div className="space-y-1.5 pb-2 pt-2">
@@ -75,5 +75,5 @@ export function ProjectFamilyRelated({ projectId, projectTitle }: { projectId: s
   }, [writingId, entryId, projectId], undefined);
   // While the title of the chapter or entry is being read, nothing is asked.
   const title = writingId || entryId ? (named === undefined ? null : named || projectTitle) : projectTitle;
-  return <FamilyRelated title={title} excludeApps={['writer']} className="wh-strip-fold wh-strip-end text-xs" />;
+  return <FamilyRelated title={title} excludeApps={['writer']} />;
 }

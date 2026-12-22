@@ -42,11 +42,10 @@ export default function DesktopUpdates() {
         className={`desktop-updates-button ml-auto flex items-center gap-2 rounded px-2 py-1 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent-gold ${attention ? 'text-accent-gold' : 'text-text-muted'}`}
         onClick={() => setOpen(true)}
         aria-label={label}
-        title={label}
         aria-haspopup="dialog"
       >
         <Download size={14} aria-hidden="true" />
-        <span role="status" className={attention || status === 'downloading' ? undefined : 'sr-only'}>{label}{status === 'downloading' ? ` ${Math.floor(state?.percent ?? 0)}%` : ''}</span>
+        <span role="status">{label}{status === 'downloading' ? ` ${Math.floor(state?.percent ?? 0)}%` : ''}</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('updates.title')}>
         <div className="space-y-5">

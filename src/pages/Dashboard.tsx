@@ -19,9 +19,7 @@ import {setProjectPinned} from '@/services/projectPin/store';
 import EmptyState from '@/components/common/EmptyState';
 import { StoragePersistenceWarning } from '@/components/common/StorageStatus';
 import TopBar from '@/components/layout/TopBar';
-import './dashboard.css';
 import CreateProjectModal from '@/components/dashboard/CreateProjectModal';
-import LastPage from '@/components/dashboard/LastPage';
 import ImportCollisionDialog from '@/components/dashboard/ImportCollisionDialog';
 import { importProjectData, importFullDatabase } from '@/db/operations';
 import DuplicateProjectModal from '@/components/project/DuplicateProjectModal';
@@ -201,17 +199,6 @@ export default function Dashboard() {
     if (newestId && newestTitle) return { engineId: 'writings', entityId: newestId, title: newestTitle };
     return null;
   };
-
-  // The chapter written last, in whichever project it is.
-  const last = (() => {
-    let found: { project: Project; writingId: string; at: number } | null = null;
-    for (const project of projects) {
-      const stats = progress.get(project.id);
-      if (stats?.lastWritingId && stats.lastWrittenAt && stats.lastWrittenAt > (found?.at ?? 0) && project.enabledEngines.includes('writings')) found = { project, writingId: stats.lastWritingId, at: stats.lastWrittenAt };
-    }
-    return found;
-  })();
-  const editedOn = (at: number) => { const days = localDaysSince(at); return days <= 0 ? t('projectCard.editedToday') : days === 1 ? t('projectCard.editedYesterday') : t('projectCard.editedDaysAgo').replace('{n}', String(days)); };
 
   const openResume = (project: Project, target: ResumeTarget) => {
     rememberProjectRoute(project.id, { engineId: target.engineId, entityId: target.entityId });
@@ -515,66 +502,36 @@ export default function Dashboard() {
   return (
     <>
       <TopBar title={t('sidebar.home')} />
-      <div className="flex-1 overflow-y-auto">
-        <div className="wh-start">
-          <input ref={importRef} type="file" accept=".json,.zip" className="hidden" onChange={handleImport} />
-          <input ref={fullImportRef} type="file" accept=".zip,.json" className="hidden" onChange={handleFullImport} />
-          {last && !projectQuery.trim() && <LastPage writingId={last.writingId} projectTitle={last.project.title} when={editedOn(last.at)} onOpen={() => openResume(last.project, { engineId: 'writings', entityId: last.writingId, title: '' })} />}
-          <section aria-label={t('dashboard.projects')}>
-            <div className="wh-start-head mb-3">
-              <h2>{t('dashboard.projects')}{projects.length > 0 && <small>{projects.length}</small>}</h2>
-              {projects.length > 0 && <label className="wh-start-find">
-                <Search size={15} aria-hidden="true" />
-                <input type="search" className="h-campo" value={projectQuery} onChange={event => setProjectQuery(event.target.value)} aria-label={t('creative.filter')} placeholder={t('creative.filter')} />
-              </label>}
-              <button type="button" className="h-btn wh-start-import" aria-label={t('dashboard.import.button')} title={t('dashboard.import.title')} onClick={() => importRef.current?.click()} disabled={importing}><Upload size={15} aria-hidden="true" /><span>{importing ? t('dashboard.import.importing') : t('dashboard.import.button')}</span></button>
-              <button type="button" className={last ? 'h-btn' : 'h-btn h-btn-1'} onClick={() => setShowCreate(true)} data-tour="dashboard-new-project"><Plus size={16} aria-hidden="true" />{t('dashboard.newProject')}</button>
-            </div>
-            <StoragePersistenceWarning />
-            {error && <ReadErrorNotice onRetry={refresh} retrying={loading} />}
-            {loading ? <p className="h-carga py-8">{t('common.loading')}</p>
-              : error && projects.length === 0 ? null
-              : projects.length === 0 ? <EmptyState icon={<Feather size={28} />} title={t('dashboard.empty.title')} message={t('dashboard.empty.message')} action={{ label: t('dashboard.empty.action'), onClick: () => setShowCreate(true) }} />
-              : filteredProjects.length === 0 ? <div className="py-10 text-center text-text-muted"><p>{t('creative.noResults')}</p><button type="button" onClick={() => setProjectQuery('')} className="h-btn h-btn-0 mt-2">{t('creative.clearFilter')}</button></div>
-              : <div className="wh-projects">
-                {filteredProjects.map((project, i) => {
-                  const stats = progress.get(project.id);
-                  const resume = resumeTargetFor(project);
-                  return (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  index={i}
-                  onClick={() => navigate(`/project/${project.id}`)}
-                  onDelete={() => setPendingDeleteProject(project)}
-                  onDuplicate={()=>setDuplicateProjectSource(project)}
-                  onExportMarkdown={()=>setMarkdownExportProject(project)}
-                  onColorChange={(color) => editProject(project.id, { color })}
-                  onIconChange={(icon) => editProject(project.id, { icon: icon || undefined })}
-                  onPin={async()=>{await setProjectPinned(project.id,!project.pinned,project.pinned??false);}}
-                  totalWords={stats?.totalWords ?? 0}
-                  daysSinceEdit={
-                    stats?.lastWrittenAt != null ? localDaysSince(stats.lastWrittenAt) : null
-                  }
-                  books={project.type === 'saga' && !projectQuery.trim() ? projects.filter(book => book.parentId === project.id).map(book => { const bookStats = progress.get(book.id); return { id: book.id, title: book.title, words: bookStats?.totalWords ?? 0, daysSinceEdit: bookStats?.lastWrittenAt != null ? localDaysSince(bookStats.lastWrittenAt) : null }; }) : undefined}
-                  onOpenBook={(id) => navigate(`/project/${id}`)}
-                  resumeLabel={resume?.title}
-                  onResume={resume ? () => openResume(project, resume) : undefined}
-                />
-                  );
-                })}
-              </div>}
-          </section>
+      <div className="flex-1 overflow-y-auto p-4 lg:p-8">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-5 mb-8">
+          <div>
+            <h2 className="text-3xl font-serif font-semibold text-text-primary">{t('dashboard.projects')}</h2>
+            <p className="mt-2 text-sm text-text-muted">{t('creative.libraryHint')}</p>
+            <p className="text-text-muted mt-1">
+              {projects.length} {projects.length === 1 ? t('dashboard.worldCount.singular') : t('dashboard.worldCount.plural')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <input ref={importRef} type="file" accept=".json,.zip" className="hidden" onChange={handleImport} />
+            <input ref={fullImportRef} type="file" accept=".zip,.json" className="hidden" onChange={handleFullImport} />
 
-          {/* What keeps the work: the copies, and what is published from here. */}
-          <div className="wh-start-keep">
+            {/* What the automatic backup actually did. Amber once it is due,
+                red when the last attempt failed — and the label is the button
+                that runs one now. */}
             {backup && projects.length > 0 && (
-              <div ref={backupBoxRef} data-tour="dashboard-backup-status" className="wh-menu flex items-center">
+              <div ref={backupBoxRef} data-tour="dashboard-backup-status" className="relative flex items-center">
                 <button
                   type="button"
                   onClick={runBackupNow}
                   disabled={exporting || backup.running}
-                  className={`h-btn h-btn-0 h-btn-s ${backup.failure ? 'text-danger' : backup.overdue ? 'text-warning' : ''}`}
+                  className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition disabled:opacity-60 ${
+                    backup.failure
+                      ? 'text-danger hover:bg-danger/10'
+                      : backup.overdue
+                        ? 'text-warning hover:bg-warning/10'
+                        : 'text-text-dim hover:bg-elevated hover:text-text-primary'
+                  }`}
                   title={
                     (backup.failure && backupFailureDetail(backup.failure)) ||
                     t('dashboard.autoBackup.action')
@@ -589,7 +546,7 @@ export default function Dashboard() {
                     <button
                       type="button"
                       onClick={revealBackupFolder}
-                      className="h-btn h-btn-0 h-btn-i"
+                      className="rounded-lg p-1.5 text-text-dim transition hover:bg-elevated hover:text-text-primary"
                       title={t('dashboard.autoBackup.openFolder')}
                       aria-label={t('dashboard.autoBackup.openFolder')}
                     >
@@ -599,7 +556,7 @@ export default function Dashboard() {
                       type="button"
                       onClick={() => setBackupSettingsOpen(open => !open)}
                       aria-expanded={backupSettingsOpen}
-                      className="h-btn h-btn-0 h-btn-i"
+                      className="rounded-lg p-1.5 text-text-dim transition hover:bg-elevated hover:text-text-primary"
                       title={t('dashboard.autoBackup.settings.title')}
                       aria-label={t('dashboard.autoBackup.settings.title')}
                     >
@@ -609,7 +566,7 @@ export default function Dashboard() {
                 )}
 
                 {backup.supported && backupSettingsOpen && (
-                  <div className="h-suelto absolute bottom-full left-0 z-30 mb-2 w-72 p-4 text-left text-text-primary">
+                  <div className="absolute right-0 top-full z-30 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left shadow-lg">
                     <p className="mb-3 text-xs font-semibold text-text-primary">
                       {t('dashboard.autoBackup.settings.title')}
                     </p>
@@ -632,7 +589,7 @@ export default function Dashboard() {
                         onChange={event =>
                           void setAutomaticBackupInterval(Number(event.target.value))
                         }
-                        className="h-campo w-auto disabled:opacity-50"
+                        className="rounded-lg border border-border bg-elevated px-2 py-1 text-xs text-text-primary disabled:opacity-50"
                       >
                         {withCurrentChoice(BACKUP_INTERVAL_CHOICES, backup.intervalDays).map(days => (
                           <option key={days} value={days}>
@@ -647,7 +604,7 @@ export default function Dashboard() {
                       <select
                         value={backup.copies}
                         onChange={event => void setAutomaticBackupCopies(Number(event.target.value))}
-                        className="h-campo w-auto"
+                        className="rounded-lg border border-border bg-elevated px-2 py-1 text-xs text-text-primary"
                       >
                         {withCurrentChoice(BACKUP_COPY_CHOICES, backup.copies).map(count => (
                           <option key={count} value={count}>
@@ -679,23 +636,118 @@ export default function Dashboard() {
               </div>
             )}
 
-            <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={handleFullExport} data-tour="dashboard-backup-full" disabled={exporting} title={t('dashboard.fullExport.title')}><Download size={14} aria-hidden="true" />{exporting ? t('dashboard.fullExport.exporting') : t('dashboard.fullExport.button')}</button>
-            <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => fullImportRef.current?.click()} data-tour="dashboard-backup-restore" disabled={importing} title={t('dashboard.fullImport.title')}><Database size={14} aria-hidden="true" />{importing ? t('dashboard.fullImport.restoring') : t('dashboard.fullImport.button')}</button>
+            {/* Full backup controls */}
+            <button
+              onClick={handleFullExport}
+              data-tour="dashboard-backup-full"
+              disabled={exporting}
+              className="flex items-center gap-2 px-3 py-2.5 border border-accent-plum/30 text-accent-plum-light rounded-xl hover:bg-accent-plum/10 transition text-sm"
+              title={t('dashboard.fullExport.title')}
+            >
+              <Database size={14} />
+              <Download size={14} />
+              {exporting ? t('dashboard.fullExport.exporting') : t('dashboard.fullExport.button')}
+            </button>
+            <button
+              onClick={() => fullImportRef.current?.click()}
+              data-tour="dashboard-backup-restore"
+              disabled={importing}
+              className="flex items-center gap-2 px-3 py-2.5 border border-accent-plum/30 text-accent-plum-light rounded-xl hover:bg-accent-plum/10 transition text-sm"
+              title={t('dashboard.fullImport.title')}
+            >
+              <Database size={14} />
+              <Upload size={14} />
+              {importing ? t('dashboard.fullImport.restoring') : t('dashboard.fullImport.button')}
+            </button>
+
+            <div className="w-px h-8 bg-border" />
+
+            <button
+              onClick={() => importRef.current?.click()}
+              disabled={importing}
+              className="flex items-center gap-2 px-4 py-2.5 border border-border text-text-muted rounded-xl hover:text-text-primary hover:bg-elevated transition"
+            >
+              <Upload size={16} />
+              {importing ? t('dashboard.import.importing') : t('dashboard.import.button')}
+            </button>
+            <button
+              onClick={() => setShowCreate(true)}
+              data-tour="dashboard-new-project"
+              className="flex items-center gap-2 px-5 py-2.5 bg-accent-gold text-deep font-semibold rounded-lg hover:brightness-110 transition"
+            >
+              <Plus size={18} />
+              {t('dashboard.newProject')}
+            </button>
           </div>
-          <div className="wh-start-shared">
+        </div>
+
+        {/* The browser has not promised to keep any of this. */}
+        <StoragePersistenceWarning />
+
+        <div className="mb-5">
           <WikiHostingPanel locale={locale}
             projectTitles={Object.fromEntries(projects.map(project => [project.id, project.title]))}
-            control="h-campo"
-            button="h-btn" />
+            control="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+            button="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-elevated disabled:opacity-50" />
           <div className="mt-3">
             <EditionHostingPanel locale={locale}
               projectTitles={Object.fromEntries(projects.map(project => [project.id, project.title]))}
               editionTitles={Object.fromEntries(projects.flatMap(project => (project.publishedEditions ?? []).map(edition => [edition.id, edition.title])))}
-              control="h-campo"
-              button="h-btn" />
-          </div>
+              control="rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+              button="rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-elevated disabled:opacity-50" />
           </div>
         </div>
+
+        {error && <ReadErrorNotice onRetry={refresh} retrying={loading} />}
+        {projects.length > 0 && <div className="relative mb-5 max-w-md">
+          <Search size={16} className="pointer-events-none absolute left-3 top-3 text-text-dim" aria-hidden="true" />
+          <input type="search" value={projectQuery} onChange={event => setProjectQuery(event.target.value)} aria-label={t('creative.filter')} placeholder={t('creative.filter')} className="h-10 w-full rounded-lg border border-border bg-surface pl-10 pr-3 text-sm text-text-primary" />
+        </div>}
+
+        {/* Grid */}
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="w-8 h-8 border-2 border-accent-gold border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : error && projects.length === 0 ? null : projects.length === 0 ? (
+          <EmptyState
+            icon={<Feather size={48} />}
+            title={t('dashboard.empty.title')}
+            message={t('dashboard.empty.message')}
+            action={{ label: t('dashboard.empty.action'), onClick: () => setShowCreate(true) }}
+          />
+        ) : filteredProjects.length === 0 ? (
+          <div className="py-12 text-center text-text-muted"><p>{t('creative.noResults')}</p><button type="button" onClick={() => setProjectQuery('')} className="mt-3 text-accent-gold hover:underline">{t('creative.clearFilter')}</button></div>
+        ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-5">
+            {filteredProjects.map((project, i) => {
+              const stats = progress.get(project.id);
+              const resume = resumeTargetFor(project);
+              return (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  index={i}
+                  onClick={() => navigate(`/project/${project.id}`)}
+                  onDelete={() => setPendingDeleteProject(project)}
+                  onDuplicate={()=>setDuplicateProjectSource(project)}
+                  onExportMarkdown={()=>setMarkdownExportProject(project)}
+                  onColorChange={(color) => editProject(project.id, { color })}
+                  onIconChange={(icon) => editProject(project.id, { icon: icon || undefined })}
+                  onPin={async()=>{await setProjectPinned(project.id,!project.pinned,project.pinned??false);}}
+                  totalWords={stats?.totalWords ?? 0}
+                  daysSinceEdit={
+                    stats?.lastWrittenAt != null ? localDaysSince(stats.lastWrittenAt) : null
+                  }
+                  books={project.type === 'saga' && !projectQuery.trim() ? projects.filter(book => book.parentId === project.id).map(book => { const bookStats = progress.get(book.id); return { id: book.id, title: book.title, words: bookStats?.totalWords ?? 0, daysSinceEdit: bookStats?.lastWrittenAt != null ? localDaysSince(bookStats.lastWrittenAt) : null }; }) : undefined}
+                  onOpenBook={(id) => navigate(`/project/${id}`)}
+                  resumeLabel={resume?.title}
+                  onResume={resume ? () => openResume(project, resume) : undefined}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Create Modal */}

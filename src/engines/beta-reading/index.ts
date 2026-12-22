@@ -4,10 +4,9 @@ import { lazy } from 'react';
 // Beta reading — engine registration
 // ============================================
 //
-// Two ways of being read before publishing. A group of invented readers goes
-// through the book in order, each with their own memory and without knowing what
-// comes (src/services/readers). And chosen chapters go to people as one page,
-// whose comments come back anchored to a quote (src/services/betaReading).
+// Sends chosen chapters to readers as one self-contained HTML page and brings
+// their comments back, anchored to a quote rather than an offset. The logic
+// lives in src/services/betaReading; this engine is the screen over it.
 
 import { BookOpenCheck } from 'lucide-react';
 import type { EngineDefinition } from '@/engines/_types';
@@ -19,17 +18,13 @@ const BetaReadingEngine = lazy(() => import('./components/BetaReadingEngine'));
 const betaReadingEngine: EngineDefinition = {
   id: 'beta-reading',
   name: 'Beta reading',
-  description: 'Readers who go through the book in order without knowing the end, and chapters sent to people whose comments come back anchored to the text',
+  description: 'Send chapters to beta readers as one file and bring their comments back, anchored to the text',
   icon: BookOpenCheck,
   category: 'core',
   tables: {
     betaPackages: 'id, projectId, version, createdAt',
     betaResponses: 'id, projectId, packageId, reader',
     betaComments: 'id, projectId, writingId, packageId, responseId, createdAt',
-    betaReaders: 'id, projectId, [projectId+manuscriptId]',
-    betaReadings: 'id, projectId, readerId, writingId, [projectId+manuscriptId]',
-    betaTalks: 'id, projectId, readerId, [projectId+manuscriptId]',
-    betaReadingStates: 'id, projectId, [projectId+manuscriptId]',
   },
   component: BetaReadingEngine,
 };
@@ -40,7 +35,7 @@ registerEngine(betaReadingEngine);
 // scoped by projectId and holds only text, ids and numbers.
 registerBackupStrategy(makeSimpleBackupStrategy({
   engineId: 'beta-reading',
-  tables: ['betaPackages', 'betaResponses', 'betaComments', 'betaReaders', 'betaReadings', 'betaTalks', 'betaReadingStates'],
+  tables: ['betaPackages', 'betaResponses', 'betaComments'],
 }));
 
 export { betaReadingEngine };

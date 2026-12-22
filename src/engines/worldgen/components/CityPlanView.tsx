@@ -336,7 +336,7 @@ export default function CityPlanView({
               title={dirty ? t('worldgen.cityPlan.saveTitle') : t('worldgen.cityPlan.noChanges')}
               className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] border transition ${
                 dirty
-                  ? 'wh-chosen'
+                  ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold hover:bg-accent-gold/25'
                   : 'border-border bg-elevated text-text-muted opacity-50 cursor-default'
               }`}
             >
@@ -383,7 +383,7 @@ function Toggle({ label, on, onClick, title }: {
       title={title}
       className={`px-2 py-1 rounded text-[11px] border transition ${
         on
-          ? 'wh-chosen'
+          ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold'
           : 'border-border bg-elevated text-text-muted hover:text-text-primary'
       }`}
     >

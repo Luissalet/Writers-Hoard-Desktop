@@ -713,7 +713,7 @@ function ReadingSession({
           aria-pressed={railOpen}
           className={`p-1.5 rounded-lg transition border ${
             railOpen
-              ? 'wh-chosen'
+              ? 'text-accent-gold border-accent-gold/40 bg-accent-gold/10'
               : 'text-text-muted border-border hover:text-text-primary hover:bg-elevated'
           }`}
         >
@@ -836,7 +836,7 @@ function ReadingSession({
                 aria-current={index === activeIndex ? 'true' : undefined}
                 className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition ${
                   index === activeIndex
-                    ? 'wh-chosen'
+                    ? 'bg-accent-gold/10 text-accent-gold font-semibold'
                     : 'text-text-muted hover:bg-elevated hover:text-text-primary'
                 }`}
               >

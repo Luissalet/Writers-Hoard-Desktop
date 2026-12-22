@@ -7,17 +7,15 @@ import type { CodexEntry, Project } from '@/types';
 import { sheetPaper } from '@/engines/character-sheets/paper';
 import { useTranslation } from '@/i18n/useTranslation';
 
-/** A face another part of the app brings, after the first one. `badge` is a count that asks for something. */
-export interface ExtraFace { id: string; label: string; badge?: number; content: ReactNode }
+type Face = 'about' | 'statblock' | 'sheet' | 'notes';
 
-export default function CodexCardFaces({ entry, project, about, notes, extra = [] }: { entry: CodexEntry; project: Pick<Project, 'id' | 'characterSheets'> | null | undefined; about: ReactNode; notes: ReactNode; extra?: ExtraFace[] }) {
+export default function CodexCardFaces({ entry, project, about, notes }: { entry: CodexEntry; project: Pick<Project, 'id' | 'characterSheets'> | null | undefined; about: ReactNode; notes: ReactNode }) {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
-  const [face, setFace] = useState('about');
+  const [face, setFace] = useState<Face>('about');
   const sheets = (project?.characterSheets ?? []).filter(sheet => sheet.linkedEntryId === entry.id);
   const statBlocks = sheets.filter(sheet => sheet.preset === '5e-stat-block'), playSheets = sheets.filter(sheet => sheet.preset !== '5e-stat-block');
-  const faces = ['about', ...extra.map(item => item.id), ...(statBlocks.length ? ['statblock'] : []), ...(playSheets.length ? ['sheet'] : []), 'notes'];
-  const own = extra.find(item => item.id === face);
+  const faces: Face[] = ['about', ...(statBlocks.length ? ['statblock' as const] : []), ...(playSheets.length ? ['sheet' as const] : []), 'notes'];
   const shown = faces.includes(face) ? face : 'about';
   const papers = (list: typeof sheets) => list.map(sheet => {
     const paper = sheetPaper(sheet, locale === 'es' ? 'es' : 'en');
@@ -29,14 +27,14 @@ export default function CodexCardFaces({ entry, project, about, notes, extra = [
     </figure>;
   });
   return <div className="space-y-4" data-testid="codex-card-faces">
-    <div role="tablist" aria-label={t('codex.faces.label')} className="h-tabs px-0!">
-      {faces.map(item => <button key={item} type="button" role="tab" aria-selected={shown === item} data-testid={`codex-face-${item}`} onClick={() => setFace(item)}>
-        {extra.find(row => row.id === item)?.label ?? t(`codex.faces.${item}`)}{extra.find(row => row.id === item)?.badge ? <span className="ml-1.5 rounded bg-accent-gold/20 px-1 text-xs tabular-nums text-accent-gold">{extra.find(row => row.id === item)!.badge}</span> : null}{item === 'statblock' && statBlocks.length > 1 ? ` (${statBlocks.length})` : item === 'sheet' && playSheets.length > 1 ? ` (${playSheets.length})` : ''}
+    <div role="tablist" aria-label={t('codex.faces.label')} className="flex flex-wrap gap-1 border-b border-border">
+      {faces.map(item => <button key={item} type="button" role="tab" aria-selected={shown === item} data-testid={`codex-face-${item}`} onClick={() => setFace(item)}
+        className={`-mb-px rounded-t-lg border px-3 py-1.5 text-sm ${shown === item ? 'border-border border-b-transparent bg-surface text-accent-gold' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
+        {t(`codex.faces.${item}`)}{item === 'statblock' && statBlocks.length > 1 ? ` (${statBlocks.length})` : item === 'sheet' && playSheets.length > 1 ? ` (${playSheets.length})` : ''}
       </button>)}
     </div>
     <div role="tabpanel" className="space-y-4">
       {shown === 'about' && about}
-      {own && shown === own.id && own.content}
       {shown === 'statblock' && papers(statBlocks)}
       {shown === 'sheet' && papers(playSheets)}
       {shown === 'notes' && notes}

@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { NavLink, useLocation, useParams } from 'react-router-dom';
-import { useNarrow } from '@/hooks/useNarrow';
+import { lazy, Suspense, useState } from 'react';
+import { NavLink, useParams } from 'react-router-dom';
 import {
   Home,
   ChevronLeft,
@@ -28,10 +27,7 @@ const WorldMarkdownExportModal = lazy(() => import('@/components/project/WorldMa
 export default function Sidebar() {
   const focusChrome=useWorkspaceFocusChrome();
   const { t, locale } = useTranslation();
-  const { sidebarOpen: open, sidebarHidden: tucked, sidebarOver, setSidebarOver, toggleSidebar, setShowEngineManager } = useAppStore();
-  const narrow = useNarrow(), sidebarOpen = narrow || open, sidebarHidden = narrow ? !sidebarOver : tucked;
-  const { pathname } = useLocation();
-  useEffect(() => { setSidebarOver(false); }, [pathname, setSidebarOver]);
+  const { sidebarOpen, sidebarHidden, toggleSidebar, setShowEngineManager } = useAppStore();
   const { id: projectId } = useParams<{ id?: string }>();
 
   // Fetch project data to get dynamic engine list
@@ -48,10 +44,10 @@ export default function Sidebar() {
   const [markdownOpen, setMarkdownOpen] = useState(false);
 
   const navClass = (active: boolean, strong = false) =>
-    `flex h-[30px] w-full items-center gap-2.5 rounded px-2 text-sm transition-colors max-sm:h-11 ${
+    `w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm ${
       active
-        ? `bg-[var(--hoard-elegido)] text-text-primary${strong ? ' font-medium' : ''}`
-        : 'text-text-muted hover:text-text-primary hover:bg-[var(--hoard-pasar)]'
+        ? `bg-accent-gold/15 text-accent-gold${strong ? ' font-semibold' : ''}`
+        : 'text-text-muted hover:text-text-primary hover:bg-elevated'
     }`;
 
   const handleExport = async () => {
@@ -79,20 +75,36 @@ export default function Sidebar() {
     // eye cannot see out of the Tab order too. The top bar owns the way back
     // (and Mod+Shift+B), because a button on a sidebar that is not there
     // is no button at all.
-    <>
-    {narrow && sidebarOver && <div className="app-sidebar-veil" aria-hidden="true" onClick={() => setSidebarOver(false)} />}
     <aside
       data-tour="sidebar"
-      data-over={(narrow && sidebarOver) || undefined}
       {...focusChrome}
       inert={sidebarHidden || focusChrome.inert}
       aria-hidden={sidebarHidden || focusChrome['aria-hidden']}
       className={`app-sidebar h-full shrink-0 bg-surface flex flex-col overflow-hidden transition-[width] duration-200 ${
-        sidebarHidden ? 'w-0' : sidebarOpen ? 'w-[204px] border-r border-[var(--hoard-linea)]' : 'w-[48px] border-r border-[var(--hoard-linea)]'
+        sidebarHidden ? 'w-0' : sidebarOpen ? 'w-[220px] border-r border-border' : 'w-[60px] border-r border-border'
       }`}
     >
+      {/* Logo */}
+      <div className="flex items-center gap-3 px-4 py-4 border-b border-border">
+        <img
+          src={`${import.meta.env.BASE_URL}app-icon.png`}
+          width={32}
+          height={32}
+          className="w-8 h-8 rounded-lg flex-shrink-0"
+          alt={sidebarOpen ? '' : t('sidebar.brand')}
+          draggable={false}
+        />
+        {sidebarOpen && (
+          <span
+            className="font-serif font-bold text-accent-gold text-sm whitespace-nowrap"
+          >
+            {t('sidebar.brand')}
+          </span>
+        )}
+      </div>
+
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-1.5 py-2" aria-label={t('sidebar.brand')}>
+      <nav className="flex-1 py-3 px-2 space-y-1 overflow-y-auto">
         {/* Home */}
         <NavLink
           to="/"
@@ -101,7 +113,7 @@ export default function Sidebar() {
           title={t('sidebar.home')}
           aria-label={t('sidebar.home')}
         >
-          <Home size={16} className="flex-shrink-0" aria-hidden="true" />
+          <Home size={18} className="flex-shrink-0" aria-hidden="true" />
           {sidebarOpen && <span className="whitespace-nowrap">{t('sidebar.home')}</span>}
         </NavLink>
 
@@ -112,12 +124,12 @@ export default function Sidebar() {
           title={t('sidebar.notes')}
           aria-label={t('sidebar.notes')}
         >
-          <StickyNote size={16} className="flex-shrink-0" aria-hidden="true" />
+          <StickyNote size={18} className="flex-shrink-0" aria-hidden="true" />
           {sidebarOpen && (
             <>
               <span className="whitespace-nowrap">{t('sidebar.notes')}</span>
               {inboxCount > 0 && (
-                <span className="ml-auto text-xs text-text-dim">
+                <span className="ml-auto px-1.5 py-0.5 rounded-full bg-accent-gold/20 text-accent-gold text-[10px] font-semibold">
                   {inboxCount}
                 </span>
               )}
@@ -133,7 +145,7 @@ export default function Sidebar() {
             title={t('sidebar.mediaDownloader')}
             aria-label={t('sidebar.mediaDownloader')}
           >
-            <Download size={16} className="flex-shrink-0" aria-hidden="true" />
+            <Download size={18} className="flex-shrink-0" aria-hidden="true" />
             {sidebarOpen && (
               <span className="whitespace-nowrap">{t('sidebar.mediaDownloader')}</span>
             )}
@@ -141,10 +153,10 @@ export default function Sidebar() {
         )}
 
         <NavLink to="/publishing" data-tour="nav-publishing" className={({ isActive }) => navClass(isActive)} title={locale === 'es' ? 'Biblioteca y publicación' : 'Library and publishing'} aria-label={locale === 'es' ? 'Biblioteca y publicación' : 'Library and publishing'}>
-          <LibraryBig size={16} className="shrink-0" />{sidebarOpen && <span className="truncate">{locale === 'es' ? 'Biblioteca y publicación' : 'Library and publishing'}</span>}
+          <LibraryBig size={20} className="shrink-0" />{sidebarOpen && <span className="truncate">{locale === 'es' ? 'Biblioteca y publicación' : 'Library and publishing'}</span>}
         </NavLink>
         <NavLink to="/fiction" className={({ isActive }) => navClass(isActive)} title={t('sidebar.fiction')} aria-label={t('sidebar.fiction')}>
-          <Dices size={16} className="flex-shrink-0" aria-hidden="true" />
+          <Dices size={18} className="flex-shrink-0" aria-hidden="true" />
           {sidebarOpen && <span className="whitespace-nowrap">{t('sidebar.fiction')}</span>}
         </NavLink>
 
@@ -155,16 +167,16 @@ export default function Sidebar() {
           title={t('sidebar.aiSettings')}
           aria-label={t('sidebar.aiSettings')}
         >
-          <Bot size={16} className="flex-shrink-0" aria-hidden="true" />
+          <Bot size={18} className="flex-shrink-0" aria-hidden="true" />
           {sidebarOpen && <span className="whitespace-nowrap">{t('sidebar.aiSettings')}</span>}
         </NavLink>
 
         {/* Dynamic engine list — only when inside a project */}
         {projectId && (
           <>
-            <div className="px-2 pb-1 pt-4">
+            <div className="pt-3 pb-1 px-3">
               {sidebarOpen && (
-                <span className="block truncate text-sm font-semibold text-text-primary" title={project?.title}>
+                <span className="block truncate text-xs font-semibold text-text-dim" title={project?.title}>
                   {project?.title ?? t('sidebar.project')}
                 </span>
               )}
@@ -176,7 +188,7 @@ export default function Sidebar() {
               title={t('sidebar.overview')}
               aria-label={t('sidebar.overview')}
             >
-              <LayoutDashboard size={16} className="flex-shrink-0" aria-hidden="true" />
+              <LayoutDashboard size={18} className="flex-shrink-0" aria-hidden="true" />
               {sidebarOpen && <span className="whitespace-nowrap">{t('sidebar.overview')}</span>}
             </NavLink>
             {engines.map((engine) => {
@@ -191,7 +203,7 @@ export default function Sidebar() {
                   title={t(`engines.${engine.id}.name`)}
                   aria-label={t(`engines.${engine.id}.name`)}
                 >
-                  <Icon size={16} className="flex-shrink-0" aria-hidden="true" />
+                  <Icon size={18} className="flex-shrink-0" aria-hidden="true" />
                   {sidebarOpen && (
                     <>
                       <span className="whitespace-nowrap">{t(`engines.${engine.id}.name`)}</span>
@@ -207,15 +219,15 @@ export default function Sidebar() {
 
       {/* Bottom actions — only when inside a project */}
       {projectId && (
-        <div className="border-t border-[var(--hoard-linea)] px-1.5 py-1.5">
+        <div className="px-2 py-2 border-t border-border space-y-1">
           <button
             type="button"
             onClick={() => setShowEngineManager(true)}
             data-tour="sidebar-manage-engines"
-            className={navClass(false)}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-text-muted hover:text-text-primary hover:bg-elevated transition"
             title={t('project.manageEngines')}
           >
-            <Settings2 size={16} className="flex-shrink-0" />
+            <Settings2 size={18} className="flex-shrink-0" />
             {sidebarOpen && <span className="whitespace-nowrap">{t('project.manageEngines')}</span>}
           </button>
           <button
@@ -223,10 +235,10 @@ export default function Sidebar() {
             onClick={handleExport}
             data-tour="sidebar-export"
             disabled={exporting}
-            className={navClass(false)}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-text-muted hover:text-text-primary hover:bg-elevated transition"
             title={t('project.exportProject')}
           >
-            <Download size={16} className="flex-shrink-0" />
+            <Download size={18} className="flex-shrink-0" />
             {sidebarOpen && (
               <span className="whitespace-nowrap">
                 {exporting ? t('project.exporting') : t('project.export')}
@@ -237,10 +249,10 @@ export default function Sidebar() {
             type="button"
             onClick={() => setMarkdownOpen(true)}
             data-testid="sidebar-export-markdown"
-            className={navClass(false)}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-text-muted hover:text-text-primary hover:bg-elevated transition"
             title={t('project.exportMarkdownTitle')}
           >
-            <FileText size={16} className="flex-shrink-0" />
+            <FileText size={18} className="flex-shrink-0" />
             {sidebarOpen && <span className="whitespace-nowrap">{t('project.exportMarkdown')}</span>}
           </button>
         </div>
@@ -255,13 +267,12 @@ export default function Sidebar() {
       <button
         type="button"
         onClick={toggleSidebar}
-        className="flex h-[26px] shrink-0 items-center justify-center border-t border-[var(--hoard-linea)] text-text-dim hover:text-text-primary transition-colors"
+        className="flex items-center justify-center py-3 border-t border-border text-text-muted hover:text-text-primary transition"
         title={sidebarOpen ? t('common.collapse') : t('common.expand')}
         aria-label={sidebarOpen ? t('common.collapse') : t('common.expand')}
       >
-        {sidebarOpen ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+        {sidebarOpen ? <ChevronLeft size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
       </button>
     </aside>
-    </>
   );
 }

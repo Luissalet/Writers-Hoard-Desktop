@@ -193,7 +193,7 @@ export default function TimelineView({ projectId, timelineId, events: storedEven
               onClick={() => setSortMode(s => s === 'manual' ? 'chronological' : 'manual')}
               className={`flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border transition ${
                 sortMode === 'chronological'
-                  ? 'wh-chosen'
+                  ? 'border-accent-gold/40 bg-accent-gold/10 text-accent-gold'
                   : 'border-border text-text-muted hover:text-text-primary hover:bg-elevated'
               }`}
               title={sortMode === 'chronological' ? t('timeline.sortedByDate') : t('timeline.sortedManually')}
@@ -336,7 +336,7 @@ export default function TimelineView({ projectId, timelineId, events: storedEven
                 onClick={() => setForm({ ...form, dateMode: 'text' })}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
                   form.dateMode === 'text'
-                    ? 'wh-chosen'
+                    ? 'bg-accent-gold/20 text-accent-gold font-semibold'
                     : 'text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -347,7 +347,7 @@ export default function TimelineView({ projectId, timelineId, events: storedEven
                 onClick={() => setForm({ ...form, dateMode: 'calendar' })}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
                   form.dateMode === 'calendar'
-                    ? 'wh-chosen'
+                    ? 'bg-accent-gold/20 text-accent-gold font-semibold'
                     : 'text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -359,7 +359,7 @@ export default function TimelineView({ projectId, timelineId, events: storedEven
                 data-testid="date-mode-world"
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
                   form.dateMode === 'world'
-                    ? 'wh-chosen'
+                    ? 'bg-accent-gold/20 text-accent-gold font-semibold'
                     : 'text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -427,7 +427,7 @@ export default function TimelineView({ projectId, timelineId, events: storedEven
                   onClick={() => setForm({ ...form, eventType: type })}
                   className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
                     form.eventType === type
-                      ? 'wh-chosen'
+                      ? 'bg-accent-gold/20 text-accent-gold font-semibold'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >

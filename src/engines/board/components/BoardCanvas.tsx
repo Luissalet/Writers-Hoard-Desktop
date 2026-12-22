@@ -1179,7 +1179,7 @@ function BoardCanvasInner({ projectId, board, onViewportChange, onCommentNode, o
           pannable
           zoomable
           nodeColor={(node) => (node.data as BoardFlowNode['data'])?.node?.color ?? '#c4973b'}
-          maskColor="color-mix(in srgb, var(--color-deep) 72%, transparent)"
+          maskColor="rgba(0,0,0,0.55)"
         />
 
         <EdgeLayer
@@ -1292,7 +1292,7 @@ function BoardCanvasInner({ projectId, board, onViewportChange, onCommentNode, o
         </Panel>
 
         {graph.nodes.length === 0 && !query && !graph.error && (
-          <Panel position="bottom-center" className="pointer-events-none mb-32 w-[min(65%,440px)] text-center board-welcome">
+          <Panel position="bottom-center" className="pointer-events-none mb-32 w-[min(65%,440px)] text-center">
             <div className="rounded-xl bg-surface/95 p-6">
               <h3 className="font-serif text-xl text-text-primary">{graph.loading ? copy.loading : copy.emptyTitle}</h3>
               {!graph.loading && <><p className="mt-3 text-sm leading-relaxed text-text-muted">{copy.emptyBody}</p><p className="mt-4 text-xs text-text-muted">{copy.emptyHint}</p></>}

@@ -105,7 +105,7 @@ export default function BiographyView({ biography, onUpdate }: BiographyViewProp
   return (
     <div className="space-y-6">
       {/* Subject Card */}
-      <div className="border-b border-border pb-5">
+      <div className="bg-gradient-to-r from-accent-gold/20 to-accent-amber/10 border border-accent-gold/30 rounded-xl p-6">
         <div className="flex gap-6">
           {biography.subjectPhoto && (
             <img

@@ -66,7 +66,7 @@ export default function PromptCraftBar({ prompt, wildcards, unresolvedWildcards,
               title={t('imageStudio.prompt.weighted')}
               className={`px-1 py-0.5 rounded text-[9px] font-mono border ${
                 span.weight >= 1
-                  ? 'wh-chosen'
+                  ? 'border-accent-gold/40 text-accent-gold'
                   : 'border-border text-text-dim'
               }`}
             >

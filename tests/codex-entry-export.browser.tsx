@@ -30,7 +30,7 @@ export async function testCodexEntryExportAction(){
  try{
   await act(async()=>{root.render(<MemoryRouter><CodexEntryList projectId={project.id} entries={[entry]} focusEntryId={entry.id} onAdd={async()=>{throw Error('Unexpected write');}} onEdit={async()=>{throw Error('Unexpected write');}} onDelete={()=>{throw Error('Unexpected delete');}}/></MemoryRouter>);await pause(250);});
   await act(async()=>{await pause(150);});
-  assert(document.querySelector('.wh-codex-card')?.textContent?.includes(entry.title),'Positive control: saved card did not open');
+  assert(document.querySelector('[role="dialog"]')?.textContent?.includes(entry.title),'Positive control: saved card dialog did not open');
   assert([...document.querySelectorAll('button')].some(button=>button.textContent?.trim()==='Edit'),'Positive control: incumbent Edit action missing');
   assert(document.body.textContent?.includes('Saved card body.'),'Positive control: saved card prose absent');
   assert([...document.querySelectorAll('button')].some(button=>button.textContent?.trim()==='Export'),'Saved author card has no individual Export action');
@@ -145,9 +145,8 @@ async function resize(width:number,n:number){view.__want={w:width,h:800,n};await
 export async function testCodexEntryExportNarrow(){
  const f=await fixture(),root=createRoot(document.getElementById('root')!);useLocaleStore.setState({locale:'en'});try{
   await act(async()=>{root.render(<MemoryRouter><CodexEntryList projectId={f.id} entries={[f.card]} focusEntryId={f.card.id} onAdd={async()=>{}} onEdit={async()=>{}} onDelete={()=>{}}/></MemoryRouter>);});await until(()=>!!button('Export'),'Export action absent');await resize(390,1);
-  const footer=button('Export')!.parentElement!,menu=footer.closest('details')!;await act(async()=>{menu.open=true;});
-  const bounds=footer.getBoundingClientRect();assert(bounds.width>0&&bounds.left>=0&&bounds.right<=innerWidth&&[...footer.children].every(child=>child.getBoundingClientRect().right<=bounds.right+1),'Saved-card menu overflows at390 with Export');
-  return ['Saved-card menu, Export among its actions, fits at390 with the normal CSS'];
+  const footer=button('Export')!.parentElement!,bounds=footer.getBoundingClientRect();assert([...footer.children].every(child=>child.getBoundingClientRect().right<=bounds.right+1),'Saved-card action footer overflows at390 with Export');
+  return ['Saved-card four-action footer fits at390 with the normal CSS'];
  }finally{await act(async()=>root.unmount());await deleteProject(f.id);}
 }
 
@@ -203,7 +202,7 @@ export async function testCodexEntryExportBuiltinPresentation(){
   const stored={...f.card,templateId:undefined,propertyDefinitions:undefined,fields:{aliases:'["Torre QA1496","El puerto"]',notableFeatures:'Harbour walls',population:'0',flag:'false',customCamelKey:'Own value'}};
   await db.codexEntries.put(stored);const errors:string[]=[];
   for(const locale of ['en','es']as const){
-   const artifact=await prepareCodexEntryExport({projectId:f.id,entryId:f.card.id,locale}),doc=new DOMParser().parseFromString(artifact.prepared.html,'text/html'),text=await(await codexEntryMarkdown(artifact)).blob.text(),body=text.slice(text.indexOf('\n---\n')+5),label=locale==='en'?'Notable Features':'Características notables';
+   const artifact=await prepareCodexEntryExport({projectId:f.id,entryId:f.card.id,locale}),doc=new DOMParser().parseFromString(artifact.prepared.html,'text/html'),text=await(await codexEntryMarkdown(artifact)).blob.text(),body=text.slice(text.indexOf('\n---\n')+5),label=locale==='en'?'Notable Features':'Características Notables';
    const row=[...doc.querySelectorAll('dt')].find(dt=>dt.textContent===label);
    if(row?.nextElementSibling?.textContent!=='Harbour walls')errors.push(locale+': builtin field label is not human/localized');
    if(!doc.body.textContent?.includes('Torre QA1496 · El puerto')||doc.body.textContent?.includes('["Torre QA1496"'))errors.push(locale+': aliases expose JSON storage');

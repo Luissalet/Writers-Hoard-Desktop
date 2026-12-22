@@ -187,7 +187,7 @@ export default function FactEditor({ fact, projectId, isOpen, onClose, onSave }:
                   aria-pressed={confidence === key}
                   className={`py-2 px-3 rounded-lg text-xs font-medium transition ${
                     confidence === key
-                      ? `wh-chosen border`
+                      ? `bg-accent-gold/20 border border-accent-gold text-accent-gold`
                       : 'bg-elevated border border-border text-text-muted hover:border-accent-gold/50'
                   }`}
                 >
@@ -265,7 +265,7 @@ export default function FactEditor({ fact, projectId, isOpen, onClose, onSave }:
                     aria-label={t(`biography.source.${type}`)}
                     className={`py-1 px-2 rounded text-xs font-medium transition ${
                       newSourceType === type
-                        ? 'wh-chosen border'
+                        ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold'
                         : 'bg-surface text-text-muted border border-border hover:border-accent-gold/50'
                     }`}
                   >

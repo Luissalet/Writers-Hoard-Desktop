@@ -1,8 +1,5 @@
 @import "tailwindcss";
 @import "./services/workspaceAppearance/defaultTheme.css";
-@import "./services/workspaceAppearance/lightTheme.css";
-/* The family's look, under the utilities and over the reset. */
-@import "../electron/vendor/hoard-commons/hoard-theme.css" layer(components);
 
 /* Shared by the tree and Board controls; preserve native ReactFlow behavior. */
 .wh-canvas-controls.react-flow__controls {
@@ -35,107 +32,19 @@
   background: color-mix(in srgb, var(--color-accent-gold) 14%, transparent);
 }
 
-/* The row over a pane (components/project/workspace/PaneStrip.tsx). */
-.wh-strip {
-  position: relative;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-  height: 34px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--hoard-linea);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  container-type: inline-size;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.wh-strip > span.flex-1 { flex: 1 1 0; }
-.wh-strip > * { flex: none; }
-.wh-strip-group {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.wh-strip-select {
-  width: auto;
-  max-width: 15rem;
-  height: 24px;
-  background-color: transparent;
-  box-shadow: none;
-  color: var(--color-text-muted);
-}
-.wh-strip-fold > summary {
-  display: flex;
-  height: 24px;
-  cursor: pointer;
-  list-style: none;
-  align-items: center;
-  gap: 6px;
-  border-radius: 4px;
-  padding: 0 8px;
-  font-size: var(--hoard-f1);
-  color: var(--color-text-muted);
-}
-.wh-strip-fold > summary::-webkit-details-marker { display: none; }
-.wh-strip-fold > summary:hover { background: var(--hoard-pasar); color: var(--color-text-primary); }
-.wh-strip-fold[open] > summary { background: var(--hoard-elegido); color: var(--color-text-primary); }
-.wh-strip-fold > :not(summary),
-.wh-strip-panel {
-  position: absolute;
-  top: 34px;
-  left: 8px;
-  width: min(60rem, calc(100cqw - 16px));
-  max-height: min(70vh, 40rem);
-  overflow: auto;
-  padding: 14px 16px;
-  border-radius: var(--hoard-r3);
-  background: var(--color-surface);
-  box-shadow: var(--hoard-s3);
-  white-space: normal;
-}
-.wh-strip-fold.wh-strip-end > :not(summary) {
-  left: auto;
-  right: 8px;
-  width: min(34rem, calc(100cqw - 16px));
-}
-.wh-strip-more { max-width: 14rem; }
-@container (max-width: 1240px) { .wh-strip-more { display: none; } }
-@container (max-width: 900px) { .wh-strip-label { display: none; } .wh-strip-select { max-width: 9.25rem; text-overflow: ellipsis; } }
-@media (max-width: 760px) {
-  .wh-strip { height: 44px; padding: 0 4px; }
-  .wh-strip-fold > summary { height: 40px; }
-  .wh-strip-fold > :not(summary), .wh-strip-panel { top: 44px; }
-}
-
-/* The window's one bar. Its right end belongs to the native caption controls
-   (Windows); what the page puts in the slot does not drag the window. */
+/* Reserve the native caption controls; only this strip drags the window. */
 .desktop-titlebar {
   -webkit-app-region: drag;
   app-region: drag;
-  flex: 0 0 40px;
+  flex: 0 0 36px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  padding-right: calc(8px + var(--wh-caption, 0px));
-  background: var(--hoard-alza);
-  border-bottom: 1px solid var(--hoard-linea);
+  gap: 8px;
+  padding: 0 160px 0 16px;
+  background: var(--color-deep);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 12px;
   user-select: none;
-}
-.desktop-titlebar[data-caption] {
-  --wh-caption: calc(100vw - env(titlebar-area-width, calc(100vw - 138px)));
-}
-.desktop-titlebar-slot {
-  display: contents;
-}
-.desktop-titlebar :is(button, input, a, [role='status']) {
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
 }
 
 .desktop-titlebar-menu {
@@ -153,9 +62,9 @@
   app-region: no-drag;
 }
 
-/* The interface speaks in one face and few sizes, none over 19 px; prose has
-   its own below. The files come from the window's own address
-   (electron/familyPage/server.ts), with a system stack behind them. */
+/* Font files are intentionally not declared until they ship. The desktop app
+   uses the explicit local system stacks below without network requests or
+   invalid missing-asset responses in Chromium. */
 
 @theme {
   /* Compatibility names used by existing engine controls. */
@@ -163,92 +72,27 @@
   --color-bg-elevated: var(--color-elevated);
   --color-bg-base: var(--color-deep);
   --color-text-secondary: var(--color-text-muted);
-  --color-accent-amber: #f6ca6d;
-  /* One accent: what used to be a second one is ink. */
-  --color-accent-plum: #8f8d88;
-  --color-accent-plum-light: #c2c1bd;
-  --color-purple-300: #d8d7d3;
-  --color-purple-400: #c2c1bd;
-  --color-purple-500: #8f8d88;
-  --color-violet-300: #d8d7d3;
-  --color-violet-400: #c2c1bd;
-  --color-violet-500: #8f8d88;
-  --color-blue-300: #b9cbd6;
-  --color-blue-400: #a3bccb;
-  --color-blue-500: #7f9bac;
-  --color-sky-300: #b9cbd6;
-  --color-sky-400: #a3bccb;
-  --color-sky-500: #7f9bac;
-  --color-emerald-300: #a9ccad;
-  --color-emerald-400: #8dbb93;
-  --color-emerald-500: #6f9c76;
-  --color-green-300: #a9ccad;
-  --color-green-400: #8dbb93;
-  --color-green-500: #6f9c76;
-  --color-red-300: #f3b1a6;
-  --color-red-400: #f09a8c;
-  --color-red-500: #e0705f;
-  --color-rose-400: #f09a8c;
-  --color-rose-500: #e0705f;
-  --color-amber-300: #f6ca6d;
-  --color-amber-400: #f0c672;
-  --color-amber-500: #ecb84f;
+  --color-accent-amber: #e4a853;
+  --color-accent-plum: #7c5cbf;
+  --color-accent-plum-light: #9b7ed8;
   --color-yarn-red: #c4463a;
   --color-yarn-green: #4a9e6d;
   --color-yarn-blue: #4a7ec4;
   --color-yarn-yellow: #d4a843;
-  --color-success: #8dbb93;
-  --color-warning: #f0c672;
-  --color-danger: #f09a8c;
+  --color-success: #4a9e6d;
+  --color-warning: #d4a843;
+  --color-danger: #c4463a;
 
   /* The bundled face first, then a real system stack — not a bare generic.
      A missing .woff2 must land on a chosen fallback, not on whatever the
      platform calls `serif`. These are the same stacks the reading settings
      use below, so the app has ONE typographic vocabulary. */
-  --font-serif: 'Radio Canada', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --font-sans: 'Radio Canada', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+  --font-serif: 'Cinzel', 'Iowan Old Style', Charter, Georgia, 'Liberation Serif',
+    'Noto Serif', 'Times New Roman', serif;
+  --font-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Noto Sans', 'Liberation Sans', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
     'Liberation Mono', 'DejaVu Sans Mono', monospace;
-
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
-  --text-sm: 13px;
-  --text-sm--line-height: 19px;
-  --text-base: 14px;
-  --text-base--line-height: 20px;
-  --text-lg: 15px;
-  --text-lg--line-height: 22px;
-  --text-xl: 17px;
-  --text-xl--line-height: 24px;
-  --text-2xl: 19px;
-  --text-2xl--line-height: 26px;
-  --text-3xl: 19px;
-  --text-3xl--line-height: 26px;
-  --text-4xl: 19px;
-  --text-4xl--line-height: 26px;
-  --text-5xl: 19px;
-  --text-5xl--line-height: 26px;
-
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 5px;
-  --radius-xl: 7px;
-  --radius-2xl: 7px;
-  --radius-3xl: 11px;
-}
-
-/* Labels read as they are written. */
-@utility uppercase {
-  text-transform: none;
-}
-@utility tracking-wide {
-  letter-spacing: 0;
-}
-@utility tracking-wider {
-  letter-spacing: 0;
-}
-@utility tracking-widest {
-  letter-spacing: 0;
 }
 
 /* ── Reading (manuscript prose only) ──────────────────────────────────────────
@@ -256,13 +100,17 @@
    `data-reading-*` attributes and resolved to custom properties here, so the
    values have one home and TypeScript never carries a font stack.
 
-   Literata is a book face and comes with the app; behind it are the ones a
-   writer's own machine renders well at length. */
+   The stacks are system fonts on purpose: a manuscript should be set in a face
+   the writer's own machine renders well at length, and none of the three
+   families this app's chrome uses is a reading face — Cinzel is a Roman titling
+   design. `--wh-face-sans` and `--wh-face-mono` still name the bundled families
+   first, which now resolve from `public/fonts/` rather than from the network. */
 :root {
-  --wh-face-serif: 'Literata', 'Iowan Old Style', Charter, 'Bitstream Charter', Georgia,
+  --wh-face-serif: 'Iowan Old Style', Charter, 'Bitstream Charter', Georgia,
     'Liberation Serif', 'Noto Serif', 'DejaVu Serif', 'Times New Roman', serif;
-  --wh-face-sans: 'Radio Canada', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --wh-face-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+  --wh-face-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Noto Sans', 'Liberation Sans', Arial, sans-serif;
+  --wh-face-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
     'Liberation Mono', 'DejaVu Sans Mono', monospace;
 
   /* Defaults, matching DEFAULT_READING in stores/appStore.ts: prose is already
@@ -335,14 +183,16 @@ button:disabled { cursor: not-allowed; }
   outline: 2px solid var(--color-accent-gold);
   outline-offset: 3px;
 }
-/* The page takes the focus so that the keyboard goes on from it: it is not a control to point at. */
-main[tabindex="-1"]:focus-visible { outline: none; }
-::selection { background: color-mix(in srgb, var(--hoard-acento) 34%, transparent); color: inherit; }
+::selection { background: #d5b57540; color: var(--color-text-primary); }
 input, textarea { caret-color: var(--color-accent-gold); }
 
-/* On a phone the sidebar comes over the page and leaves with the choice. */
-.app-sidebar-veil { position: fixed; inset: 40px 0 0; z-index: 48; background: var(--hoard-velo); }
-.app-sidebar[data-over] { position: fixed; top: 40px; bottom: 0; left: 0; z-index: 49; height: auto; box-shadow: var(--hoard-s3); }
+@media (max-width: 800px) {
+  .app-sidebar { width: 60px; }
+  /* Hidden stays hidden on a narrow window too. */
+  .app-sidebar[inert] { width: 0; }
+  .app-sidebar span { display: none; }
+  .app-sidebar > div:first-child { padding-inline: 14px; }
+}
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {
@@ -405,7 +255,8 @@ input, textarea { caret-color: var(--color-accent-gold); }
   margin: 0.5em 0;
 }
 
-/* A chapter heading belongs to the same family as the prose it opens.
+/* Cinzel is a Roman titling face: right for the app's own chrome, wrong for a
+   chapter heading, which belongs to the same family as the prose it opens.
    Tailwind's preflight resets heading size and weight to `inherit`, so both
    have to be stated here or the headings stop reading as headings. */
 .tiptap-editor .ProseMirror h1,
@@ -519,11 +370,6 @@ input, textarea { caret-color: var(--color-accent-gold); }
 }
 
 /* React Flow customizations */
-.react-flow__attribution { background: none !important; padding: 0 4px !important; font-size: 10px; }
-.react-flow__attribution a { color: var(--hoard-tinta-3) !important; }
-.wh-canvas-controls.react-flow__controls { margin-bottom: 24px; }
-@media (hover: none) { .board-handle { opacity: 0.35; } }
-@media (max-width: 760px) { .react-flow__minimap svg { width: 104px; height: 70px; } .react-flow__minimap { margin-left: 8px !important; } }
 .react-flow__background {
   background-color: var(--color-deep) !important;
 }
@@ -582,7 +428,7 @@ input, textarea { caret-color: var(--color-accent-gold); }
   border-radius: 999px !important;
   background: var(--color-accent-gold) !important;
   box-shadow: 0 0 0 2px rgba(7, 7, 13, 0.7);
-  opacity: 0;
+  opacity: 0.35;
   transition: opacity 120ms ease, scale 120ms ease;
 }
 
@@ -595,7 +441,6 @@ input, textarea { caret-color: var(--color-accent-gold); }
 }
 
 .react-flow__node:hover .board-handle,
-.react-flow__node:focus-within .board-handle,
 .react-flow__node.selected .board-handle {
   opacity: 1;
 }
@@ -1039,41 +884,4 @@ input, textarea { caret-color: var(--color-accent-gold); }
 
 .tiptap-editor[data-editor-layout='page'] .wh-page-head {
   background: var(--wh-paper);
-}
-
-/* A menu that hangs from its button. */
-/* The documents of a tool, by name, over the one that is open. */
-.wh-plan-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
-.wh-docs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0;margin-left:-8px}
-.wh-docs-row{display:flex;flex-wrap:wrap;gap:2px;min-width:0}.wh-docs-row .h-btn{max-width:260px}.wh-docs-row .h-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wh-docs-row small{font-size:var(--hoard-f1);font-weight:400;color:var(--hoard-tinta-3)}.wh-docs-row img{width:36px;height:22px;margin-left:-4px;object-fit:cover;border-radius:2px}
-.wh-menu{position:relative}
-.wh-menu>summary{list-style:none}.wh-menu>summary::-webkit-details-marker{display:none}
-.wh-menu>summary[data-on]{color:var(--hoard-acento-tinta)}.wh-menu[open]>summary{background:var(--hoard-elegido);color:var(--hoard-tinta)}
-.wh-menu-body{position:absolute;z-index:30;top:calc(100% + 4px);right:0;min-width:216px;max-height:min(70vh,560px);overflow:auto;padding:4px;display:grid;border-radius:var(--hoard-r3);background:var(--hoard-alza);box-shadow:var(--hoard-s3)}
-.wh-menu-body .h-btn{justify-content:flex-start;width:100%}
-.wh-menu-line{display:flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;color:var(--hoard-tinta-2)}
-
-/* Screens not rebuilt yet keep the family's shapes all the same: no pills, no shouted labels, no letters under 12 px. */
-:is(button,span,a,label,select,summary,p,div)[class*="px-"].rounded-full{border-radius:var(--hoard-r1)}
-.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[11px\]{font-size:var(--hoard-f1);line-height:1.4}
-/* Their headings are ink, and their main button is the family's key. */
-/* What is chosen is told by its ground and its ink; gold stays for what to press. */
-.wh-chosen{color:var(--hoard-tinta);background:var(--hoard-elegido);border-color:var(--hoard-tinta-3)}
-:is(button,a):is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false])).text-accent-gold{color:var(--hoard-tinta);background:var(--hoard-pasar);border-color:var(--hoard-tinta-3)}
-:is(span,small,b)[class*="bg-accent-gold/"].text-accent-gold{color:var(--hoard-tinta-2);background:var(--hoard-pasar)}
-:is(h1,h2,h3,h4).text-accent-gold,:is(h1,h2,h3,h4).text-accent-gold>svg,:is(h1,h2,h3,h4)>svg.text-accent-gold{color:var(--hoard-tinta)}
-/* A tint of gold on a button reads as one that is off. */
-button[class*="bg-accent-gold/"].text-accent-gold{color:var(--hoard-tinta);background:var(--hoard-pasar);border-color:var(--hoard-linea)}button[class*="bg-accent-gold/"].text-accent-gold:hover{background:var(--hoard-elegido)}
-button.bg-accent-gold.text-deep{background:radial-gradient(120% 130% at 50% 0,#ffe2a0,transparent 62%),var(--hoard-acento);color:var(--hoard-sobre-acento);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.5),var(--hoard-luz)}
-button.bg-accent-gold.text-deep:hover{background-color:var(--hoard-acento-alto)}button.bg-accent-gold.text-deep:active{background:var(--hoard-acento-bajo);box-shadow:inset 0 1px 3px rgba(0,0,0,.42)}
-button.bg-accent-gold.text-deep:disabled{background:none;color:var(--hoard-tinta-off);box-shadow:0 0 0 1px var(--hoard-linea);opacity:1}
-button:is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false])).bg-accent-gold{background:var(--hoard-pasar);color:var(--hoard-tinta);box-shadow:inset 0 0 0 1px var(--hoard-linea)}
-.wh-nothing{display:grid;justify-items:center;gap:4px;padding:64px 16px;text-align:center;color:var(--hoard-tinta-3)}
-.wh-nothing>span svg{width:22px;height:22px;stroke-width:1.6}.wh-nothing h3{margin-top:6px;font-weight:600;color:var(--hoard-tinta)}.wh-nothing p{max-width:44ch}.wh-nothing .h-btn{margin-top:12px}
-
-/* On a phone the first words of an empty board stand beside its tools, not on top of them. */
-@media (max-width: 639px) {
-  .react-flow__panel.board-welcome { left: auto !important; right: 0 !important; width: calc(100% - 7.75rem); margin: 0 8px 15rem 0; transform: none !important; }
-  .board-welcome > div { padding: 16px 12px; }
 }

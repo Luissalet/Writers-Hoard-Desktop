@@ -1,7 +1,6 @@
 import { Menu } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import DesktopUpdates from './DesktopUpdates';
-import { setAssistantSlot, setTitleBarSlot } from './titleBarSlot';
 
 /** Native caption buttons remain owned by Electron (including Windows Snap). */
 export default function WindowTitleBar() {
@@ -10,7 +9,7 @@ export default function WindowTitleBar() {
   if (window.electronAPI.platform === 'darwin') return <DesktopUpdates />;
 
   return (
-    <div className="desktop-titlebar" aria-label="Writers Hoard" data-caption={window.electronAPI.platform === 'win32' || undefined}>
+    <div className="desktop-titlebar" aria-label="Writers Hoard">
       <button
         type="button"
         className="desktop-titlebar-menu rounded text-text-muted hover:bg-elevated hover:text-text-primary focus-visible:outline-2 focus-visible:outline-accent-gold"
@@ -21,8 +20,6 @@ export default function WindowTitleBar() {
       >
         <Menu size={16} aria-hidden="true" />
       </button>
-      <div className="desktop-titlebar-slot" ref={setTitleBarSlot} />
-      <div className="desktop-titlebar-slot" ref={setAssistantSlot} />
       <DesktopUpdates />
     </div>
   );

@@ -187,7 +187,7 @@ export default function ClaimsTab({ projectId, model, asOf, focusClaimId }: Prop
           {CLAIM_STATUSES.map(status => (
             <button
               key={status} type="button" aria-pressed={statuses.includes(status)} onClick={() => toggleStatus(status)}
-              className={`rounded border px-2 py-0.5 text-xs transition ${statuses.includes(status) ? 'wh-chosen' : 'border-border text-text-dim hover:text-text-primary'}`}
+              className={`rounded border px-2 py-0.5 text-xs transition ${statuses.includes(status) ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-dim hover:text-text-primary'}`}
             >
               {t(`inquiry.status.${status}`)} ({model.views.filter(view => view.status === status && (!asOf || view.inEffect)).length})
             </button>

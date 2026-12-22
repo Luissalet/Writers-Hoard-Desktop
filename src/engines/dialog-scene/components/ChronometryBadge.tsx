@@ -77,7 +77,7 @@ export default function ChronometryBadge({ blocks, compact = false }: Chronometr
                   onClick={() => setMode(m)}
                   className={`px-2 py-1 text-[10px] rounded transition ${
                     mode === m
-                      ? 'wh-chosen border'
+                      ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
                       : 'border border-border text-text-muted hover:text-text-primary'
                   }`}
                 >

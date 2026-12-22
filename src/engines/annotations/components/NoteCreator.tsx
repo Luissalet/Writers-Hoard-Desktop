@@ -61,13 +61,13 @@ export default function NoteCreator(props: NoteCreatorProps) {
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
 
   return (
-    <div className="wh-thread-new-one">
-      <div className="flex flex-wrap items-center gap-1">
+    <div className="rounded-lg border border-accent-gold/40 bg-bg-elevated p-3 space-y-3 shadow-sm">
+      <div className="flex items-center gap-1">
         <TypeButton active={type === 'text'} onClick={() => setType('text')} icon={<FileText size={12} />} label={t('annotations.create.text')} />
         <TypeButton active={type === 'image'} onClick={() => setType('image')} icon={<ImageIcon size={12} />} label={t('annotations.create.image')} />
         <TypeButton active={type === 'reference'} onClick={() => setType('reference')} icon={<LinkIcon size={12} />} label={t('annotations.create.reference')} />
         <div className="flex-1" />
-        <button onClick={cancel} className="h-btn h-btn-0">
+        <button onClick={cancel} className="min-h-9 px-2 text-xs text-text-muted hover:text-text-primary">
           {t('common.cancel')}
         </button>
       </div>
@@ -97,7 +97,11 @@ function TypeButton({
   return (
     <button
       onClick={onClick}
-      type="button" aria-pressed={active} className="h-btn h-btn-0"
+      className={`flex min-h-9 items-center gap-1 px-2 py-1 rounded-md text-[11px] transition border ${
+        active
+          ? 'border-accent-gold text-accent-gold bg-accent-gold/10'
+          : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-bg-base/60'
+      }`}
     >
       {icon}
       {label}
@@ -274,7 +278,7 @@ function ReferenceBody(props: NoteCreatorProps) {
             }}
             className={`px-2 py-1 rounded-md text-[11px] border transition ${
               pickedEngine === a.engineId
-                ? 'wh-chosen'
+                ? 'border-accent-gold text-accent-gold bg-accent-gold/10'
                 : 'border-border text-text-secondary hover:text-text-primary hover:bg-bg-base/60'
             }`}
           >

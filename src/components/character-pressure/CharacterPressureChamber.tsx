@@ -681,7 +681,7 @@ export default function CharacterPressureChamber({
                 onClick={() => setActiveKind(kind)}
                 className={`min-h-10 shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${
                   activeKind === kind
-                    ? 'wh-chosen'
+                    ? 'bg-elevated text-accent-gold'
                     : 'text-text-muted hover:text-text-primary'
                 }`}
               >

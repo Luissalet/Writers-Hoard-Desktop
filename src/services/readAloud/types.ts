@@ -7,7 +7,6 @@ export type ReadAloudGranularity = 'sentence' | 'block';
 export type ReadAloudBlockKind =
   | 'prose'
   | 'dialogue'
-  | 'thought'
   | 'stage-direction'
   | 'action'
   | 'transition'
@@ -37,8 +36,6 @@ export interface ReadAloudSegment extends ReadAloudBlock {
   segmentIndex: number;
   startOffset: number;
   endOffset: number;
-  /** Silence after it, in milliseconds; none when absent. */
-  pauseMs?: number;
 }
 
 export interface ReadAloudVoice {
@@ -58,8 +55,6 @@ export interface SpeechRequest {
   lang: string;
   rate: number;
   voiceURI?: string;
-  /** The segment these words come from, for a driver that prepares its audio. */
-  segment?: ReadAloudSegment;
   onStart: () => void;
   onBoundary: (boundary: SpeechBoundary) => void;
   onEnd: () => void;
@@ -76,10 +71,6 @@ export interface SpeechDriver {
   resume(): void;
   getVoices(): ReadAloudVoice[];
   subscribeVoices?(listener: () => void): () => void;
-  /** Told where the reading is before each segment, to have the next ones ready. */
-  prepare?(segments: readonly ReadAloudSegment[], from: number): void;
-  /** Change the speed of what is sounding. */
-  setRate?(rate: number): void;
 }
 
 export type ReadAloudPlaybackStatus =
@@ -97,8 +88,6 @@ export interface ReadAloudSnapshot {
   activeCharIndex: number;
   rate: number;
   error?: string;
-  /** Stopped before the active segment, which has not sounded yet. */
-  held?: boolean;
   supported: boolean;
   boundaryEvents: boolean;
 }

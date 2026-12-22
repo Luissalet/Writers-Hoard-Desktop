@@ -12,7 +12,6 @@
 
 import { subscriptionLogin } from './subscriptionClient';
 import { ipcMain, type BrowserWindow } from 'electron';
-import { personTurn } from './personTurn';
 import type {
   AiChatRequest,
   AiConnectionInput,
@@ -74,9 +73,6 @@ type Assert = (event: Electron.IpcMainInvokeEvent, channel: string) => void;
 
 const ID_RE = /^[A-Za-z0-9._:-]{1,80}$/;
 
-const EFFORTS: ReadonlySet<string> = new Set(['off', 'low', 'medium', 'high', 'max']);
-const NEEDS: ReadonlySet<string> = new Set(['person', 'sight', 'due', 'back', 'night']);
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -89,7 +85,7 @@ function asRoute(value: unknown): AiRouteSelection | null {
   return { connectionId, modelId };
 }
 
-function asChatRequest(value: unknown, turn?: string): AiChatRequest | null {
+function asChatRequest(value: unknown): AiChatRequest | null {
   if (!isRecord(value)) return null;
   const route = asRoute(value);
   if (!route || !Array.isArray(value.messages)) return null;
@@ -106,13 +102,6 @@ function asChatRequest(value: unknown, turn?: string): AiChatRequest | null {
     temperature: typeof value.temperature === 'number' ? value.temperature : undefined,
     contextTokens: typeof value.contextTokens === 'number' ? value.contextTokens : undefined,
     disableThinking: typeof value.disableThinking === 'boolean' ? value.disableThinking : undefined,
-    effort: EFFORTS.has(value.effort as string) ? value.effort as AiChatRequest['effort'] : undefined,
-    task: typeof value.task === 'string' && /^[a-z0-9-]{1,60}$/.test(value.task) ? value.task : undefined,
-    fresh: value.fresh === true ? true : undefined,
-    // Work nobody waits for does not take the place of whoever does.
-    turn: value.need === 'back' || value.need === 'night' ? undefined : turn,
-    need: NEEDS.has(value.need as string) ? value.need as AiChatRequest['need'] : undefined,
-    json: value.json === true ? true : isRecord(value.json) ? value.json : undefined,
     releaseAfter: value.releaseAfter === true ? true : undefined,
   };
 }
@@ -414,7 +403,7 @@ export function registerAiIpc({ assertIpcSender, window }: AiIpcDeps): void {
     if (!isRecord(payload) || typeof payload.requestId !== 'string' || !ID_RE.test(payload.requestId)) {
       return { ok: false, error: 'Invalid request id.' };
     }
-    const request = asChatRequest(payload.request, personTurn(event.sender));
+    const request = asChatRequest(payload.request);
     const requestId = payload.requestId;
     if (!request) {
       push('ai:stream', { requestId, event: { type: 'error', code: 'bad-request', message: 'Invalid chat request.' } });
@@ -425,7 +414,7 @@ export function registerAiIpc({ assertIpcSender, window }: AiIpcDeps): void {
   });
   ipcMain.handle('ai:complete', (event, payload: unknown) => {
     assertIpcSender(event, 'ai:complete');
-    const request = asChatRequest(payload, personTurn(event.sender));
+    const request = asChatRequest(payload);
     if (!request) return { ok: false, code: 'bad-request', error: 'Invalid chat request.' };
     return complete(request);
   });

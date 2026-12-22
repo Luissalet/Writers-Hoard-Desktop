@@ -38,7 +38,6 @@ export type ShortcutScope =
   | 'editor'
   | 'find'
   | 'reader'
-  | 'play'
   | 'board'
   | 'world'
   | 'tabs';
@@ -61,7 +60,6 @@ export const SHORTCUT_SCOPES: readonly ShortcutScopeMeta[] = [
   { id: 'editor', titleKey: 'shortcuts.scope.editor', whereKey: 'shortcuts.scope.editor.where' },
   { id: 'find', titleKey: 'shortcuts.scope.find', whereKey: 'shortcuts.scope.find.where' },
   { id: 'reader', titleKey: 'shortcuts.scope.reader', whereKey: 'shortcuts.scope.reader.where' },
-  { id: 'play', titleKey: 'shortcuts.scope.play', whereKey: 'shortcuts.scope.play.where' },
   { id: 'board', titleKey: 'shortcuts.scope.board', whereKey: 'shortcuts.scope.board.where' },
   { id: 'world', titleKey: 'shortcuts.scope.world', whereKey: 'shortcuts.scope.world.where' },
   { id: 'tabs', titleKey: 'shortcuts.scope.tabs', whereKey: 'shortcuts.scope.tabs.where' },
@@ -377,36 +375,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     source: 'src/engines/writings/components/ReadingView.tsx',
   },
 
-  // ── A game in the world of the novel ──────────────────────────────────────
-  {
-    id: 'play.choose',
-    scope: 'play',
-    keys: ['1-3'],
-    descriptionKey: 'shortcuts.play.choose',
-    source: 'src/engines/play/components/Game.tsx',
-  },
-  {
-    id: 'play.recall',
-    scope: 'play',
-    keys: ['ArrowUp'],
-    descriptionKey: 'shortcuts.play.recall',
-    source: 'src/engines/play/components/Game.tsx',
-  },
-  {
-    id: 'play.read',
-    scope: 'play',
-    keys: ['PageUp', 'PageDown'],
-    descriptionKey: 'shortcuts.play.read',
-    source: 'src/engines/play/components/Game.tsx',
-  },
-  {
-    id: 'play.stop',
-    scope: 'play',
-    keys: ['Escape'],
-    descriptionKey: 'shortcuts.play.stop',
-    source: 'src/engines/play/components/Game.tsx',
-  },
-
   // ── The story board ───────────────────────────────────────────────────────
   {
     id: 'board.undo',
@@ -705,7 +673,7 @@ const KEY_CAPS: Readonly<Record<string, KeyCap | undefined>> = {
  * single event for "the arrows" — and `matchesChord` says so out loud rather
  * than quietly returning false for a chord someone expected to work.
  */
-export const DISPLAY_ONLY_KEYS: ReadonlySet<string> = new Set(['Arrows', '1-9', '1-3']);
+export const DISPLAY_ONLY_KEYS: ReadonlySet<string> = new Set(['Arrows', '1-9']);
 
 function capFor(token: string, mac: boolean): KeyCap {
   if (token === 'Mod') return { text: mac ? '⌘' : 'Ctrl' };

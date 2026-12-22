@@ -62,7 +62,7 @@ export async function testWorldDatesWritings(): Promise<string[]> {
   const svgText = (content: string) => [...document.querySelectorAll<SVGTextElement>('svg text')].find(node => node.textContent?.trim() === content);
   const x = (node: SVGTextElement | undefined) => Number(node!.getAttribute('x'));
   const chapterRow = (title: string) => [...document.querySelectorAll<HTMLButtonElement>('button')]
-    .find(b => b.textContent?.includes(title) && b.className.includes('wh-chapter-open'));
+    .find(b => b.textContent?.includes(title) && b.className.includes('flex-1'));
   const openChapter = async (title: string) => {
     await waitFor('the chapter in the list', () => !!chapterRow(title));
     await act(async () => { chapterRow(title)!.click(); await pause(150); });

@@ -90,14 +90,14 @@ export default function NarrativeCoveragePanel({ projectId, open, onClose }: Pro
           <button
             type="button"
             onClick={() => setTab('matrix')}
-            className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'matrix' ? 'wh-chosen' : 'text-text-muted'}`}
+            className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'matrix' ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-muted'}`}
           >
             Coverage matrix
           </button>
           <button
             type="button"
             onClick={() => setTab('evidence')}
-            className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'evidence' ? 'wh-chosen' : 'text-text-muted'}`}
+            className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'evidence' ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-muted'}`}
           >
             Timeline evidence
           </button>

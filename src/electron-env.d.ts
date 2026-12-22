@@ -23,11 +23,8 @@ import type { SdBackend, SdOpResult, SdProgress, SdRuntimeStatus } from '@/servi
 import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
-import type { FamilyCallRequest, FamilyCallResponse, FamilyJob, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
-import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
+import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest } from '@/services/familyBridge/protocol';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
-
-import type { PressAnswer, PressRequest } from '../electron/press/protocol';
 
 export interface SaveResult {
   ok: boolean;
@@ -351,7 +348,6 @@ export interface ElectronAPI {
   isDesktop: true;
   platform: string;
   openWindowMenu: () => void;
-  setWindowLook?: (look: 'dark' | 'light') => void;
   media: import('./engines/media/voiceTypes').VoiceRuntimeAPI & {
     saveTeleprompterMp4: (webm: ArrayBuffer, suggestedName: string) => Promise<SaveResult>;
     /** Optional: absent in older shells and in the web build. */
@@ -402,18 +398,9 @@ export interface ElectronAPI {
     listCollection: (url: string) => Promise<ListCollectionResult>;
     cancelListCollection: () => Promise<void>;
   };
-  /** The manuscript set as a book (electron/press). */
-  press?: {
-    run: (request: PressRequest, channel?: string) => Promise<PressAnswer>;
-    /** Keep a finished file in Downloads, or where another app can read it. */
-    keep: (name: string, bytes: Uint8Array, place?: 'downloads') => Promise<{ ok: true; path: string } | { ok: false; error: string }>;
-    show: (file: string) => Promise<void>;
-  };
-
   exporter: {
     scriptToPdf: (html: string, suggestedName: string) => Promise<SaveResult>;
     writeBetaPackage: (html: string, suggestedName: string) => Promise<SaveResult>;
-    writeEdition?: (bytes: Uint8Array, suggestedName: string) => Promise<SaveResult>;
   };
 
   /**
@@ -492,14 +479,6 @@ export interface ElectronAPI {
     call: (request: FamilyCallRequest) => Promise<FamilyCallResponse>;
     /** Record on the hub that two hoard:// records are the same thing in two apps. */
     link: (request: FamilyRefsRequest) => Promise<{ ok: true } | { ok: false; code: string; error: string }>;
-    /** A spoken phrase or a file of an export, from Boltagon (electron/readingAudio.ts). */
-    readingAudio?: (request: ReadingAudioRequest) => Promise<ReadingAudioResponse>;
-    readingStart?: () => Promise<ReadingStartResponse>;
-    /** Tell the hub how a long job of this window goes (electron/familyJob.ts). */
-    job?: (job: FamilyJob) => Promise<boolean>;
-    /** What the other apps have made of a card (electron/familyWorld.ts). */
-    world?: (request: WorldRequest) => Promise<WorldAnswer>;
-    worldPicture?: (uri: string, full?: boolean) => Promise<WorldPicture>;
     /** The hub asked this window to show one of this app's items (electron/familyOpen.ts). */
     onOpen: (callback: (delivery: FamilyOpenDelivery) => void) => () => void;
     /** The delivery that arrived before the renderer was listening, handed over once. */
@@ -508,11 +487,6 @@ export interface ElectronAPI {
     open: (request: FamilyOpenRequest) => Promise<FamilyOpenResponse>;
     /** Ask the family's central memory, through the hub. */
     recall: (request: FamilyRecallRequest) => Promise<FamilyRecallResponse>;
-  };
-  /** Changes an agent proposes for a chapter or a card (electron/aibridge/familyProposals.ts). */
-  proposals?: {
-    call: (request: import('@/services/proposals/protocol').ProposalRequest) => Promise<unknown>;
-    onChanged: (callback: (detail: { type: string; uri?: string; proposal?: string }) => void) => () => void;
   };
   ollama: {
     getStatus: () => Promise<OllamaStatus>;

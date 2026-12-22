@@ -351,7 +351,7 @@ function ArchiveModeView({ projectId }: { projectId: string }) {
                     }}
                     className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm transition-colors ${
                       i === searchActiveIndex
-                        ? 'wh-chosen'
+                        ? 'bg-accent-gold/20 text-foreground'
                         : 'text-muted hover:bg-surface hover:text-foreground'
                     }`}
                   >
@@ -371,7 +371,7 @@ function ArchiveModeView({ projectId }: { projectId: string }) {
             title={t('scrapper.linkOnlyFilterHint')}
             className={`flex flex-shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border transition-colors ${
               linkOnlyFilter
-                ? 'wh-chosen'
+                ? 'border-accent-gold bg-accent-gold/20 text-foreground'
                 : 'border-border bg-elevated text-muted hover:text-foreground hover:border-accent-gold'
             }`}
           >

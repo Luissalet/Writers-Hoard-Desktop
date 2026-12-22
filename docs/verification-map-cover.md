@@ -26,6 +26,8 @@ Brave real se atribuye por corte: sobre26cb, Archivo/Gallery/cambiar/quitar/Undo
 
 El manual ya está actualizado por Root: una lectura fresca, una escritura CAS y una relectura completa;816párrafos/815ajenos, añadido255UTF16 al párrafo409, índice40425, estilos/listas/recurso inverso exactos. El snapshot offline anterior799 no se usa como revisión actual ni autoriza repetir esa escritura. Source2365 está cerrado y su autor retiró WT/rama, con15blobs main exactos y Research preservado. La continuidad2377 ya está aplicada tras lectura y GO final de Root sobre el corte524029ef: una sola llamada append de2561bytes, memoria1899097→1901658bytes y prefijo exacto; dos Store.upsert_concept con embed=False bajo el padre existente,403/9/697→405/9/699. Todas las filas de conceptos/historial y las nueve aristas anteriores permanecen exactas; los dos conceptos nuevos tienen embeddingNULL y su historial create normal. Recibos incrementales y verificación final PASS, EOF0/stderr0, sin nuevas llamadas Google o modelos.
 
+Referencias locales bajo `E:/Development/IA/Research/`:
+
 - `writer-parity-20261110/map-cover-native-root/APPROVE-SOURCE-r3.md`, `INTEGRATION-SOURCE-r3.json` y `SOURCE-CHECK-r3.json`.
 - `writer-parity-20261110/map-cover-native-root/ROOT-RESULT-CHECK-final.json`, `FINAL-INPUT-CHECK.json`, `BRAVE-final-head.json`, `BRAVE-REPORT-r1.md`, `BRAVE-ZIPS-r4.json` y `BRAVE-EXPECTED-r4.json`.
 - `writer-parity-20261110/map-cover-native-root/MANUAL-CHECK-current.json`.

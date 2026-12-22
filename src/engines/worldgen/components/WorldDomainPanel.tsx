@@ -113,11 +113,11 @@ export default function WorldDomainPanel({ scope, worldId, onChanged }: { scope:
     <fieldset className="space-y-2">
       <legend className="text-sm text-text-muted">{t('worldgen.domain.anchor')}</legend>
       <div className="grid grid-cols-3 gap-1.5">
-        {DOMAIN_ANCHORS.map(anchor => <button key={anchor} type="button" aria-pressed={draft.anchor === anchor} className={`${control} break-words px-1.5 ${draft.anchor === anchor ? 'wh-chosen' : ''}`} onClick={() => setDraft({ ...draft, anchor })}>{t(`worldgen.domain.anchor.${anchor}`)}</button>)}
+        {DOMAIN_ANCHORS.map(anchor => <button key={anchor} type="button" aria-pressed={draft.anchor === anchor} className={`${control} break-words px-1.5 ${draft.anchor === anchor ? 'border-accent-gold text-accent-gold' : ''}`} onClick={() => setDraft({ ...draft, anchor })}>{t(`worldgen.domain.anchor.${anchor}`)}</button>)}
       </div>
     </fieldset>
     <div role="group" aria-label={t('worldgen.domain.fill')} className="flex flex-wrap gap-2">
-      {(['sea', 'land'] as const).map(fill => <button key={fill} type="button" aria-pressed={draft.fill === fill} className={`${control} ${draft.fill === fill ? 'wh-chosen' : ''}`} onClick={() => setDraft({ ...draft, fill })}>{t(`worldgen.domain.${fill}`)}</button>)}
+      {(['sea', 'land'] as const).map(fill => <button key={fill} type="button" aria-pressed={draft.fill === fill} className={`${control} ${draft.fill === fill ? 'border-accent-gold text-accent-gold' : ''}`} onClick={() => setDraft({ ...draft, fill })}>{t(`worldgen.domain.${fill}`)}</button>)}
     </div>
     {bounds ? <>
       <WorldDomainFrame saved={saved.bounds} bounds={bounds} cellKm={saved.cellKm} draft={draft} onChange={setDraft} />

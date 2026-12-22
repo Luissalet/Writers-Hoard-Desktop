@@ -7,13 +7,12 @@ import { fileURLToPath } from 'node:url'
 import {localToolReleasePlugin} from './scripts/local-tool-release-plugin'
 import { modelReaderRuntimePlugin } from './scripts/model-reader-runtime-plugin'
 import { wikiHostingPlugin } from './scripts/wiki-hosting-plugin'
-import { familyPagePlugin } from './scripts/family-page-plugin'
 
 const root = fileURLToPath(new URL('./', import.meta.url))
 
 export default defineConfig({
   base: process.env.VITE_BASE_URL || '/',
-  plugins: [react(), tailwindcss(), localToolPresencePlugin(), modelReaderRuntimePlugin(), localToolReleasePlugin(), wikiHostingPlugin(), familyPagePlugin()],
+  plugins: [react(), tailwindcss(), localToolPresencePlugin(), modelReaderRuntimePlugin(), localToolReleasePlugin(), wikiHostingPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(root, 'src'),
@@ -42,9 +41,7 @@ export default defineConfig({
   },
   server: {
     port: 5174,
-    // Without a screen nobody edits this program, and the profile can live inside its folder: every file that Electron
-    // saved there reloaded the page, over and over, before it could draw anything.
-    watch: process.env.WH_HEADLESS === '1' ? null : {
+    watch: {
       // Compiled runtimes can be executing while the editor is open on Windows.
       ignored: ['**/native/bin/**', '**/native/target/**', '**/resources/proofing/**', '**/dependency-link.local/**'],
     },

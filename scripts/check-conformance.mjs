@@ -56,9 +56,6 @@ if (!desktopLauncher.includes('server.resolvedUrls')) {
 if (!desktopLauncher.includes('ELECTRON_RENDERER_URL: rendererUrl')) {
   fail('Desktop launcher must pass Vite’s resolved URL to Electron.');
 }
-if (!desktopLauncher.includes('hubLaunch && await rendererIsBuilt()')) {
-  fail('Opened by the Hub, the desktop launcher must serve the built window while it is up to date.');
-}
 if (/ELECTRON_RENDERER_URL=[^\s"]*:\d+/.test(desktopCommand ?? '')) {
   fail('dev:desktop must not hard-code the Electron renderer port.');
 }

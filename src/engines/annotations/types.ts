@@ -50,26 +50,6 @@ export interface AnnotationAnchor {
 }
 
 /**
- * A change the author asks for at the margin of a passage: the words are the
- * note's own (`noteBody`, and one reply per «not like this»), the answer is a
- * proposal in the text.
- */
-export interface MarginOrder {
-  /** now: the app's own model. tonight: the family's night shift. later: whoever attends the margin. */
-  when: 'now' | 'tonight' | 'later';
-  /** Its last words have no answer yet. */
-  waiting: boolean;
-  /** Each answer, oldest first: the proposal, what was asked and the text it offered. */
-  tries: Array<{ proposal: string; said: string; text: string }>;
-  /** What was answered when nothing had to change. */
-  note?: string;
-  /** The night shift's mark, to take it off its list. */
-  mark?: string;
-  /** Why the last attempt gave nothing, in the author's language. */
-  error?: string;
-}
-
-/**
  * The note shell. One row per annotation in the `annotations` Dexie table.
  */
 export interface Annotation {
@@ -102,8 +82,6 @@ export interface Annotation {
   noteImageUrl?: string;
   /** Flipped true when fuzzy reanchor fails to relocate the selection. */
   isOrphaned: boolean;
-  /** The note asks for a change instead of saying something (services/marginOrders). */
-  order?: MarginOrder;
   /** Stacking order when multiple notes hit the same position. */
   position: number;
   createdAt: number;

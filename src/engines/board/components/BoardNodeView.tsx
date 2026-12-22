@@ -281,7 +281,7 @@ function BoardNodeView({ id, data, selected }: NodeProps<BoardFlowNode>) {
       default:
         return (
           <div
-            className="relative flex h-full w-full flex-col overflow-hidden rounded-md border bg-elevated shadow-md"
+            className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border-2 bg-elevated shadow-lg"
             data-board-border={node.border ?? 'solid'}
             style={{ borderColor: node.border === 'sketch' ? 'transparent' : node.color, borderStyle: node.border === 'dashed' ? 'dashed' : 'solid' }}
           >

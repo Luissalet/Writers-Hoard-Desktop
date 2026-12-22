@@ -13,8 +13,6 @@ import { addLedgerEntry, removeLedgerEntry, revertContinuity, setIntentional, se
 import { parseCellPoint, searchWorldPlaces, type WorldPlaceHit } from '@/services/continuity/worldPlaces';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 import type { Writing } from '@/types';
-import ChapterTraits from '@/components/codex/story/ChapterTraits';
-import KnowledgeTab from './reading/KnowledgeTab';
 
 const MODES: TravelMode[] = ['foot', 'horse', 'cart', 'boat', 'ship'];
 const VERDICT_STYLE: Record<string, string> = {
@@ -33,10 +31,6 @@ interface ContinuityPanelProps {
   writing: Pick<Writing, 'id' | 'title' | 'chapter'>;
   /** The chapter-metadata writer the editor uses, so an applied date goes through the same path. */
   onUpdateWriting: (id: string, changes: Partial<Writing>) => Promise<void>;
-  /** Show a passage of the manuscript, in this chapter or another. */
-  onOpenPassage: (writingId: string, quote: string) => void;
-  /** The paragraph the caret is in. */
-  cursorParagraph?: () => number | undefined;
 }
 
 /**
@@ -44,12 +38,12 @@ interface ContinuityPanelProps {
  * the state ledger (what each character knows, carries, where they are, whether
  * they live). Same report as the map trail and the AI bridge tools.
  */
-export default function ContinuityPanel({ projectId, writing, onUpdateWriting, onOpenPassage, cursorParagraph }: ContinuityPanelProps) {
+export default function ContinuityPanel({ projectId, writing, onUpdateWriting }: ContinuityPanelProps) {
   const { t } = useTranslation();
   const scope = useWorldEraScope(projectId);
   const { report, loading, error, refresh } = useContinuityReport(projectId, { eraId: scope.eraId });
   const [open, setOpen] = useState(true);
-  const [tab, setTab] = useState<'travel' | 'state' | 'knowledge' | 'traits'>('travel');
+  const [tab, setTab] = useState<'travel' | 'state'>('travel');
   const [undo, setUndo] = useState<Undo | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -77,10 +71,10 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting, o
       </div>
       {open && (
         <div className="space-y-3 p-3">
-          <div role="tablist" className="grid grid-cols-4 gap-1 rounded-lg bg-deep p-1">
-            {(['travel', 'state', 'knowledge', 'traits'] as const).map((id) => (
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-deep p-1">
+            {(['travel', 'state'] as const).map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`continuity-tab-${id}`} onClick={() => setTab(id)}
-                className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}>
+                className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
                 {t(`continuity.tab.${id}`)}
               </button>
             ))}
@@ -95,10 +89,6 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting, o
           {!report ? <p className="text-[10px] text-text-dim">{t('continuity.loading')}</p>
             : tab === 'travel'
               ? <TravelTab report={report} projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onUpdateWriting={onUpdateWriting} />
-            : tab === 'traits'
-              ? <ChapterTraits projectId={projectId} eraId={scope.eraId} writingId={writing.id} titles={report.titles} onOpen={onOpenPassage} />
-            : tab === 'knowledge'
-              ? <KnowledgeTab projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onOpen={onOpenPassage} cursor={cursorParagraph} />
               : <StateTab report={report} projectId={projectId} eraId={scope.eraId} writing={writing} run={run} receiptUndo={receiptUndo} />}
         </div>
       )}
@@ -158,7 +148,7 @@ function TravelTab({ report, projectId, eraId, writingId, run, receiptUndo, onUp
     <div className="space-y-2" data-testid="continuity-travel">
       <div className="flex gap-1 text-[10px]">
         {[false, true].map((value) => (
-          <button key={String(value)} type="button" onClick={() => setAll(value)} className={`rounded px-2 py-0.5 ${all === value ? 'wh-chosen' : 'text-text-muted'}`}>{t(value ? 'continuity.allChapters' : 'continuity.thisChapter')}</button>
+          <button key={String(value)} type="button" onClick={() => setAll(value)} className={`rounded px-2 py-0.5 ${all === value ? 'bg-elevated text-accent-gold' : 'text-text-muted'}`}>{t(value ? 'continuity.allChapters' : 'continuity.thisChapter')}</button>
         ))}
       </div>
       {!report.calendar && <p className="text-[10px] text-text-dim">{t('continuity.noCalendar')}</p>}

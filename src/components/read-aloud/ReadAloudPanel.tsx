@@ -77,7 +77,6 @@ function kindLabel(segment: ReadAloudSegment, copy: ReadAloudCopy): string {
   const labels = {
     prose: copy.kindProse,
     dialogue: copy.kindDialogue,
-    thought: copy.kindThought,
     'stage-direction': copy.kindStageDirection,
     action: copy.kindAction,
     transition: copy.kindTransition,

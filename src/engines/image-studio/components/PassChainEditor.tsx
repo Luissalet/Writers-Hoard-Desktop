@@ -81,7 +81,7 @@ export default function PassChainEditor({
                   aria-pressed={pass.enabled}
                   className={`px-1.5 py-0.5 rounded text-[10px] border transition disabled:cursor-not-allowed ${
                     pass.enabled && !refused
-                      ? 'wh-chosen'
+                      ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold'
                       : 'border-border text-text-dim'
                   }`}
                 >

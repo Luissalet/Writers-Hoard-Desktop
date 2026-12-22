@@ -8,7 +8,7 @@ import { EMPTY_TIMELINE_FILTER, isFilterActive, TAG_COLORS, tagColorOf, type Tim
 
 registerLocaleStrings({ es, en });
 
-const chip = (on: boolean) => `h-btn h-btn-0 h-btn-s${on ? ' is-on' : ''}`;
+const chip = (on: boolean) => `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition ${on ? 'border-accent-gold bg-accent-gold/15 text-accent-gold' : 'border-border text-text-muted hover:text-text-primary'}`;
 
 /**
  * Tags, shapes and words to narrow the timeline to, the views saved from them,
@@ -37,13 +37,13 @@ export default function TimelineFilterBar({ filter, onFilter, tags, shown, total
   };
   const run = async (task: () => Promise<void>) => { if (busy) return; setBusy(true); try { await task(); } finally { setBusy(false); } };
   const activeView = views.find(view => JSON.stringify(view.filter) === JSON.stringify(filter));
-  return <div className="space-y-2" data-testid="timeline-filter">
+  return <div className="space-y-2 rounded-xl border border-border bg-surface/60 p-3" data-testid="timeline-filter">
     <div className="flex flex-wrap items-center gap-2">
       <Filter size={14} className="text-text-muted" aria-hidden="true" />
-      <input type="search" data-testid="timeline-filter-text" value={filter.text} onChange={event => onFilter({ ...filter, text: event.target.value })} placeholder={t('timeline.filter.search')} aria-label={t('timeline.filter.search')} className="h-campo min-w-40 max-w-md flex-1" />
+      <input type="search" data-testid="timeline-filter-text" value={filter.text} onChange={event => onFilter({ ...filter, text: event.target.value })} placeholder={t('timeline.filter.search')} aria-label={t('timeline.filter.search')} className="min-w-40 flex-1 rounded-lg border border-border bg-elevated px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent-gold" />
       {([['point', Circle], ['range', ArrowRight], ['milestone', Diamond]] as const).map(([type, Icon]) => <button key={type} type="button" data-testid={`timeline-filter-type-${type}`} aria-pressed={filter.types.includes(type as TimelineEventType)} className={chip(filter.types.includes(type as TimelineEventType))} onClick={() => toggle('types', type as TimelineEventType)}><Icon size={11} aria-hidden="true" />{t(`timeline.type${type[0].toUpperCase()}${type.slice(1)}`)}</button>)}
       <label className="flex items-center gap-1.5 text-xs text-text-muted"><input type="checkbox" data-testid="timeline-filter-wiki" checked={!!filter.wikiOnly} onChange={event => onFilter({ ...filter, wikiOnly: event.target.checked || undefined })} />{t('timeline.filter.wikiOnly')}</label>
-      <select data-testid="timeline-view-select" aria-label={t('timeline.views.label')} value={activeView?.id ?? ''} onChange={event => { const view = views.find(item => item.id === event.target.value); onFilter(view ? view.filter : EMPTY_TIMELINE_FILTER); }} className="h-sel w-auto!">
+      <select data-testid="timeline-view-select" aria-label={t('timeline.views.label')} value={activeView?.id ?? ''} onChange={event => { const view = views.find(item => item.id === event.target.value); onFilter(view ? view.filter : EMPTY_TIMELINE_FILTER); }} className="rounded-lg border border-border bg-elevated px-2 py-1.5 text-xs text-text-primary">
         <option value="">{t('timeline.views.none')}</option>
         {views.map(view => <option key={view.id} value={view.id}>{view.name}</option>)}
       </select>
@@ -52,7 +52,7 @@ export default function TimelineFilterBar({ filter, onFilter, tags, shown, total
         ? <form className="flex items-center gap-1" onSubmit={event => { event.preventDefault(); if (viewName.trim()) void run(async () => { await onSaveView(viewName.trim()); setNaming(false); setViewName(''); }); }}><input autoFocus data-testid="timeline-view-name" maxLength={60} value={viewName} onChange={event => setViewName(event.target.value)} placeholder={t('timeline.views.name')} className="w-36 rounded-lg border border-border bg-elevated px-2 py-1 text-xs text-text-primary" /><button type="submit" data-testid="timeline-view-save" disabled={busy || !viewName.trim()} className={chip(true)}>{t('timeline.views.save')}</button></form>
         : <button type="button" data-testid="timeline-view-new" className={chip(false)} onClick={() => setNaming(true)}><Bookmark size={11} aria-hidden="true" />{t('timeline.views.saveAs')}</button>)}
       {isFilterActive(filter) && <button type="button" data-testid="timeline-filter-clear" className={chip(false)} onClick={() => onFilter(EMPTY_TIMELINE_FILTER)}><X size={11} aria-hidden="true" />{t('timeline.filter.clear')}</button>}
-      <span className="ml-auto text-text-dim" data-testid="timeline-filter-count">{t('timeline.filter.count').replace('{shown}', String(shown)).replace('{total}', String(total))}</span>
+      <span className="text-[11px] text-text-dim" data-testid="timeline-filter-count">{t('timeline.filter.count').replace('{shown}', String(shown)).replace('{total}', String(total))}</span>
     </div>
     {tags.length > 0 && <div className="flex flex-wrap items-center gap-1.5">
       <Tag size={13} className="text-text-muted" aria-hidden="true" />

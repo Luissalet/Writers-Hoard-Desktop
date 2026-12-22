@@ -50,7 +50,7 @@ class NativeResponse(Response):
                 return await JSONResponse({"error": "module_disabled", "module": module.spec["id"]}, status_code=409)(scope, receive, send)
             native = module.app
         child_scope = dict(scope, path="/" + self.path, raw_path=("/" + self.path).encode(), root_path="")
-        headers = [(k, v) for k, v in scope["headers"] if k not in (b"authorization", b"accept-encoding")]      # plain, so it can be read here
+        headers = [(k, v) for k, v in scope["headers"] if k != b"authorization"]
         token_path = module.data_dir / "mcp-token"
         if token_path.exists():
             headers.append((b"authorization", b"Bearer " + token_path.read_text(encoding="utf-8").strip().encode()))

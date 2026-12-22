@@ -111,7 +111,7 @@ export default function SprintTimer({ projectId, onComplete, onCancel }: SprintT
   const progressPercent = ((duration - timeRemaining) / duration) * 100;
 
   return (
-    <div className="border border-border rounded-lg p-6 space-y-4">
+    <div className="bg-gradient-to-br from-accent-gold/10 to-accent-gold/5 border border-accent-gold/20 rounded-lg p-6 space-y-4">
       {/* Timer Display */}
       <div className="text-center space-y-2">
         <div className="text-5xl font-bold text-accent-gold tabular-nums">
@@ -137,7 +137,6 @@ export default function SprintTimer({ projectId, onComplete, onCancel }: SprintT
               setIsRunning(false);
             }}
             disabled={isRunning}
-            aria-pressed={duration === mins * 60}
             className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
               duration === mins * 60
                 ? 'bg-accent-gold text-deep'

@@ -257,7 +257,7 @@ export default function ManuscriptImportModal({
       disabled={!enabled || working}
       className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm border transition disabled:opacity-40 ${
         mode === value
-          ? 'wh-chosen'
+          ? 'border-accent-gold/40 bg-accent-gold/10 text-accent-gold font-semibold'
           : 'border-border text-text-muted hover:text-text-primary'
       }`}
     >
@@ -359,7 +359,7 @@ export default function ManuscriptImportModal({
                           disabled={working}
                           className={`px-2.5 py-1 rounded-md text-xs border transition ${
                             headingLevel === level
-                              ? 'wh-chosen'
+                              ? 'border-accent-gold/40 bg-accent-gold/10 text-accent-gold'
                               : 'border-border text-text-muted hover:text-text-primary'
                           }`}
                         >

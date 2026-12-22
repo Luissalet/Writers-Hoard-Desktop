@@ -93,10 +93,6 @@ function serializeXhtmlNode(node: Node): string {
   }
   const title = node.getAttribute('title');
   if (title) attributes.push(` title="${escapeXml(title)}"`);
-  // A passage in another language is hyphenated and read aloud in its own.
-  const lang = node.getAttribute('lang');
-  if (lang && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(lang)) attributes.push(` xml:lang="${lang}" lang="${lang}"`);
-  if (tag === 'table' && node.hasAttribute('data-wh-bilingual')) attributes.push(' class="wh-bilingual"');
   if (tag === 'p' && node.classList.contains(BOOK_OPENING_CLASS)) attributes.push(` class="${BOOK_OPENING_CLASS}"`);
   // A text effect keeps its class; the shared block CSS animates it where the reader allows.
   const effect = tag === 'span' ? node.getAttribute('data-wh-effect') : null;
@@ -351,9 +347,6 @@ pre, code { font-family: monospace; }
 .wh-footnote + .wh-footnote { margin-top: 0; padding-top: 0; border-top: 0; }
 .wh-endnotes h2 { text-align: left; font-size: 1em; margin: 1.5em 0 0.5em; }
 .wh-endnotes .wh-footnote { margin-top: 0; padding-top: 0; border-top: 0; font-size: 1em; }
-.wh-bilingual { width: 100%; table-layout: fixed; }
-.wh-bilingual td { border: 0; vertical-align: top; padding: 0 0.7em 0.45em 0; }
-.wh-bilingual p { text-indent: 0; margin: 0; }
 table { border-collapse: collapse; }
 td, th { border: 1px solid #777; padding: 0.25em; }
 .wh-inline-image { display: block; max-width: 100%; margin: 1em auto; }

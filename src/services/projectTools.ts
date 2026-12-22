@@ -70,8 +70,8 @@ export const BUILT_IN_RECIPES: ProjectRecipe[] = [
     name: 'Novel production',
     description: 'Draft, structure, characters, continuity, and revision tools.',
     mode: 'novelist',
-    enabledEngines: ['writings', 'outline', 'codex', 'timeline', 'character-arc', 'relationships', 'seeds', 'play', 'writing-stats', 'annotations', 'notes'],
-    engineOrder: ['writings', 'outline', 'codex', 'timeline', 'character-arc', 'relationships', 'seeds', 'play', 'writing-stats', 'annotations', 'notes'],
+    enabledEngines: ['writings', 'outline', 'codex', 'timeline', 'character-arc', 'relationships', 'seeds', 'writing-stats', 'annotations', 'notes'],
+    engineOrder: ['writings', 'outline', 'codex', 'timeline', 'character-arc', 'relationships', 'seeds', 'writing-stats', 'annotations', 'notes'],
   },
   {
     id: 'recipe-research',

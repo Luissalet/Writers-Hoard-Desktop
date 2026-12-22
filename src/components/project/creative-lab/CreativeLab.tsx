@@ -211,7 +211,7 @@ function SourcePicker({ copy, sources, selectedKeys, onToggle, onOpenSource }: S
               aria-pressed={active}
               onClick={() => setKind(sourceKind)}
               className={`shrink-0 rounded-md px-2.5 py-1.5 text-xs transition ${FOCUS_CLASS} ${
-                active ? 'wh-chosen' : 'text-text-muted hover:bg-elevated hover:text-text-primary'
+                active ? 'bg-accent-gold/15 font-semibold text-accent-gold' : 'text-text-muted hover:bg-elevated hover:text-text-primary'
               }`}
             >
               {label}
@@ -342,7 +342,7 @@ function OperationComposer({ copy, sources, onRemoveSource, onCreate }: Operatio
                 onClick={() => setOperation(value)}
                 className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${FOCUS_CLASS} ${
                   active
-                    ? 'wh-chosen'
+                    ? 'border-accent-gold/60 bg-accent-gold/10 font-semibold text-accent-gold'
                     : 'border-border text-text-muted hover:border-accent-gold/30 hover:bg-elevated hover:text-text-primary'
                 }`}
               >
@@ -605,7 +605,7 @@ function ConstraintDeckPanel({ copy, sources, initialSeed, onCreate, onOpenSourc
               type="button"
               aria-pressed={locks.verb}
               onClick={() => setLocks(current => ({ ...current, verb: !current.verb }))}
-              className={`rounded-md p-2 transition ${FOCUS_CLASS} ${locks.verb ? 'wh-chosen' : 'text-text-dim hover:bg-surface hover:text-text-primary'}`}
+              className={`rounded-md p-2 transition ${FOCUS_CLASS} ${locks.verb ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-dim hover:bg-surface hover:text-text-primary'}`}
               aria-label={locks.verb ? copy.deck.unlockMove : copy.deck.lockMove}
             >
               {locks.verb ? <Lock size={14} aria-hidden="true" /> : <Unlock size={14} aria-hidden="true" />}
@@ -627,7 +627,7 @@ function ConstraintDeckPanel({ copy, sources, initialSeed, onCreate, onOpenSourc
                     ...current,
                     sourceSlots: current.sourceSlots.map((value, slot) => slot === index ? !value : value),
                   }))}
-                  className={`rounded-md p-2 transition ${FOCUS_CLASS} ${locked ? 'wh-chosen' : 'text-text-dim hover:bg-elevated hover:text-text-primary'}`}
+                  className={`rounded-md p-2 transition ${FOCUS_CLASS} ${locked ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-dim hover:bg-elevated hover:text-text-primary'}`}
                   aria-label={locked ? copy.deck.unlockMaterial(index + 1) : copy.deck.lockMaterial(index + 1)}
                   disabled={!source}
                 >

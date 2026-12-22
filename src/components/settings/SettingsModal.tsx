@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
-import { Accessibility, BookOpen, Bot, ChevronRight, Globe, Sparkles, SunMoon } from 'lucide-react';
+import { Accessibility, BookOpen, Bot, ChevronRight, Globe, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/common/Modal';
 import { useLocaleStore, type Locale } from '@/stores/localeStore';
 import { useAiStore } from '@/stores/aiStore';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
-import { routeLabel } from '@/services/aiService';
 import { useAppStore } from '@/stores/appStore';
 import { useGhostTextStore } from '@/stores/ghostTextStore';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -44,7 +43,7 @@ function Choice<T extends string>({
             aria-pressed={value === option.id}
             className={`px-2.5 py-1 rounded-md text-xs transition ${
               value === option.id
-                ? 'wh-chosen'
+                ? 'bg-accent-gold/15 text-accent-gold font-medium'
                 : 'text-text-muted hover:text-text-primary'
             }`}
           >
@@ -70,8 +69,6 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
   const reading = useAppStore((s) => s.reading);
   const setReading = useAppStore((s) => s.setReading);
   const loadReading = useAppStore((s) => s.loadReading);
-  const look = useAppStore((s) => s.look);
-  const setLook = useAppStore((s) => s.setLook);
   const motion = useAppStore((s) => s.motion);
   const setMotion = useAppStore((s) => s.setMotion);
   const loadMotion = useAppStore((s) => s.loadMotion);
@@ -207,26 +204,6 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
 
         <div className="border-t border-border" />
 
-        {/* ── Look: the family's dark and light ── */}
-        <section>
-          <div className="flex items-center gap-2 mb-3">
-            <SunMoon size={14} className="text-accent-gold" aria-hidden="true" />
-            <h3 className="text-sm font-medium text-text-primary">{t('settings.look')}</h3>
-          </div>
-          <Choice
-            label={t('settings.look')}
-            value={look}
-            options={[
-              { id: 'dark', label: t('settings.look.dark') },
-              { id: 'light', label: t('settings.look.light') },
-              { id: 'system', label: t('settings.look.system') },
-            ]}
-            onChange={setLook}
-          />
-        </section>
-
-        <div className="border-t border-border" />
-
         {/* ── Writing assistance: ghost text, off until asked for ── */}
         <section>
           <div className="flex items-center gap-2 mb-3">
@@ -266,7 +243,7 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
               <p className="text-[10px] text-text-dim mt-0.5 truncate">
                 {enabled
                   ? defaults.chat
-                    ? t('settings.ai.page.summary').replace('{model}', routeLabel(defaults.chat))
+                    ? t('settings.ai.page.summary').replace('{model}', defaults.chat.modelId)
                     : t('settings.ai.page.summaryNoModel')
                   : t('settings.ai.page.summaryDisabled')}
               </p>

@@ -139,7 +139,7 @@ export default function PovAuditEngine({ projectId }: EngineComponentProps) {
             onClick={() => setFilter(mode)}
             className={`px-2.5 py-1 text-xs rounded-full border transition ${
               filter === mode
-                ? 'wh-chosen'
+                ? 'border-accent-gold text-accent-gold bg-accent-gold/10'
                 : 'border-border text-text-secondary hover:text-text-primary hover:bg-bg-elevated'
             }`}
           >

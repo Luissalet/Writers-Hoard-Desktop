@@ -198,9 +198,10 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
         </label>
       </header>
 
-      <div className="-mx-2 flex flex-wrap gap-0.5" role="group" aria-label={t('assetsLibrary.kinds')}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('assetsLibrary.kinds')}>
         {(['all', ...ASSET_KINDS] as const).map(option => (
-          <button key={option} type="button" data-testid={`assets-kind-${option}`} aria-pressed={kind === option} className="h-btn h-btn-0" onClick={() => { setKind(option); setShown(PAGE); }}>
+          <button key={option} type="button" data-testid={`assets-kind-${option}`} aria-pressed={kind === option} onClick={() => { setKind(option); setShown(PAGE); }}
+            className={`rounded-full px-3 py-1 text-xs transition ${kind === option ? 'bg-accent-gold text-background font-semibold' : 'bg-background text-text-muted hover:text-text-primary'}`}>
             {t(`assetsLibrary.kind.${option}`)} · {option === 'all' ? (assets?.length ?? 0) : counts[option]}
           </button>
         ))}
@@ -209,8 +210,8 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
       {chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-background px-3 py-2 text-sm" data-testid="assets-selection">
           <span className="mr-auto text-text-primary">{fill(t('assetsLibrary.selected'), { count: String(chosen.length) })}</span>
-          <button type="button" data-testid="assets-download-selected" disabled={busy} onClick={() => void download(chosen)} className="h-btn">{t('assetsLibrary.download')}</button>
-          <button type="button" data-testid="assets-delete-selected" disabled={busy} onClick={() => void askDelete(chosen)} className="h-btn h-btn-x">{t('assetsLibrary.delete')}</button>
+          <button type="button" data-testid="assets-download-selected" disabled={busy} onClick={() => void download(chosen)} className="rounded-lg border border-border px-3 py-1 text-text-primary hover:border-accent-gold">{t('assetsLibrary.download')}</button>
+          <button type="button" data-testid="assets-delete-selected" disabled={busy} onClick={() => void askDelete(chosen)} className="rounded-lg border border-border px-3 py-1 text-red-400 hover:border-red-400">{t('assetsLibrary.delete')}</button>
           <button type="button" data-testid="assets-clear-selection" onClick={() => setSelected(new Set())} className="rounded-lg px-2 py-1 text-text-dim hover:text-text-primary">{t('assetsLibrary.clear')}</button>
         </div>
       )}
@@ -223,7 +224,7 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
           ))}
           <div className="flex gap-2">
             <button type="button" data-testid="assets-delete-confirm" onClick={confirmDelete} className="rounded-lg bg-red-500 px-3 py-1 font-medium text-white">{t(prompt.used.length ? 'assetsLibrary.deleteAnyway' : 'assetsLibrary.delete')}</button>
-            <button type="button" data-testid="assets-delete-cancel" onClick={() => setPrompt(null)} className="h-btn">{t('assetsLibrary.cancel')}</button>
+            <button type="button" data-testid="assets-delete-cancel" onClick={() => setPrompt(null)} className="rounded-lg border border-border px-3 py-1 text-text-primary">{t('assetsLibrary.cancel')}</button>
           </div>
         </div>
       )}
@@ -235,11 +236,12 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
             <>
               <p className="text-text-muted">{fill(t('assetsLibrary.compressIntro'), { size: formatBytes(compress.asset.size) })}</p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="h-seg">{(['balanced', 'small'] as const).map(preset => (
-                  <button key={preset} type="button" data-testid={`assets-compress-preset-${preset}`} aria-pressed={compress.preset === preset} onClick={() => setCompress({ ...compress, preset })}>{t(`assetsLibrary.preset.${preset}`)}</button>
-                ))}</span>
-                <button type="button" data-testid="assets-compress-start" onClick={() => void runCompress()} className="h-btn h-btn-1">{t('assetsLibrary.compressStart')}</button>
-                <button type="button" data-testid="assets-compress-close" onClick={() => setCompress(null)} className="h-btn">{t('assetsLibrary.cancel')}</button>
+                {(['balanced', 'small'] as const).map(preset => (
+                  <button key={preset} type="button" data-testid={`assets-compress-preset-${preset}`} aria-pressed={compress.preset === preset} onClick={() => setCompress({ ...compress, preset })}
+                    className={`rounded-full px-3 py-1 text-xs ${compress.preset === preset ? 'bg-accent-gold text-background font-semibold' : 'bg-surface text-text-muted'}`}>{t(`assetsLibrary.preset.${preset}`)}</button>
+                ))}
+                <button type="button" data-testid="assets-compress-start" onClick={() => void runCompress()} className="rounded-lg bg-accent-gold px-3 py-1 font-medium text-background">{t('assetsLibrary.compressStart')}</button>
+                <button type="button" data-testid="assets-compress-close" onClick={() => setCompress(null)} className="rounded-lg border border-border px-3 py-1 text-text-primary">{t('assetsLibrary.cancel')}</button>
               </div>
             </>
           )}
@@ -247,7 +249,7 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
             <div className="flex items-center gap-3" data-testid="assets-compress-running">
               <Loader2 size={16} className="animate-spin text-accent-gold" aria-hidden="true" />
               <span className="text-text-muted">{t('assetsLibrary.compressing')}</span>
-              <button type="button" data-testid="assets-compress-cancel" onClick={() => compress.run?.cancel()} className="h-btn">{t('assetsLibrary.cancel')}</button>
+              <button type="button" data-testid="assets-compress-cancel" onClick={() => compress.run?.cancel()} className="rounded-lg border border-border px-3 py-1 text-text-primary">{t('assetsLibrary.cancel')}</button>
             </div>
           )}
           {compress.outcome?.status === 'done' && (
@@ -255,8 +257,8 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
               <p className="text-text-primary">{fill(t('assetsLibrary.compressResult'), { before: formatBytes(compress.outcome.beforeBytes), after: formatBytes(compress.outcome.afterBytes), percent: String(savedPercent(compress.outcome.beforeBytes, compress.outcome.afterBytes)) })}</p>
               {compress.outcome.afterBytes >= compress.outcome.beforeBytes && <p className="text-amber-300">{t('assetsLibrary.notSmaller')}</p>}
               <div className="flex flex-wrap gap-2">
-                <button type="button" data-testid="assets-compress-copy" onClick={() => keepCompressed('copy')} className="h-btn h-btn-1">{t('assetsLibrary.saveCopy')}</button>
-                <button type="button" data-testid="assets-compress-replace" onClick={() => keepCompressed('replace')} className="h-btn">{t('assetsLibrary.replaceOriginal')}</button>
+                <button type="button" data-testid="assets-compress-copy" onClick={() => keepCompressed('copy')} className="rounded-lg bg-accent-gold px-3 py-1 font-medium text-background">{t('assetsLibrary.saveCopy')}</button>
+                <button type="button" data-testid="assets-compress-replace" onClick={() => keepCompressed('replace')} className="rounded-lg border border-border px-3 py-1 text-text-primary">{t('assetsLibrary.replaceOriginal')}</button>
                 <button type="button" data-testid="assets-compress-discard" onClick={() => setCompress(null)} className="rounded-lg px-3 py-1 text-text-dim">{t('assetsLibrary.discard')}</button>
               </div>
             </div>
@@ -264,7 +266,7 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
           {compress.outcome && compress.outcome.status !== 'done' && (
             <div className="flex items-center gap-3" data-testid="assets-compress-error">
               <span className="text-red-400">{compress.outcome.status === 'error' ? compress.outcome.message : t('assetsLibrary.compressUnavailable')}</span>
-              <button type="button" onClick={() => setCompress(null)} className="h-btn">{t('assetsLibrary.close')}</button>
+              <button type="button" onClick={() => setCompress(null)} className="rounded-lg border border-border px-3 py-1 text-text-primary">{t('assetsLibrary.close')}</button>
             </div>
           )}
         </div>
@@ -274,7 +276,7 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
         <section data-testid="assets-image-preview-pending" className="space-y-3 border-y border-border py-3" aria-label={t('assetsLibrary.preview')}>
           <div className="flex items-start gap-3">
             <h4 className="min-w-0 flex-1 break-words text-sm font-semibold text-text-primary">{previewTarget.name}</h4>
-            <button type="button" data-testid="assets-preview-close" onClick={() => closePreview(true)} className="h-btn shrink-0">{t('assetsLibrary.close')}</button>
+            <button type="button" data-testid="assets-preview-close" onClick={() => closePreview(true)} className="min-h-9 shrink-0 rounded-lg border border-border px-3 py-1.5 text-sm text-text-primary hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent-gold">{t('assetsLibrary.close')}</button>
           </div>
           <p role="status" className="text-sm text-text-muted">{t(previewError ? 'assetsLibrary.previewFailed' : 'assetsLibrary.previewLoading')}</p>
         </section>
@@ -317,7 +319,7 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
             ))}
           </ul>
           {rows.length > shown && (
-            <button type="button" data-testid="assets-more" onClick={() => setShown(count => count + PAGE)} className="h-btn">{fill(t('assetsLibrary.more'), { count: String(rows.length - shown) })}</button>
+            <button type="button" data-testid="assets-more" onClick={() => setShown(count => count + PAGE)} className="rounded-lg border border-border px-3 py-1.5 text-sm text-text-primary hover:border-accent-gold">{fill(t('assetsLibrary.more'), { count: String(rows.length - shown) })}</button>
           )}
         </>
       )}

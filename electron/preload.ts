@@ -32,9 +32,7 @@ import type { SdBackend, SdOpResult, SdProgress, SdRuntimeStatus } from '@/servi
 import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
-import type { FamilyCallRequest, FamilyCallResponse, FamilyJob, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
-import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
-import type { PressAnswer, PressRequest } from './press/protocol';
+import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest } from '@/services/familyBridge/protocol';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 /** Result of a native "save file" flow. */
@@ -361,8 +359,6 @@ const api = {
   isDesktop: true as const,
   platform: process.platform,
   openWindowMenu: (): void => ipcRenderer.send('window:openMenu'),
-  /** The native caption buttons follow the look of the page. */
-  setWindowLook: (look: 'dark' | 'light'): void => ipcRenderer.send('window:look', look),
 
   // Export pipelines that need native muscle (ffmpeg, PDF printing, save dialog).
   media: {
@@ -453,9 +449,6 @@ const api = {
     /** Beta reading: write a package page under <userData>/exports/beta-reading; main picks the path. */
     writeBetaPackage: (html: string, suggestedName: string): Promise<SaveResult> =>
       ipcRenderer.invoke('export:writeBetaPackage', html, suggestedName),
-    /** A translated edition an agent asked for: kept under <userData>/exports/translations; main picks the path. */
-    writeEdition: (bytes: Uint8Array, suggestedName: string): Promise<SaveResult> =>
-      ipcRenderer.invoke('export:writeEdition', bytes, suggestedName),
   },
 
   // Automatic backup — the one door that writes the renderer's own bytes to
@@ -601,14 +594,6 @@ const api = {
       ipcRenderer.invoke('family:call', request),
     link: (request: FamilyRefsRequest): Promise<{ ok: true } | { ok: false; code: string; error: string }> =>
       ipcRenderer.invoke('family:link', request),
-    // How a long job of this window goes (electron/familyJob.ts).
-    job: (job: FamilyJob): Promise<boolean> => ipcRenderer.invoke('family:job', job),
-    // Audio of the reading with a cast (electron/readingAudio.ts).
-    readingAudio: (request: ReadingAudioRequest): Promise<ReadingAudioResponse> => ipcRenderer.invoke('family:readingAudio', request),
-    readingStart: (): Promise<ReadingStartResponse> => ipcRenderer.invoke('family:readingStart'),
-    // What the other apps have made of a card (electron/familyWorld.ts).
-    world: (request: WorldRequest): Promise<WorldAnswer> => ipcRenderer.invoke('family:world', request),
-    worldPicture: (uri: string, full?: boolean): Promise<WorldPicture> => ipcRenderer.invoke('family:worldPicture', uri, full === true),
     // The hub asked this window to show one of this app's items (electron/familyOpen.ts).
     onOpen: (callback: (delivery: FamilyOpenDelivery) => void): (() => void) => {
       const listener = (_event: unknown, delivery: FamilyOpenDelivery) => callback(delivery);
@@ -620,16 +605,6 @@ const api = {
     open: (request: FamilyOpenRequest): Promise<FamilyOpenResponse> => ipcRenderer.invoke('family:open', request),
     // A question to the family's central memory, through the hub.
     recall: (request: FamilyRecallRequest): Promise<FamilyRecallResponse> => ipcRenderer.invoke('family:recall', request),
-  },
-
-  // Changes an agent proposes for a chapter or a card (electron/aibridge/familyProposals.ts).
-  proposals: {
-    call: (request: unknown): Promise<unknown> => ipcRenderer.invoke('proposals:call', request),
-    onChanged: (callback: (detail: { type: string; uri?: string; proposal?: string }) => void): (() => void) => {
-      const listener = (_e: unknown, detail: { type: string; uri?: string; proposal?: string }) => callback(detail);
-      ipcRenderer.on('proposals:changed', listener);
-      return () => ipcRenderer.removeListener('proposals:changed', listener);
-    },
   },
 
   updates: {
@@ -710,12 +685,6 @@ const api = {
       ipcRenderer.invoke('aibridge:renameKey', id, label),
     revokeKey: (id: string): Promise<AiBridgeKeyResult<{ key: AiBridgeKey }>> =>
       ipcRenderer.invoke('aibridge:revokeKey', id),
-  },
-  /** The manuscript set as a book (electron/press). */
-  press: {
-    run: (request: PressRequest, channel?: string): Promise<PressAnswer> => ipcRenderer.invoke('press:run', request, channel),
-    keep: (name: string, bytes: Uint8Array, place?: 'downloads'): Promise<{ ok: true; path: string } | { ok: false; error: string }> => ipcRenderer.invoke('press:keep', name, bytes, place),
-    show: (file: string): Promise<void> => ipcRenderer.invoke('press:show', file),
   },
   documents: {
     call: (request: { tool: string; args: Record<string, unknown> }) =>

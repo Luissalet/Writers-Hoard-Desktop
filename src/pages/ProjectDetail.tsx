@@ -10,7 +10,6 @@ import EngineManager from '@/components/project/EngineManager';
 import EngineErrorBoundary from '@/components/common/EngineErrorBoundary';
 import ProjectCockpit from '@/components/project/ProjectCockpit';
 import EditProjectModal from '@/components/project/EditProjectModal';
-import { db } from '@/db';
 import { updateProject } from '@/db/operations';
 import { rememberProjectTab } from '@/services/projectIntelligence';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -93,15 +92,10 @@ export default function ProjectDetail() {
   // redirect to Overview before IndexedDB has returned the project.
   useEffect(() => {
     if (loading || !project || !id) return;
-    if (tab && (tab === 'overview' || engineIds.includes(tab))) return;
-    let active = true;
-    const leave = () => { if (active) navigate(`/project/${encodeURIComponent(id)}/overview`, { replace: true }); };
-    // An address can turn its engine on and arrive before this page has read the project again.
-    void (tab && getEngine(tab) ? db.projects.get(id) : Promise.resolve(undefined)).then(saved => {
-      if (tab && saved?.enabledEngines?.includes(tab)) { if (active) void refresh(); } else leave();
-    }, leave);
-    return () => { active = false; };
-  }, [id, engineIds, loading, project, tab, navigate, refresh]);
+    if (!tab || (tab !== 'overview' && !engineIds.includes(tab))) {
+      navigate(`/project/${encodeURIComponent(id)}/overview`, { replace: true });
+    }
+  }, [id, engineIds, loading, project, tab, navigate]);
 
   // Where the writer is, for the dashboard's "Continue". Recorded here rather
   // than only on the Continue button, which could offer nothing but the chapter
@@ -140,13 +134,14 @@ export default function ProjectDetail() {
         subtitle={`${t(`project.type.${project.type}`)} · ${t(`project.status.${project.status}`)}`}
       />
 
+      {/* What the family's other apps hold about the project, or about the chapter
+          or codex entry the address names. Only that title or name is sent. */}
+      {window.electronAPI?.family?.recall && <ProjectFamilyRelated projectId={project.id} projectTitle={project.title} />}
+
       <div className="flex-1 overflow-hidden flex flex-col">
         {error && <ReadErrorNotice onRetry={refresh} />}
         {/* Engine content — no more tab bar */}
-        <ProjectWorkspace key={id} projectId={id!} engines={engines}
-          /* What the family's other apps hold about the project, or about the chapter
-             or codex entry the address names. Only that title or name is sent. */
-          related={window.electronAPI?.family?.recall && <ProjectFamilyRelated projectId={project.id} projectTitle={project.title} />}>
+        <ProjectWorkspace key={id} projectId={id!} engines={engines}>
           {tab === 'overview' ? (
             <EngineErrorBoundary
               resetKey={`${id}:overview`}

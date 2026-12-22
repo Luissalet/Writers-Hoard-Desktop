@@ -107,7 +107,7 @@ export default function StorageStatus() {
       ) : (
         <Database size={14} aria-hidden="true" />
       )}
-      <span className={crowded ? undefined : "max-sm:hidden"} aria-hidden="true">{label}</span>
+      <span aria-hidden="true">{label}</span>
     </button>
   );
 }

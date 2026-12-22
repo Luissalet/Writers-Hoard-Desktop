@@ -51,7 +51,7 @@ function Choice<T extends string>({
           onClick={() => onChange(option)}
           className={`rounded-lg border px-2 py-1 text-xs capitalize transition ${
             value === option
-              ? 'wh-chosen'
+              ? 'border-accent-gold bg-accent-gold/15 text-accent-gold'
               : 'border-border text-text-muted hover:text-text-primary'
           }`}
         >
@@ -141,7 +141,7 @@ export function NodeInspector({ node, layers, onPatch, onDelete, onBindEntity, o
                 onClick={() => onPatch({ role: node.role === role.id ? undefined : role.id, color: role.color })}
                 className={`rounded-lg border px-2 py-1 text-xs transition ${
                   node.role === role.id
-                    ? 'wh-chosen'
+                    ? 'border-accent-gold bg-accent-gold/15 text-accent-gold'
                     : 'border-border text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -205,7 +205,7 @@ export function NodeInspector({ node, layers, onPatch, onDelete, onBindEntity, o
           <div className="flex flex-wrap gap-1" role="group" aria-label={t('board.inspector.border')}>
             {BOARD_NODE_BORDERS.map(border => (
               <button key={border} type="button" data-testid={`board-border-${border}`} aria-pressed={(node.border ?? 'solid') === border} onClick={() => onPatch({ border: border === 'solid' ? undefined : border })}
-                className={`rounded-lg border px-2.5 py-1 text-xs transition ${(node.border ?? 'solid') === border ? 'wh-chosen' : 'border-border text-text-muted hover:text-accent-gold'}`}>
+                className={`rounded-lg border px-2.5 py-1 text-xs transition ${(node.border ?? 'solid') === border ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted hover:text-accent-gold'}`}>
                 {t(`board.inspector.border.${border}`)}
               </button>
             ))}
@@ -358,7 +358,7 @@ export function NodeInspector({ node, layers, onPatch, onDelete, onBindEntity, o
           type="button"
           onClick={() => onPatch({ locked: !node.locked })}
           className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-xs transition ${
-            node.locked ? 'wh-chosen' : 'border-border text-text-muted'
+            node.locked ? 'border-accent-gold text-accent-gold' : 'border-border text-text-muted'
           }`}
         >
           <Lock size={12} /> {t('board.inspector.lock')}

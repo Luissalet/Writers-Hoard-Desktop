@@ -83,10 +83,6 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
 
   if(entry.tool==='wh_writing_manuscript_set'&&typeof entry.projectId==='string'&&entry.before&&typeof entry.before==='object'&&'__manuscript' in entry.before){await undoManuscript(entry.projectId,(entry.before as {__manuscript:ManuscriptReceipt}).__manuscript);return{undone:true,kind:'update',entityId:String(entry.entityId??''),what:'manuscript change'};}
   if(typeof entry.projectId==='string'&&entry.before&&typeof entry.before==='object'&&typeof (entry.before as Record<string,unknown>).__bannerReceipt==='string'){await undoBannerChange({projectId:entry.projectId,eraId:typeof entry.eraId==='string'?entry.eraId:undefined},String((entry.before as Record<string,unknown>).__bannerReceipt));return{undone:true,kind:'update',entityId:String(entry.entityId??''),what:'banner change'};}
-  if (entry.table === 'translations' && entry.before && typeof entry.before === 'object') {
-    const { undoTranslationAudit } = await import('@/services/translation/bridge');
-    if (await undoTranslationAudit(entry.before as Record<string, unknown>)) return { undone: true, kind: 'update', entityId: String(entry.entityId ?? ''), what: 'translation change' };
-  }
   const kind = String(entry.kind ?? '');
   const entityId = typeof entry.entityId === 'string' ? entry.entityId : '';
   if (entry.tool === 'wh_wiki_host_publish' || entry.tool === 'wh_wiki_host_withdraw' ||
@@ -121,10 +117,6 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     const { undoInWorldMapAudit } = await import('@/engines/worldgen/inWorldMaps/bridgeUndo');
     return undoInWorldMapAudit(entry);
   }
-  if (['wh_save_relief_model', 'wh_remove_relief_model'].includes(String(entry.tool))) {
-    const { undoReliefAudit } = await import('@/engines/worldgen/relief/bridgeUndo');
-    return undoReliefAudit(entry);
-  }
   if (entry.tool === 'wh_dictionary_archive') {
     const archiveId = entry.before && typeof entry.before === 'object' ? (entry.before as Record<string, unknown>).__dictionaryArchive : undefined;
     const archive = typeof archiveId === 'string' ? await db.documentArchives.get(archiveId) : undefined;
@@ -153,46 +145,11 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     return { undone: true, kind, entityId, what: summary };
   }
 
-  if (typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && '__traits' in entry.before) {
-    const { undoTraits } = await import('@/services/cardTraits/ops');
-    try {
-      await undoTraits(entry.projectId, (entry.before as { __traits: import('@/services/cardTraits/ops').TraitReceipt }).__traits);
-    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
-    return { undone: true, kind, entityId, what: summary };
-  }
-
   if (entry.tool === 'wh_pacing_set_tension' && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && '__sceneTension' in entry.before) {
     const { undoSceneTension } = await import('@/services/pacing/tensionOps');
     const receipt = (entry.before as { __sceneTension: import('@/services/pacing/tensionOps').SceneTensionReceipt }).__sceneTension;
     try {
       await undoSceneTension({ projectId: entry.projectId, eraId: typeof entry.eraId === 'string' ? entry.eraId : undefined }, receipt);
-    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
-    return { undone: true, kind, entityId, what: summary };
-  }
-
-  if (typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && ('__speakers' in entry.before || '__readingVoice' in entry.before || '__readingSettings' in entry.before)) {
-    const { undoReadingSettings, undoReadingVoice, undoSpeakers } = await import('@/services/reading/ops');
-    const before = entry.before as { __speakers?: import('@/services/reading/types').SpeakerReceipt; __readingVoice?: import('@/services/reading/types').VoiceChoiceReceipt; __readingSettings?: Parameters<typeof undoReadingSettings>[1] };
-    try {
-      if (before.__speakers) await undoSpeakers(entry.projectId, before.__speakers);
-      else if (before.__readingVoice) await undoReadingVoice(entry.projectId, before.__readingVoice);
-      else if (before.__readingSettings) await undoReadingSettings(entry.projectId, before.__readingSettings);
-    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
-    return { undone: true, kind, entityId, what: summary };
-  }
-
-  if (entry.before && typeof entry.before === 'object' && '__rehearsal' in entry.before) {
-    const { undoRehearsal } = await import('@/services/rehearsal/store');
-    try {
-      const id = await undoRehearsal((entry.before as { __rehearsal: import('@/services/rehearsal/store').RehearsalUndo }).__rehearsal);
-      return { undone: true, kind, entityId: id, what: 'rehearsal' };
-    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
-  }
-  if (typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && ('__press' in entry.before || '__pressCorrections' in entry.before)) {
-    const { undoCorrections, undoPress } = await import('@/services/press/ops');
-    const before = entry.before as { __press?: import('@/services/press/ops').PressReceipt; __pressCorrections?: import('@/services/press/ops').CorrectionReceipt[] };
-    try {
-      if (before.__press) await undoPress(entry.projectId, before.__press); else await undoCorrections(entry.projectId, before.__pressCorrections ?? []);
     } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
     return { undone: true, kind, entityId, what: summary };
   }
@@ -221,12 +178,6 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
       await undoPlaceCard({ projectId: entry.projectId, eraId: typeof entry.eraId === 'string' ? entry.eraId : undefined }, (entry.before as { __placeCard: import('@/engines/worldgen/placeCards').PlaceCardReceipt }).__placeCard);
     } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
     return { undone: true, kind, entityId, entityIds: listed, what: summary };
-  }
-
-  if (entry.tool === 'wh_cuts_update' && entry.before && typeof entry.before === 'object') {
-    const { undoCutChange } = await import('@/services/cuts/bridge');
-    if (!await undoCutChange(entry.before as Record<string, unknown>)) throw new BridgeError('cannot-undo', 'That entry does not say how the passage was.');
-    return { undone: true, kind, entityId, what: summary };
   }
 
   if (['wh_parallel_draft_create', 'wh_parallel_draft_save', 'wh_parallel_draft_history_restore'].includes(String(entry.tool)) && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object') {
@@ -360,12 +311,6 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     try { await linkMapVersion(receipt.mapId, receipt.versionId, receipt.from, scope, receipt.to, { clearDate: receipt.stamped || undefined }); }
     catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
     return { undone: true, kind, entityId: receipt.mapId, what: summary };
-  }
-
-  if (entry.tool === 'wh_beta_reader_remove' && entry.before && typeof entry.before === 'object' && '__betaReader' in entry.before) {
-    const { undoReaderRemoval } = await import('@/services/readers/bridge');
-    await undoReaderRemoval((entry.before as { __betaReader: import('@/services/readers/store').GoneReader }).__betaReader);
-    return { undone: true, kind, entityId, what: summary };
   }
 
   if (entry.tool === 'wh_project_duplicate' && entry.before && typeof entry.before === 'object') {
@@ -646,14 +591,6 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     const views = (entry.before as Record<string, unknown>).__timelineViews;
     if (!Array.isArray(views)) throw new BridgeError('cannot-undo', 'This view change did not record the views before it.');
     await db.projects.update(entry.projectId, { timelineViews: views.length ? views as never : undefined, updatedAt: Date.now() });
-    return { undone: true, kind, entityId, what: summary };
-  }
-  // A line moved in the outline took others along: each one goes back to where it was.
-  if (entry.tool === 'wh_move_beat' && entry.before && typeof entry.before === 'object') {
-    const beats = (entry.before as Record<string, unknown>).__beats;
-    if (!Array.isArray(beats)) throw new BridgeError('cannot-undo', 'This outline move did not record where the lines were.');
-    const { placeBeats } = await import('@/engines/outline/operations');
-    await placeBeats(beats.filter((row): row is Parameters<typeof placeBeats>[0][number] => !!row && typeof (row as { id?: unknown }).id === 'string' && typeof (row as { order?: unknown }).order === 'number'));
     return { undone: true, kind, entityId, what: summary };
   }
   // A chapter moved in the manuscript renumbered several chapters: they all go back.

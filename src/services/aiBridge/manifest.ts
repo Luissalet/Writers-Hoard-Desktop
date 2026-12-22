@@ -1,7 +1,6 @@
 import { TIMELINE_VIEWPORT_TOOLS } from '@/engines/timeline/viewportManifest';
 import { WORLD_WEATHER_TOOLS } from '@/engines/worldgen/weatherManifest';
 import { IN_WORLD_MAP_TOOLS } from '@/engines/worldgen/inWorldMaps/bridgeManifest';
-import { RELIEF_TOOLS } from '@/engines/worldgen/relief/bridgeManifest';
 import {TIMELINE_BANNER_TOOLS,BANNER_EVENT_SCHEMA} from '@/engines/timeline/bannerManifest';
 import {WRITING_MANUSCRIPT_TOOLS} from '@/engines/writings/manuscriptManifest';
 import { HOME_TOOLS } from './manifestHome';
@@ -14,7 +13,6 @@ import {PROJECT_PIN_TOOLS} from '@/services/projectPin/bridgeManifest';
 import {PROJECT_DUPLICATE_TOOLS} from '@/services/projectDuplicate/bridgeManifest';
 import {WRITING_TOOL_DOCK_TOOLS} from '@/engines/writings/toolDock/bridgeManifest';
 import { CONTINUITY_TOOLS } from '@/services/continuity/bridgeManifest';
-import { REHEARSAL_TOOLS } from '@/services/rehearsal/bridgeManifest';
 import { WORLD_HISTORY_TOOLS } from '@/engines/worldgen/history/bridgeManifest';
 import { WORLD_GRAPH_QUERY_TOOLS } from '@/engines/codex/worldGraph/bridgeManifest';
 import { RELATION_TREE_ACTION_TOOLS } from '@/engines/genealogy/treeActionManifest';
@@ -22,7 +20,6 @@ import { WIKI_PROFILE_TOOLS } from '@/services/wikiProfiles/bridgeManifest';
 import { CODEX_REVEAL_TOOLS } from '@/engines/codex/revealBridgeManifest';
 import { ENTITY_DETECTION_TOOLS } from '@/services/entityDetection/bridgeManifest';
 import { PARALLEL_DRAFT_TOOLS } from '@/engines/writings/parallelDraftManifest';
-import { CUTS_TOOLS } from '@/services/cuts/bridgeManifest';
 import { CODEX_OPTION_LIST_TOOLS } from '@/engines/codex/optionListBridgeManifest';
 // ============================================================================
 // AI bridge — tool manifest (pure data, no DOM, no Dexie)
@@ -59,8 +56,6 @@ import { DOCUMENT_HISTORY_TOOLS } from '@/services/documentHistory/bridgeManifes
 import { MODEL_READER_WIKI_TOOLS } from '@/engines/model-viewer/wikiManifest';
 import { TIMELINE_BATCH_TOOLS } from '@/engines/timeline/batchManifest';
 import { ANNOTATION_THREAD_TOOLS } from '@/engines/annotations/bridgeManifest';
-import { MARGIN_ORDER_TOOLS } from '@/services/marginOrders/bridgeManifest';
-import { PROSE_TOOLS } from '@/services/prose/bridgeManifest';
 import { DOCUMENT_IMAGE_TOOLS } from '@/services/documentImage/bridgeManifest';
 import { PREP_BLOCK_TOOLS } from '@/engines/prepBlocks/bridgeManifest';
 import { TABLE_TOOLS } from '@/engines/tables/bridgeManifest';
@@ -96,18 +91,14 @@ import {
   WORLDGEN_TOOLS,
   WORLD_COVER_TOOLS,
 } from './manifestEngines';
-import { PLAY_TOOLS } from '@/engines/play/manifest';
 import { INQUIRY_TOOLS, SOURCE_TOOLS } from './manifestInquiry';
 import { FAMILY_TOOLS } from './manifestFamily';
 import { EVIDENCE_DRAFT_TOOLS } from './manifestEvidenceDraft';
-import { RECEIVE_TOOLS } from './manifestReceive';
 import { GENEALOGY_BRIDGE_TOOLS } from './tools/genealogy';
 import { CODEX_FOLDER_IMPORT_TOOLS } from './tools/codexFolderImport';
 import { BIBLE_TOOLS } from './manifestBible';
 import { WORLD_MARKDOWN_TOOLS } from './manifestWorldMarkdown';
 import { BETA_TOOLS } from './manifestBeta';
-import { TRANSLATION_TOOLS } from '@/services/translation/bridgeManifest';
-import { BETA_READER_TOOLS } from '@/services/readers/bridgeManifest';
 import { REFERENCE_TOOLS } from './manifestReference';
 import { COVERAGE_TOOLS } from './manifestCoverage';
 import { DOCUMENT_TOOLS } from './manifestDocuments';
@@ -140,7 +131,7 @@ export const BRIDGE_ENGINE_IDS = [
   'dialog-scene', 'character-arc', 'relationships', 'seeds', 'biography',
   'board', 'gallery', 'maps', 'storyboard', 'video-planner', 'annotations',
   'pov-audit', 'writing-stats', 'image-studio', 'worldgen', 'real-atlas', 'inquiry',
-  'beta-reading', 'translation', 'play',
+  'beta-reading',
   'genealogy',
   'fiction',
   'dictionary', 'model-viewer', 'tables', 'media', 'character-sheets', 'archive', 'radar',
@@ -250,28 +241,13 @@ Delete one thing, after asking the person at the keyboard. A dialog opens in the
             'biography-fact', 'board', 'board-card', 'snapshot', 'image', 'map-pin',
             'storyboard', 'panel', 'video-plan', 'video-segment', 'annotation',
             'generated-world', 'world-waypoint', 'atlas-place', 'divergence',
-            'inquiry-claim', 'inquiry-hypothesis', 'play-game',
+            'inquiry-claim', 'inquiry-hypothesis',
           ],
         }),
         id: s('Id of the thing to delete.'),
         reason: s('Why, in one line. Shown to the user in the confirmation.'),
       },
       required: ['type', 'id'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'wh_rename',
-    description: 'Give a document another name: an outline, a timeline, a map, a board, a storyboard, a biography (its subject) or a generated world. Chapters, cards and notes are renamed with their own update tool. Undoable.',
-    writes: true,
-    schema: {
-      type: 'object',
-      properties: {
-        type: s('What kind of document.', { enum: ['outline', 'timeline', 'map', 'board', 'storyboard', 'biography', 'generated-world'] }),
-        id: s('Its id.'),
-        title: s('The new name.'),
-      },
-      required: ['type', 'id', 'title'],
       additionalProperties: false,
     },
   },
@@ -1499,21 +1475,6 @@ Change a beat. Only the fields you pass are touched. Moving a beat to "drafted" 
     },
   },
   {
-    name: 'wh_move_beat',
-    description: 'Move a line of the outline, with all that hangs from it: under another beat (parentId, "" for the top level), to a place among its siblings (position, 1 = first; the last one when left out), or both. Levels follow where it hangs. Undoable.',
-    writes: true,
-    schema: {
-      type: 'object',
-      properties: {
-        id: s('Beat id.'),
-        parentId: s('Beat it will hang from, in the same outline. "" takes it to the top level.'),
-        position: { type: 'integer', minimum: 1, description: 'Place among the beats that hang from the same one, 1 = first.' },
-      },
-      required: ['id'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'wh_session_planner',
     description:
       `Read the table sessions (outlines marked as sessions) grouped live, next, prep and played.
@@ -1587,11 +1548,9 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...grouped('story', inEngine('worldgen', WORLD_HISTORY_TOOLS)),
   ...grouped('story', inEngine('timeline', inEra(TIMELINE_TOOLS))),
   ...grouped('core', inEngine('archive', ARCHIVE_TOOLS)),
-  ...grouped('writing', inEngine('writings', REHEARSAL_TOOLS)),
   ...grouped('writing', inEngine('writings', SPRINT_TOOLS)),
   ...grouped('writing', PUBLISHING_PROFILE_TOOLS),
   ...grouped('story', inEngine('seeds', SEED_TOOLS)),
-  ...grouped('story', inEngine('play', PLAY_TOOLS)),
   ...grouped('story', inEngine('character-arc', ARC_TOOLS)),
   ...grouped('script', inEngine('dialog-scene', inEra(DIALOG_TOOLS))),
   ...grouped('visual', inEngine('board', [...inEra(BOARD_TOOLS), ...BOARD_CANVAS_TOOLS])),
@@ -1607,8 +1566,6 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...grouped('story', inEngine('timeline', TIMELINE_BATCH_TOOLS)),
   ...grouped('story', inEngine('timeline', TIMELINE_BANNER_TOOLS)),
   ...ANNOTATION_THREAD_TOOLS,
-  ...MARGIN_ORDER_TOOLS,
-  ...PROSE_TOOLS,
   ...DOCUMENT_IMAGE_TOOLS,
   ...PREP_BLOCK_TOOLS,
   ...TABLE_TOOLS,
@@ -1623,11 +1580,10 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...RELATION_TREE_ACTION_TOOLS,
   ...ENTITY_DETECTION_TOOLS,
   ...PARALLEL_DRAFT_TOOLS,
-  ...grouped('writing', inEngine('writings', CUTS_TOOLS)),
   ...grouped('visual', inEngine('gallery', GALLERY_TOOLS)),
   ...grouped('visual', inEngine('image-studio', IMAGE_STUDIO_TOOLS)),
   ...grouped('visual', inEngine('maps', inEra(MAP_TOOLS))),
-  ...grouped('visual', inEngine('worldgen', inEra([...WORLDGEN_TOOLS, ...WORLD_STYLE_TOOLS, ...WORLD_WEATHER_TOOLS, ...IN_WORLD_MAP_TOOLS, ...RELIEF_TOOLS]))),
+  ...grouped('visual', inEngine('worldgen', inEra([...WORLDGEN_TOOLS, ...WORLD_STYLE_TOOLS, ...WORLD_WEATHER_TOOLS, ...IN_WORLD_MAP_TOOLS]))),
   ...grouped('visual', inEngine('worldgen', WORLD_COVER_TOOLS)),
   ...WORLD_ERA_TOOLS,
   ...grouped('writing', inEngine('writings', READER_TOOLS)),
@@ -1643,11 +1599,8 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   // Hand-offs to Prospero's and Scheherazade's Hoards: they span engines, so no engineId.
   ...grouped('story', FAMILY_TOOLS),
   ...grouped('research', EVIDENCE_DRAFT_TOOLS),
-  // Things other apps put in here: they check the engine they write into themselves.
-  ...grouped('core', RECEIVE_TOOLS),
   // Beta reading (packages out, reader responses in): manifestBeta.ts.
-  ...grouped('writing', inEngine('beta-reading', [...BETA_TOOLS, ...BETA_READER_TOOLS])),
-  ...grouped('writing', inEngine('translation', TRANSLATION_TOOLS)),
+  ...grouped('writing', inEngine('beta-reading', BETA_TOOLS)),
   ...grouped('analysis', inEngine('annotations', ANNOTATION_TOOLS)),
   // STATS_TOOLS straddles two engines and names them itself.
   ...grouped('analysis', STATS_TOOLS),

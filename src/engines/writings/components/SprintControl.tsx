@@ -436,7 +436,7 @@ function SprintControl({ projectId, writingId, getProjectWords, menuPlacement = 
           onClick={() => (setupOpen ? setSetupOpen(false) : openSetup())}
           className={`px-1.5 py-1.5 border-l border-border transition ${
             setupOpen
-              ? 'wh-chosen'
+              ? 'text-accent-gold bg-elevated'
               : 'text-text-muted hover:text-accent-gold hover:bg-elevated'
           }`}
           title={t('stats.sprint.options')}
@@ -461,7 +461,7 @@ function SprintControl({ projectId, writingId, getProjectWords, menuPlacement = 
                   onClick={() => setDraftMinutes(String(minutes))}
                   className={`px-2 py-2 rounded-xl text-xs transition ${
                     selected
-                      ? 'wh-chosen'
+                      ? 'bg-accent-gold/15 text-accent-gold font-semibold'
                       : 'text-text-muted hover:bg-elevated'
                   }`}
                 >

@@ -5,7 +5,7 @@ export type IconFilter = { kind: 'recent' } | { kind: 'category'; id: string } |
 
 export default function IconGroupChips({ value, onChange, locale, hasRecent }: { value: IconFilter; onChange: (next: IconFilter) => void; locale: string; hasRecent: boolean }) {
   const lang = locale === 'en' ? 'en' : 'es';
-  const chip = (active: boolean) => `shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${active ? 'wh-chosen' : 'border-border text-text-muted hover:bg-elevated'}`;
+  const chip = (active: boolean) => `shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${active ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted hover:bg-elevated'}`;
   return <div className="mb-2 space-y-1" data-testid="icon-groups">
     <div className="flex flex-wrap gap-1">
       {hasRecent && <button type="button" className={chip(value?.kind === 'recent')} data-testid="icon-group-recent" onClick={() => onChange(value?.kind === 'recent' ? null : { kind: 'recent' })}>{lang === 'es' ? 'Recientes' : 'Recent'}</button>}

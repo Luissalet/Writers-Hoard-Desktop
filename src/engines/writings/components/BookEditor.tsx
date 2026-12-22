@@ -1,6 +1,6 @@
 import {localToolAtomKey,localToolAtomPending} from '@/engines/local/blocks/pending';
 import {selectManuscriptWritings} from '../manuscripts';
-import {cardOnlyChange} from '../toolDock/authoredSave';
+import {dockMetadataAdvance} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import {chapterBlocks as sourceChapterBlocks,CHAPTER_HEADING_NAME as SOURCE_CHAPTER_HEADING} from '@/components/editor/chapterHeading/chapterBlocks';
@@ -86,20 +86,10 @@ import {
 } from '../operations';
 import { writeWritingRecoveryDraft, registerWritingRecoveryOwner } from '../recoveryJournal';
 import { useEraWritingOperations, useEraSnapshotOperations } from '@/services/worldEras/writings';
-import { registerLiveChapter } from '../proposals/liveChapters';
-import ProposalMargin, { ProposalBar, ProposalSheet } from '@/components/editor/proposals/ProposalMargin';
-import { useReview } from '@/components/editor/proposals/useReview';
-import { useMarginOrders } from '@/components/editor/orders/useMarginOrders';
-import { useMarginFits, usePaperTone } from './chapterPage';
-import './chapterPage.css';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 
 /** Debounce for the autosave (ms) — the single-chapter editor's. */
 const AUTOSAVE_MS = 1200;
-/** Somebody who types without stopping is saved too, this often. */
-const AUTOSAVE_MAX_MS = 8000;
-/** A save that failed (a full disk) is tried again by itself. */
-const RETRY_MS = 6000;
 /** A book this size or smaller opens whole. */
 const WHOLE_BOOK_MAX_CHAPTERS = 60;
 const WHOLE_BOOK_MAX_WORDS = 120_000;
@@ -178,8 +168,6 @@ interface BookSession {
   confirmedDeletes: Set<string>;
   contested: Map<string, BookConflict>;
   dirty: boolean;
-  /** When it last went from saved to not saved. */
-  dirtySince: number;
   savePromise: Promise<boolean> | null;
   timer: number | null;
   firstChapter: number;
@@ -227,7 +215,6 @@ function newSession(): BookSession {
     confirmedDeletes: new Set(),
     contested: new Map(),
     dirty: false,
-    dirtySince: 0,
     savePromise: null,
     timer: null,
     firstChapter: 1,
@@ -294,14 +281,6 @@ function ChapterToolButton({ editor, title, label }: { editor: Editor | null; ti
     </button>
   );
 }
-
-/** Where a chapter's text is in the book, under its heading. */
-function chapterPart(doc: ProseMirrorNode, writingId: string): { from: number; to: number } | null {
-  const type = doc.type.schema.nodes[CHAPTER_HEADING_NAME], block = type ? chapterBlocks(doc, type).find((item) => item.writingId === writingId) : undefined;
-  const heading = block && block.headingPos !== null ? doc.nodeAt(block.headingPos) : null;
-  return block ? { from: heading ? block.headingPos! + heading.nodeSize : block.from, to: block.to } : null;
-}
-const proposedPart = (doc: ProseMirrorNode, uri: string) => chapterPart(doc, decodeURIComponent(uri.split('/').pop() ?? ''));
 
 export default function BookEditor({
   manuscriptId='main',
@@ -590,7 +569,7 @@ export default function BookEditor({
           const entry = session.baseline.get(id);
           if (!entry || session.contested.has(id)) return;
           if (!row) moved.push({ writingId: id, kind: 'gone' });
-          else if(row.updatedAt!==entry.version){if(cardOnlyChange({title:entry.persistedTitle??entry.title,content:entry.persisted,wordCount:entry.wordCount,updatedAt:entry.version,toolDock:entry.toolDock},row))session.baseline.set(id,{...entry,version:row.updatedAt,toolDock:row.toolDock});else moved.push({writingId:id,kind:'moved',current:row});}
+          else if(row.updatedAt!==entry.version){if(dockMetadataAdvance({title:entry.persistedTitle??entry.title,content:entry.persisted,wordCount:entry.wordCount,updatedAt:entry.version,toolDock:entry.toolDock},row))session.baseline.set(id,{...entry,version:row.updatedAt,toolDock:row.toolDock});else moved.push({writingId:id,kind:'moved',current:row});}
         });
         if (moved.length === 0) return;
         if (!session.dirty && session.contested.size === 0) {
@@ -770,19 +749,12 @@ export default function BookEditor({
     flushSaveRef.current = flushSave;
     journalRef.current = journalDirtySections;
   });
-  // A change kept from another app is written into the chapter as it stands here.
-  useEffect(() => {
-    if (!editorInstance || !loaded || scope.eraId) return;
-    const release = loaded.rows.map((row) => registerLiveChapter(row.id, { editor: editorInstance, range: () => chapterPart(editorInstance.state.doc, row.id), save: () => flushSaveRef.current() }));
-    return () => release.forEach((off) => off());
-  }, [editorInstance, loaded, scope.eraId]);
 
   /** Every edit: mark the book dirty and (re)arm the debounce. */
   const handleChange = () => {
     const live = liveEditor();
     if (!live) return;
     const session = ensureSession(live.editor, live.book);
-    if (!session.dirty) session.dirtySince = Date.now();
     session.dirty = true;
     setSaveError(null);
     setSaveState((state) => (state === 'conflict' ? state : 'dirty'));
@@ -790,14 +762,8 @@ export default function BookEditor({
     session.timer = window.setTimeout(() => {
       session.timer = null;
       void flushSave();
-    }, Math.max(0, Math.min(AUTOSAVE_MS, session.dirtySince + AUTOSAVE_MAX_MS - Date.now())));
+    }, AUTOSAVE_MS);
   };
-
-  useEffect(() => {
-    if (saveState !== 'error') return;
-    const timer = window.setTimeout(() => { void flushSaveRef.current(); }, RETRY_MS);
-    return () => window.clearTimeout(timer);
-  }, [saveState]);
 
   // Flush on unmount (sidebar navigation, a jump from search). Best effort:
   // React is leaving, and the write goes out behind it.
@@ -1160,13 +1126,6 @@ export default function BookEditor({
   const rangeToIndex = toId ? numbered.findIndex((row) => row.id === toId) : -1;
   const editor = editorInstance && loaded && editorHolds(editorInstance, loaded) ? editorInstance : null;
   const chapterCount = loaded?.rows.length ?? 0;
-  const lang = locale === 'es' ? 'es' : 'en', ids = scope.eraId ? [] : loaded?.rows.map((row) => row.id) ?? [];
-  const [paper] = usePaperTone();
-  const rootRef = useRef<HTMLDivElement>(null), mainRef = useRef<HTMLDivElement>(null), surfaceRef = useRef<HTMLDivElement>(null);
-  const review = useReview(ids.length ? ids.map((id) => `hoard://writer/writing/${encodeURIComponent(id)}`) : undefined, editor, surfaceRef, proposedPart);
-  const orders = useMarginOrders({ projectId, writingId: ids.length ? ids : undefined, editor, surface: surfaceRef, review, partOf: chapterPart });
-  const marginFits = useMarginFits(rootRef, mainRef, loaded?.key, readingPrefs.layout === 'page') && !notesOpen;
-  const marginBusy = review.waiting > 0 || orders.items.length > 0 || !!orders.draft;
 
   const indicator = (
     <span
@@ -1206,21 +1165,23 @@ export default function BookEditor({
     </span>
   );
 
-  const selectClass = 'h-sel wh-book-range';
+  const selectClass =
+    'bg-elevated border border-border rounded px-2 py-1 text-xs text-text-primary outline-none focus:border-accent-gold transition max-w-[14rem]';
 
   return (
-    <div ref={rootRef} className="wh-chapter wh-book" data-wh-paper={paper}>
-      <div className="wh-chapter-top"><div className="wh-chapter-bar">
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={() => void handleClose()}
-          className="h-btn h-btn-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-text-muted hover:text-text-primary transition rounded-lg hover:bg-elevated"
         >
           <ArrowLeft size={16} />
           {t('common.back')}
         </button>
-        <h1 className="wh-book-title">{t('writings.book.title')}</h1>
+        <h1 className="text-xl font-serif font-bold text-text-primary">{t('writings.book.title')}</h1>
         {loaded && (
-          <span className="wh-saved">
+          <span className="text-xs text-text-muted">
             {t('writings.book.stats')
               .replace('{chapters}', String(chapterCount))
               .replace('{words}', rangeWords.toLocaleString())}
@@ -1233,13 +1194,17 @@ export default function BookEditor({
         <div className="flex-1" />
         {/* Continuous or Word-style sheets: the same preference the chapter editor shows. */}
         <div
-          className="h-seg"
+          className="flex items-center rounded-lg border border-border overflow-hidden"
           title={t('editor.layout.hint')}
           role="group"
         >
           <button
             onClick={() => void setReadingPrefs({ layout: 'flow' })}
-            className="wh-book-layout"
+            className={`p-1.5 transition ${
+              readingPrefs.layout === 'flow'
+                ? 'text-accent-gold bg-accent-gold/10'
+                : 'text-text-muted hover:text-text-primary hover:bg-elevated'
+            }`}
             title={t('editor.layout.flow')}
             aria-pressed={readingPrefs.layout === 'flow'}
           >
@@ -1247,7 +1212,11 @@ export default function BookEditor({
           </button>
           <button
             onClick={() => void setReadingPrefs({ layout: 'page' })}
-            className="wh-book-layout"
+            className={`p-1.5 transition ${
+              readingPrefs.layout === 'page'
+                ? 'text-accent-gold bg-accent-gold/10'
+                : 'text-text-muted hover:text-text-primary hover:bg-elevated'
+            }`}
             title={t('editor.layout.page')}
             aria-pressed={readingPrefs.layout === 'page'}
           >
@@ -1258,7 +1227,11 @@ export default function BookEditor({
         <button
           type="button"
           onClick={toggleNotes}
-          className="h-btn h-btn-0 h-btn-i"
+          className={`rounded-lg border border-border p-1.5 transition ${
+            notesOpen
+              ? 'text-accent-gold bg-accent-gold/10'
+              : 'text-text-muted hover:text-text-primary hover:bg-elevated'
+          }`}
           title={t('writings.book.notesPanel')}
           aria-label={t('writings.book.notesPanel')}
           aria-pressed={notesOpen}
@@ -1310,18 +1283,16 @@ export default function BookEditor({
         <button
           onClick={() => void handleSaveClick()}
           disabled={saveState === 'saving' || !loaded}
-          className="h-btn"
+          className="px-4 py-1.5 bg-accent-gold text-deep font-semibold text-sm rounded-lg hover:bg-accent-amber transition disabled:opacity-60"
           title="Ctrl+S"
         >
           {saveState === 'saving' ? t('common.saving') : t('writings.save')}
         </button>
-      </div></div>
-      <div className="wh-chapter-body"><div className="wh-chapter-main" ref={mainRef} data-margin={(marginBusy && marginFits) || undefined}>
-      <ProposalBar review={review} locale={lang} />
+      </div>
 
       {/* What the book does not hold */}
       {(unnumberedCount > 0 || loaded?.truncated) && (
-        <p className="wh-book-note">
+        <p className="text-xs text-text-muted">
           {unnumberedCount > 0 && (
             <span>{t('writings.book.unnumbered').replace('{count}', String(unnumberedCount))}</span>
           )}
@@ -1375,8 +1346,8 @@ export default function BookEditor({
         // fit side by side only from `xl` up; below that the panel goes under
         // the editor rather than squeezing the paper. Flow has no fixed width
         // and takes the same breakpoint for one layout to reason about.
-        <div ref={surfaceRef}
-          className={`wh-chapter-page ${notesOpen ? 'gap-4 items-start' : ''} ${
+        <div
+          className={`grid grid-cols-1 gap-4 items-start ${
             notesOpen ? pane?.width !== undefined ? pane.width >= 1280 ? 'grid-cols-[minmax(0,1fr)_320px]' : '' : 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''
           }`}
           // Read by the stylesheet: with `chapter`, every chapter heading
@@ -1396,8 +1367,6 @@ export default function BookEditor({
             placeholder={t('writings.startWriting')}
             extensions={loaded.extensions}
             onEditorReady={acceptEditor}
-            surface="page"
-            onOrder={orders.available ? () => orders.start() : undefined}
             layout={readingPrefs.layout}
             pageLayout={pageLayout}
             footnoteStyle={footnoteStyle}
@@ -1410,7 +1379,6 @@ export default function BookEditor({
               />
             }
           />
-          {marginBusy && marginFits && <ProposalMargin allHere editor={editor} review={review} orders={orders} projectId={projectId} surface={surfaceRef} locale={lang} />}
           {/* "Consultar" over the book: the same codex panel as a temporary
               drawer (the book has no side column for it). Pins are the book's
               own, kept apart from any chapter's. */}
@@ -1446,9 +1414,6 @@ export default function BookEditor({
           {t('common.loading')}
         </div>
       )}
-
-      {marginBusy && !marginFits && <ProposalSheet review={review} orders={orders} projectId={projectId} locale={lang} />}
-      </div></div>
 
       {/* Merge: the one way a heading goes, and it asks first. */}
       <ConfirmDialog

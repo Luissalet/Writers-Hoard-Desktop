@@ -12,7 +12,7 @@
 // panel creates entity-level anchors on its own "Add note" button.
 
 import { useCallback, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, MessageSquare } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useAnnotationsForEntity } from '../hooks';
 import {useWorldEraScope} from '@/services/worldEras/hooks';
@@ -89,21 +89,25 @@ export default function MarginPanel({
   const nextPosition = items.reduce((max, ann) => Math.max(max, ann.position ?? -1), -1) + 1;
 
   return (
-    <aside className="wh-threads-here">
+    <aside className="w-full space-y-3">
       <header className="flex items-center justify-between gap-2">
-        <h3>{title ?? t('annotations.panel.title')}{items.length > 0 && <span>{items.length}</span>}</h3>
+        <h3 className="text-xs uppercase tracking-wide text-text-secondary flex items-center gap-1.5">
+          <MessageSquare size={12} />
+          {title ?? t('annotations.panel.title')}
+          <span className="text-text-muted">· {items.length}</span>
+        </h3>
         {!hideAddButton && !composing && (
           <button
             onClick={handleAddEntityLevel}
-            className="h-btn"
+            className="flex min-h-9 items-center gap-1 px-2 py-1 rounded-md text-[11px] border border-border text-text-secondary hover:text-accent-gold hover:border-accent-gold/60 transition"
           >
-            <Plus size={14} aria-hidden="true" />
+            <Plus size={11} />
             {t('annotations.panel.addNote')}
           </button>
         )}
       </header>
 
-      {scope.eraId && <p className="text-xs text-text-muted">{locale==='es'?'Comentarios de esta era':'Comments in this era'}</p>}
+      <p className="text-xs text-text-muted">{scope.eraId?(locale==='es'?'Comentarios de esta era':'Comments in this era'):(locale==='es'?'Comentarios de Base compartida':'Shared base comments')}</p>
       {composing && (
         <NoteCreator
           key={JSON.stringify([scope.projectId,scope.eraId,engineId,entityId])}

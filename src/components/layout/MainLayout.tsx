@@ -5,7 +5,6 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import WindowTitleBar from './WindowTitleBar';
 import GlobalSearch from '../common/GlobalSearch';
-import FamilyPalette from '../family/FamilyPalette';
 import ShortcutsPanel from '../common/ShortcutsPanel';
 import FamilyOpenReceiver from '../family/FamilyOpenReceiver';
 import FamilyMemorySearch from '../family/FamilyMemorySearch';
@@ -30,7 +29,6 @@ export default function MainLayout() {
   const loadLocale = useLocaleStore(state => state.loadLocale);
   const loadMotion = useAppStore(state => state.loadMotion);
   const loadSidebar = useAppStore(state => state.loadSidebar);
-  const setLook = useAppStore(state => state.setLook);
   const [focus] = useState(createWorkspaceFocusController);
   const focusState = useSyncExternalStore(focus.subscribe, focus.getState, focus.getState);
   const exclusivePane = useSyncExternalStore(focus.subscribe, focus.getExclusivePane, focus.getExclusivePane);
@@ -59,9 +57,8 @@ export default function MainLayout() {
       loadLocale(),
       loadMotion(),
       loadSidebar(),
-      setLook(useAppStore.getState().look),
     ]).catch(error => console.error('Application initialization failed', error));
-  }, [loadAiSettings, loadLocale, loadMotion, loadSidebar, setLook]);
+  }, [loadAiSettings, loadLocale, loadMotion, loadSidebar]);
 
   // The sidebar's hide key, bound to the window like the palette's: it has to
   // work from inside the chapter editor, which is exactly where a writer
@@ -107,7 +104,6 @@ export default function MainLayout() {
       {/* The family: a URI the hub asks this window to show, and the search of
           the family's memory, reachable from every view by key and button. */}
       <FamilyOpenReceiver />
-      <FamilyPalette />
       <FamilyMemorySearch />
       {/* Guided tours: spotlight, list and the one-time offer. */}
       <TourHost />

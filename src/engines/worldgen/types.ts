@@ -77,8 +77,6 @@ export interface GeneratedWorld {
   journeys?: WorldJourney[];
   /** Cartographers' saved plates and knowledge corrections. */
   inWorldMaps?: InWorldMap[];
-  /** Recipes of the printed models cut from this world. */
-  reliefModels?: import('./relief/types').ReliefModel[];
   /** Own contextual manuscript links; absence inherits shared links. */
   manuscriptLinks?: import('@/types/projectTools').EntityLink[];
   /** Small JPEG data URL preview for dashboards / future use. */

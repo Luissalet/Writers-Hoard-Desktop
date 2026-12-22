@@ -75,7 +75,7 @@ export default function RelationshipsEngine({ projectId }: EngineComponentProps)
               aria-pressed={viewMode === 'matrix'}
               onClick={() => setViewMode('matrix')}
               className={`flex items-center gap-1 px-2.5 py-1.5 text-xs transition ${
-                viewMode === 'matrix' ? 'wh-chosen' : 'text-text-dim hover:text-text-primary'
+                viewMode === 'matrix' ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-dim hover:text-text-primary'
               }`}
               title={t('relationships.view.matrix')}
             >
@@ -86,7 +86,7 @@ export default function RelationshipsEngine({ projectId }: EngineComponentProps)
               aria-pressed={viewMode === 'list'}
               onClick={() => setViewMode('list')}
               className={`flex items-center gap-1 px-2.5 py-1.5 text-xs transition ${
-                viewMode === 'list' ? 'wh-chosen' : 'text-text-dim hover:text-text-primary'
+                viewMode === 'list' ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-dim hover:text-text-primary'
               }`}
               title={t('relationships.view.list')}
             >

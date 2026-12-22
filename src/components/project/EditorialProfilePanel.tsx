@@ -29,8 +29,8 @@ const copy = {
     active: 'The saved profile accompanies the copilot, writing workflows, analysis and review. Sources remain subject to each tool’s context controls.',
   },
 };
-const field = 'h-campo w-full';
-const button = 'h-btn';
+const field = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold';
+const button = 'inline-flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:border-accent-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-gold disabled:opacity-50';
 
 function ProfileEditor({ projectId, initial }: { projectId: string; initial: EditorialProfile }) {
   const locale = useLocaleStore(state => state.locale);

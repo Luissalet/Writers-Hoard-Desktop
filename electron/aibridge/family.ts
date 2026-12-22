@@ -194,13 +194,6 @@ async function hubPost(
   return { status: result.status, body };
 }
 
-/** Ask the hub to start a family app that is closed. Never throws. */
-export async function startApp(app: string, options: CallAppOptions = {}): Promise<{ ok: true } | { ok: false; error: string }> {
-  const answer = await hubPost(`/api/apps/${encodeURIComponent(app)}/start`, {}, 60_000, options.deps);
-  if ('failure' in answer) return { ok: false, error: answer.failure.error };
-  return answer.status < 300 ? { ok: true } : { ok: false, error: messageOf(answer.body) || `The hub answered HTTP ${answer.status}.` };
-}
-
 /**
  * Call one tool of another family app. Never throws.
  *

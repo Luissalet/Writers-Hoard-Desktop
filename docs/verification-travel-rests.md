@@ -16,6 +16,14 @@ The normal Travel settings input merges this scalar into the stored world profil
 - The real product bridge ran stdio → authenticated HTTP → IPC → dispatcher → renderer/Dexie/core using two distinct keys.11MCP calls and12IPC replies covered set/get/plan, interval3 versus legacy6, invalid0 and stale-CAS rejection without row changes. Normal authenticated HTTP `/api/undo` restored the profile while preserving a later pace edit. Both keys were revoked and then returned401; both stdio adapters exited0 with no stderr. This does not establish a named MCP tool `wh_undo` or two collaborative human authors.
 - The Native fixture's interval3 plan was86.28days/21rests and legacy6 was75.28days/10rests. Its own projects/worlds ended at0/0; this is not a claim that all database tables were empty. The hidden renderer, port and adapters closed. Brave's separate Vite process and tab also closed.
 
+## Other attributed evidence and preserved failures
+
+The author executed41 area checks: profile17, playback3, route words7, journeys5, worker4 and named ways5, plus `verify:quick` exit0. Those include normal mounted input/save/open/reset, Base/era ownership, CAS/Undo, JSON, real ZIP import and duplication. They are not fresh executions by the source-only peer or by this documentation change.
+
+Native preparation failures remain recorded: asset/raw URL loading, a virtual compiler-input record, and selecting the oldest audit event in the fixture. Only the final corrected harness passed; no product failure was concealed or asserted from those setup errors. Two initial Brave foot destinations were lake cells. A bounded diagnosis reproduced the complete NoRoute result identically in the previous source, delivered source, real worker and MCP; dry controls succeeded. The accepted Brave rest test used the author's flying way instead. No router fix was required.
+
+Evidence root: `E:/Development/IA/Research/writer-parity-20261109/travel-rest2319`. The review, `CUT.json`, `INTEGRATION.json`, `root-profile-r1.log`, `root-native-r4.log`, `root-native-receipt.json`, `PRE-REVIEW.md`, author results and `finite-debug/REPORT.md` retain their separate scopes. Automatic approval review rejected deletion of the later finite-debug private profile/bundles with “blocked by policy” and no more specific reason. Their cleanup remains recorded as pending, with no live workers and no attempt through another route.
+
 ## Reference boundary and continuity
 
 The live reference showed a fixed rest after three moving days and the same414km horse leg changing from Steady16½days to Hard16¾days. The first next-leg-only pace change did not affect that existing leg and is excluded as acceptance evidence. No editable rest interval was observed. This configurable feature is an independent improvement; no equality of route physics or complete parity is claimed. External APIs and paid capabilities are not required.

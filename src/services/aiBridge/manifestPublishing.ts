@@ -1235,7 +1235,7 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
   },
   {
     "name": "watch_add",
-    "description": "Follow a feed, a GitHub repository or a page for new things.\nAn RSS/Atom feed, a GitHub repository (releases; github: tags|commits) or a plain page (text changes); the kind is detected, and a page that advertises a feed becomes a feed watch. kind list follows the entries of a page without a feed (offers, products, posts) across `pages` next pages, stopping at the first with nothing new; its selector is detected once (see watch_list_preview). Checked every every_min minutes (default 60); new entries become watch items and, with auto_save (default), saved links with the given tags. The first check is a baseline.\nSinónimos: sigue este feed, avísame cuando, vigilar página, suscribirme, nuevas releases, cuando cambie, seguir repositorio",
+    "description": "Follow a feed, a GitHub repository or a page for new things.\nFollow a URL for new things: an RSS/Atom feed, a GitHub repository (releases by default; github: tags|commits) or a plain page (text changes). Auto-detects the kind (a page that advertises a feed becomes a feed watch). kind list follows the repeated entries of a page without a feed (offers, products, posts) one by one, across `pages` next pages, stopping at the first page with nothing new; its selector is detected once (see watch_list_preview). Checked every every_min minutes (default 60); new entries become watch items and, with auto_save (default), saved links with the given tags. The first check is a baseline: existing entries are not 'new'.\nSinónimos: sigue este feed, avísame cuando, vigilar página, suscribirme, nuevas releases, cuando cambie, seguir repositorio",
     "schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -2184,7 +2184,7 @@ export const PUBLISHING_TOOLS: BridgeTool[] = [
   },
   {
     "name": "video_digest",
-    "description": "Watch a video for you and return a cheap text digest — digiere este vídeo, resume el vídeo del tweet\nDownloads a video link (X/Twitter, YouTube, reels, any yt-dlp site; path: a local file of a saved link), transcribes it, reads screen text and summarizes chapters, on the user's PC. A post of photos is read the same way, photo by photo, marking the one the link opened. Returns status, the text of level (default brief = card + chapter index), token counts and the paths of digest.md, frames and contact sheet. focus: what you are looking for. Idempotent; queued/running: call again later. force redoes it.\nSinónimos: mira este vídeo, de qué va el vídeo, resúmeme el vídeo, transcribe el tweet, vídeo largo, ver vídeo sin tokens",
+    "description": "Watch a video for you and return a cheap text digest — digiere este vídeo, resume el vídeo del tweet\nDownloads a video link (X/Twitter, YouTube, reels, any yt-dlp site; or path = a local file for a saved link), transcribes it, splits the picture into segments, reads screen text by OCR and summarizes chapters with local models, all on the user's PC. Returns status and the text of level (default brief = card + chapter index) with token counts and the paths of the files (digest.md, frames, contact sheet). focus: what you are looking for, so the summary answers it. Idempotent; queued/running: call again later. force redoes it.\nSinónimos: mira este vídeo, de qué va el vídeo, resúmeme el vídeo, transcribe el tweet, vídeo largo, ver vídeo sin tokens",
     "schema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

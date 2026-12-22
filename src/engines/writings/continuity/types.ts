@@ -10,10 +10,6 @@ import type { TravelMode } from '@/engines/worldgen/core/travel';
 export const LEDGER_KINDS = ['location', 'learns', 'actsOn', 'gains', 'loses', 'uses', 'condition', 'dies', 'revives', 'appears'] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 
-/** witnessed: they were there · told: somebody says it on the page · offpage: they were told outside the scene · deduced: they work it out. */
-export const LEARNING_HOW = ['witnessed', 'told', 'offpage', 'deduced'] as const;
-export type LearningHow = (typeof LEARNING_HOW)[number];
-
 /** A place in a ledger line: a label, and when known, a point of a generated world. */
 export interface LedgerPlace {
   label: string;
@@ -38,12 +34,6 @@ export interface LedgerEntry {
   /** learns / actsOn: a foreshadowing seed or a Codex card the fact is about. */
   seedId?: string;
   entryId?: string;
-  /** learns: how they came to know it. */
-  how?: LearningHow;
-  /** learns: who told them. */
-  fromId?: string;
-  /** learns / actsOn: the words of the manuscript that show it. */
-  quote?: string;
   /** gains / loses / uses: a Codex item card, or the object in words. */
   itemId?: string;
   item?: string;

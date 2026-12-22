@@ -12,7 +12,7 @@ El argumento `id` es requerido y de tipo string. Admite los mismos nombres corto
 
 La validación común conserva su comportamiento: puede normalizar un número a string y descarta claves no declaradas; un ID ausente u objeto se rechaza en esa frontera. El handler directo no ejecuta por sí mismo la validación del manifiesto. No se presenta una expectativa distinta del dispatcher como una garantía nueva.
 
-La lectura no modifica documentos, notas, revisiones, ledger o navegación y no produce un recibo de Deshacer. Entrega bytes SVG al consumidor; no inicia por MCP una descarga del navegador. La geometría estándar está verificada para 1688 símbolos, sin afirmar igualdad fotométrica con Canvas ni firma/ABI upstream.
+La lectura no modifica documentos, notas, revisiones, ledger o navegación y no produce un recibo de Deshacer. Entrega bytes SVG al consumidor; no inicia por MCP una descarga del navegador. La geometría estándar está verificada para 1688 símbolos, sin afirmar igualdad fotométrica con Canvas ni firma/ABI upstream. [Contrato, pruebas atribuidas, límites raster y estado de entrega](../tasks/vvd1095/verification-sdk-icon-svg.md).
 
 ## Catálogo compartido de símbolos locales
 
@@ -30,15 +30,15 @@ La lectura no modifica documentos, notas, revisiones, ledger o navegación y no 
 
 Los IDs devueltos usan `writer-map-symbols/1:Nombre`; `Wand2` es entrada compatible para `WandSparkles`, sin migrar los iconos de proyectos. Una URL o prefijo ajeno no se interpreta como otro pack ni inicia una petición. Offset debe ser entero finito no negativo y limit entero finito positivo. Los argumentos inválidos se rechazan; una consulta válida posterior sigue disponible. No hay operación de dibujo, escritura, reproducción, SVG ni recibo de Deshacer para estas lecturas.
 
-La corrección causal del adaptador stdio conserva un `null` explícito en vez de sustituirlo por `{}`; sólo `result` omitido/`undefined` mantiene el fallback `{}` previo. `false`, `0`, cadena vacía, objetos, arrays y los recibos `_undo` de objetos conservan su comportamiento anterior. No se cambia el resultado del handler para ocultar el fallo de transporte. El primer Native FAIL queda registrado; el segundo confirma `null` de extremo a extremo.
+La corrección causal del adaptador stdio conserva un `null` explícito en vez de sustituirlo por `{}`; sólo `result` omitido/`undefined` mantiene el fallback `{}` previo. `false`, `0`, cadena vacía, objetos, arrays y los recibos `_undo` de objetos conservan su comportamiento anterior. No se cambia el resultado del handler para ocultar el fallo de transporte. El primer Native FAIL queda registrado; el segundo confirma `null` de extremo a extremo. [Contrato, casos independientes y atribución](../tasks/vvd1095/verification-sdk-icons.md).
 
-`wh_local_tool_reference_resolve` añade el booleano opcional `includePath`. Con true conserva `reference`, `available`, `title` y la procedencia efectiva, añadiendo `path:string|null` de aplicación en el proyecto/época solicitados. Omitido o false conserva la respuesta anterior, sin propiedad path. Sigue `writes:false`: consultar no abre el destino, guarda notas ni cambia paneles. Ausente, ajeno u oculto en la época devuelve unavailable/ruta nula; un documento disponible también puede tener ruta nula si su adaptador no emite. Los errores normales no se convierten en ausencia. No es un href de alojamiento ni una nueva herramienta de navegación.
+`wh_local_tool_reference_resolve` añade el booleano opcional `includePath`. Con true conserva `reference`, `available`, `title` y la procedencia efectiva, añadiendo `path:string|null` de aplicación en el proyecto/época solicitados. Omitido o false conserva la respuesta anterior, sin propiedad path. Sigue `writes:false`: consultar no abre el destino, guarda notas ni cambia paneles. Ausente, ajeno u oculto en la época devuelve unavailable/ruta nula; un documento disponible también puede tener ruta nula si su adaptador no emite. Los errores normales no se convierten en ausencia. No es un href de alojamiento ni una nueva herramienta de navegación. [Contrato SDK y atribución de pruebas](../tasks/vvd1095/verification-sdk-document-path.md).
 
-La colocación lateral opcional del SDK (`openDocument(kind,id,{placement:'beside'})`) reutiliza el workspace y no añade una herramienta de navegación headless. `wh_local_tool_reference_resolve` conserva su resolución por identidad, título y procedencia efectivos; el focal CSS correlaciona su respuesta real registrada con B visible y el ámbito Source/Base. Estado, consulta, operaciones y recibos existentes permanecen disponibles. La prueba Native original conserva su escenario de estado; no constituye un nuevo transporte stdio, segunda clave ni apertura remota de la UI.
+La colocación lateral opcional del SDK (`openDocument(kind,id,{placement:'beside'})`) reutiliza el workspace y no añade una herramienta de navegación headless. `wh_local_tool_reference_resolve` conserva su resolución por identidad, título y procedencia efectivos; el focal CSS correlaciona su respuesta real registrada con B visible y el ámbito Source/Base. Estado, consulta, operaciones y recibos existentes permanecen disponibles. La prueba Native original conserva su escenario de estado; no constituye un nuevo transporte stdio, segunda clave ni apertura remota de la UI. [Contrato y atribución de pruebas](../tasks/vvd1095/verification-sdk-placement.md).
 
 `wh_board_canvas_get` admite `includeMedia:true` para listar en `mediaAssets` audio/vídeo efectivos del proyecto/era como `{id,title,kind,mime,size}`, sin Blob ni URL temporal; omitirlo conserva la respuesta anterior. `wh_board_canvas_action` conserva `action:"reference"` y acepta la misma ref `{engineId:"media",entityType:"local-media",entityId:"<id>"}`: sin `nodeId` crea un nodo y con él reasigna uno existente. Usa `boardId`, el ámbito normal y `expectedVersion` observado para CAS; devuelve el recibo existente para `wh_board_canvas_undo`. No añade herramientas ni inicia reproducción.
 
-La pareja exacta media/local-media relee identidad, propietario efectivo, audio|video y Blob no vacío antes de batch/recibo; inválido no deja escritura parcial. Lectura de una referencia histórica ausente conserva el documento como unavailable. El executor nativo→IPC→handler→auditoría en disco→RPC Undo Base/era se acredita por separado del dispatcher/outer-abort y no equivale a un nuevo stdio externo o segunda clave.
+La pareja exacta media/local-media relee identidad, propietario efectivo, audio|video y Blob no vacío antes de batch/recibo; inválido no deja escritura parcial. Lectura de una referencia histórica ausente conserva el documento como unavailable. El executor nativo→IPC→handler→auditoría en disco→RPC Undo Base/era se acredita por separado del dispatcher/outer-abort y no equivale a un nuevo stdio externo o segunda clave. [Contrato de reproducción anterior](../tasks/vvd1095/verification-board-local-media.md).
 
 Para un archivo nuevo, componga `wh_world_folder_import_preview` y
 `wh_world_folder_import_apply` con `files:[{path,dataBase64}]`, las decisiones
@@ -51,33 +51,33 @@ file→node. No hay un nuevo upload MCP. ROOT probó la composición por executo
 nativo→IPC→importación→ID→referencia→auditoría filesystem→RPC Undo en Base/era,
 con bytes exactos, recurso conservado y consumo único. Es independiente de
 la prueba del dispatcher y no acredita una segunda clave o un stdio nuevo.
+[Entrada directa de UI, evidencia y límites](../tasks/vvd1095/verification-board-file-import.md).
 
+Los bloques propios pueden declarar `codecEvolution:'additive'`; el default sigue estricto y no se añade otra herramienta, schema ni permiso. `wh_local_tool_block_read` devuelve el envelope RAW y su versión real. Pase ese baseline observado a `wh_local_tool_block_apply`: una definición compatible calcula la vista de campos nuevos y la primera acción efectiva adopta datos/codec/preview juntos. Un no-op pendiente conserva RAW y sus recibos, revisión y auditoría nativos normales. Las variantes del dock usan el mismo contrato de ámbito/CAS. Los recibos de bloque/dock y RPC Undo siguen su canal existente; el cliente editable usa `client.state.apply` y su mismo mapa de recibos para restaurar el envelope completo. `client.save` directo no crea un receipt de estado; un receipt del editor padre tampoco acredita que éste ya se guardó en base de datos. La prueba independiente NativeExecutor→IPC→handler→auditoría filesystem→RPC Undo en Base/era se distingue del dispatcher y del transporte stdio externo. [Contrato, atribución y estado final](../tasks/vvd1095/verification-sdk-owned-evolution.md).
 
-Los bloques propios pueden declarar `codecEvolution:'additive'`; el default sigue estricto y no se añade otra herramienta, schema ni permiso. `wh_local_tool_block_read` devuelve el envelope RAW y su versión real. Pase ese baseline observado a `wh_local_tool_block_apply`: una definición compatible calcula la vista de campos nuevos y la primera acción efectiva adopta datos/codec/preview juntos. Un no-op pendiente conserva RAW y sus recibos, revisión y auditoría nativos normales. Las variantes del dock usan el mismo contrato de ámbito/CAS. Los recibos de bloque/dock y RPC Undo siguen su canal existente; el cliente editable usa `client.state.apply` y su mismo mapa de recibos para restaurar el envelope completo. `client.save` directo no crea un receipt de estado; un receipt del editor padre tampoco acredita que éste ya se guardó en base de datos. La prueba independiente NativeExecutor→IPC→handler→auditoría filesystem→RPC Undo en Base/era se distingue del dispatcher y del transporte stdio externo.
+Notas con imágenes inline integradas en d1860db8/CAS 27: `wh_create_note.text` sigue requerido y de tipo string, con opt-in explícito `minLength:0` numérico. La policy reconoce sólo ese opt-in exacto; los demás required conservan defaults, tipos, nulabilidad y coerciones. El handler exige texto normalizado o una IMG raster admitida. Metadata-only update no exige text. El mismo oráculo nativo y once negativos pasan por executor→relay→handler→audit→RPC Undo; raíz repitió el recorrido en main, Base/era, conservando el agregado y el aislamiento. El puente externo cacheado de 931 herramientas sin richHtml no acredita esta ampliación ni un stdio final. [Recibos y límites](../tasks/vvd1095/verification-note-inline-images.md).
 
-Notas con imágenes inline integradas en d1860db8/CAS 27: `wh_create_note.text` sigue requerido y de tipo string, con opt-in explícito `minLength:0` numérico. La policy reconoce sólo ese opt-in exacto; los demás required conservan defaults, tipos, nulabilidad y coerciones. El handler exige texto normalizado o una IMG raster admitida. Metadata-only update no exige text. El mismo oráculo nativo y once negativos pasan por executor→relay→handler→audit→RPC Undo; raíz repitió el recorrido en main, Base/era, conservando el agregado y el aislamiento. El puente externo cacheado de 931 herramientas sin richHtml no acredita esta ampliación ni un stdio final.
+Ampliación de Worldgen integrada en 0e2ba761, aprobada por CAS 26: `wh_style_place.style.iconImage` admite el descriptor `{dataUrl,mode:"colour"|"inked"}` o `null`, sin otra herramienta ni registry SDK. Son bytes raster locales copiados, máximo 5 MiB por imagen, no un id vivo de Galería. El campo omitido conserva lo anterior; null retira la imagen y revela modelo/símbolo guardados. No aplica ni siquiera null a realm/road/label/stamp. El lock de posición sigue bloqueando mover/borrar y permite estilo. El contrato, decode/scope y recibos de código están en [verificación y límites](../tasks/vvd1095/verification-place-images.md).
 
-Ampliación de Worldgen integrada en 0e2ba761, aprobada por CAS 26: `wh_style_place.style.iconImage` admite el descriptor `{dataUrl,mode:"colour"|"inked"}` o `null`, sin otra herramienta ni registry SDK. Son bytes raster locales copiados, máximo 5 MiB por imagen, no un id vivo de Galería. El campo omitido conserva lo anterior; null retira la imagen y revela modelo/símbolo guardados. No aplica ni siquiera null a realm/road/label/stamp. El lock de posición sigue bloqueando mover/borrar y permite estilo. El contrato, decode/scope y recibos de código están en verificación y límites.
+Ampliación posterior del mismo `wh_style_place`: `style.catalogIcon` admite `{catalog:"writer-map-symbols/1",name:"Castle"}` o `null`; el nombre distingue mayúsculas y el alias UIWand2 se persiste como WandSparkles. No añade tool, registry SDK, permisos ni tablas. La prioridad es imagen preparada → gráfico disponible → modelo/símbolo conservado; omisión y null conservan su semántica sparse. [Contrato y evidencia acotada](../tasks/vvd1095/verification-map-symbol-catalog.md).
 
-Ampliación posterior del mismo `wh_style_place`: `style.catalogIcon` admite `{catalog:"writer-map-symbols/1",name:"Castle"}` o `null`; el nombre distingue mayúsculas y el alias UIWand2 se persiste como WandSparkles. No añade tool, registry SDK, permisos ni tablas. La prioridad es imagen preparada → gráfico disponible → modelo/símbolo conservado; omisión y null conservan su semántica sparse.
+La prosa enriquecida del SDK añade el descriptor portable `{kind:"prose",format:"rich"}` a las herramientas existentes: describe/read y state_apply/state_undo/state_redo, incluidas sus variantes Owned. El valor sigue siendo un string y la revisión/baseline/lineage conservan el contrato actual; no hay otra tool ni merge por caracteres. El codec guardado decide la proyección y los callbacks host remapean sólo vínculos semánticos. MCP no convierte un borrador aún no guardado del editor padre en una fila persistida. El dispatcher registrado se verifica por separado; no se acredita un nuevo transporte stdio ni paridad SDK universal. [Contrato, fuente y gates finales](../tasks/vvd1095/verification-sdk-rich-prose.md).
 
-La prosa enriquecida del SDK añade el descriptor portable `{kind:"prose",format:"rich"}` a las herramientas existentes: describe/read y state_apply/state_undo/state_redo, incluidas sus variantes Owned. El valor sigue siendo un string y la revisión/baseline/lineage conservan el contrato actual; no hay otra tool ni merge por caracteres. El codec guardado decide la proyección y los callbacks host remapean sólo vínculos semánticos. MCP no convierte un borrador aún no guardado del editor padre en una fila persistida. El dispatcher registrado se verifica por separado; no se acredita un nuevo transporte stdio ni paridad SDK universal.
+`wh_timeline_banner_presets` lee el catálogo y la versión del agregado propietario; `wh_timeline_banner_preset_set` guarda, archiva o restaura una entrada con `expectedVersion` y recibo de Deshacer. Ambos pertenecen a story/timeline y tienen parent probes reales. Las herramientas existentes de crear/editar eventos admiten parámetros e imagen opcionales y acciones live/copy/manual con `expectedTargets`; editar añade `destinationTimelineId`. La lista admite `includeBannerStyle:true` para campos raw y aspecto resuelto, con un contexto por consulta; omitirlo conserva la respuesta anterior. `eraId` mantiene el ámbito efectivo y los baselines se capturan antes de editar. El catálogo plain-Node de esta ampliación contiene941 herramientas, sin DOM/DB al importarlo. No se atribuye transporte stdio nuevo. Fuente `101ada925f6f8a41d0226e52298a55a7ce43e73b`; entrega/revisión _stage/sdk-following-research/delivery-banners30-final.json / _stage/banner-preliminary-review/review-cas24-approve.txt; recibos finales _stage/sdk-following-research/banners30-global-final-receipt.json; _stage/sdk-following-research/main-fontdata-101ada9-20261024-035156-receipt.json; _stage/sdk-following-research/banners-root-window3-receipt.json; _stage/sdk-following-research/manual-banners-receipt.json. [Contrato completo](../tasks/vvd1095/verification-calendar-banners.md).
 
-`wh_timeline_banner_presets` lee el catálogo y la versión del agregado propietario; `wh_timeline_banner_preset_set` guarda, archiva o restaura una entrada con `expectedVersion` y recibo de Deshacer. Ambos pertenecen a story/timeline y tienen parent probes reales. Las herramientas existentes de crear/editar eventos admiten parámetros e imagen opcionales y acciones live/copy/manual con `expectedTargets`; editar añade `destinationTimelineId`. La lista admite `includeBannerStyle:true` para campos raw y aspecto resuelto, con un contexto por consulta; omitirlo conserva la respuesta anterior. `eraId` mantiene el ámbito efectivo y los baselines se capturan antes de editar. El catálogo plain-Node de esta ampliación contiene941 herramientas, sin DOM/DB al importarlo. No se atribuye transporte stdio nuevo. Fuente `101ada925f6f8a41d0226e52298a55a7ce43e73b`; entrega/revisión _stage/sdk-following-research/delivery-banners30-final.json / _stage/banner-preliminary-review/review-cas24-approve.txt; recibos finales _stage/sdk-following-research/banners30-global-final-receipt.json; _stage/sdk-following-research/main-fontdata-101ada9-20261024-035156-receipt.json; _stage/sdk-following-research/banners-root-window3-receipt.json; _stage/sdk-following-research/manual-banners-receipt.json.
+`wh_writing_manuscripts` consulta el catálogo de relatos de un mundo, incluido el principal implícito y los archivados. `wh_writing_manuscript_set` crea, edita, archiva o restaura una entrada con `expectedRevision`; devuelve el recibo de Deshacer sin restaurar el mundo entero. Los escritos aceptan `manuscriptId` al crearse, pero guardarlos no cambia su pertenencia. Las listas mundiales conservan su contrato anterior; Reader y perfiles usan el principal por defecto y admiten selección explícita de relato o mundo. En aquella entrega de relatos, el manifiesto plain-Node contenía939 herramientas: esas dos fueron sus altas. La ampliación posterior de estandartes descrita arriba lleva el catálogo a941. [Pruebas y límites](../tasks/vvd1095/verification-shared-manuscripts.md).
 
-`wh_writing_manuscripts` consulta el catálogo de relatos de un mundo, incluido el principal implícito y los archivados. `wh_writing_manuscript_set` crea, edita, archiva o restaura una entrada con `expectedRevision`; devuelve el recibo de Deshacer sin restaurar el mundo entero. Los escritos aceptan `manuscriptId` al crearse, pero guardarlos no cambia su pertenencia. Las listas mundiales conservan su contrato anterior; Reader y perfiles usan el principal por defecto y admiten selección explícita de relato o mundo. En aquella entrega de relatos, el manifiesto plain-Node contenía939 herramientas: esas dos fueron sus altas. La ampliación posterior de estandartes descrita arriba lleva el catálogo a941.
+`wh_local_audio_status` admite `includeLevels:true` para niveles PCM RMS/pico y canales por handle vigente del mismo proyecto/era; sin ese campo conserva la respuesta anterior. `wh_local_audio_control` añade `{action:"pan",handleId,pan}` con panorama finito de−1 a1, aplicado a esa voz. Son herramientas existentes:937 en el manifiesto de esa entrega, sin aumento por el audio. Play conserva `started:false`, `queued:false`, `gesture-required`; leer no crea ni reanuda audio. Fuente `fcf94f6`, CAS20 e integración FF exacta; main verify/build43.33s/Electron/Node937 y author-kit original PASS, manual415UTF16 con relectura. El host stdio antiguo permanece distinto de este dispatcher. [Pruebas y contrato](../tasks/vvd1095/verification-sdk-audio-levels.md).
 
-`wh_local_audio_status` admite `includeLevels:true` para niveles PCM RMS/pico y canales por handle vigente del mismo proyecto/era; sin ese campo conserva la respuesta anterior. `wh_local_audio_control` añade `{action:"pan",handleId,pan}` con panorama finito de−1 a1, aplicado a esa voz. Son herramientas existentes:937 en el manifiesto de esa entrega, sin aumento por el audio. Play conserva `started:false`, `queued:false`, `gesture-required`; leer no crea ni reanuda audio. Fuente `fcf94f6`, CAS20 e integración FF exacta; main verify/build43.33s/Electron/Node937 y author-kit original PASS, manual415UTF16 con relectura. El host stdio antiguo permanece distinto de este dispatcher.
+`wh_world_graph_settings` añade `display.spacing` (0.5–1.5, por defecto1) y `display.typeAreas` (booleano, por defecto `false`) a sus acciones existentes `read`, `display` y `save-view`. Son ajustes del proyecto; las tarjetas efectivas de cada era determinan las áreas visibles. Lectura de defaults no escribe; un patch inválido no se aplica parcialmente y Deshacer conserva posiciones fijadas después. No cambia el número de herramientas. [Evidencia de la fuente ecb1703](../tasks/vvd1095/verification-graph-display.md).
 
-`wh_world_graph_settings` añade `display.spacing` (0.5–1.5, por defecto1) y `display.typeAreas` (booleano, por defecto `false`) a sus acciones existentes `read`, `display` y `save-view`. Son ajustes del proyecto; las tarjetas efectivas de cada era determinan las áreas visibles. Lectura de defaults no escribe; un patch inválido no se aplica parcialmente y Deshacer conserva posiciones fijadas después. No cambia el número de herramientas.
+`wh_sheet_5e_action` amplía su acción existente con `roll-attack` y `roll-damage`: `{projectId, sheetId, revision, rowId, eraId?}`. Una fila de `5e-character` configura opcionalmente `fiveEAttack:{version:1,bonus:entero seguro con signo,damageType:texto libre}` mediante `wh_sheet_update`; su `expression` existente sigue siendo el daño y puede coexistir `fiveESpell`. El ataque suma el bono manual a un d20; daño usa la gramática de dados existente. Añaden historial con etiquetas canónicas `Attack · nombre` / `Damage · nombre · tipo`, sin CA/objetivo, crítico ni gasto. Sólo se abrevia contexto derivado que excede el límite existente de etiqueta, sin alterar fila ni historial previo. CAS, era y recibo de Deshacer son los normales; revisión vieja, fila no configurada o daño inválido rechazan sin escritura. No aumenta el número de herramientas. Fuente `112f1fc`, aprobada por CAS 18 independiente e integrada FF exacta; verify/build final de main pasó (Vite 36.92s, Electron y los dos controles Node PASS: 937 herramientas y esquema/límites de Reveal), main limpio y lock liberado. El manual Google tiene su recibo separado de 412 unidades UTF-16 con requiredRevision/relectura y 197 párrafos ajenos/estilos conservados; [evidencia](../tasks/vvd1095/verification-player-attacks.md). Executor/dispatcher final de código no equivale a una prueba nueva del host stdio antiguo.
 
-`wh_sheet_5e_action` amplía su acción existente con `roll-attack` y `roll-damage`: `{projectId, sheetId, revision, rowId, eraId?}`. Una fila de `5e-character` configura opcionalmente `fiveEAttack:{version:1,bonus:entero seguro con signo,damageType:texto libre}` mediante `wh_sheet_update`; su `expression` existente sigue siendo el daño y puede coexistir `fiveESpell`. El ataque suma el bono manual a un d20; daño usa la gramática de dados existente. Añaden historial con etiquetas canónicas `Attack · nombre` / `Damage · nombre · tipo`, sin CA/objetivo, crítico ni gasto. Sólo se abrevia contexto derivado que excede el límite existente de etiqueta, sin alterar fila ni historial previo. CAS, era y recibo de Deshacer son los normales; revisión vieja, fila no configurada o daño inválido rechazan sin escritura. No aumenta el número de herramientas. Fuente `112f1fc`, aprobada por CAS 18 independiente e integrada FF exacta; verify/build final de main pasó (Vite 36.92s, Electron y los dos controles Node PASS: 937 herramientas y esquema/límites de Reveal), main limpio y lock liberado. El manual Google tiene su recibo separado de 412 unidades UTF-16 con requiredRevision/relectura y 197 párrafos ajenos/estilos conservados; Executor/dispatcher final de código no equivale a una prueba nueva del host stdio antiguo.
+Las condiciones de `wh_table_query` añaden `notContains`, `startsWith`, `endsWith`, `gte` y `lte` a las nueve existentes; interfaz, schema y validación usan la misma lista. No se añade otro endpoint ni cambia el recuento931. [Pruebas y límite del host stdio ya cargado](../tasks/vvd1095/verification-tables.md).
 
-Las condiciones de `wh_table_query` añaden `notContains`, `startsWith`, `endsWith`, `gte` y `lte` a las nueve existentes; interfaz, schema y validación usan la misma lista. No se añade otro endpoint ni cambia el recuento931.
+Actualización1095: el catálogo de código contiene931herramientas. `wh_local_tool_document_query` consulta los documentos efectivos de un proyecto/era por campos y referencias declarados por su herramienta; comparte el evaluador del SDK y distingue tipos, valores ausentes y coincidencias dentro de arrays. No indexa campos no declarados. Una versión compilada sin índice no reutiliza el de una versión anterior; guardar con ella retira el descriptor portable. Si sólo falta el código fuente, el último descriptor guardado continúa disponible. Las herramientas existentes de estado/Deshacer/Rehacer y fichas conservan sus contratos. Véanse [SDK local](local-tool-sdk.md) y [evidencias y límites](../tasks/vvd1095/verification-live.md). Los recuentos históricos de abajo describen sus entregas respectivas.
 
-Actualización1095: el catálogo de código contiene931herramientas. `wh_local_tool_document_query` consulta los documentos efectivos de un proyecto/era por campos y referencias declarados por su herramienta; comparte el evaluador del SDK y distingue tipos, valores ausentes y coincidencias dentro de arrays. No indexa campos no declarados. Una versión compilada sin índice no reutiliza el de una versión anterior; guardar con ella retira el descriptor portable. Si sólo falta el código fuente, el último descriptor guardado continúa disponible. Las herramientas existentes de estado/Deshacer/Rehacer y fichas conservan sus contratos. Véanse [SDK local](local-tool-sdk.md) y evidencias y límites. Los recuentos históricos de abajo describen sus entregas respectivas.
-
-El catálogo actual tiene 1178 herramientas `wh_*` (las cuenta `testAiBridgeContracts` en `tests/ai-bridge.ts`); las cifras que aparecen en los apartados de cada entrega son las de su momento.
+El catálogo actual tiene 1074 herramientas `wh_*` (las cuenta `testAiBridgeContracts` en `tests/ai-bridge.ts`); las cifras que aparecen en los apartados de cada entrega son las de su momento.
 
 Writers Hoard expone un puerto en `127.0.0.1` para que un modelo de IA que
 corre fuera de la app (Odysseus, Claude Desktop, OpenCode, Cowork…) pueda
@@ -189,7 +189,6 @@ lo exigen explícito, como las tres de recursos locales descritas más abajo.
 | `wh_list_projects` | Todos los proyectos con recuentos por motor. |
 | `wh_search` | Búsqueda por **cuerpo completo** en los diecisiete orígenes de prosa del proyecto (§15). |
 | `wh_delete` | Borra una cosa, con diálogo de confirmación. Ver §13. |
-| `wh_rename` | Cambia el nombre de un esquema, una línea de tiempo, un mapa, un tablero, un storyboard, una biografía o un mundo. |
 | `wh_enable_engine` | Enciende un motor en un proyecto. No apaga. Ver §16. |
 
 **Manuscrito**
@@ -236,34 +235,12 @@ nodo de nota; en codex, diario y biografía `[^1]` sigue siendo texto literal.
 `wh_list_events`, `wh_create_event`, `wh_update_event`, `wh_connect_events`.
 
 **Esquema**: `wh_list_outlines`, `wh_create_outline`, `wh_list_beats`,
-`wh_create_beat`, `wh_update_beat`, `wh_move_beat` (una línea con todo lo que cuelga
-de ella, bajo otra o a otro puesto). `wh_create_outline` acepta `template` y
+`wh_create_beat`, `wh_update_beat`. `wh_create_outline` acepta `template` y
 deja plantado un beat sheet entero (`save-the-cat`, `three-act`,
 `heros-journey`, `five-act`) ya traducido.
 
 **Notas**: `wh_list_notes`, `wh_create_note`, `wh_update_note` (con
 `inbox: true` para el buzón sin proyecto).
-
-**Traducción** (motor `translation`)
-
-| Herramienta | Escribe | Notas |
-|---|---|---|
-| `wh_translations` | no | Traducciones del proyecto y cuánto lleva cada capítulo. Con `letter: true`, la carta y las palabras decididas. |
-| `wh_translation_create` | sí | Lee el manuscrito sin modelo y propone la carta. `propose: true` pide además la propuesta del modelo. |
-| `wh_translation_charter` | sí | Cambia la carta. Lo que escribe el autor no lo sustituye ninguna propuesta. |
-| `wh_translation_term` | sí | Decide una palabra y ofrece el cambio en cada frase que usaba otra. Solo con `source`, dice dónde sale. |
-| `wh_translation_scene` | no | Todo lo necesario para traducir una parte a mano, con una marca `⟦n⟧` por frase. |
-| `wh_translation_write` | sí | Guarda la parte con sus marcas y contesta con lo que ven las comprobaciones. Lo que escribió el autor recibe el texto como propuesta. |
-| `wh_translation_run` | sí | Las pasadas con el modelo de la app: `start`, `status` (con `wait`) y `stop`. `kind: refresh` retraduce solo las frases cuyo original cambió. |
-| `wh_translation_read` | no | Un capítulo frase a frase; `only` lo reduce a dudas, propuestas, viejas, vacías o avisos. |
-| `wh_translation_decide` | sí | Resuelve propuestas, dudas y avisos. |
-| `wh_translation_export` | no | EPUB, DOCX, PDF, HTML o Markdown: sola, en dos columnas o con el original debajo. Devuelve la ruta. |
-| `wh_translate_text` | no | Cualquier texto en Markdown, con las mismas pasadas. No guarda nada. |
-
-El código está en `src/services/translation/` (sin ventana ni base de datos,
-salvo `store.ts` y `runner.ts`) y la pantalla en `src/engines/translation/`.
-Cada pasada guarda al terminar; la frase conserva sus versiones anteriores con
-el motivo. Prueba: `npm run test:translation`.
 
 **Recortes y visión**: `wh_list_snapshots`, `wh_get_snapshot`,
 `wh_view_snapshot_image`, `wh_tag_snapshot`, `wh_list_instagram_collection`,
@@ -429,8 +406,7 @@ Tras la descarga ya hay imagen que mirar, y el bucle de visión se cierra.
 - `wh_list_notes`, `wh_create_note`, `wh_update_note`. Con `inbox: true` operan
   sobre el buzón sin proyecto (`__inbox__`), que es un ámbito real, no un
   proyecto nulo — así que funcionan aunque no haya ningún proyecto abierto.
-- `wh_list_outlines`, `wh_list_beats`, `wh_create_beat`, `wh_update_beat`,
-  `wh_move_beat`. Leer
+- `wh_list_outlines`, `wh_list_beats`, `wh_create_beat`, `wh_update_beat`. Leer
   los beats es la forma más rápida de que un modelo entienda la forma de una
   historia antes de escribir dentro de ella.
 
@@ -520,11 +496,6 @@ escribe.
 no cumpliste), `wh_create_seed`, `wh_update_seed`, `wh_add_payoff`. El estado
 se **calcula** con `computeSeedStatus`, no se lee de la fila: una semilla sin
 payoff y sin cortar sale `orphaned` aunque guarde `planted`.
-
-**Partidas (`story`)**: `wh_play_openings`, `wh_play_start`, `wh_play_list`,
-`wh_play_read`, `wh_play_act`, `wh_play_return`, `wh_play_take`. Se juega
-dentro de la novela y lo que sale vuelve como propuesta. Ver
-[PLAY.md](PLAY.md).
 
 **Biografía (`people`)** — `wh_list_biographies`, `wh_get_biography`,
 `wh_create_biography`, `wh_add_biography_fact`, `wh_update_biography_fact`.
@@ -1041,8 +1012,10 @@ id capturado en el momento de crearlo, no al final del camino feliz.
 
 ## 18. IA nativa — el mismo ejecutor, dentro de la app
 
-Octava pasada (2026-08-31). El puente externo sigue igual para cualquier cliente MCP; lo nuevo es que la app tiene ahora su propia IA por dentro,
-y que **usa exactamente las mismas herramientas**.
+Octava pasada (2026-08-31). El puente externo sigue igual para Odysseus, Claude
+Desktop u OpenCode; lo nuevo es que la app tiene ahora su propia IA por dentro,
+y que **usa exactamente las mismas herramientas**. El plan está en
+`docs/PLAN-IA-NATIVA.md`; lo hecho, aquí.
 
 ### Un ejecutor, dos puertas
 
@@ -1081,14 +1054,7 @@ local / remoto), rechaza usuario:contraseña, query y fragmentos, y bloquea HTTP
 plano hacia fuera salvo consentimiento explícito. La pasarela no sigue
 redirecciones, acota cuerpos y redacta la clave de cualquier error.
 
-La conexión integrada **Modelo del Hub** (`builtin-hub`, tipo `hub`, un solo modelo
-`hub`) pregunta al modelo de la familia por `POST <hub>/api/link/chat` con el token del
-puente: respuesta por partes, `effort` (`off` a `max`) y `json` (`true` o un esquema) en
-`AiChatRequest`. El Hub decide qué servidor contesta; `label` dice cuál es ahora. Es el
-modelo de texto mientras no se elija otro, y el primero al que se recurre si el elegido
-no contesta.
-
-Dos adaptadores más: **OpenAI compatible** (`/v1/models`, `/v1/chat/completions`
+Dos adaptadores: **OpenAI compatible** (`/v1/models`, `/v1/chat/completions`
 en SSE con ensamblado de fragmentos de tool-calls, `/v1/images/generations`) y
 **Ollama nativo** (`/api/tags` con capacidades, `/api/show` de respaldo,
 `/api/chat` NDJSON con `num_ctx` 32K y reintento sin `think` para modelos que
@@ -1922,7 +1888,7 @@ mantiene su Guardar/debounce habitual. Hoy convierte el día civil local sólo
 con correlación terrestre completa. Reutiliza `wh_world_date`, `wh_update_event`
 y `wh_update_writing`: no añade herramientas, argumentos ni un reloj MCP.
 Las pruebas usan el dispatcher registrado y ZIP real; no acreditan un nuevo
-transporte Native/HTTP/stdio.
+transporte Native/HTTP/stdio. [Contrato y evidencia](../tasks/vvd1095/verification-date-controls.md).
 
 ### Fechas en eventos: `dateMode: "world"`
 
@@ -1991,14 +1957,6 @@ Seis herramientas del Generador de Mundos para las láminas de cartógrafo, regi
 - wh_save_in_world_map crea con title, origin y date o modifica una lámina existente con mapId. date usa el año absoluto del calendario del proyecto y admite mes y día. reach va de 0.025 a 0.35, distortion de 0 a 1 y themeId admite antique, wonder, relief y survey. chapter aplica la niebla por capítulo, entryId vincula una ficha y null retira la opción correspondiente. marks sustituye las correcciones ordenadas en celdas de origen con radio y estado seen, heard o hide.
 - wh_export_in_world_map devuelve PNG, SVG o PDF completos en base64, junto con el reparto de conocimiento, el número de rutas y los nombres conocidos. locale elige castellano o inglés. El PDF contiene la lámina rasterizada. El SVG conserva geometría y texto.
 - wh_insert_in_world_map inserta la lámina PNG al principio de writingId dentro del proyecto. wh_remove_in_world_map elimina la lámina del mundo. Con wh_undo se restaura la lámina afectada en su época o se retira la imagen insertada del capítulo.
-
-## Maquetas en relieve
-
-Cuatro herramientas del Generador de Mundos para imprimir un trozo del mundo. La receta se guarda en el mundo; la pieza la hace Vulcan a través del Hub.
-
-- wh_save_relief_model crea o cambia (con modelId) una receta. crop elige el trozo: shape island, rect, circle o hexes, centrado en place (el nombre de una población) o en x e y, con widthKm, heightKm, marginKm o hexes. Sin crop, la tierra de la mayor población. options lleva tamaño, relieve, colores, lo que se ve, nombres, peana y losetas; null devuelve una opción a su valor propio. story añade los viajes hasta un capítulo y las nubes sobre lo desconocido.
-- wh_make_relief_model la hace, o la rehace si el mundo ha cambiado, y contesta enseguida. wh_list_relief_models con state dice cómo va, qué hay hecho y si se ha quedado viejo.
-- wh_remove_relief_model quita la receta; lo ya hecho se queda en Vulcan. Guardar y quitar se deshacen con wh_undo.
 
 ## 28. Mapas: aspecto, viaje, medidas, épocas y rótulos (Ágora 1095)
 
@@ -2222,7 +2180,7 @@ deshecho.
   herramienta de itinerarios ni lavado 3D/Carta.
   La vista del lector conserva `readerStart: "land"` (tierra a tinta),
   `readerTowns` (pueblos como puntos) y `readerTrail` (rastro numerado por capítulo).
-
+  [Uso, pruebas de transporte y límites](../tasks/vvd1095/verification-map-lighting.md).
 - **Viaje y comercio.** `wh_set_world_travel_settings` admite `ways` (las vías
   propias del mundo: velocidad, día y noche, por mar, tierra o ambos, como un
   grifo o un trineo) y `wh_plan_journey` las usa con `way`. `wh_world_economy`
@@ -2602,14 +2560,6 @@ Cada hilo de comentarios tiene ahora un estado de lectura y los comentarios pued
 - `wh_annotation_mark_read` (`id`, `expectedRevision`, `read` por defecto `true`; `false` lo deja sin leer): comprueba la revisión del hilo y devuelve un recibo para `wh_annotation_undo`.
 - `wh_annotation_mark_all_read` (`projectId`, `eraId`, opcional `engineId` + `entityId` para un solo documento): marca como leídos todos los hilos sin leer del contexto, devuelve `{marked, undo}` y un único recibo que `wh_annotation_undo` deshace; sólo devuelve cada hilo a su estado anterior si sigue como lo dejó la llamada. El recibo es de un solo uso.
 
-### Peticiones al margen
-
-Lo que el autor pide junto a un pasaje (`Alt+O` en el capítulo) y su respuesta. Ninguna de las tres toca el texto: lo que cambia llega como propuesta y lo decide el autor.
-
-- `wh_margin_orders` (lectura): las que esperan, con `words`, `when` (`now`, `tonight`, `later`), el pasaje por párrafos numerados, lo que hay antes y después, las fichas de quien se nombra, la voz del proyecto y, en `tried`, lo que ya se escribió y no servía. `writingId` limita a un capítulo; `all` incluye las contestadas sin decidir.
-- `wh_margin_order_answer`: `id` y `changes: [{n, text, why}]`, solo con los párrafos que cambian y el texto entero de cada uno (con `*cursiva*` y `**negrita**`; una línea en blanco abre un párrafo nuevo, un texto vacío lo quita). `note` contesta una pregunta sin cambiar nada. Devuelve `proposal`.
-- `wh_margin_order_add`: `writingId`, `words`, `quote` (copiado del capítulo; sin él, es para el capítulo entero) y `when`.
-
 **Chinchetas en un tablero.** `wh_annotate` con `engineId: "board"`, `entityId` el id del tablero y `at: {x, y}` en coordenadas del tablero (las mismas que las posiciones de las tarjetas; admite negativos); no junto a `quote`, y el motor Tablero debe estar activo. El comentario se dibuja como chincheta en ese punto del lienzo: sigue el desplazamiento y el zoom y conserva su tamaño. `wh_list_annotations` devuelve `at: {x, y}` y `atSpace` (`percent` en mapas, `board` en tableros). `wh_annotation_move` (con `expectedRevision`) mueve tanto las marcas de un mapa (0 a 100, % de la imagen) como las de un tablero (coordenadas del tablero) y devuelve un recibo que lo deshace. En la interfaz: clic derecho en el tablero vacío → «Comentar aquí»; la chincheta se arrastra para moverla y al pulsarla se abre y se marca como leído su hilo.
 
 **Para quien lo amplíe.** Un motor con lienzo registra, además de su `AnchorAdapter` (que no cambia), un `PositionalAnchorAdapter` con `registerPositionalAnchorAdapter` (`src/engines/_shared/anchoring/registry.ts`): dice qué tipo de ancla guarda, en qué espacio van `x` e `y`, cómo validar un punto y cómo describirlo. `wh_annotate` consulta ese registro para aceptar `at`, de modo que otro motor sólo tiene que registrarse. Los mapas (`map_point`) y el tablero (`board_point`) ya lo hacen; los mundos generados no.
@@ -2630,7 +2580,7 @@ El puente ya no tiene un único token: tiene una lista de claves con nombre, par
 - **IPC** (solo la ventana principal, `electron/security.ts`): `aibridge:listKeys`, `aibridge:createKey`, `aibridge:renameKey`, `aibridge:revokeKey`. Solo `createKey` devuelve un token; el resto nunca.
 - **Límites**: sin permisos por clave (todas ven lo mismo y respetan el interruptor global de escritura), sin caducidad, y el adaptador stdio solo lee por su cuenta el token de la clave principal (con una clave nueva hay que pasarla en `WH_BRIDGE_TOKEN`).
 
-Pruebas: `tests/ai-bridge-keys-main.ts` (migración, alta, renombrado, revocación, autenticación de cada clave, límite de `lastUsedAt`; se ejecuta desde `tests/electron-security.ts`) y `tests/ai-bridge-keys.browser.tsx` (panel con IPC simulado).
+Pruebas: `tests/ai-bridge-keys-main.ts` (migración, alta, renombrado, revocación, autenticación de cada clave, límite de `lastUsedAt`; se ejecuta desde `tests/electron-security.ts`) y `tests/ai-bridge-keys.browser.tsx` (panel con IPC simulado). Matriz: `tasks/vvd1095/D2-platform.md`, fila 75 y hueco 13.
 
 ## 41. Bloques de preparación y material para jugadores (Ágora 1095, ola B)
 
@@ -2762,7 +2712,7 @@ wh_wiki_profile_get includeDocuments:true exposes the captured effective catalog
 
 ## Recursos de herramientas locales (fuente d542365)
 
-Estas tres herramientas nativas comparten el resolver del SDK y sus selectores. `projectId` y `namespace` son obligatorios en sus schemas; `eraId` es opcional (omitido = Base). `documentId` opcional identifica un documento fuente independiente, no un bloque propio. No devuelven Blob, URL temporal ni código; los bytes font/data sólo se devuelven mediante `includeContent:true` explícito.
+Estas tres herramientas nativas comparten el resolver del SDK y sus selectores. `projectId` y `namespace` son obligatorios en sus schemas; `eraId` es opcional (omitido = Base). `documentId` opcional identifica un documento fuente independiente, no un bloque propio. No devuelven Blob, URL temporal ni código; los bytes font/data sólo se devuelven mediante `includeContent:true` explícito. [Estado, pruebas y límites](../tasks/vvd1095/verification-sdk-assets.md).
 
 | Herramienta | Campos y resultado |
 |---|---|
@@ -2776,13 +2726,13 @@ Los bloques propios mantienen `wh_local_tool_block_read/apply/undo/redo` y su ma
 
 `wh_local_audio_control` conserva `assetId` anterior y añade `ref` como alternativa de audio local (medio o source/slot/hash). `action:'play'` valida disponibilidad y devuelve **`started:false`, `queued:false`, `status:'gesture-required'`**: el usuario debe pulsar Play normal. No cola ni autoplay; fuente/hash ausente se rechaza sin simular reproducción. Status/Stop/buses siguen limitados a sonidos propios del SDK, sin unificar Soundscape/Reader.
 
-Fuente `d542365` aprobada por CAS15 e integrada FF exacta f44e387→d542365 bajo lock nuevo, con main limpio. Revisión técnica34 grupos distintos (18 autor +6 propios del revisor +10 legacy); verify:quick34 motores/64 tablas/6515 claves/22 locales/0 warnings, shipping lint0, Vite28.92s/Electron/Node937+schema2PASS y sesión raíz2655 exit0. Lock merge liberado. Manual Google actualizado588 UTF-16 con requiredRevision/relectura,198 párrafos,197 restantes y estilos intactos; ambos locks liberados. Dispatcher nativo probado; el host stdio abierto conserva fuente anterior y no acredita este lote. No prueba de altavoces ni escucha física. En aquel corte d542, font/data ofrecían defaults Blob sin selector genérico; la importación/elección posterior está en la verificación de archivos; lectura/export no monta reproductores y wiki conserva su política de marco SVG. La tarea1095 sigue abierta.
+Fuente `d542365` aprobada por CAS15 e integrada FF exacta f44e387→d542365 bajo lock nuevo, con main limpio. Revisión técnica34 grupos distintos (18 autor +6 propios del revisor +10 legacy); verify:quick34 motores/64 tablas/6515 claves/22 locales/0 warnings, shipping lint0, Vite28.92s/Electron/Node937+schema2PASS y sesión raíz2655 exit0. Lock merge liberado. Manual Google actualizado588 UTF-16 con requiredRevision/relectura,198 párrafos,197 restantes y estilos intactos; ambos locks liberados. Dispatcher nativo probado; el host stdio abierto conserva fuente anterior y no acredita este lote. No prueba de altavoces ni escucha física. En aquel corte d542, font/data ofrecían defaults Blob sin selector genérico; la importación/elección posterior está en [la verificación de archivos](../tasks/vvd1095/verification-sdk-asset-files.md); lectura/export no monta reproductores y wiki conserva su política de marco SVG. La tarea1095 sigue abierta.
 
 ## Archivos font/data y resumen de relatos (actualización posterior)
 
-Entrega `416be426337f22f128c5f4d0875167d48738e05c`, con fuente funcional `c2b7cb0dba116485264a8ae86e48635c82706e72`, CAS23 y gates de main acreditados por el recibo final de raíz. Se amplían las mismas tres herramientas de recursos; no hay tres altas nuevas. `file` no es ref de audio: audio conserva sólo media/source. No se aceptan paths del servidor ni URLs y base64 sigue sujeto a límites de transporte. `documentId` no se convierte en blockId: importar con `importOnly` y enlazar mediante block_apply son dos operaciones explícitas, sin atomicidad conjunta inventada. El rollback exterior del compuesto no deja archivo/selección ni receipt consumible. Instalación mantiene CAS+Restablecer sin Undo.
+Entrega `416be426337f22f128c5f4d0875167d48738e05c`, con fuente funcional `c2b7cb0dba116485264a8ae86e48635c82706e72`, CAS23 y gates de main acreditados por el recibo final de raíz. Se amplían las mismas tres herramientas de recursos; no hay tres altas nuevas. `file` no es ref de audio: audio conserva sólo media/source. No se aceptan paths del servidor ni URLs y base64 sigue sujeto a límites de transporte. `documentId` no se convierte en blockId: importar con `importOnly` y enlazar mediante block_apply son dos operaciones explícitas, sin atomicidad conjunta inventada. El rollback exterior del compuesto no deja archivo/selección ni receipt consumible. Instalación mantiene CAS+Restablecer sin Undo. [Pruebas, políticas y límites](../tasks/vvd1095/verification-sdk-asset-files.md).
 
-`wh_writing_manuscripts` añade `includeSummary?:boolean` y `eraId?:string`. Sin includeSummary/false conserva el resultado anterior. Con true, cada resumen incluye `chapterCount`, `wordCount`, `lastChapterUpdatedAt` y `lastChapterId` de capítulos efectivos disponibles del mismo mundo y propietario. La fecha es la última versión de capítulo, no actividad del mundo, cubierta, catálogo ni lectura; incluye todos sus estados y heldBack. Vacío devuelve fecha/ID null, empates usan ID ascendente y fechas legacy inválidas se presentan como no disponibles sin reescribir el valor crudo. La fecha puede retroceder al dejar de estar disponible el último capítulo; ámbito/era inválidos se rechazan.
+`wh_writing_manuscripts` añade `includeSummary?:boolean` y `eraId?:string`. Sin includeSummary/false conserva el resultado anterior. Con true, cada resumen incluye `chapterCount`, `wordCount`, `lastChapterUpdatedAt` y `lastChapterId` de capítulos efectivos disponibles del mismo mundo y propietario. La fecha es la última versión de capítulo, no actividad del mundo, cubierta, catálogo ni lectura; incluye todos sus estados y heldBack. Vacío devuelve fecha/ID null, empates usan ID ascendente y fechas legacy inválidas se presentan como no disponibles sin reescribir el valor crudo. La fecha puede retroceder al dejar de estar disponible el último capítulo; ámbito/era inválidos se rechazan. [Book home y pruebas](../tasks/vvd1095/verification-shared-manuscripts.md#book-home-and-explicit-chapter-update-dates).
 
 ## Worldgen place image boundary
 
@@ -2794,16 +2744,16 @@ For a graphic, use an actual world/key obtained from the existing place tools:
 {"worldId":"<world-id>","key":"<place-key>","style":{"catalogIcon":{"catalog":"writer-map-symbols/1","name":"Castle"},"iconImage":null}}
 ```
 
-The own ID/canonical name and descriptor shape are strict for new writes; unknown imported graphics remain unavailable with their retained fallback, without a read-time rewrite. Omitted model/culture/icon are retained. Realm/road/label/stamp reject even catalog null, while position lock continues to permit styling. Undo remains aggregate `before.edits` through the existing audit/RPC and finite retention, not field inversion or a new history.
+The own ID/canonical name and descriptor shape are strict for new writes; unknown imported graphics remain unavailable with their retained fallback, without a read-time rewrite. Omitted model/culture/icon are retained. Realm/road/label/stamp reject even catalog null, while position lock continues to permit styling. Undo remains aggregate `before.edits` through the existing audit/RPC and finite retention, not field inversion or a new history. [Current verification](../tasks/vvd1095/verification-map-symbol-catalog.md).
 
-MCP Undo remains the existing aggregate `before.edits`, read through the real audit and restored as a whole. It does not preserve all later edits, provide inversion by field or specially synchronize a live open view. The5 MiB audit rotation threshold is not a per-line cap or durable-retention guarantee: only live+predecessor remain. A disk failure can leave the applied mutation without an auditIndex. HTTP/stdio input framing stays at its existing limits; the per-raster5 MiB budget does not promise aggregate capacity. No new stdio session or installed host refresh is inferred from dispatcher/Node checks. record integrated code and the completed root manual/continuity receipts; the repository documentation accompanies this documentation commit.
+MCP Undo remains the existing aggregate `before.edits`, read through the real audit and restored as a whole. It does not preserve all later edits, provide inversion by field or specially synchronize a live open view. The5 MiB audit rotation threshold is not a per-line cap or durable-retention guarantee: only live+predecessor remain. A disk failure can leave the applied mutation without an auditIndex. HTTP/stdio input framing stays at its existing limits; the per-raster5 MiB budget does not promise aggregate capacity. No new stdio session or installed host refresh is inferred from dispatcher/Node checks. [Source, final gates and native documentation](../tasks/vvd1095/verification-place-images.md) record integrated code and the completed root manual/continuity receipts; the repository documentation accompanies this documentation commit.
 
 
 ## Catálogos propios de idioma del SDK
 
 `wh_local_tool_describe` conserva su herramienta y permiso de sólo lectura. Cuando la definición seleccionada declara `locales`, devuelve `locales:{defaultLocale,supported}`; `includeLocaleCatalogs:true` añade `catalogs` JSON propio. Sin declaración, omite `locales`, preservando la salida heredada. `projectId` sigue la versión elegida y `contentHash` inspecciona una candidata compilada exacta sin seleccionarla. No traduce contenido escrito ni cambia estado, pin o idioma de la aplicación.
 
-Ejemplo de argumentos: `{"projectId":"project-id","namespace":"examples.localized-notebook","includeLocaleCatalogs":true}`. No se añade tool, permiso ni comando CLI. La comprobación NativeExecutor→IPC→handler del autor usa un modo especial de sólo lectura; no acredita nuevo transporte stdio externo.
+Ejemplo de argumentos: `{"projectId":"project-id","namespace":"examples.localized-notebook","includeLocaleCatalogs":true}`. No se añade tool, permiso ni comando CLI. La comprobación NativeExecutor→IPC→handler del autor usa un modo especial de sólo lectura; no acredita nuevo transporte stdio externo. [Contrato, atribución y estado de entrega](../tasks/vvd1095/verification-sdk-locale.md).
 
 ## Recorridos opcionales de herramientas fuente
 
@@ -2813,7 +2763,7 @@ Ejemplo de argumentos: `{"projectId":"project-id","namespace":"examples.localize
 {"projectId":"project-id","namespace":"examples.guided-counter","includeTutorialState":true}
 ```
 
-El snapshot ofrece `available`, `active?:{id,step}` y `tours:[{id,revision,status,step}]`. Es una lectura de la ayuda disponible, no una orden para mostrarla. Help y `context.tutorial.show/signal` requieren el host montado; el fake devuelve unavailable sin DOM. No añade tool, permisos, tablas, escrituras de documentos ni reproducción headless de la interfaz. Los tres modos y sus condiciones pertenecen al SDK propio; no implican compatibilidad universal.
+El snapshot ofrece `available`, `active?:{id,step}` y `tours:[{id,revision,status,step}]`. Es una lectura de la ayuda disponible, no una orden para mostrarla. Help y `context.tutorial.show/signal` requieren el host montado; el fake devuelve unavailable sin DOM. No añade tool, permisos, tablas, escrituras de documentos ni reproducción headless de la interfaz. Los tres modos y sus condiciones pertenecen al SDK propio; no implican compatibilidad universal. [API, pruebas Native y recibos de entrega](../tasks/vvd1095/verification-sdk-tours.md).
 
 ## Exportar una ficha guardada del Códex
 
@@ -2833,13 +2783,13 @@ La selección individual reutiliza tres herramientas existentes; no añade tools
 
 Build devuelve HTML de sólo lectura. Export conserva `writes:true` por la salida de archivo: acepta `format:"html"` o `"pdf"`; PDF necesita Desktop y usa el diálogo y escritura productivos. Cancelar el PDF individual devuelve un fallo explícito con `code:"canceled"`, sin afirmar que se haya guardado. La acción normal de Browser abre una vista imprimible mediante un gesto; no demuestra bytes PDF descargados. PNG usa el compositor Desktop existente y puede producir mosaicos; `wh_export_document_image` conserva su contrato genérico anterior.
 
-Los focos Native cubren ejecutor local→IPC→handlers productivos y PDF/PNG reales con atribución separada; no acreditan una nueva sesión stdio externa, nueva clave ni servidor.
+Los focos Native cubren ejecutor local→IPC→handlers productivos y PDF/PNG reales con atribución separada; no acreditan una nueva sesión stdio externa, nueva clave ni servidor. [Contrato, evidencia y recibos de entrega](../tasks/vvd1095/verification-card-export.md).
 
 ## Operaciones del ejemplo de menú contextual
 
 Los menús del host son efímeros y no añaden herramienta MCP ni callbacks a `wh_local_tool_describe`. La definición seleccionada de `examples.context-counter` declara `increment` y `reset`; los botones normales, el menú y `wh_local_tool_call` comparten esas funciones. Describe conserva sus esquemas habituales y no abre una interfaz headless.
 
-La ampliación de submenús conserva esos contratos: `submenu` pertenece sólo a la petición efímera del host. Más acciones → Incrementar y Cuenta → Restablecer reutilizan las funciones y recibos existentes, con IDs de hoja propios (`more-increment`, `count-reset`) que no se convierten en nuevas operaciones MCP. Las acciones planas siguen disponibles. El grabador/fake devuelve `false` y copia metadata anidada sin callbacks; no abre, selecciona ni publica el árbol en describe.
+La ampliación de submenús conserva esos contratos: `submenu` pertenece sólo a la petición efímera del host. Más acciones → Incrementar y Cuenta → Restablecer reutilizan las funciones y recibos existentes, con IDs de hoja propios (`more-increment`, `count-reset`) que no se convierten en nuevas operaciones MCP. Las acciones planas siguen disponibles. El grabador/fake devuelve `false` y copia metadata anidada sin callbacks; no abre, selecciona ni publica el árbol en describe. [API propia y evidencia separada de UI/Native](../tasks/vvd1095/verification-local-tool-submenus.md).
 
 ```json
 {"projectId":"project-id","namespace":"examples.context-counter","documentId":"document-id","operation":"increment","input":{}}
@@ -2847,7 +2797,7 @@ La ampliación de submenús conserva esos contratos: `submenu` pertenece sólo a
 
 El resultado contiene `count` y `receiptId`. `wh_local_tool_state_undo` y `wh_local_tool_state_redo` aceptan ese recibo con el mismo proyecto, namespace, documento y época; conservan los conflictos, readonly y reglas de ámbito existentes. Describe usa proyecto/namespace y sus opciones propias, sin añadir `documentId` por analogía con call. El ejemplo no promete Ctrl+Z ni un historial universal de otros montajes.
 
-Las pruebas Native comprueban ejecutor local→IPC→handlers productivos; no acreditan un nuevo transporte stdio externo, servidor, clave o instalación de paquete. Sin host editable, la API de menú devuelve `false` y deja el evento al navegador; el fake registra sólo metadatos.
+Las pruebas Native comprueban ejecutor local→IPC→handlers productivos; no acreditan un nuevo transporte stdio externo, servidor, clave o instalación de paquete. Sin host editable, la API de menú devuelve `false` y deja el evento al navegador; el fake registra sólo metadatos. [API, pruebas y estado de entrega](../tasks/vvd1095/verification-sdk-context-menus.md).
 
 ## Archivo de recursos: datos y reproducción local
 
@@ -2859,7 +2809,7 @@ El preview de audio/vídeo de Archivo de recursos usa las mismas filas Base que 
 
 La persona navega por Resumen → Producir → Archivo de recursos, pulsa Abrir y después Play en el player nativo visible. No hay tool nuevo para abrirlo o reproducirlo remotamente. `wh_local_audio_control`/status siguen perteneciendo al audio SDK y excluyen este player HTML; su respuesta gesture-required no acredita reproducción en la biblioteca. El soporte de `eraId` ya existente en la lectura de catálogo no transforma esta UI Base en biblioteca por época.
 
-La comprobación de concordancia de IDs/usos usa el dispatcher real, sin nueva ejecución Native, transporte externo o reproducción headless atribuida.
+La comprobación de concordancia de IDs/usos usa el dispatcher real, sin nueva ejecución Native, transporte externo o reproducción headless atribuida. [Uso, límites y evidencia](../tasks/vvd1095/verification-assets-media-preview.md).
 
 ## Shared local-tool defaults
 
@@ -2867,13 +2817,13 @@ La comprobación de concordancia de IDs/usos usa el dispatcher real, sin nueva e
 
 `wh_local_tool_default_update` declares writes and accepts `action: set|undo|redo`. Set requires `value` and the complete `expected` snapshot from get. Undo/Redo require the same key and an exact session `receiptId` returned by the opposite successful preference action. The result is `{snapshot,receiptId}`. The MCP transport may add its normal `_undo` envelope; that is distinct from a preference receipt.
 
-Same-key incompatible changes fail without automatic overwrite; disjoint keys survive and an already-equal desired value is idempotent. A first-set Undo restores absence, even when the internal revisioned record remains. Neither endpoint saves Source notes or applies a favorite automatically. Normal engine/context/readonly checks remain.
+Same-key incompatible changes fail without automatic overwrite; disjoint keys survive and an already-equal desired value is idempotent. A first-set Undo restores absence, even when the internal revisioned record remains. Neither endpoint saves Source notes or applies a favorite automatically. Normal engine/context/readonly checks remain. [Usage, two-key native transport evidence and limits](../tasks/vvd1095/verification-sdk-defaults.md).
 
 ## Colores resueltos de Apariencia
 
 `wh_workspace_appearance_get` conserva `own`, `effective`, `revision` e `inherited` y añade `resolved:{mode,tokens}`. `mode` es `light|dark` según el contraste efectivo, no necesariamente `effective.mode`. `tokens` contiene exactamente nueve claves CSS: `--color-deep`, `--color-surface`, `--color-elevated`, `--color-border`, `--color-border-hover`, `--color-text-primary`, `--color-text-muted`, `--color-text-dim` y `--color-accent-gold`. Proyecto/`eraId` mantienen su significado; una época sin perfil propio hereda Base.
 
-Es la misma lectura readonly: no persiste un predeterminado ni incorpora nueva herramienta o escritor. Save/reset continúan por las operaciones de Apariencia existentes con su CAS. Los avisos explícitos de guardado y despacho se emiten tras confirmar la transacción raíz; una transacción exterior abortada no anuncia un tema provisional. El dato resuelto no acredita que un panel visual ya haya aplicado CSS.
+Es la misma lectura readonly: no persiste un predeterminado ni incorpora nueva herramienta o escritor. Save/reset continúan por las operaciones de Apariencia existentes con su CAS. Los avisos explícitos de guardado y despacho se emiten tras confirmar la transacción raíz; una transacción exterior abortada no anuncia un tema provisional. El dato resuelto no acredita que un panel visual ya haya aplicado CSS. [Contrato y pruebas separadas SDK/MCP/Canvas/Native](../tasks/vvd1095/verification-sdk-theme.md).
 
 ## Persistent model animation presentation
 
@@ -2889,7 +2839,7 @@ Es la misma lectura readonly: no persiste un predeterminado ni incorpora nueva h
 
 Rename rejects `position`, move rejects `label`, and reset rejects clip arguments. Indices/positions must refer to the existing complete inventory. Changed actions return the updated inventory/version and a session receipt. A no-op returns no domain receipt or journal entry; the existing executor still records `writes:true` calls, so generic audit/dispatch behavior remains.
 
-Use `version` as opaque: Base/inherited uses `sha256:…`, own era variants use `variant:N`. Stale edits preserve the winner; read it and deliberately reapply. Native Undo uses the existing authenticated `POST /api/undo {index}` with `_undo.audit_index`, then normal IPC `__undo`. There is **no new `wh_undo` MCP tool**. The session receipt retains only presentation/provenance/version data, without a binary/full document snapshot. A later model change or consumed receipt can make Undo stale; Undo of a first era override returns to current Base inheritance. These are two own native tools, not a facade for another SDK.
+Use `version` as opaque: Base/inherited uses `sha256:…`, own era variants use `variant:N`. Stale edits preserve the winner; read it and deliberately reapply. Native Undo uses the existing authenticated `POST /api/undo {index}` with `_undo.audit_index`, then normal IPC `__undo`. There is **no new `wh_undo` MCP tool**. The session receipt retains only presentation/provenance/version data, without a binary/full document snapshot. A later model change or consumed receipt can make Undo stale; Undo of a first era override returns to current Base inheritance. These are two own native tools, not a facade for another SDK. [Contract, evidence and delivery status](../tasks/vvd1095/verification-model-animation-presentation.md).
 
 Source31c5598664c4f4de14880ae71d65c45530cc78f7 is approved exactly at CAS47 and integrated in Main. Formal and Main runs independently exercised actual two-key stdio transport and normal HTTP Undo; they remain separate from Browser and renderer-abort proofs. Manual/common updates are complete; the separate documentation commit/FF is recorded in ROOT-delivery-final.json.
 
@@ -2905,7 +2855,7 @@ Source31c5598664c4f4de14880ae71d65c45530cc78f7 is approved exactly at CAS47 and 
 
 El mismo writer sirve a UI/MCP y drena escritores pendientes antes de resolver propietario y CAS. Undo normal restaura sólo una calibración todavía actual y conserva metadata concurrente; no hay herramienta MCP wh_undo nueva. Native usa el audit_index y POST /api/undo existentes. Un noop no añade before/recibo de escala ni altera authored/history/revision; el adaptador previo puede adjuntar su puntero genérico _undo a la línea de llamada, cuya Undo se rechaza sin cambiar el mapa. Cancelar el draft UI no llama al writer.
 
-JSON/ZIP/Duplicar conservan estos metadatos y su ausencia tras reset. El canon y los snapshots de generación mantienen su receta; sus datos runtime rehidratan la escala por separado. Las guardas normales de escritura/motor no cambian.
+JSON/ZIP/Duplicar conservan estos metadatos y su ausencia tras reset. El canon y los snapshots de generación mantienen su receta; sus datos runtime rehidratan la escala por separado. Las guardas normales de escritura/motor no cambian. [Pruebas y límites de transporte](../tasks/vvd1095/verification-world-scale.md).
 
 ## Exportación de publicación desde una captura
 
@@ -2921,7 +2871,7 @@ La respuesta incluye proyecto/operación, `capturedAt`, recuentos, `canceled`, `
 
 `wh_publishing_cancel_export` recibe el mismo `projectId`/`jobId`, detiene su Worker PDF propio y devuelve `active`/`canceled`. No cancela otro proyecto/operación ni borra archivos listos. Un identificador terminado/desconocido devuelve `active:false`. El jobId se conoce antes de exportar y una segunda clave puede usarlo mientras la primera llamada sigue pendiente.
 
-Una nueva llamada `wh_publishing_export` **recaptura** el estado persistido; una operación terminada no conserva una copia capturada RPC reutilizable. Reintentar pendientes de la UI sí reutiliza su captura privada, sin DB. No hay un nuevo permiso, motor de jobs persistente o herramienta Undo de exportación. La prueba Native de Root observó catálogo 958 y estas dos herramientas por transporte real; no certifica todo el catálogo.
+Una nueva llamada `wh_publishing_export` **recaptura** el estado persistido; una operación terminada no conserva una copia capturada RPC reutilizable. Reintentar pendientes de la UI sí reutiliza su captura privada, sin DB. No hay un nuevo permiso, motor de jobs persistente o herramienta Undo de exportación. La prueba Native de Root observó catálogo 958 y estas dos herramientas por transporte real; no certifica todo el catálogo. [Evidencia por corte y entrega](../tasks/vvd1095/verification-publishing-batch.md).
 
 La fuente C42 está aprobada exactamente en CAS54 e integrada en Main. El Native fresco de Main usa ejecutor/stdio Main y renderer WT existente tras verificar las 42 tuplas canónicas; no reutiliza pre2 ni el ensayo formal, ni acredita todos los transportes del catálogo.
 
@@ -2945,10 +2895,10 @@ Las herramientas siguientes comparten los flujos normales de Writer. No aceptan 
 
 Fases de incidencia: load,factory,prepare,persist,publish,notify,render,operation. Mensaje fijo del host, tipo finito/count e identidad verificada; sin contenido, argumentos, excepción libre o stack. Dos claves del mismo renderer ven la misma memoria; recargar/cerrar inicia vacío. Retry de carga/vista y repetición explícita de operación conservan su semántica. Source compilado y fallos pre-callback de validación no entran en ese historial. La clasificación writes de clear describe su cambio de memoria, sin añadir una escritura de documentos.
 
-Paquetes59, Trial/Usage60 y errores61 separan firmas, causas, pruebas, dos claves/carga fría, Browser y límites. No equivalencia global del SDK, CRDT/presencia o producción instalada inferidos de estas APIs.
+[Paquetes59](../tasks/vvd1095/verification-sdk-runtime-packages.md), [Trial/Usage60](../tasks/vvd1095/verification-sdk-runtime-trials.md) y [errores61](../tasks/vvd1095/verification-sdk-runtime-errors.md) separan firmas, causas, pruebas, dos claves/carga fría, Browser y límites. No equivalencia global del SDK, CRDT/presencia o producción instalada inferidos de estas APIs.
 
 
-Source draft field projection (task1890): `wh_local_tool_open_document_query` adds optional `source:'saved'|'published'` and `instanceId` for published mode. Omit source to retain the saved, document-deduplicated query. Published mode reads only explicit live Source-host publications, returning one row per instance with typed selected fields; no Save, flush, new storage or phantom headless mount. It stays readonly. The public SDK publisher/query/hooks and the `examples.published-fields` Source share this projection. See the bounded contract and evidence; authenticated transport and Root Brave acceptance have separate receipts.
+Source draft field projection (task1890): `wh_local_tool_open_document_query` adds optional `source:'saved'|'published'` and `instanceId` for published mode. Omit source to retain the saved, document-deduplicated query. Published mode reads only explicit live Source-host publications, returning one row per instance with typed selected fields; no Save, flush, new storage or phantom headless mount. It stays readonly. The public SDK publisher/query/hooks and the `examples.published-fields` Source share this projection. See [the bounded contract and evidence](../tasks/vvd1095/verification-sdk-published-fields.md); authenticated transport and Root Brave acceptance have separate receipts.
 
 
 ### Ephemeral Source presence
@@ -3013,93 +2963,8 @@ Las tres herramientas leen el mismo informe que el panel «Voz por personaje» y
 - `wh_voice_describe` guarda `text` en la ficha y se deshace en la época del recibo. Un texto vacío quita la
   descripción. Si se omite `text`, el modelo global la redacta con las cifras y unas líneas.
 
-## Lectura con reparto
-
-Tres herramientas leen el guion de un capítulo y dos hablan con Boltagon a través del Hub (`boltagon` en la lista de la
-familia). Admiten `eraId`. Las que escriben se deshacen con su recibo.
-
-- `wh_reading_script` (lectura): `writingId`, `onlyDoubtful` opcional. Devuelve el capítulo frase a frase: `kind`
-  (`narration`, `speech`, `thought`), `speaker` y `speakerId`, `attribution` (`tag`, `epithet`, `pronoun`, `beat`, `turn`, `reply`,
-  `continued`, `narrator`, `author`, `model`), `confidence`, `doubtful`, `delivery` (cómo se dice) y `scene` donde empieza una escena.
-  Un hablante sin ficha («la radio», «el cartero») va en `speaker` sin `speakerId`.
-- `wh_reading_set_speaker`: `lines: [{paragraph, characterId}]`; `characterId` admite `narration` (nadie habla) y `text` (como
-  dice el texto). La corrección se guarda en el capítulo (`speakers`) por las palabras de la frase, así que la sigue si el texto cambia.
-- `wh_reading_cast` (lectura): la voz de cada personaje que habla en el capítulo, con `proposed` si aún no está en su ficha, y el
-  catálogo de voces, motores y formatos.
-- `wh_reading_set_voice`: `characterId` o `narrator: true`, con `voice` y `speed`; sin `voice` se quita.
-- `wh_reading_export`: `writingId` y `format` lo encargan; `exportId` dice cómo va y qué ficheros hay.
-
-El sexo del personaje sale del campo de la ficha y, si no lo tiene, de su nombre, su oficio o cómo lo llaman («la farera»).
-
-## Rasgos y mundo compartido
-
-Las partes son `look`, `clothes`, `age`, `voice`, `temper`, `role`, `mood`, `layout` y `other`. Los rasgos del principio salen de los campos de
-la ficha; los cambios se guardan aparte (`CodexEntry.traits.changes`), cada uno desde un capítulo y, si se sabe, desde un párrafo. Admiten `eraId`.
-Las que escriben se deshacen con su recibo.
-
-- `wh_traits` (lectura): `entryId` y, para un punto de la historia, `writingId` (`start` es el principio) y `paragraph`. `traits` trae
-  `{part, trait, value, since?, changeId?}`; `stages`, qué cambia y en qué capítulo.
-- `wh_trait_set`: `entryId`, `trait` y `value`. Sin `writingId` cambia cómo empieza (el campo de la ficha); con él, vale desde ese capítulo.
-  Un `value` vacío dice que ya no lo tiene. `part` hace falta si el nombre del rasgo no la deja clara; `quote` guarda la frase que lo cuenta.
-- `wh_trait_remove`: `entryId` y `changeId`.
-- `wh_trait_findings` (lectura): lo que el texto dice de un personaje, un lugar o un objeto y su ficha no recoge, con `quote`, `writingId`, `paragraph` y `known` (lo que pone la ficha).
-  `entryId` o `writingId` lo limitan; `dismissed: true` trae también lo descartado. Con `model: true` lee además el
-  modelo de la app, que ve lo que las reglas no: ese capítulo si se da `writingId`, y si no, uno tras otro durante un minuto. `unread` dice cuántos le
-  quedan; se vuelve a llamar para seguir. Sus filas llevan `by: "model"` y solo se admiten si la frase está en el párrafo que dicen. Lo leído se guarda
-  en este equipo mientras el texto del capítulo no cambie.
-- `wh_trait_finding_decide`: `findingId` y `keep`; `value` si se quiere con otras palabras.
-- `wh_world_links` (lectura): lo que las demás apps han hecho de la ficha: `made` con `at`, `state` (`ok`, `old`, `until`, `replaced`), `why` y `offer`,
-  y `can_make`, lo que aún se puede hacer. Necesita el Hub.
-- `wh_world_redo`: `id` de un resultado, y `at` para otro momento. Llega como oferta, sin tocar el que hay.
-- `wh_world_decide`: `id` y `keep` (el nuevo o el de antes); `action: accept` da por bueno el que hay y `action: undo` vuelve atrás.
-
-`wh_receive_image` admite `at` (el capítulo del que es el retrato). `__family_things` da `traits.stages` en cada ficha y `__family_material` lee el
-momento de `#at:`.
-
-## Ensayo de escena
-
-Los personajes improvisan una escena desde el texto del autor. Usa el modelo de texto del proyecto; las llamadas que juegan turnos
-o cuentan la escena admiten varios minutos. Todo lo que escribe se deshace con su recibo, y lo ya jugado queda como otra rama.
-
-- `wh_rehearsal_list` (lectura): `writingId` opcional.
-- `wh_rehearsal_create`: `writingId`, `paragraph` (sigue desde ese párrafo; por defecto, el último) y `characters: [{character, who, wants, hides, away}]`, con `who` para quien no tiene ficha;
-  sin ellos entran los que nombra el arranque. `place`, `things`, `teller` y `length` son opcionales. Devuelve con cuántas frases y recuerdos
-  parte cada uno y cuántas frases de su ficha se han dejado fuera por hablar de lo que no sabe o del final.
-- `wh_rehearsal_suggest` (lectura): tres parejas de `wants` y `hides` por personaje, enfrentadas entre sí.
-- `wh_rehearsal_get` (lectura): turnos, quién está, qué quiere ahora cada uno, tomas y medidas. `inner: true` añade lo que piensan, el
-  empujón de cada turno y lo que se devolvió. `what: "file"` con `role` da la ficha entera de un personaje tal como se le manda.
-- `wh_rehearsal_play`: `turns` limita cuántos; sin él llega hasta el corte. `role` da la palabra a uno; `note` es solo para ese turno. `reread` no juega: repasa la escena entera y dice qué turnos no se sostienen (`doNotStand`).
-- `wh_rehearsal_direct`: `kind` `event` (`text`, `heard`), `turn` (`role`, `says`, `does`: un turno escrito a mano), `note` (`role`, `text`; sin `role`, a todos), `goal` (`role`, `wants`, `hides`), `enter` y `exit`.
-- `wh_rehearsal_retry`: el mismo turno otra vez con `note`, o `count` maneras distintas sin ella.
-- `wh_rehearsal_go`: `turn` vuelve a un turno o elige otra manera; `take` cambia de toma. Si deja más de un turno atrás, abre otra toma.
-- `wh_rehearsal_mend`: `says`, `does`, `lie` y `out` de un turno. Lo corregido enseña a ese personaje cómo habla, también en los ensayos siguientes. `bring: [ids]` pone detrás de él turnos de cualquier toma, y la toma de la que vienen los conserva.
-- `wh_rehearsal_tell`: la toma como páginas, en `spoken`, `told` y `close`; `toLookAt` dice qué queda por mirar en cada párrafo.
-- `wh_rehearsal_to_chapter`: los párrafos elegidos, como propuesta en el capítulo.
-- `wh_rehearsal_remove`: descarta el ensayo entero.
-
-`hoard://writer/rehearsal/<id>` abre un ensayo.
-
-## Quién sabe qué
-
-- `wh_knowledge` (lectura): `characterId` y, para parar en una página, `writingId` y `paragraph`. `knows` trae cada pasaje con
-  `how` (`witnessed`, `told`, `said`, `learnt`) y `cannotKnow` los que se cuentan sin que esté delante.
-- `wh_knowledge_check` (lectura): las frases que usan algo que quien habla no puede saber: `line`, `givesAway` (las palabras),
-  `shownIn` (el pasaje, quién estaba) y `certain`. Las dudosas llevan `certain: false`.
-- `wh_knowledge_clear`: `findingId` y `as`: `offpage`, `witnessed` y `deduced` escriben un `learns` en el libro de estado del
-  personaje; `intended` usa la misma marca que `wh_continuity_mark`, con `note`.
-- `wh_voice_similarity` (lectura): parejas de personajes con `accuracy` (parte de las frases que se adivinan sin saber quién
-  habla; el azar es 0,5), `alike`, `traits` lado a lado y `swaps`. Hacen falta 8 parlamentos y 60 palabras por personaje.
-
 ## Radiografía de ritmo
 
-- `wh_book_settings` (lectura) y `wh_book_set` (`settings`, con Deshacer): cómo se compone el manuscrito como libro: `design` (aldina,
-  meseta, bolsillo, ensayo, lamina), `trim`, `size`, `leading`, `open`, `dropCap`, `scene`, `running`, `notes`, preliminares, `imprint`,
-  `cover`, `pictures` (`{clave: top|page|spread}`) y `map` (`{id, spread}`); `wh_book_settings` da las claves de las ilustraciones y los mapas.
-- `wh_book_proofs` (lectura): compone el libro y devuelve las marcas de un corrector con página, capítulo y texto; `fix` en las que
-  tienen un solo arreglo. Admite `writingId`, `kinds` y `limit`.
-- `wh_book_compose` (con Deshacer): ajusta párrafos para quitar marcas de la página; `release: true` quita los ajustes. El texto no cambia.
-- `wh_book_correct` (con Deshacer): lleva al manuscrito las correcciones con `fix`, todas o las de `kinds` y `writingId`.
-- `wh_book_export`: `outputs` con `pdf`, `print`, `cover` y `epub`; devuelve las rutas de los archivos.
 - `wh_pacing` (lectura) admite `eraId`, `writingId` y `outlineId`. `scenes` (por escena: `id` = `<writingId>#<n>`,
   `quote` para encontrarla, `words`, `dialogue`/`narration`/`description` como partes de 1, `action` = verbos de acción
   por 100 palabras de prosa, `sentence` = palabras por frase, `pace` 0…1, `at` = posición 0…1 en el manuscrito),
@@ -3163,19 +3028,3 @@ Hechos fijados: `{"id":"p1","kind":"realm-exists","polity":"realm:2","year":740}
 ```json
 {"worldId":"w1","seed":"cronica","centuries":8,"aggression":0.6,"endYear":1200,"pins":[{"id":"p2","kind":"city-falls","place":"s:17","year":812}]}
 ```
-
-## El cajón y los borradores de una escena
-
-Detalle y límites en [CUTS.md](CUTS.md). Todas llevan `projectId`.
-
-- `wh_cuts_list` (lectura): lo que se ha quitado de los capítulos. `q` busca por palabras y, si responde el codificador de la familia, por sentido.
-  Filtros: `writingId`, `person`, `place`, `tone`, `manner`, `kind`, `by` (`author`, `agent`), `starred`, `returned`, `since`, `until`, `limit`.
-- `wh_cuts_get` (lectura, `id`): el pasaje entero, con lo de antes, lo de después y lo que ocupó su sitio.
-- `wh_cuts_update` (escritura, `wh_undo`): `star`, `note`, `drop`.
-- `wh_cuts_bring_back` (escritura): devuelve el pasaje a su capítulo, o a otro (`writingId`, `near`), en un borrador paralelo.
-- `wh_cuts_begin` (escritura, `wh_undo`): una idea nueva con los pasajes de `ids`.
-- `wh_cuts_collect` (escritura): reúne lo quitado antes de que existiera el cajón, desde el historial, las versiones y los capítulos borrados. Sin `confirm` solo dice cuánto hay.
-- `wh_scene_drafts` (lectura): los borradores de una escena en los que cambió algo que importa.
-- `wh_scene_draft_get` (lectura): la escena en un borrador; con `against`, los cambios entre dos, cada uno con su id.
-- `wh_sentence_history` (lectura): las redacciones anteriores de una frase, con fecha.
-- `wh_scene_mix` (escritura): el arranque de un borrador con el final de otro (`from`) o cambio a cambio (`keep`), en un borrador paralelo.

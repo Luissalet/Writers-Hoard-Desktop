@@ -11,6 +11,7 @@ import {
   Network,
   Plus,
   ScanText,
+  Sparkles,
   Users,
   Waypoints,
 } from 'lucide-react';
@@ -306,7 +307,7 @@ function CausalWorkspace({ projectId, entities, onOpen }: {
         <button
           type="button"
           onClick={() => setBuilderOpen((open) => !open)}
-          className="h-btn"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm text-text-primary hover:border-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
           aria-expanded={builderOpen}
         >
           <Plus size={16} aria-hidden="true" />
@@ -334,7 +335,7 @@ function CausalWorkspace({ projectId, entities, onOpen }: {
               {entities.map((entity) => <option key={entity.key} value={entity.key}>{entity.title}</option>)}
             </select>
           </label>
-          <button type="submit" disabled={saving || !effectiveTargetKey || effectiveSourceKey === effectiveTargetKey} className="h-btn h-btn-1">
+          <button type="submit" disabled={saving || !effectiveTargetKey || effectiveSourceKey === effectiveTargetKey} className="min-h-11 rounded-lg bg-accent-gold px-4 text-sm font-semibold text-deep disabled:opacity-40">
             {saving ? t('creativeLab.saving') : t('creativeLab.add')}
           </button>
         </form>
@@ -655,20 +656,26 @@ export default function CreativeDevelopmentLab({ projectId, entities }: Creative
 
   return (
     <div className="space-y-5">
-      <header>
-        <h3 className="sr-only">{t('creativeLab.title')}</h3>
-        <p className="max-w-3xl text-text-muted">{t('creativeLab.description')}</p>
+      <header className="py-1">
+        <div className="flex items-start gap-3">
+          <Sparkles size={20} className="mt-1 shrink-0 text-accent-gold" aria-hidden="true" />
+          <div>
+            <h3 className="font-serif text-xl font-semibold text-text-primary">{t('creativeLab.title')}</h3>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-text-muted">{t('creativeLab.description')}</p>
+          </div>
+        </div>
       </header>
 
-      <nav aria-label={t('creativeLab.navigation')} className="-mx-2 flex flex-wrap gap-0.5">
+      <nav aria-label={t('creativeLab.navigation')} className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1">
         {LAB_VIEWS.map(({ id, icon: Icon }) => (
           <button
             key={id}
             type="button"
             aria-current={view === id ? 'page' : undefined}
-            aria-pressed={view === id}
             onClick={() => setView(id)}
-            className="h-btn h-btn-0"
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${
+              view === id ? 'bg-elevated font-medium text-accent-gold' : 'text-text-muted hover:text-text-primary'
+            }`}
           >
             <Icon size={15} aria-hidden="true" />
             {t(`creativeLab.view.${id}`)}

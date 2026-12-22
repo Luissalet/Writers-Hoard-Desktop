@@ -1,15 +1,13 @@
-/* One default palette for Tailwind and the readonly resolved-theme reader:
-   the family's look (electron/vendor/hoard-commons/hoard-theme.css) in plain
-   colours. The light one is in lightTheme.css. */
+/* One default palette for Tailwind and the readonly resolved-theme reader. */
 @theme {
-  --color-deep: #212120;
-  --color-surface: #2a2a29;
-  --color-elevated: #343432;
-  --color-border: #3a3a38;
-  --color-border-hover: #5c5c59;
-  --color-text-primary: #ecebe8;
-  --color-text-muted: #c2c1bd;
-  --color-text-dim: #acaba7;
-  --color-accent-gold: #ecb84f;
+  --color-deep: #17191a;
+  --color-surface: #202223;
+  --color-elevated: #2a2d2e;
+  --color-border: #3b3e3e;
+  --color-border-hover: #626560;
+  --color-text-primary: #eeeae2;
+  --color-text-muted: #babcb6;
+  --color-text-dim: #a1a49e;
+  --color-accent-gold: #d5b575;
 }
 :root { color-scheme: dark; }

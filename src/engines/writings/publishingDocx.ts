@@ -15,9 +15,6 @@ interface InlineStyle {
   underline?: boolean;
   monospace?: boolean;
   smallCaps?:boolean;
-  /** Half points and plain hex, as the runs take them. */
-  size?: number;
-  color?: string;
   /** Inside <pre>: newlines and runs of spaces are content, not layout. */
   preformatted?: boolean;
 }
@@ -144,8 +141,6 @@ function inlineChildren(
         underline: style.underline ? {} : undefined,
         font: style.monospace ? 'Courier New' : undefined,
         smallCaps:style.smallCaps,
-        size: style.size,
-        color: style.color,
       }));
       continue;
     }
@@ -164,16 +159,13 @@ function inlineChildren(
         : new docx.FootnoteReferenceRun(id));
       continue;
     }
-    const format = formattingFromElement(node);
     const nextStyle: InlineStyle = {
       ...style,
       bold: style.bold || tag === 'strong' || tag === 'b',
       italics: style.italics || tag === 'em' || tag === 'i',
       underline: style.underline || tag === 'u' || tag === 'a',
       monospace: style.monospace || tag === 'code',
-      smallCaps:format.smallCaps??style.smallCaps,
-      size: format.fontSize ? Math.round(format.fontSize * 2) : style.size,
-      color: /^#[0-9a-f]{6}$/i.test(format.color ?? '') ? format.color!.slice(1) : style.color,
+      smallCaps:formattingFromElement(node).smallCaps??style.smallCaps,
     };
     children.push(...inlineChildren(node.childNodes, docx, notes, images, nextStyle));
   }
@@ -308,8 +300,7 @@ function tableBlocks(
 ): BlockChild[] {
   const rows = rowElements(element);
   if (rows.length === 0) return blocksFromChildren(element, docx, context);
-  // Two texts side by side are columns, not a grid.
-  const border = element.hasAttribute('data-wh-bilingual') ? { style: docx.BorderStyle.NONE, size: 0, color: 'auto' } : { style: docx.BorderStyle.SINGLE, size: 1, color: '999999' };
+  const border = { style: docx.BorderStyle.SINGLE, size: 1, color: '999999' };
   return [new docx.Table({
     width: { size: 100, type: docx.WidthType.PERCENTAGE },
     borders: {

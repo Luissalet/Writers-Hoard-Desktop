@@ -113,14 +113,6 @@ export async function getBeatCountsByOutline(projectId: string): Promise<Record<
   return counts;
 }
 
-/** Where each line stands, written in one go: whom it hangs from, its level and its place. */
-export async function placeBeats(rows: ReadonlyArray<Pick<OutlineBeat, 'id' | 'parentId' | 'level' | 'order'>>): Promise<void> {
-  await db.transaction('rw', db.outlineBeats, async () => {
-    const updatedAt = Date.now();
-    for (const { id, parentId, level, order } of rows) await db.outlineBeats.update(id, { parentId, level, order, updatedAt });
-  });
-}
-
 export async function reorderBeats(outlineId: string, orderedIds: string[]): Promise<void> {
   await reorderItems('outlineBeats', 'outlineId', outlineId, orderedIds);
 }

@@ -67,15 +67,11 @@ function testManifestHandlerParity(): void {
   // Each must remain a write, and a new removal API requires updating this
   // contract rather than silently entering a reading catalogue.
   const scopedRemovals = new Set([
-    // One change of a trait in a card, and a rehearsal with its takes; wh_undo puts either back.
-    'wh_trait_remove', 'wh_rehearsal_remove',
     'wh_model_remove', 'wh_sheet_delete', 'wh_delete_codex_template', 'wh_local_tool_block_remove',
     'wh_annotation_remove_reply', 'wh_annotation_delete',
     'wh_table_remove_column', 'wh_codex_option_list_delete', 'wh_wiki_profile_delete', 'wh_workspace_theme_delete',
     // A line of a character's state ledger, inside their Codex card; undone like any other card edit.
     'wh_state_ledger_remove',
-    // An invented reader with their notes, and a relief model kept on its world row. Each leaves its receipt: wh_undo puts them back whole.
-    'wh_beta_reader_remove', 'wh_remove_relief_model',
     // A cartographer plate kept on its world row; wh_undo puts it back.
     'wh_remove_in_world_map',
   ]);

@@ -98,7 +98,7 @@ const ALL_ENGINES = [
   'writings', 'codex', 'timeline', 'outline', 'notes', 'diary', 'seeds',
   'relationships', 'character-arc', 'biography', 'dialog-scene', 'board',
   'gallery', 'maps', 'storyboard', 'video-planner', 'scrapper', 'annotations',
-  'pov-audit', 'writing-stats', 'worldgen', 'real-atlas', 'inquiry', 'beta-reading', 'translation',
+  'pov-audit', 'writing-stats', 'worldgen', 'real-atlas', 'inquiry', 'beta-reading',
 ];
 
 async function createScratchProject(engines: readonly string[] = ALL_ENGINES): Promise<string> {
@@ -1618,28 +1618,6 @@ async function runBetaReadingChecks(h: Harness, projectId: string): Promise<void
       refused = err instanceof BridgeError && err.code === 'bad-args';
     }
     expect(refused, 'a nonsense status was accepted');
-  });
-
-  // Without the model: who reads, and that nobody claims to know a page they have not read.
-  await h.step('beta readers: a group is proposed, changed, removed and brought back', async () => {
-    const seen = await call('wh_beta_readers_propose', { projectId, size: 3, preview: true });
-    expect((seen.readers as unknown[]).length === 3 && await db.betaReaders.where({ projectId }).count() === 0, 'a preview left readers behind');
-    const made = await call('wh_beta_readers_propose', { projectId, size: 3 });
-    const names = (made.readers as Array<{ id: string; name: string }>);
-    expect(new Set(names.map(({ name }) => name)).size === 3, 'three different readers were not proposed');
-    const changed = await call('wh_beta_reader_save', { projectId, readerId: names[0].name, memory: 1, resting: true });
-    expect(pick(changed, 'memory') === 1 && pick(changed, 'resting') === true, 'the reader was not changed by name');
-    const own = await call('wh_beta_reader_save', { projectId, name: 'Selftest Reader', patience: 9 });
-    expect(pick(own, 'patience') === 5, 'a level out of range was kept');
-    const removed = await call('wh_beta_reader_remove', { projectId, readerId: String(pick(own, 'id')) });
-    expect(pick(removed, 'deleted') === true && !(await db.betaReaders.get(String(pick(own, 'id')))), 'the reader was not removed');
-    const group = await call('wh_beta_readers', { projectId });
-    expect((group.readers as unknown[]).length === 3, 'the group does not list its readers');
-    const reading = await call('wh_beta_reading', { projectId });
-    expect((reading.findings as unknown[]).length === 0, 'readers who have not read anything said something');
-    let refused = false;
-    try { await call('wh_beta_ask', { projectId, readerId: names[1].name, question: 'Why?' }); } catch (err) { refused = err instanceof BridgeError && err.code === 'bad-args'; }
-    expect(refused, 'a reader answered about a book they have not opened');
   });
 }
 

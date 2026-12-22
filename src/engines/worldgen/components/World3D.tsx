@@ -252,7 +252,7 @@ const MESH_STEPS = [512, 1024, 1536];
  * resolver. Intenté renderizar la pintura para la ventana de la cámara y el
  * agua pintada dejó de caer sobre el cauce excavado en el terreno, de una forma
  * que no supe encontrar razonando y que no puedo mirar desde donde trabajo.
- * Quitado del todo antes que dejado a medias.
+ * Quitado del todo antes que dejado a medias. Ver tasks/todo-2d-satelite.md.
  */
 const VIEWPORT_REPORT_MS = 180;
 
@@ -3884,7 +3884,7 @@ export default function World3D({
                 title={t('worldgen.hints.button')}
                 className={`pointer-events-auto w-6 h-6 rounded-full border text-[12px] font-semibold shadow-lg shadow-black/50 backdrop-blur-sm transition ${
                   hintsOpen
-                    ? 'wh-chosen'
+                    ? 'bg-accent-gold/20 border-accent-gold/60 text-accent-gold'
                     : 'bg-[#0b0e14]/92 border-white/20 text-white/70 hover:text-white'
                 }`}
               >?</button>

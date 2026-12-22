@@ -112,9 +112,9 @@ export async function testSessionPlanner(): Promise<string[]> {
     });
     await until(() => !!q('session-fields'), 'session strip');
     // Pick the plain outline's card and mark it.
-    const card = [...document.querySelectorAll('.wh-docs-row button small')].filter(note => note.textContent?.includes(t('outline.session.badge')));
+    const card = all('outline-session-badge');
     assert(card.length === 2, `two session badges on the cards, got ${card.length}`);
-    const novelCard = [...host.querySelectorAll<HTMLElement>('.wh-docs-row button')].find(element => element.textContent?.includes('Novela'));
+    const novelCard = [...host.querySelectorAll<HTMLElement>('[role="button"]')].find(element => element.textContent?.includes('Novela'));
     await click(novelCard ?? null, 'open the plain outline');
     await until(() => (q('session-toggle') as HTMLInputElement | null)?.checked === false && !q('session-date'), 'plain outline shows an unchecked toggle');
     await click(q('session-toggle'), 'mark as session');

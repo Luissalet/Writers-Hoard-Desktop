@@ -40,8 +40,6 @@ const writingsEngine: EngineDefinition = {
     judgeRuns: 'id, projectId, writingId, mode, status, createdAt',
     judgeFindings: 'id, projectId, writingId, runId, lensId, mode, status, createdAt',
     referencePins: 'id, projectId',
-    rehearsals: 'id, projectId, writingId, updatedAt',
-    rehearsalBeats: 'id, projectId, rehearsalId',
   },
   component: WritingsEngine,
 };
@@ -120,8 +118,6 @@ registerBackupStrategy({
     'judgeRuns',
     'judgeFindings',
     'referencePins',
-    'rehearsals',
-    'rehearsalBeats',
   ],
   async exportProject({ zip, projectId, projectDir }) {
     await exportManuscriptSourceBackup({ zip, projectId, projectDir });
@@ -146,14 +142,6 @@ registerBackupStrategy({
     // The reference panel's pins ("Consultar"): small, one row per chapter.
     const pins = await db.referencePins.where('projectId').equals(projectId).toArray();
     if (pins.length > 0) zip.file(`${projectDir}/writings/_reference_pins.json`, JSON.stringify(pins));
-    const [rehearsals, beats] = await Promise.all([
-      db.rehearsals.where('projectId').equals(projectId).toArray(),
-      db.rehearsalBeats.where('projectId').equals(projectId).toArray(),
-    ]);
-    if (rehearsals.length > 0) {
-      zip.file(`${projectDir}/writings/_rehearsals.json`, JSON.stringify(rehearsals));
-      zip.file(`${projectDir}/writings/_rehearsal_beats.json`, JSON.stringify(beats));
-    }
   },
   async inspectImport({ zip, projectDir, projectId }) {
     const folder = `${projectDir}/writings/`;
@@ -195,17 +183,6 @@ registerBackupStrategy({
       throw new Error(`Expected "${pinsPath}" to contain a JSON array.`);
     }
     sections.push({ table: 'referencePins', path: pinsPath, rows: pins ?? [] });
-    for (const [table, filename] of [
-      ['rehearsals', '_rehearsals.json'],
-      ['rehearsalBeats', '_rehearsal_beats.json'],
-    ] as const) {
-      const path = `${folder}${filename}`;
-      const rows = await readBackupJson<unknown>(zip, path);
-      if (rows !== null && !Array.isArray(rows)) {
-        throw new Error(`Expected "${path}" to contain a JSON array.`);
-      }
-      sections.push({ table, path, rows: rows ?? [] });
-    }
     // Personal-library rows live once at the archive root in a full backup.
     // A project archive inventories these as empty so an attacker cannot use a
     // project folder to write global data through an engine strategy.
@@ -268,10 +245,6 @@ registerBackupStrategy({
     if (findings?.length) await db.judgeFindings.bulkPut(findings);
     const pins = await readBackupJson<import('@/services/codexReference/pins').ReferencePinRow[]>(zip, `${folder}_reference_pins.json`);
     if (pins?.length) await db.referencePins.bulkPut(pins);
-    const rehearsals = await readBackupJson<import('./rehearsal/types').Rehearsal[]>(zip, `${folder}_rehearsals.json`);
-    if (rehearsals?.length) await db.rehearsals.bulkPut(rehearsals);
-    const beats = await readBackupJson<import('@/services/rehearsal/store').BeatRow[]>(zip, `${folder}_rehearsal_beats.json`);
-    if (beats?.length) await db.rehearsalBeats.bulkPut(beats);
   },
 });
 

@@ -7,7 +7,7 @@ import { testConnection } from '@/services/aiService';
 import { toast } from '@/components/common/toast';
 import { t } from '@/i18n/useTranslation';
 import { aiApi } from '@/services/aiRuntime/client';
-import { BUILTIN_HUB_ID, BUILTIN_OLLAMA_ID } from '@/services/aiRuntime/constants';
+import { BUILTIN_OLLAMA_ID } from '@/services/aiRuntime/constants';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
 
 /**
@@ -23,9 +23,7 @@ async function migrateLegacyAiSettings(config: AiConfig): Promise<void> {
   try {
     if (await api.legacyMigrated()) return;
     const defaults = await api.getDefaults();
-    // A profile nobody configured keeps the family's model as its default.
-    const untouched = config.provider === DEFAULT_AI_CONFIG.provider && config.baseUrl === DEFAULT_AI_CONFIG.baseUrl && config.model === DEFAULT_AI_CONFIG.model;
-    if (!untouched && (!defaults.chat || defaults.chat.connectionId === BUILTIN_HUB_ID)) {
+    if (!defaults.chat) {
       if (config.provider === 'local') {
         await api.setDefault('chat', { connectionId: BUILTIN_OLLAMA_ID, modelId: config.localModel });
       } else if (config.baseUrl) {

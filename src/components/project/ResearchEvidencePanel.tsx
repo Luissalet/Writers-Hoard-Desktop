@@ -11,8 +11,8 @@ import FamilyLink from '@/components/family/FamilyLink';
 import { useDeepLinkParam } from '@/engines/_shared/useDeepLinkParam';
 import SourceGradeControls from './SourceGradeControls';
 
-const field = 'h-campo w-full';
-const button = 'h-btn';
+const field = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-gold';
+const button = 'inline-flex items-center justify-center rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline focus-visible:outline-accent-gold disabled:opacity-50';
 const blank: EvidenceInput = { statement: '', quote: '', locator: '', notes: '', kind: 'fact', status: 'pending' };
 type EvidenceRow = { citation: Citation; evidence: ResearchEvidence };
 

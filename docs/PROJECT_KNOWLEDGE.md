@@ -398,13 +398,6 @@ The plate uses cartography themes and exports SVG, PNG and single-page PDF. The
 Codex backlink follows the linked entry in the same era. Local manuscript
 insertion places a raster copy at the start of a chapter.
 
-Printed relief models are recipes kept in the world row (`reliefModels`, modules
-in src/engines/worldgen/relief): a crop, the modeller's options and optionally
-the story. `source.ts` builds the `place/relief` package from a regional sheet,
-`fromPicture.ts` proposes a relief for a drawn map, `store.ts` computes the
-revision from the edits that fall on the piece, and `made.ts` asks the family
-Hub to make the solid and whether it is still current.
-
 The world viewport is shared across 2D, 3D, and regional sheets. Semantic zoom
 uses planetary, continental, regional, and local tiers with hysteresis,
 deterministic label decluttering, and tier-specific feature budgets. Close
@@ -677,23 +670,6 @@ overwritten or treated as disposable.
   ids inside, so backups and duplicates carry it as is.
 - `WritingsView` reads `&quote=` on `?writing=` deep links and selects that passage (same path as the Judge).
 
-## Reading with a cast and who knows what
-
-- Script: `voice/dialogue.ts` `readChapter` splits every paragraph into narration, speech and thought spans and settles who
-  says each line (tag, epithet, pronoun with `voice/gender.ts`, beat, turn, reply, continued); under `SURE` it is only a
-  `guess`. `voice/script.ts` turns that into sentences with delivery and pauses. Corrections are `Writing.speakers`
-  (`SpeakerMark`: first words plus occurrence), resolved by `resolveMarks` after edits.
-- `services/reading/`: `chapter.ts` (one `ChapterReading` for the bar, the panel and the bridge), `boltagon.ts` (typed calls
-  through `family:call`, audio through the `family:readingAudio` IPC in `electron/readingAudio.ts`), `speechDriver.ts`
-  (`CastSpeechDriver` for `ReadAloudController`: asks a few sentences ahead and lets Boltagon cache by text and voice),
-  `ops.ts` (writes with receipts), `doubts.ts` (the model, only for doubtful lines and findings).
-- Storage: `CodexEntry.readingVoice`, `Project.readingCast`, `Writing.speakers`, `Writing.narratorId`. No Dexie version.
-  Project copy and JSON import remap them with the state ledger (`continuity/ledger.ts` `remapSpeakers`, `remapReadingCast`).
-- Knowledge: `continuity/knowledge.ts` `readKnowledge` derives scenes, presence and hearers from the same `readChapter`; it
-  stores nothing. A cleared finding is a `learns` ledger line (`how`, `quote`) or the usual intended mark, so there is one truth.
-- UI in `writings/components/reading/`; the page marks are a ProseMirror decoration plugin (`followPlugin.ts`), never content.
-- Tests: `npm run test:reading` (`tests/reading-logic.ts`, `tests/reading.browser.tsx`, chapter in `tests/fixtures/readingChapter.ts`).
-
 ## Pacing x-ray
 
 - Pure core `src/engines/writings/pacing/pacing.ts`: `splitScenes` (break lines), `measure` (dialogue through the
@@ -805,25 +781,15 @@ packaging warning remains. QA, manual and repository documentation are complete;
 Git integration remains pending.
 Installation, the real user profile and total feature parity are not certified.
 
-Manual update used the required document revision and exact content readback; The final
-composed limits are in final verification.
+The packaged CPU probe resolves Transformers, ONNX common/node 1.30.0 and sharp,
+creates a native 2x2 canvas, and finds both local classifier bundles and four
+native engines. This is dependency availability, not model-inference proof.
+Evidence lives under `D:/LocalAI/projectlesswork/`: `worldcraft1041-vvd-suite-corrected-final.log`,
+`worldcraft1041-critical-final-composed.log`, the final-composed build/budget/lint/
+conformance logs, production audit JSON, document-service native log, package-dir
+and packaged-smoke logs, and `worldcraft1041-packaged-dependencies.json`.
+Earlier failed runs and bounded independent reviews remain historical evidence.
 
-## Scene rehearsal
-
-- `engines/writings/rehearsal/` is pure (no database, no window; the same code runs in the app, in tests and from a script):
-  `tree.ts` (a rehearsal is a tree of beats, a take is the way to its head, `stageAt` reads who is there, what each one
-  wants and what they have been told off that way, and `spliced` puts turns of any take after one of another), `wall.ts` (what each character has taken in, `leaksIn` on the exact text of
-  every call and `slipsIn` for a line that knows too much), `prompts.ts`, `parse.ts`, `cards.ts` (one nudge per turn, dealt from
-  the state of the scene and a seed), `vices.ts`, `stock.ts` and `reader.ts` (patterns, stock lines of trailers and television drama held against the dialogue of novels, and context
-  faults such as handing the last line back; a line goes back twice at most, then
-  it is trimmed), `engine.ts` (`playTurn`, `play`, `direct`, `otherWays`), `narrate.ts` and `style.ts` (pages in the author's
-  narration, checked paragraph by paragraph), `measure.ts` (blind attribution, leaks, repetition, distance between takes).
-- One call per character, all of them at once; whoever cannot wait gets the floor and the rest keep what they noticed in
-  `Beat.others`. The director sees everything and answers with numbers, places and card ids only, so it cannot leak. It reads while
-  the next turn is being played.
-- `services/rehearsal/`: `store.ts` (tables `rehearsals` and `rehearsalBeats`; a beat is added or mended, never removed),
-  `brief.ts` (a character's file at a page: the card without what they do not know, lines before the page, `characterKnowledge` without
-  other people's thoughts; `tellersOf` finds whose “I” a first-person chapter is in, `presentIn` who is in the room), `session.ts` (one running rehearsal shared by the screen and the bridge), `model.ts` (the project's
-  text route, `effort: off`), `chapter.ts` (a family proposal; tracked insertions where there are none), `voices.ts` (Boltagon).
-- UI in `writings/components/rehearsal/`; the address `?writing=<id>&rehearsal=<id|new>&at=<paragraph>` opens it over the chapter.
-- Tests: `npm run test:rehearsal` (`tests/rehearsal-logic.ts`, `tests/rehearsal.browser.tsx`, actors in `tests/fixtures/pretendActors.ts`).
+Manual update used the required document revision and exact content readback;
+see `../tasks/evidence/worldcraft1041-manual-verification.json`. The final
+composed limits are in [final verification](../tasks/worldcraft1041-final-verification.md).

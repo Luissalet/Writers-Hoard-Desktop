@@ -27,7 +27,6 @@ import WorldCoverPanel from './WorldCoverPanel';
 import { worldCoverCopy } from '../worldCoverCopy';
 
 const InWorldMapPanel = lazy(() => import('../inWorldMaps/InWorldMapPanel'));
-const ReliefPanel = lazy(() => import('../relief/ReliefPanel'));
 
 export default function WorldgenEngine({ projectId }: EngineComponentProps) {
   const scope = useWorldEraScope(projectId);
@@ -192,24 +191,19 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
       navigate(pathname + '?' + query);
     }}>
     {({ requestChange: guard }) => { guardRef.current = guard; return <div className="space-y-4" data-testid="worldgen-engine">
-      <CollectionDashboard
-        icon={Mountain}
-        title={t('worldgen.yourWorlds')}
-        itemNoun={t('worldgen.itemNoun')}
-        items={worlds}
-        activeId={activeWorldId}
-        onSelect={id => { void requestChange(() => setActiveWorldId(id)); }}
-        onCreate={handleCreate}
-        onRename={(id, title) => editWorld(id, { title })}
-        onDelete={handleDelete}
-        placeholder={t('worldgenEngine.namePlaceholder')}
-        preview={item => item.coverImage || item.thumbnail ? { src: item.coverImage || item.thumbnail!, alt: worldCoverCopy(locale).preview(item.title) } : null}
-      />
-
       {loading && worlds.length === 0 && <EngineSpinner />}
       {error && <ReadErrorNotice onRetry={refresh} retrying={refetching} />}
-      {activeWorld?.originWorldId && worlds.some(item => item.id === activeWorld.originWorldId) &&
+      {worlds.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex min-w-0 items-center gap-2 text-text-primary">
+          <Mountain size={19} className="shrink-0 text-accent-gold" />
+          <span className="sr-only">{t('worldgen.itemNoun')}</span>
+          <select value={activeWorldId} onChange={event => { const id = event.target.value; void requestChange(() => setActiveWorldId(id)); }} className="min-w-0 max-w-full rounded-lg border border-border bg-surface px-3 py-2 text-base font-semibold">
+            {worlds.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+        </label>
+        {activeWorld?.originWorldId && worlds.some(item => item.id === activeWorld.originWorldId) &&
           <button onClick={() => { void requestChange(() => setActiveWorldId(activeWorld.originWorldId!)); }} className="text-sm text-accent-gold underline underline-offset-4">{worldWorkspaceCopy(locale).openOriginal}</button>}
+      </div>}
       <WorldDomainCreatePanel
         key={`create:${projectId}:${scope.eraId ?? ''}:${activeWorldId}`}
         scope={scope}
@@ -221,7 +215,6 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
           <Suspense fallback={null}>
             <InWorldMapPanel key={worldRuntimeKey(activeWorld.id, scope.eraId)} scope={scope} row={activeWorld}
               target={activeWorld.inWorldMaps?.some(map => map.id === requestedPlate) ? requestedPlate : null} clearTarget={dismissPlateTarget} />
-            <ReliefPanel key={`relief:${worldRuntimeKey(activeWorld.id, scope.eraId)}`} scope={scope} row={activeWorld} />
           </Suspense>
           <WorldView
             key={worldRuntimeKey(activeWorld.id, scope.eraId)}
@@ -253,6 +246,18 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
         </>
       )}
 
+      <CollectionDashboard
+        icon={Mountain}
+        title={t('worldgen.yourWorlds')}
+        itemNoun={t('worldgen.itemNoun')}
+        items={worlds}
+        activeId={activeWorldId}
+        onSelect={id => { void requestChange(() => setActiveWorldId(id)); }}
+        onCreate={handleCreate}
+        onDelete={handleDelete}
+        placeholder={t('worldgenEngine.namePlaceholder')}
+        preview={item => item.coverImage || item.thumbnail ? { src: item.coverImage || item.thumbnail!, alt: worldCoverCopy(locale).preview(item.title) } : null}
+      />
     </div>; }}
     </MapToolWorkspace>
   );

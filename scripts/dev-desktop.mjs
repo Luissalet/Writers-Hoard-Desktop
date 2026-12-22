@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { rendererIsBuilt } from './build-renderer.mjs';
+import { createServer } from 'vite';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, '..');
@@ -60,41 +60,20 @@ async function main() {
   if (bridgePortIndex !== -1 && (!Number.isInteger(bridgePort) || bridgePort < 1024 || bridgePort > 65535)) {
     throw new Error('Choose a bridge port between 1024 and 65535.');
   }
-  // Prepare the owned document executable before any renderer can use it. Without a Rust toolchain
-  // (another machine, a travel copy) Writer still opens: only what needs that executable is missing.
-  await new Promise(resolve => {
-    const skipped = reason => {
-      console.warn(`[desktop] document engine not rebuilt (${reason}); continuing with what is there`);
-      resolve();
-    };
+  // Prepare the owned document executable before any renderer can use it.
+  await new Promise((resolve, reject) => {
     const builder = spawn(process.execPath, [path.join(scriptDirectory, 'build-document-engine.mjs')], {
       cwd: projectRoot,
       stdio: 'inherit',
       windowsHide: true,
     });
-    builder.once('error', error => skipped(error.message));
-    builder.once('close', code => code === 0 ? resolve() : skipped(`exit ${code}`));
+    builder.once('error', reject);
+    builder.once('close', code => code === 0 ? resolve() : reject(new Error(`Document build failed (${code}).`)));
   });
   // Bundle main + preload before starting the renderer. Importing the build
   // module is equivalent to `npm run electron:build` but keeps one process tree.
   await import('../electron/build.mjs');
 
-  // The renderer's server forwards this app's things to the bridge.
-  if (bridgePort) process.env.WH_AIBRIDGE_PORT = String(bridgePort);
-  // From the Hub nobody is editing this program: the built window opens at once and does not reload under
-  // what is being written when a source changes. Out of date, it opens as before and is built meanwhile.
-  const built = hubLaunch && await rendererIsBuilt();
-  const rendererUrl = built ? `http://127.0.0.1:${process.env.WH_RENDERER_PORT || 5174}` : await serveSources();
-  console.log(`[desktop] renderer ${built ? 'built, at' : 'ready at'} ${rendererUrl}`);
-  startElectron(rendererUrl, built);
-  if (hubLaunch && !built) {
-    const builder = spawn(process.execPath, [path.join(scriptDirectory, 'build-renderer.mjs')], { cwd: projectRoot, stdio: 'inherit', windowsHide: true });
-    builder.once('error', error => console.warn(`[desktop] window not built (${error.message})`));
-  }
-}
-
-async function serveSources() {
-  const { createServer } = await import('vite');
   devServer = await createServer({
     root: projectRoot,
     configFile: path.join(projectRoot, 'vite.config.ts'),
@@ -121,10 +100,9 @@ async function serveSources() {
 
   // strictPort keeps the configured port; still pass the URL Vite reports
   // rather than assuming it.
-  return resolvedDevUrl(devServer);
-}
+  const rendererUrl = resolvedDevUrl(devServer);
+  console.log(`[desktop] renderer ready at ${rendererUrl}`);
 
-function startElectron(rendererUrl, built) {
   // Extra Electron switches for a development session, e.g.
   //   WH_ELECTRON_ARGS=--remote-debugging-port=9222 node scripts/dev-desktop.mjs
   // so the renderer can be driven from a devtools-protocol client while it runs.
@@ -137,7 +115,7 @@ function startElectron(rendererUrl, built) {
       ...process.env,
       ...(hubLaunch ? { WH_HUB_LAUNCH: '1' } : {}),
       ...(bridgePort ? { WH_AIBRIDGE_PORT: String(bridgePort) } : {}),
-      ...(built ? { WH_SERVE_BUILT: '1' } : { NODE_ENV: 'development' }),
+      NODE_ENV: 'development',
       ELECTRON_RENDERER_URL: rendererUrl,
     },
     stdio: 'inherit',

@@ -8,7 +8,6 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   'faustus:request': ['main'],
   'faustus:cancel': ['main'],
   'window:openMenu': ['main'],
-  'window:look': ['main'],
   'media:saveTeleprompterMp4': ['main'],
   'media:compressAsset': ['main'],
   'media:cancelCompress': ['main'],
@@ -29,7 +28,6 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   'media:cancelVoiceTranscript': ['main'],
   'export:scriptToPdf': ['main'],
   'export:writeBetaPackage': ['main'],
-  'export:writeEdition': ['main'],
   // Automatic backup. The main window builds the archive from the database it
   // owns and hands main the finished bytes; main owns the directory, the file
   // name and the rotation, and is the only side that touches the disk. The
@@ -85,17 +83,6 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   // Handing a character, a storyboard or a story world to another family app
   // through the hub, and recording the link: four allowed tools (electron/familyCall.ts).
   'family:call': ['main'],
-  'family:job': ['main'],
-  // The audio of the reading with a cast, and starting the app that speaks it (electron/readingAudio.ts).
-  'family:readingAudio': ['main'],
-  'family:readingStart': ['main'],
-  // What the other apps have made of a card, through the hub: a few fixed routes (electron/familyWorld.ts).
-  'family:world': ['main'],
-  'family:worldPicture': ['main'],
-  // The manuscript set as a book (electron/press).
-  'press:run': ['main'],
-  'press:keep': ['main'],
-  'press:show': ['main'],
   'fiction:status': ['main'],
   'fiction:setModule': ['main'],
   'fiction:request': ['main'],
@@ -109,9 +96,6 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   'family:pendingOpen': ['main'],
   'family:open': ['main'],
   'family:recall': ['main'],
-  // An agent's proposed changes to the open chapter or card, kept or discarded
-  // by the author (electron/aibridge/familyProposals.ts).
-  'proposals:call': ['main'],
   // Closing the window. `beforeunload` cannot ask this question in Electron —
   // its preventDefault silently cancels the close and shows nothing — so main
   // owns the veto and asks the renderer that owns the unsaved text.

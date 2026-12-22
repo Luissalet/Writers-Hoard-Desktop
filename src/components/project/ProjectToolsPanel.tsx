@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import {
   BookTemplate,
+  Bot,
   Clipboard,
   Download,
   FileOutput,
@@ -72,9 +73,9 @@ interface ToolsData {
   receipts: ConversionReceipt[];
 }
 
-const fieldClass = 'h-campo w-full';
-const buttonClass = 'h-btn';
-const primaryClass = 'h-btn h-btn-1';
+const fieldClass = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary outline-none focus:border-accent-gold';
+const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold disabled:opacity-50';
+const primaryClass = 'inline-flex items-center justify-center gap-2 rounded-lg bg-accent-gold px-3 py-2 text-sm font-medium text-background transition hover:brightness-110 disabled:opacity-50';
 
 async function loadToolsData(projectId: string): Promise<ToolsData> {
   const [project, recipes, citations, profiles, writings, notes, diary, snapshots, receipts] = await Promise.all([
@@ -495,7 +496,7 @@ function Templates({ data }: { data: ToolsData }) {
         {data.recipes.map(recipe => (
           <section key={recipe.id} className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-start gap-3">
-              <BookTemplate className="mt-0.5 text-text-dim" size={16} aria-hidden="true" />
+              <BookTemplate className="text-accent-gold" size={20} />
               <div className="min-w-0 flex-1">
                 <h3 className="font-medium text-text-primary">{builtInText[recipe.id]?.name ?? recipe.name}</h3>
                 <p className="mt-1 text-sm text-text-muted">{builtInText[recipe.id]?.description ?? recipe.description}</p>
@@ -518,8 +519,8 @@ function Templates({ data }: { data: ToolsData }) {
               )}
             </div>
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => void apply(recipe, 'merge')} className={buttonClass}>{t('projectTools.templates.addTools')}</button>
-              <button type="button" onClick={() => void apply(recipe, 'replace')} className="h-btn h-btn-0">{t('projectTools.templates.replace')}</button>
+              <button type="button" onClick={() => void apply(recipe, 'merge')} className={primaryClass}>{t('projectTools.templates.addTools')}</button>
+              <button type="button" onClick={() => void apply(recipe, 'replace')} className={buttonClass}>{t('projectTools.templates.replace')}</button>
             </div>
           </section>
         ))}
@@ -559,7 +560,7 @@ function Publishing({ data }: { data: ToolsData }) {
         {data.profiles.map(profile => (
           <section key={profile.id} className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-start gap-3">
-              <FileOutput className="mt-0.5 text-text-dim" size={16} aria-hidden="true" />
+              <FileOutput className="text-accent-gold" size={20} />
               <div className="flex-1">
                 <h3 className="font-medium text-text-primary">{profile.name}</h3>
                 <p className="mt-1 text-sm text-text-muted">
@@ -581,7 +582,7 @@ function Publishing({ data }: { data: ToolsData }) {
               </button>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setStudio({ variant: 'edit', profile })} className={buttonClass}>
+              <button type="button" onClick={() => setStudio({ variant: 'edit', profile })} className={primaryClass}>
                 <FileOutput size={14} /> {t('projectTools.publishing.openStudio')}
               </button>
             </div>
@@ -644,7 +645,7 @@ function GroundedAi({ projectId }: { projectId: string }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
       <section className="rounded-xl border border-border bg-surface p-5">
-        <div className="flex items-center gap-2"><h3 className="font-serif font-semibold text-text-primary">{t('projectTools.ai.privacy')}</h3></div>
+        <div className="flex items-center gap-2"><Bot className="text-accent-gold" size={20} /><h3 className="font-serif font-semibold text-text-primary">{t('projectTools.ai.privacy')}</h3></div>
         <p className="mt-2 text-sm text-text-muted">{t('projectTools.ai.privacyDetail')}</p>
         <div className="mt-5 space-y-4">
           {[

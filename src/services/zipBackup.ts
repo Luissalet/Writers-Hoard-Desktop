@@ -4,7 +4,6 @@ import { preserveLegacyProjectMetadata, preserveLegacyWritingToolDock, preserveL
 import type {WorldEraVariant} from '@/services/worldEras/types';
 import type {Writing} from '@/types';
 import '@/services/documentHistory/backup';
-import '@/services/cuts/backup';
 import { suppressDocumentHistoryForTransaction } from '@/services/documentHistory/context';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';

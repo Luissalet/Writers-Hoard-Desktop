@@ -33,8 +33,6 @@ export async function saveBytesViaDialog(
 
 /** Render a standalone HTML string to PDF bytes via a hidden, script-free window. */
 export async function htmlToPdf(html: string): Promise<Buffer> {
-  // Chromium's Linux printing needs a display and takes the whole process down without one.
-  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) throw new Error('Printing a PDF needs a screen on this system.');
   const win = new BrowserWindow({
     show: false,
     webPreferences: { sandbox: true, javascript: false, contextIsolation: true },

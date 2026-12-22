@@ -12,7 +12,6 @@ export function remapImportedWorldMap(map: WorldMap, projectId: string, remap: (
   const ambience = map.ambience ? (mediaIds?.has(map.ambience.assetId) ? { ambience: { ...map.ambience, assetId: remap(map.ambience.assetId, 'media') } } : { ambience: undefined }) : {};
   return {
     ...map, id, projectId, ...provenance(map.source), ...ambience, features: map.features?.map(feature),
-    ...(map.reliefModels && { reliefModels: map.reliefModels.map(model => ({ ...model, id: remap(model.id, 'relief') })) }),
     versions: map.versions?.map(version => ({
       ...version, ...provenance(version.source), features: version.features.map(feature), timelineEventId: moment(version.timelineEventId),
       pins: version.pins.map(pin => remapImportedMapPin(pin, projectId, id, remap, codexIds, mediaIds)),

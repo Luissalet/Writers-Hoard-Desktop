@@ -22,7 +22,6 @@ import {
   shell,
   Menu,
   protocol,
-  nativeTheme,
   net,
   globalShortcut,
   utilityProcess,
@@ -79,13 +78,6 @@ import { familySearch } from './familySearch';
 import { familyOpenInHub, familyRecall, type OpenDelivery } from './familyOpen';
 import type { FamilyOpenDelivery } from '../src/services/familyOpen/targets';
 import { familyCall, familyRefs } from './familyCall';
-import { tellFamilyJob } from './familyJob';
-import { readingAudio, startReading } from './readingAudio';
-import { registerPressIpc } from './press/ipc';
-import { installFamilyRoutes } from './aibridge/server';
-import { proposalRequest } from './aibridge/familyProposals';
-import { setProposalLanguage } from './aibridge/proposalWords';
-import { familyWorld, familyWorldPicture } from './familyWorld';
 import { closeFiction, configureFiction, fictionService, isFictionRunning } from './fiction/service';
 import { closePublishing, configurePublishing, publishingService, isPublishingRunning } from './publishing/service';
 import { registerVoiceIpc, configureVoice, closeVoice } from './media/register';
@@ -197,8 +189,6 @@ const freshProfile = (() => {
 })();
 const RENDERER_DEV_URL = process.env.ELECTRON_RENDERER_URL || `${RENDERER_ORIGIN}/`;
 const PACKAGED_RENDERER_DIR = path.join(__dirname, '..', 'dist');
-// Opened by the Hub from its sources, the window is the built one too when it is up to date (scripts/dev-desktop.mjs).
-const servesBuilt = !isDev || process.env.WH_SERVE_BUILT === '1';
 // Development and the packaged app load the renderer from the same origin
 // (see rendererServer.ts): the library is stored per origin, so this is what
 // makes both builds open the same books.
@@ -758,14 +748,14 @@ async function createWindow(): Promise<void> {
     y: state.y,
     minWidth: 940,
     minHeight: 600,
-    backgroundColor: '#212120',
+    backgroundColor: '#17191a',
     show: false,
     title: 'Writers Hoard',
     icon: path.join(isDev ? path.join(__dirname, '..', 'public') : PACKAGED_RENDERER_DIR, 'app-icon.png'),
     autoHideMenuBar: true,
     ...(process.platform !== 'darwin' ? {
       titleBarStyle: 'hidden' as const,
-      titleBarOverlay: { ...CAPTION.dark, height: 39 },
+      titleBarOverlay: { color: '#17191a', symbolColor: '#eeeae2', height: 36 },
     } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -1396,14 +1386,6 @@ async function openFamilyDelivery(delivery: OpenDelivery): Promise<{ opened: boo
   return { opened: true };
 }
 
-/** The strip under the native caption buttons, in both looks. */
-const CAPTION = { dark: { color: '#2a2a29', symbolColor: '#ecebe8' }, light: { color: '#f5f5f3', symbolColor: '#1c1d1c' } } as const;
-
-const familyRouteOptions = () => ({
-  manifest: path.join(app.getAppPath(), 'faustus-plugin.json'),
-  proposalChanged: (detail: Record<string, unknown>) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('proposals:changed', detail); },
-});
-
 /** Start or stop the listener to match the switch; never fatal. */
 async function syncAiBridgeNow(): Promise<void> {
   if (awaitingHubRenderer) return;
@@ -1412,7 +1394,6 @@ async function syncAiBridgeNow(): Promise<void> {
       version: app.getVersion(),
       hasWindow: () => Boolean(mainWindow && !mainWindow.isDestroyed()),
       openFamily: openFamilyDelivery,
-      ...familyRouteOptions(),
     });
   } catch (err) {
     // Port busy or refused: the app is entirely usable without the bridge.
@@ -1427,7 +1408,6 @@ async function syncAiBridgeNow(): Promise<void> {
 function registerIpc(): void {
   registerVoiceIpc(assertIpcSender);
   registerDocumentIpc(assertIpcSender);
-  registerPressIpc(assertIpcSender);
   registerProofingIpc(assertIpcSender);
   registerDocumentImageIpc(assertIpcSender);
   registerProjectDuplicateIpc(assertIpcSender);
@@ -1437,14 +1417,7 @@ function registerIpc(): void {
   app.once('will-quit', () => { void entityDetection.close(); });
   ipcMain.on('window:openMenu', (event) => {
     if (!acceptIpcSender(event, 'window:openMenu') || !mainWindow) return;
-    Menu.getApplicationMenu()?.popup({ window: mainWindow, x: 12, y: 40 });
-  });
-  ipcMain.on('window:look', (event, look: unknown) => {
-    if (!acceptIpcSender(event, 'window:look') || !mainWindow) return;
-    const light = look === 'light';
-    nativeTheme.themeSource = light ? 'light' : 'dark';
-    mainWindow.setBackgroundColor(light ? '#ececea' : '#212120');
-    if (process.platform === 'win32') mainWindow.setTitleBarOverlay({ ...CAPTION[light ? 'light' : 'dark'], height: 39 });
+    Menu.getApplicationMenu()?.popup({ window: mainWindow, x: 12, y: 36 });
   });
   // Teleprompter video: re-encode the renderer's WebM capture to MP4 and save it.
   ipcMain.handle(
@@ -1502,25 +1475,6 @@ function registerIpc(): void {
       }
     },
   );
-
-  // A translated edition the renderer encoded for an agent, which needs a file
-  // and not its bytes. Same rule: main owns the folder and the final name.
-  ipcMain.handle('export:writeEdition', async (event, bytes: Uint8Array, suggestedName: string): Promise<SaveResult> => {
-    assertIpcSender(event, 'export:writeEdition');
-    try {
-      if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 256 * 1024 * 1024) return { ok: false, error: 'invalid edition' };
-      const plain = path.basename(String(suggestedName ?? '')), extension = /\.(epub|docx|pdf|html|md)$/i.exec(plain)?.[1].toLowerCase();
-      if (!extension) return { ok: false, error: 'invalid edition' };
-      const stem = plain.slice(0, -extension.length - 1).replace(/[^\p{L}\p{N} _.,()'-]+/gu, '_').trim().slice(0, 120) || 'translation';
-      const dir = path.join(app.getPath('userData'), 'exports', 'translations');
-      await fs.mkdir(dir, { recursive: true });
-      const target = path.join(dir, `${stem}.${extension}`);
-      await fs.writeFile(target, bytes);
-      return { ok: true, filePath: target };
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
-    }
-  });
 
   // Automatic backup: take the archive the renderer built out of its own
   // database and give it a home under userData. Every decision that could hurt
@@ -1964,7 +1918,6 @@ function registerIpc(): void {
       projectTitle: typeof ctx?.projectTitle === 'string' ? ctx.projectTitle : null,
       locale: typeof ctx?.locale === 'string' ? ctx.locale : 'es',
     };
-    setProposalLanguage(quickNoteContext.locale);
   });
 
   ipcMain.handle('quick-note:get-context', (event): QuickNoteContext => {
@@ -2110,29 +2063,6 @@ function registerIpc(): void {
     assertIpcSender(event, 'family:call');
     return familyCall(request);
   });
-  // What the other apps have made of a character, a place or an object (electron/familyWorld.ts).
-  ipcMain.handle('family:world', (event, request: unknown) => {
-    assertIpcSender(event, 'family:world');
-    return familyWorld(request);
-  });
-  ipcMain.handle('family:worldPicture', (event, uri: unknown, full: unknown) => {
-    assertIpcSender(event, 'family:worldPicture');
-    return familyWorldPicture(uri, full === true);
-  });
-  // How a long job of this window goes, for the hub's list (electron/familyJob.ts).
-  ipcMain.handle('family:job', (event, job: unknown) => {
-    assertIpcSender(event, 'family:job');
-    return tellFamilyJob(job);
-  });
-  // Phrases and exports of the reading with a cast (electron/readingAudio.ts).
-  ipcMain.handle('family:readingAudio', (event, request: unknown) => {
-    assertIpcSender(event, 'family:readingAudio');
-    return readingAudio(request);
-  });
-  ipcMain.handle('family:readingStart', (event) => {
-    assertIpcSender(event, 'family:readingStart');
-    return startReading();
-  });
   // ---- Family links, related items and the central memory -------------------
   // `family:pendingOpen` hands over (once) the URI the hub asked this window to
   // show. `family:open` opens another app's item through the hub; `family:recall`
@@ -2165,11 +2095,6 @@ function registerIpc(): void {
   ipcMain.handle('fiction:request', (event, method: string, apiPath: string, body?: string) => {
     assertIpcSender(event, 'fiction:request');
     return fictionService().request(method, apiPath, body);
-  });
-  ipcMain.handle('proposals:call', (event, request: unknown) => {
-    assertIpcSender(event, 'proposals:call');
-    installFamilyRoutes(familyRouteOptions());
-    return proposalRequest(request);
   });
   ipcMain.handle('family:link', (event, request: unknown) => {
     assertIpcSender(event, 'family:link');
@@ -2533,11 +2458,9 @@ if (!gotLock) {
       console.error('[media] failed to start embedded server', err);
     }
 
-    if (servesBuilt) {
+    if (!isDev) {
       try {
-        await startRendererServer(PACKAGED_RENDERER_DIR, isDev ? Number(new URL(RENDERER_DEV_URL).port) : undefined, wikiHostingConfig(app.getPath('userData')), {
-          tokenFile: path.join(app.getPath('userData'), 'aibridge', 'token'), bridgeUrl: `http://127.0.0.1:${AI_BRIDGE_PORT}`, root: app.getAppPath(),
-        });
+        await startRendererServer(PACKAGED_RENDERER_DIR, undefined, wikiHostingConfig(app.getPath('userData')));
       } catch (err) {
         const busy = (err as NodeJS.ErrnoException)?.code === 'EADDRINUSE';
         dialog.showErrorBox(
@@ -2550,8 +2473,6 @@ if (!gotLock) {
         app.quit();
         return;
       }
-    }
-    if (!isDev) {
       // Up to 0.1.2 the packaged renderer kept the library under file://.
       // Copy it once to the renderer origin before the window opens.
       originMigrationRunning = true;

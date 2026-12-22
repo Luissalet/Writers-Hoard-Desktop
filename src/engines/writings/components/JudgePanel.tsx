@@ -421,7 +421,7 @@ export default function JudgePanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group flex w-full items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left transition-colors hover:border-accent-gold/45 hover:from-accent-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/60"
+        className="group flex w-full items-center justify-between rounded-xl border border-accent-gold/25 bg-gradient-to-br from-accent-gold/10 to-yarn-purple/5 px-3 py-2.5 text-left transition-colors hover:border-accent-gold/45 hover:from-accent-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/60"
       >
         <span className="flex items-center gap-2">
           <Scale size={16} className="text-accent-gold" aria-hidden="true" />
@@ -437,7 +437,7 @@ export default function JudgePanel({
 
   return (
     <section aria-label="Judge" className="overflow-hidden rounded-xl border border-accent-gold/30 bg-surface shadow-lg shadow-black/10">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border bg-gradient-to-r from-accent-gold/10 to-transparent px-3 py-2.5">
         <Scale size={16} className="text-accent-gold" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="text-xs font-bold text-text-primary">Judge</h2>
@@ -459,7 +459,7 @@ export default function JudgePanel({
                 role="tab"
                 aria-selected={mode === item.id}
                 onClick={() => setMode(item.id)}
-                className={`flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/50 ${mode === item.id ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}
+                className={`flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/50 ${mode === item.id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
               >
                 <Icon size={11} aria-hidden="true" />
                 {t(item.key)}
@@ -483,7 +483,7 @@ export default function JudgePanel({
                 onClick={() => setScope(id)}
                 disabled={id === 'selection' && !selection}
                 aria-pressed={scope === id}
-                className={`flex flex-col items-center gap-1 rounded-md border px-1 py-1.5 text-[9px] transition-colors ${scope === id ? 'wh-chosen' : 'border-border text-text-muted hover:bg-elevated'} disabled:cursor-not-allowed disabled:opacity-35`}
+                className={`flex flex-col items-center gap-1 rounded-md border px-1 py-1.5 text-[9px] transition-colors ${scope === id ? 'border-accent-gold/50 bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted hover:bg-elevated'} disabled:cursor-not-allowed disabled:opacity-35`}
               >
                 <Icon size={12} aria-hidden="true" />
                 {t(key)}

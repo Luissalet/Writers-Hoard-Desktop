@@ -1025,7 +1025,7 @@ export const WORLDGEN_TOOLS: BridgeTool[] = [
   {
     name: 'wh_plan_journey', writes: false,
     description: `Plan a dated or seasonal journey on a generated world.
-The least-time path over real gradient, ground, roads, rivers, ice and season. Stops are place keys (wh_find_place) or world cells; a mode per leg is optional. Pace easy uses 75% of the day; hard 130%, and rests a day after profile.hardRestEvery moving ones (default six). weatherAffectsTravel uses date, moons included: baseHours and delayHours, same path. Returns distance, hours, days, road share, crossings, realms, climb, towns, roads, terrain, stretches per day, camps, lodging and the path in cells (points of wh_paint_reader_fog). ${PENDING_NOTE}`,
+Optional weatherAffectsTravel uses date in the project calendar, including moons; returns baseHours and delayHours without changing the chosen path. Plan with the least-time model of the Travel panel: real gradient, ground, roads, rivers, ice and season. Stops are place keys (wh_find_place) or world cells; routes leg by leg through intermediate stops, optionally a mode per leg. Pace easy uses 75% of the day, hard 130% plus a rest day after profile.hardRestEvery moving days (default six). Returns distance, hours, days (rest included), road share, crossings, realms, climb, towns passed, roads followed, terrain, per-day stretches, camps and lodging, and the path in cells (pass as points to wh_paint_reader_fog). ${PENDING_NOTE}`,
     schema: { type: 'object', properties: {
       worldId: WORLD_ID,
       date: WEATHER_DATE_SCHEMA,

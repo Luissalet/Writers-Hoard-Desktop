@@ -46,7 +46,7 @@ export function MapFeatureToolbar({ editor, onToolChange }: { editor: MapFeature
   const { copy } = editor;
   return <div className="space-y-2">
     <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={copy.features}>
-      {tools.map(({ key, icon: Icon }) => <button key={key} type="button" className={`${button} ${editor.tool === key ? 'wh-chosen' : ''}`} aria-pressed={editor.tool === key} disabled={editor.busy} onClick={() => { editor.changeTool(key); onToolChange(); }} data-testid={`map-tool-${key}`}><Icon size={15} />{copy[key]}</button>)}
+      {tools.map(({ key, icon: Icon }) => <button key={key} type="button" className={`${button} ${editor.tool === key ? 'border-accent-gold text-accent-gold bg-accent-gold/10' : ''}`} aria-pressed={editor.tool === key} disabled={editor.busy} onClick={() => { editor.changeTool(key); onToolChange(); }} data-testid={`map-tool-${key}`}><Icon size={15} />{copy[key]}</button>)}
       <span className="h-6 w-px bg-border" />
       <button type="button" className={button} aria-label={copy.undo} title={copy.undo} disabled={editor.busy || !editor.past.length} onClick={() => void editor.undo()} data-testid="map-feature-undo"><Undo2 size={16} /></button>
       <button type="button" className={button} aria-label={copy.redo} title={copy.redo} disabled={editor.busy || !editor.future.length} onClick={() => void editor.undo(true)} data-testid="map-feature-redo"><Redo2 size={16} /></button>

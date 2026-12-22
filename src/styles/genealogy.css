@@ -28,8 +28,8 @@
 
 .genealogy-tree-svg rect {
   fill: var(--color-surface);
-  stroke: var(--hoard-tinta-3);
-  stroke-width: 1;
+  stroke: var(--color-accent-gold);
+  stroke-width: 1.5;
 }
 
 .genealogy-tree-svg text {

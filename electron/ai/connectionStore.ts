@@ -26,14 +26,13 @@ import type {
   AiRouteSelection,
 } from '@/services/aiRuntime/types';
 import { normaliseBaseUrl } from '@/services/aiRuntime/urlPolicy';
-import { BUILTIN_HUB_ID, BUILTIN_OLLAMA_ID, BUILTIN_SD_ID, HUB_MODEL_ID } from '@/services/aiRuntime/constants';
+import { BUILTIN_OLLAMA_ID, BUILTIN_SD_ID } from '@/services/aiRuntime/constants';
 import { SD_SERVER_URL } from '@/services/aiRuntime/sdServer';
-import { defaultHubUrl } from '../familySearch';
 
-export { BUILTIN_HUB_ID, BUILTIN_OLLAMA_ID, BUILTIN_SD_ID };
+export { BUILTIN_OLLAMA_ID, BUILTIN_SD_ID };
 
 export function isBuiltinConnectionId(id: string): boolean {
-  return id === BUILTIN_OLLAMA_ID || id === BUILTIN_SD_ID || id === BUILTIN_HUB_ID;
+  return id === BUILTIN_OLLAMA_ID || id === BUILTIN_SD_ID;
 }
 
 interface StoredConnection {
@@ -201,34 +200,14 @@ export function builtinSdConnection(): AiConnectionSummary {
   };
 }
 
-/** The family's model, whichever the Hub serves: an address and a key this app never sees. */
-export function builtinHubConnection(): AiConnectionSummary {
-  return {
-    id: BUILTIN_HUB_ID,
-    name: 'Modelo del Hub',
-    kind: 'hub',
-    baseUrl: defaultHubUrl(),
-    enabled: true,
-    hasSecret: false,
-    locality: 'loopback',
-    modelTypes: ['chat'],
-    pinnedModels: [],
-    builtin: true,
-    status: 'unknown',
-    createdAt: 0,
-    updatedAt: 0,
-  };
-}
-
 export async function listConnections(): Promise<AiConnectionSummary[]> {
   const store = await load();
-  return [builtinHubConnection(), builtinConnection(), builtinSdConnection(), ...store.connections.map(toSummary)];
+  return [builtinConnection(), builtinSdConnection(), ...store.connections.map(toSummary)];
 }
 
 export async function getConnection(id: string): Promise<AiConnectionSummary | null> {
   if (id === BUILTIN_OLLAMA_ID) return builtinConnection();
   if (id === BUILTIN_SD_ID) return builtinSdConnection();
-  if (id === BUILTIN_HUB_ID) return builtinHubConnection();
   const store = await load();
   const row = store.connections.find((c) => c.id === id);
   return row ? toSummary(row) : null;
@@ -254,9 +233,6 @@ export type SaveConnectionResult =
 export async function saveConnection(input: AiConnectionInput): Promise<SaveConnectionResult> {
   if (input.id && isBuiltinConnectionId(input.id)) {
     return { ok: false, code: 'builtin', error: 'A built-in connection cannot be edited.' };
-  }
-  if (input.kind === 'hub') {
-    return { ok: false, code: 'builtin', error: 'The Hub connection is built in.' };
   }
   if (input.kind === 'sdcpp') {
     return { ok: false, code: 'builtin', error: 'The local image server is managed by the app; add an OpenAI-compatible image server instead.' };
@@ -358,9 +334,8 @@ export async function setSecret(id: string, secret: string): Promise<SetSecretRe
   return { ok: true, connection: toSummary(updated) };
 }
 
-/** Until the person chooses a text model, it is the family's own, through the Hub. */
 export async function getDefaults(): Promise<AiDefaults> {
-  return { chat: { connectionId: BUILTIN_HUB_ID, modelId: HUB_MODEL_ID }, ...(await load()).defaults };
+  return { ...(await load()).defaults };
 }
 
 export async function setDefault(kind: keyof AiDefaults, route: AiRouteSelection | null): Promise<AiDefaults> {
@@ -369,7 +344,7 @@ export async function setDefault(kind: keyof AiDefaults, route: AiRouteSelection
   if (route && route.connectionId && route.modelId) defaults[kind] = { ...route };
   else delete defaults[kind];
   await save({ ...store, defaults });
-  return getDefaults();
+  return { ...defaults };
 }
 
 export async function isLegacyMigrated(): Promise<boolean> {

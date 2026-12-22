@@ -5,8 +5,6 @@ import {registerLocalToolEditor,type LocalToolEditorHost,type LocalToolEditorCon
 import type {LocalToolBlockOwner} from '@/engines/local/blocks/types';
 import { useEditor, EditorContent } from '@tiptap/react';
 import './revisionMarks.css';
-import './chrome.css';
-import './marks.css';
 import type { AnyExtension, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { CodexLink } from './codexBlocks/CodexLink';
@@ -20,8 +18,25 @@ import ImageControls from './blocks/ImageControls';
 import BlockFieldControls from './blocks/BlockFieldControls';
 import { lazy, Suspense, useEffect,useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@/i18n/useTranslation';
-import { Bold, Italic, List, ListOrdered, Heading2, Quote, Code, Link as LinkIcon, Search, Undo2, Redo2, MessageSquarePlus, ImagePlus, Bot, Superscript, Sparkles, Languages, PenLine } from 'lucide-react';
-import { ORDER_COPY } from '@/components/editor/orders/copy';
+import {
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  Heading2,
+  Quote,
+  Code,
+  Link as LinkIcon,
+  Search,
+  Undo2,
+  Redo2,
+  MessageSquarePlus,
+  ImagePlus,
+  Bot,
+  Superscript,
+  Sparkles,
+  Languages,
+} from 'lucide-react';
 import { askCopilotAbout, copilotAvailable } from '@/stores/copilotHandoffStore';
 import { registerCopilotEditor, type WriterEditorIdentity } from '@/services/copilot/faustusContext';
 import { useEnginePane, paneReferenceScope } from '@/engines/_shared/EnginePaneContext';
@@ -38,7 +53,6 @@ import type { Citation } from '@/types/projectTools';
 import { AdvancedEditorToolbar, TableControls, createAdvancedExtensions } from './advanced';
 import DocumentTools from './documents/DocumentTools';
 import { createRevisionExtensions } from '@/engines/writings/revisions';
-import { registerLiveChapter } from '@/engines/writings/proposals/liveChapters';
 import RevisionControls from './revisions/RevisionControls';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
@@ -124,10 +138,6 @@ interface TiptapEditorProps {
   referenceContext?: { projectId: string; scopeId: string; entryId?: string;eraId?:string };
   /** Optional. Extra buttons rendered at the end of the toolbar's left group. */
   toolbarExtra?: React.ReactNode;
-  /** `page`: the editor is the screen (a chapter), not a field in one. No frame, the tools stay in view and the text sits on a sheet. */
-  surface?: 'page';
-  /** Shown at the head of the sheet, above the text: the chapter's title. */
-  heading?: React.ReactNode;
   /**
    * `flow` (default) is the continuous editor; `page` sets the prose on
    * fixed-size sheets. The wrapper carries it as `data-editor-layout`, and
@@ -155,8 +165,6 @@ interface TiptapEditorProps {
    * hands the anchor to the host so it can stage a margin-note composer.
    */
   onAnnotate?: (anchor: AnnotationAnchor) => void;
-  /** Leave an order at the margin about the selection. */
-  onOrder?: () => void;
   /**
    * Optional. When provided, the editor renders a "Generar imagen" button above
    * a non-empty selection. Clicking it hands the selected text plus surrounding
@@ -219,7 +227,9 @@ function ToolButton({ active, onClick, title, pressed, children }: {
       title={title}
       aria-label={pressed === undefined ? undefined : title}
       aria-pressed={pressed}
-      data-on={active || undefined}
+      className={`p-1.5 rounded transition ${
+        active ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-muted hover:text-text-primary hover:bg-elevated'
+      }`}
     >
       {children}
     </button>
@@ -233,14 +243,11 @@ export default function TiptapEditor({
   onDocumentChange,
   placeholder,
   onAnnotate,
-  onOrder,
   onGenerateImage,
   extensions,
   onEditorReady,
   copilotIdentity, entityCandidateContext,
   toolbarExtra,
-  surface,
-  heading,
   layout = 'flow',
   pageLayout,
   footnoteStyle = 'numbers',
@@ -395,11 +402,6 @@ export default function TiptapEditor({
     return () => { if (!editor.isDestroyed) editor.unregisterPlugin(inlineMentionsKey); };
   }, [editor, editorialProjectId, mentionEntries, referenceEntryId, referenceScopeId, projectDictionaries, pane?.navigate, entityDetectionPreferences]);
   const copilotKind = copilotIdentity?.kind;
-  // A change kept from anywhere is written into the chapter that is open, not under it.
-  const liveWritingId = copilotKind === 'writings' && !editorialEraId ? copilotObjectId : undefined;
-  const saveNow = useRef(prepareExternal);
-  useEffect(() => { saveNow.current = prepareExternal; }, [prepareExternal]);
-  useEffect(() => editor && liveWritingId ? registerLiveChapter(liveWritingId, { editor, save: async () => saveNow.current?.() }) : undefined, [editor, liveWritingId]);
   useEffect(() => {
     if (!editor || !copilotProjectId || !copilotObjectId || !copilotKind) return;
     return registerCopilotEditor(editor, { projectId: copilotProjectId, objectId: copilotObjectId, kind: copilotKind, paneId: pane?.instanceId });
@@ -509,11 +511,10 @@ export default function TiptapEditor({
     }
   }, [content, editor,richProfile]);
 
-  const hasOrder = !!onOrder;
   // Track selection → position the floating "Annotate" button over the
   // active range. Hidden when no editor, no callback, or selection collapses.
   useEffect(() => {
-    if (!editor || (!onAnnotate && !hasOrder && !onGenerateImage && !copilotAvailable() && !dictionaryEnabled)) return;
+    if (!editor || (!onAnnotate && !onGenerateImage && !copilotAvailable() && !dictionaryEnabled)) return;
 
     const update = () => {
       const { from, to, empty } = editor.state.selection;
@@ -538,8 +539,8 @@ export default function TiptapEditor({
     const onBlur = () => {
       // Defer so a click on the floating button is registered before we hide.
       window.setTimeout(() => {
-        // Its own buttons keep the focus in the text: a blur means the author has gone elsewhere.
-        if (editor.isDestroyed || editor.state.selection.empty || !editor.isFocused) setMenu(HIDDEN_MENU);
+        const sel = editor.state.selection;
+        if (sel.empty) setMenu(HIDDEN_MENU);
       }, 120);
     };
     editor.on('selectionUpdate', update);
@@ -550,7 +551,7 @@ export default function TiptapEditor({
       // (the host passes inline callbacks, so it re-runs on each keystroke).
       editor.off('blur', onBlur);
     };
-  }, [editor, onAnnotate, hasOrder, onGenerateImage, dictionaryEnabled]);
+  }, [editor, onAnnotate, onGenerateImage, dictionaryEnabled]);
 
   const handleAnnotateClick = () => {
     if (!editor || !onAnnotate) return;
@@ -656,18 +657,17 @@ export default function TiptapEditor({
       data-reading-measure={reading.measure}
       data-editor-layout={layout}
       data-footnote-style={footnoteStyle}
-      className={surface === 'page' ? 'tiptap-editor wh-surface-page relative' : 'tiptap-editor relative border border-border rounded-lg overflow-clip bg-elevated'}
+      className="tiptap-editor relative border border-border rounded-lg overflow-hidden bg-elevated"
     >
       {/* Floating selection actions over a non-empty selection. */}
       {dictionarySelection && dictionarySelection.projectId === editorialProjectId && dictionarySelection.eraId === editorialEraId && <Suspense fallback={null}><SelectionDictionaryDialog key={`${editorialProjectId}:${editorialEraId ?? 'base'}`} projectId={dictionarySelection.projectId} eraId={dictionarySelection.eraId} selection={dictionarySelection.text} onClose={() => { setDictionarySelection(undefined); editor.commands.focus(); }} /></Suspense>}
-      {menu.visible && (onAnnotate || onOrder || onGenerateImage || copilotAvailable() || dictionaryEnabled) && (
+      {menu.visible && (onAnnotate || onGenerateImage || copilotAvailable() || dictionaryEnabled) && (
         <div
           data-editor-selection-actions
-          className="wh-selection-menu h-suelto"
+          className="absolute z-20 flex w-max max-w-full flex-wrap items-center justify-center gap-0.5 p-0.5 rounded-lg bg-surface border border-accent-gold/40 shadow-lg"
           style={{ top: menu.top, left: '50%', transform: 'translateX(-50%)' }}
         >
-          {onOrder && <button type="button" className="h-btn h-btn-0 h-btn-s" title="Alt+O" onMouseDown={event => { event.preventDefault(); setMenu(HIDDEN_MENU); onOrder(); }}><PenLine size={13} />{ORDER_COPY[locale === 'es' ? 'es' : 'en'].ask}</button>}
-          {dictionaryEnabled && editorialProjectId && <button type="button" className="h-btn h-btn-0 h-btn-s" onMouseDown={event => event.preventDefault()} onClick={() => {
+          {dictionaryEnabled && editorialProjectId && <button type="button" className="flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium text-accent-gold hover:bg-accent-gold hover:text-deep" onMouseDown={event => event.preventDefault()} onClick={() => {
             const { from, to } = editor.state.selection, text = editor.state.doc.textBetween(from, to, ' ', ' ');
             if (text.trim()) { setDictionarySelection({ projectId: editorialProjectId, eraId: editorialEraId, text }); setMenu(HIDDEN_MENU); }
           }}><Languages size={13} />{locale === 'es' ? 'Diccionario' : 'Dictionary'}</button>}
@@ -679,7 +679,7 @@ export default function TiptapEditor({
                 e.preventDefault();
                 handleAnnotateClick();
               }}
-              className="h-btn h-btn-0 h-btn-s"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
             >
               <MessageSquarePlus size={13} />
               {t('annotations.panel.addNote')}
@@ -692,7 +692,7 @@ export default function TiptapEditor({
                 e.preventDefault();
                 handleGenerateImageClick();
               }}
-              className="h-btn h-btn-0 h-btn-s"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
             >
               <ImagePlus size={13} />
               {t('writings.generateImage')}
@@ -705,7 +705,7 @@ export default function TiptapEditor({
                 e.preventDefault();
                 handleAskCopilotClick();
               }}
-              className="h-btn h-btn-0 h-btn-s"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
             >
               <Bot size={13} />
               {t('editor.askCopilot')}
@@ -713,9 +713,8 @@ export default function TiptapEditor({
           )}
         </div>
       )}
-      {/* One row of tools. Formatting, changes and document drawers open under it. */}
-      <div className="wh-editor-chrome" data-editor-chrome>
-      <div className="wh-tools">
+      {/* Toolbar */}
+      <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border bg-surface/50 flex-wrap">
         <ToolButton active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
           <Bold size={16} />
         </ToolButton>
@@ -778,14 +777,15 @@ export default function TiptapEditor({
         </ToolButton>
       </div>
 
-      <details data-editor-advanced-disclosure>
-        <summary title={locale === 'es' ? 'Formato avanzado' : 'Advanced formatting'}>{locale === 'es' ? 'Formato' : 'Format'}</summary>
+      {/* Find & replace, inside the document it searches */}
+      <details className="border-b border-border bg-surface/50" data-editor-advanced-disclosure>
+        <summary className="w-fit cursor-pointer rounded px-3 py-2 text-xs text-text-muted hover:text-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold">{locale === 'es' ? 'Formato avanzado' : 'Advanced formatting'}</summary>
         <AdvancedEditorToolbar editor={editor} locale={locale} />
       </details>
       <RevisionControls editor={editor} locale={locale} />
-      <details data-editor-document-tools>
-        <summary title={locale === 'es' ? 'Referencias y herramientas del documento' : 'References and document tools'}>{locale === 'es' ? 'Documento' : 'Document'}</summary>
-      <div className="flex flex-wrap items-start gap-2 px-2 py-1.5">
+      <details className="border-b border-border bg-surface/50" data-editor-document-tools>
+        <summary className="w-fit cursor-pointer rounded px-3 py-2 text-xs text-text-muted hover:text-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold">{locale === 'es' ? 'Referencias y herramientas del documento' : 'References and document tools'}</summary>
+      <div className="flex flex-wrap items-start gap-2 border-b border-border bg-surface/50 px-2 py-1.5">
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><EditorialControls editor={editor} locale={locale} references={editorialReferences ?? []} /></div>
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><HeadingNavigator editor={editor} locale={locale} /></div>
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><ProofingControls editor={editor} locale={locale} projectId={editorialProjectId} /></div>
@@ -799,8 +799,6 @@ export default function TiptapEditor({
         <div className="min-w-0 grow basis-40 has-[[aria-expanded=true]]:basis-full"><DocumentTools editor={editor} locale={locale} /></div>
       </div>
       </details>
-      </div>
-      {/* Find & replace, inside the document it searches */}
       {findSession && (
         <FindReplaceBar
           editor={editor}
@@ -846,10 +844,7 @@ export default function TiptapEditor({
       )}
 
       {/* Editor */}
-      <div className="wh-paper">
-        {heading}
-        <EditorContent editor={editor} />
-      </div>
+      <EditorContent editor={editor} />
       <TableControls editor={editor} locale={locale} />
       <SlashMenu editor={editor} wrapperRef={wrapperRef} locale={locale} />
       <SlashToolHost editor={editor} locale={locale} projectId={editorialProjectId} eraId={editorialEraId} />

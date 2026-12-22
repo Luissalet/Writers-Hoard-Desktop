@@ -212,7 +212,7 @@ export default function QuickNoteHost() {
               disabled={saving}
               className={`px-2.5 py-1 rounded-full text-xs border transition truncate max-w-[14rem] ${
                 toProject
-                  ? 'wh-chosen'
+                  ? 'border-accent-gold text-accent-gold bg-accent-gold/10'
                   : 'border-border text-text-muted hover:text-text-primary hover:bg-elevated'
               }`}
             >
@@ -223,7 +223,7 @@ export default function QuickNoteHost() {
               disabled={saving}
               className={`px-2.5 py-1 rounded-full text-xs border transition ${
                 !toProject
-                  ? 'wh-chosen'
+                  ? 'border-accent-gold text-accent-gold bg-accent-gold/10'
                   : 'border-border text-text-muted hover:text-text-primary hover:bg-elevated'
               }`}
             >

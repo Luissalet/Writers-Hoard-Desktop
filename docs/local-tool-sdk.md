@@ -1,6 +1,6 @@
 # Local tool source SDK
 
-Writer’s Hoard can compile trusted React tools into the desktop app. This is a source-extension workflow for developers who can review TypeScript and rebuild the app. It is **not** an app store, a binary plugin loader, or a sandbox for downloaded code. No account, server or network API is required.
+Writer’s Hoard can compile trusted React tools into the desktop app. This is a source-extension workflow for developers who can review TypeScript and rebuild the app. It is **not** VVD Workshop compatibility, an app store, a binary plugin loader, or a sandbox for downloaded code. No account, server or network API is required.
 
 The client exposes scoped JSON storage, effective world documents, local media, search, contextual navigation and the product's normal tool operations. React source itself runs with application-code trust: inspect it and its dependencies as carefully as any other source change. These helpers are not a JavaScript sandbox. No downloaded HTML, runtime `eval`, iframe or remote import is part of this SDK.
 
@@ -85,7 +85,7 @@ export default defineLocalTool({...notebook, namespace: 'me.icon-notebook'});
 
 Importing this definition does not install, compile, select or enable a project tool. Use the existing source workflow and enable the compiled engine normally. The example searches/pages without writing, saves only `iconId` when a result is selected, and preserves an independent notes draft. **Save notes** applies only notes against its captured baseline; conflicts retain the draft and saved remote notes. Existing receipt Undo/Redo remain explicit. The icon ID is an ordinary scalar string; unknown stored strings survive with fallback. Prose and portable previews remain literal/escaped text, without a new icon atom, SVG payload or graphical preview format. No new ZIP roundtrip is claimed for this extension.
 
-The readonly MCP tool `wh_local_tool_icons` exposes the same metadata, in addition to the existing state/document tools described below. Source and transport verification are separated in the icon verification guide. That1523 metadata cut did not include `resolveSvg`; the additive1526 section below documents it. Uploaded/third-party packs, upstream ABI compatibility and general SDK parity remain outside this bounded contract.
+The readonly MCP tool `wh_local_tool_icons` exposes the same metadata, in addition to the existing state/document tools described below. Source and transport verification are separated in [the icon verification guide](../tasks/vvd1095/verification-sdk-icons.md). That1523 metadata cut did not include `resolveSvg`; the additive1526 section below documents it. Uploaded/third-party packs, upstream ABI compatibility and general SDK parity remain outside this bounded contract.
 
 ## Local icon SVG resolution
 
@@ -135,7 +135,7 @@ Output is standalone SVG with a 24×24 viewBox, currentColor stroke, width 2, ro
 
 The same normal importable Icon notebook definition now includes **Download SVG / Descargar SVG**. Import/compilation/enablement follow the existing source workflow above; nothing is installed automatically. Download uses the selected icon's canonical filename and SVG MIME type, preserving the notes draft, saved snapshot and ledger without flushing or calling Save notes. Notes remain editable during the request. Changing selection, changing the client even with the same service, or unmounting permanently invalidates that request; switching A→B→A cannot revive it. Editing notes alone does not cancel the captured icon request. Busy, unavailable and retryable-error feedback belongs to this action. An unknown saved ID stays stored and cannot silently export the visual fallback. Existing Save notes, conflict recovery and Undo/Redo remain separate actions.
 
-SVG is a returned/downloaded value, not a new saved icon format, asset import, prose atom or portable preview. The separate readonly MCP `wh_local_tool_icon_svg` returns the same string/null.
+SVG is a returned/downloaded value, not a new saved icon format, asset import, prose atom or portable preview. The separate readonly MCP `wh_local_tool_icon_svg` returns the same string/null. [Evidence, raster limits and delivery status](../tasks/vvd1095/verification-sdk-icon-svg.md).
 
 ## Named operations and native MCP
 
@@ -205,7 +205,7 @@ npm run build:desktop
 
 `install` also accepts `--root APP_SOURCE_DIRECTORY` for another application source checkout. It writes only an immutable `src/engines/local/installed/<namespace>/versions/<contentHash>/` release directory. The manifest records the API/format version, human release label, SHA256 file hashes and byte lengths. Content identity is deterministic; identical input produces the same hash. Check/install reject changed bytes, unsafe/duplicate paths and unexpected files, and never overwrite a different existing release. The Vite build verifies installed releases before compiling them. Checking a package validates its bytes and paths, not the correctness of arbitrary TypeScript: run the author test and normal build too.
 
-New source requires rebuilding and reopening the application. Installation alone does not execute it, enable an engine, select a project version or change authored data. All compiled release modules are eagerly imported as trusted application source; a project pin selects the rendered component and operation implementation, not a sandbox for top-level source effects. These are source packages, not runtime binary plugins.
+New source requires rebuilding and reopening the application. Installation alone does not execute it, enable an engine, select a project version or change authored data. All compiled release modules are eagerly imported as trusted application source; a project pin selects the rendered component and operation implementation, not a sandbox for top-level source effects. These are source packages, not runtime binary plugins or VVD-compatible packages.
 
 Open **Engine Manager → Local tool versions**, choose a compiled version, and press **Apply version**. This applies immediately and separately from the manager's engine-order Save Changes. Each project keeps its own hash pin, shared across its eras; Base/era state stays separately scoped. UI and native operations resolve exactly the same pin. Installing another release does not update existing pins. Missing pinned code is reported as unavailable; no latest-version fallback runs. An unpinned tool uses its legacy development module only when that module exists; a packaged-only tool requires a selection.
 
@@ -373,7 +373,7 @@ This fragment adds no flush or departure guard. Do not infer the same href seman
 
 The existing readonly `wh_local_tool_reference_resolve` accepts optional boolean `includePath` with its ordinary project/era/namespace/reference arguments. True returns the same projection; omitted/false retains the old response. Its `writes:false` flag and tool identity remain unchanged. It does not open panes, enable engines or install packages.
 
-The memory author host remains pure and does not copy the production route map. Add explicit `fixtures.referencePaths` entries of `{projectId,eraId?,kind,id,path:string|null}` for an exact scope, or an asynchronous `overrides.referencePath(kind,id,scope)` returning `string|null`. These values describe an available fixture document's destination; they are not inferred from IDs. The override takes precedence when supplied, and no configured path means null. A missing/hidden document remains unavailable/null even with path metadata. Resolving records no navigation command and does not require a database, app registry or network.
+The memory author host remains pure and does not copy the production route map. Add explicit `fixtures.referencePaths` entries of `{projectId,eraId?,kind,id,path:string|null}` for an exact scope, or an asynchronous `overrides.referencePath(kind,id,scope)` returning `string|null`. These values describe an available fixture document's destination; they are not inferred from IDs. The override takes precedence when supplied, and no configured path means null. A missing/hidden document remains unavailable/null even with path metadata. Resolving records no navigation command and does not require a database, app registry or network. [Contract, attributed verification and delivery status](../tasks/vvd1095/verification-sdk-document-path.md).
 
 The normal Library document icon emits `application/x-writers-hoard-document+json`. `writeLocalToolDocumentDrag` and `decodeLocalToolDocumentDrag` from `@/engines/local/references` provide the same strictly checked payload for source tools. It includes source project/era; `client.refs.acceptDrag(text)` refuses foreign projects and resolves against the destination era, so dropping a Base reference in an era reads that era's variant. Missing documents remain unavailable. A source can use `useLocalToolReferenceDrop` for normal React drag events and `LocalToolReferencePicker` for the equivalent native keyboard selection/Open flow. The picker refreshes effective metadata after ordinary product data-change events. HTML5 local document transfer is the supported drag channel; this does not claim a global touch/pointer morph system, arbitrary extension document embeds or a generic document host.
 
@@ -449,7 +449,7 @@ Opt in with `document: {defaultTitle: {en: 'Untitled notebook', es: 'Cuaderno si
 
 If a Source component renders its own document heading, set the top-level `panelTitle: false` in `defineLocalTool`. The field accepts only a boolean; omission or `true` keeps the normal host heading. In the live Source editor this hides the host heading while the tool renders its own, for example from `context?.document?.title`. The stored document title, ID, data and normal rename path do not change. Local sharing and fullscreen controls stay available under their existing conditions.
 
-The setting does not hide the identifying heading in the saved read-only fallback or the fullscreen dialog title. If the runtime boundary catches a render error while the host heading is hidden, its notice includes the document title; Retry uses the existing recovery and returns to the author's heading when the component works again. This is a Source panel presentation option, with no new command or persisted document field.
+The setting does not hide the identifying heading in the saved read-only fallback or the fullscreen dialog title. If the runtime boundary catches a render error while the host heading is hidden, its notice includes the document title; Retry uses the existing recovery and returns to the author's heading when the component works again. This is a Source panel presentation option, with no new command or persisted document field. [Panel-title contract and verification](../tasks/vvd1095/verification-sdk-panel-title3006.md).
 
 The bound component receives `client.documentId`; `client.read()` returns the same ID/title plus opaque `document.version` and `document.lineage`. Missing/archived documents fail read/save rather than being recreated. Whole-document writes compare both values read:
 
@@ -489,7 +489,7 @@ return <LocalToolDocumentGate
 </LocalToolDocumentGate>;
 ```
 
-Keep an existing snapshot ready during saves or refreshes so its editor stays mounted. `wh_local_tool_describe` reports `hasCustomDocumentLoading: true` only when the Source definition declares both `document` and `Skeleton`; it omits the field otherwise. It describes the declaration, not whether a view is currently loading.
+Keep an existing snapshot ready during saves or refreshes so its editor stays mounted. `wh_local_tool_describe` reports `hasCustomDocumentLoading: true` only when the Source definition declares both `document` and `Skeleton`; it omits the field otherwise. It describes the declaration, not whether a view is currently loading. [Verification](../tasks/vvd1095/verification-sdk-document-loading3015.md).
 
 ## Document hosts and inline blocks (D2)
 
@@ -509,7 +509,7 @@ Linked Codex, Map, Board, Timeline and relationship-tree references offer focuse
 
 Rich-content JSON/project/full/ZIP validation rejects foreign owner scopes before replacement. Clone remaps the atom identity and only codec-declared references (revision resets to0), including Board richContent, own-era and retained history. Opaque legacy source prose and stable local item IDs remain exact; the later opt-in rich field remaps only its admitted semantic links. Release pin validation includes retained/restorable owned atom payloads as well as D1 documents.
 
-D2 checks use the normal Electron CSS runner with `tests/local-tool-{host.ui,focused.ui,focused-conflicts,focused-vectors,book,block-lifetime,blocks.portability}.browser.*`, service `local-tool-blocks.browser.ts`, and real stdio/HTTP/executor/IPC transport `tests/local-tool-blocks.transport.cjs`. The lateral block compositor, persisted order/heights and chapter/general dock remain D3; no D2 test closes those gaps.
+D2 checks use the normal Electron CSS runner with `tests/local-tool-{host.ui,focused.ui,focused-conflicts,focused-vectors,book,block-lifetime,blocks.portability}.browser.*`, service `local-tool-blocks.browser.ts`, and real stdio/HTTP/executor/IPC transport `tests/local-tool-blocks.transport.cjs`. `tasks/local-sdk-host1041.md` records exact results and the source proof. The lateral block compositor, persisted order/heights and chapter/general dock remain D3; no D2 test closes those gaps.
 
 
 D2 lifetime correction: a document host emits a client for each committed host setup. Readonly changes, retargeting, source changes and unmount permanently revoke that emitted client; reopening the same document creates a fresh one. StrictMode cleanup does not revive a client from its earlier setup. Concurrent editor/embed/fullscreen hosts each own their lease, so closing one does not revoke the others. This UI lease is an optional in-memory `isCurrent` callback, never project metadata or a new backend permission. Native/headless clients retain their normal independent lifecycle. Document save/state actions check it both before work and before their own RW completes, so revocation during that transaction rolls back. Delegated domain tools check before dispatch; this does not reverse a domain commit or external effect that already completed outside that transaction.
@@ -604,7 +604,7 @@ Verification: `tests/local-tool-world-live.browser.tsx` exports `testWorldCardLi
 
 ## Native packaged resources and slot overrides
 
-Source `d542365` is integrated FF-only from f44e387 after independent CAS15 approval. Final main verify:quick/shipping lint passed; Vite28.92s, Electron and Node937/schema2PASS passed (root session2655 exit0, clean main and merge lock released). The Google manual update/readback is complete; its separate receipt records588 UTF-16 units,198 paragraphs,197 others and styles preserved. This is Writer's additive API, inspired by the reference's `appAssets` contract, not a claim of identical upstream signatures.
+Source `d542365` is integrated FF-only from f44e387 after independent CAS15 approval. Final main verify:quick/shipping lint passed; Vite28.92s, Electron and Node937/schema2PASS passed (root session2655 exit0, clean main and merge lock released). The Google manual update/readback is complete; its separate receipt records588 UTF-16 units,198 paragraphs,197 others and styles preserved. This is Writer's additive API, inspired by the reference's `appAssets` contract, not a claim of identical upstream signatures. [Evidence and final receipts](../tasks/vvd1095/verification-sdk-assets.md).
 
 Add optional `assets` and `assetFiles` to an existing definition. Each slot declares `path`, `kind` (`audio|image|font|video|data`) and optional JSON `meta`, `replaceable`, MIME `accept` and `aliases`. Aliases must be unambiguous. The local loader path must appear in a compiled release's file manifest; actual bytes/size are verified. Example definition fields:
 
@@ -759,7 +759,7 @@ Scope: local decoded audio transport, not spatial/listener/HRTF, hardware loudne
 
 ## Measured audio levels and stereo pan
 
-Source `fcf94f61a99a7541ac4029916e023f7405e3a14d` is approved CAS20 after a fresh review/vote and integrated FF-only into main from07f6777. Thirteen committed routes comprise the11-path author freeze, independent oracle and runner registration of11 exports. Final review:29 distinct groups (7 author +4 independent +18 legacy). Root's normal Brave flow is verified separately. Manual update/readback is complete (415 UTF-16 units,198 paragraphs,197 other texts and styles preserved; both locks released). Exact-main session58713 exited0: verify:quick34 engines/64 tables/6515 locale keys/22 locale files/0 warnings, shipping lint0, renderer/Electron types PASS, Vite43.33s, Electron PASS, Node937 tools/schema2 checks PASS and the original Node author-kit four scenarios plus headless assertion PASS. Main is clean and the merge lock released. MEMORY and the documentation commit/integration remain pending. These are Writer's own signatures, not matching upstream parameters.
+Source `fcf94f61a99a7541ac4029916e023f7405e3a14d` is approved CAS20 after a fresh review/vote and integrated FF-only into main from07f6777. Thirteen committed routes comprise the11-path author freeze, independent oracle and runner registration of11 exports. Final review:29 distinct groups (7 author +4 independent +18 legacy). Root's normal Brave flow is verified separately. Manual update/readback is complete (415 UTF-16 units,198 paragraphs,197 other texts and styles preserved; both locks released). Exact-main session58713 exited0: verify:quick34 engines/64 tables/6515 locale keys/22 locale files/0 warnings, shipping lint0, renderer/Electron types PASS, Vite43.33s, Electron PASS, Node937 tools/schema2 checks PASS and the original Node author-kit four scenarios plus headless assertion PASS. Main is clean and the merge lock released. MEMORY and the documentation commit/integration remain pending. These are Writer's own signatures, not matching upstream parameters. [Evidence and current gates](../tasks/vvd1095/verification-sdk-audio-levels.md).
 
 `LocalToolAudio` adds `supportsPan`, `getLevels(handleId)` and optional `pan` in play/update; state includes its current pan. Range is finite[-1,1], default0, left/centre/right. The existing default-centre output is retained. Backends without stereo capability keep default playback but explicitly reject nonzero pan. This is stereo panning, without3D position, listener, distance or HRTF.
 
@@ -792,7 +792,7 @@ Native agent correspondence reuses `wh_local_audio_status` with optional `includ
 
 ## Project font/data files and font loading
 
-Feature source `c2b7cb0dba116485264a8ae86e48635c82706e72` is carried by delivery `416be426337f22f128c5f4d0875167d48738e05c`, approved CAS23 and verified on main. It extends the resource baseline above without replacing its historical receipts.
+Feature source `c2b7cb0dba116485264a8ae86e48635c82706e72` is carried by delivery `416be426337f22f128c5f4d0875167d48738e05c`, approved CAS23 and verified on main. It extends the resource baseline above without replacing its historical receipts. [Detailed verification](../tasks/vvd1095/verification-sdk-asset-files.md).
 
 ```ts
 // The File comes from a normal file input; the slot must accept its kind/MIME.
@@ -843,7 +843,7 @@ Save/Discard are explicit. Baseline is captured at the first edit; disjoint chan
 
 The saved codec drives Source/Owned/dock/Reader/wiki/documentImage HTML previews even without the module. `includeImages` governs raster separately from `includeMedia`. Wiki converts only admitted same-project Codex targets; excluded/foreign links retain readable selected text. Search derives plain text only for the rich field. Clone/import uses host semantic-link remap callbacks; the pure kernel imports no DOM/DB. A rich remap without its callback fails before mutation; literal legacy prose does not acquire that requirement.
 
-Published editions keep frozen chapter/Reader HTML/hash, not a historical copy of every Source tool. Editable snapshots remap links; restore inspects the current captured target world and reports missing references, without reconstructing a deleted briefing from published HTML. Folder-import Undo also sees rich codec references in Source/Owned/dock/Base/era. General SDK coverage remains partial; no character CRDT, online collaboration or new stdio session follows from this field.
+Published editions keep frozen chapter/Reader HTML/hash, not a historical copy of every Source tool. Editable snapshots remap links; restore inspects the current captured target world and reports missing references, without reconstructing a deleted briefing from published HTML. Folder-import Undo also sees rich codec references in Source/Owned/dock/Base/era. General SDK coverage remains partial; no character CRDT, online collaboration or new stdio session follows from this field. [Final evidence and limits](../tasks/vvd1095/verification-sdk-rich-prose.md).
 
 ## Add a scalar or map field to an existing Source document
 
@@ -853,7 +853,7 @@ The document being upgraded does not need to have enabled exchange or called `co
 
 After selecting the new release, `client.read()` returns Coast when no value is stored. Read, Start and export of an already initialized predecessor leave its checkpoint, revision and stored data intact. Write through `client.state.apply(snapshot, actions)` or `wh_local_tool_state_apply`. The first effective action stores the transition and action in a single revision. A no-op leaves the predecessor unchanged; an explicit set to Coast creates an override. Undo through the same session removes that override and the default is visible again. Receipts stay with their original session and release.
 
-The stored row and checkpoint keep only explicitly authored values. The existing persisted index definition does not change. A new document starts directly with its own engine 8 identity. Replacement Save cannot infer explicit field presence from the effective snapshot; use actions to edit this profile. Peers can exchange updates from the same promoted checkpoint. A late old writer and a competing promotion cannot replace its history. Same-ID backup and restore retain the checkpoint. See the tested behavior and limits.
+The stored row and checkpoint keep only explicitly authored values. The existing persisted index definition does not change. A new document starts directly with its own engine 8 identity. Replacement Save cannot infer explicit field presence from the effective snapshot; use actions to edit this profile. Peers can exchange updates from the same promoted checkpoint. A late old writer and a competing promotion cannot replace its history. Same-ID backup and restore retain the checkpoint. See the [tested behavior and limits](../tasks/vvd1095/verification-sdk-source-additive2088.md).
 
 For a map, declare `checks: { kind: 'map' }` and `sourceAdditive: { from, field: 'checks', defaultValue: {} }`. The map must have no reference or asset flags, and its default must be exactly an empty object. Keep every predecessor field unchanged. Read projects the empty map without storing it; `state.apply` accepts the existing `map-set` and `map-delete` actions. Deleting an absent key is a no-op. The first effective write preserves the document's causal origin. Independent replica authors can merge different keys, and Undo of the first author's key preserves the second author's key, including when the second author observed the first write. The Source writer still requires a current baseline for changes to this added field; replica convergence does not weaken that check.
 
@@ -867,7 +867,7 @@ Selecting the release and reading projects `steps:[]` without storing the field,
 
 Undo can restore raw field absence while the Source view continues to project the empty default. Undo of one replica author preserves another author's item, including when that author observed the first write. MCP keys authenticate requests; they are not replica authors. Session receipts do not become persisted Undo after reload.
 
-A normal partial update can remain pending until its causal suffix arrives; it is not a complete portable snapshot. Full copies/imports of this list profile require complete history. Normal JSON copies and project duplicates fork admitted data into a new causal origin; same-ID ZIP restore retains its checkpoint. The [V1](../tests/fixtures/local-tools/source-list-notebook/v1/module.tsx) and [V2](../tests/fixtures/local-tools/source-list-notebook/v2/module.tsx) notebook examples save a name and add, edit, check, reorder or remove review steps with Undo/Redo.
+A normal partial update can remain pending until its causal suffix arrives; it is not a complete portable snapshot. Full copies/imports of this list profile require complete history. Normal JSON copies and project duplicates fork admitted data into a new causal origin; same-ID ZIP restore retains its checkpoint. The [V1](../tests/fixtures/local-tools/source-list-notebook/v1/module.tsx) and [V2](../tests/fixtures/local-tools/source-list-notebook/v2/module.tsx) notebook examples save a name and add, edit, check, reorder or remove review steps with Undo/Redo. [Evidence and limits](../tasks/vvd1095/verification-sdk-source-list-additive2540.md).
 
 ### Add several fields in one Source release
 
@@ -875,7 +875,7 @@ In the new `defineLocalTool` definition, pass `sourceAdditive: { from, fields: {
 
 Reads project every missing default without writing a slot. Apply a batch with the normal Source state actions or `wh_local_tool_state_apply`. The first effective batch promotes the existing document and stores only the authored slots in a single revision. A no-op keeps the predecessor. An explicit scalar write equal to its default still has a receipt. Undo removes the authored effects while continuing to show the defaults. Different lists and maps keep their own identities and edits, including when two lists contain the same item ID.
 
-The example starts from the initial register profile. Both maps and stable-ID lists require empty defaults. The existing singular declaration remains available. See verification.
+The example starts from the initial register profile. Both maps and stable-ID lists require empty defaults. The existing singular declaration remains available. See [verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md).
 
 ### Chain additive Source releases
 
@@ -885,7 +885,7 @@ Declare every previous field with its original descriptor. The new definition in
 
 The selected package can open a document that skipped V2 or that V2 already edited. Its first effective action records the required promotion boundaries and the edit in one durable revision while preserving the causal origin. A no-op leaves the checkpoint unchanged. The existing SDK and MCP state methods return session receipts for effective changes. Each list keeps its own physical placement history, including after another list was added later. A previous epoch's update needs the matching contract.
 
-
+[Verification and examples](../tasks/vvd1095/verification-sdk-source-multiple2745.md#encadenar-ampliaciones-desde-otra-versión-aditiva).
 
 ### Read an earlier Source stage
 
@@ -895,7 +895,7 @@ The selected release must declare the stage, and Writer verifies the document's 
 
 MCP exposes the same projection through `wh_local_tool_read` with `documentId` and `readAs`. Keep using the normal active read for a write baseline. Projection does not alter the pin or document.
 
-
+[Verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#leer-los-campos-de-una-etapa-anterior).
 
 ### Edit the fields of an earlier Source stage
 
@@ -903,9 +903,9 @@ Read the full active snapshot, then call `client.state.apply(baseline, actions, 
 
 MCP exposes the same option as `asIdentity` on `wh_local_tool_state_apply`. Use `wh_local_tool_read` without `readAs` for the write baseline. This operation uses the stage declared by the selected release and validates the active checkpoint before checking the allowed fields. An era that still inherits Base cannot write with this selector.
 
+[Verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#editar-los-campos-de-una-etapa-anterior).
 
-
-
+[Fresh-document verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#usar-etapas-declaradas-en-un-documento-nuevo).
 
 ## Migrate a Source scalar to a new field name
 
@@ -913,7 +913,7 @@ Declare `sourceScalarRename: { from, oldField: 'name', newField: 'title' }` in t
 
 Read the full current snapshot. `client.convergence.start(snapshot, { migrate: true })` applies the rename once with the normal document revision and version check. MCP accepts `migrate: true` in `wh_local_tool_convergence_start`. Ordinary read and start leave the old checkpoint in place. The migrated document keeps its ID and uses the selected codec, index and preview. Its new genesis accepts updates in the new contract and document history retains the complete old root. An era must have its own saved variant to migrate it.
 
-
+[Verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#migrar-un-escalar-a-un-nombre-nuevo).
 
 ## Transform Source state with a migration callback
 
@@ -938,11 +938,11 @@ sourceMigration: {
 
 Read the current document, then call `client.convergence.start(snapshot, { migrate: true })`. MCP accepts `migrate: true` in `wh_local_tool_convergence_start`. `wh_local_tool_describe` reports `sourceMigration.from`. The operation writes one revision with the same document ID, a new causal genesis, and the previous root in history. To migrate an inherited era, first create its variant with the predecessor state. A generic era save can copy that state, while the explicit operation applies the transformation.
 
-
+[Verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#transformar-el-estado-source-con-un-callback).
 
 A release can keep the same codec and change `stateSchemaVersion`. In that case the existing checkpoint must identify the exact predecessor. A newly created document or a document with no checkpoint can start normally with the selected version. An explicit request cannot migrate an unstarted document when both versions have the same codec. The destination keeps the codec hash and uses the new validation identity, schema epoch and genesis.
 
-
+[Verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#migrar-valores-source-con-el-mismo-codec).
 
 ### Migrate from several Source predecessors
 
@@ -970,7 +970,7 @@ sourceMigration: {
 
 `wh_local_tool_describe` reports `from` and `additionalPredecessors` as metadata. Pinning can project both origins without storing a change. Apply the migration separately to each document with its exact current snapshot.
 
-
+[Verification](../tasks/vvd1095/verification-sdk-source-multiple2745.md#migrar-desde-varios-orígenes-source).
 
 ## Add fields to an existing Owned block
 
@@ -999,7 +999,7 @@ Use `client.state.apply` for scoped action Undo/Redo. The first evolution receip
 
 Normal example: enable `examples.evolving-owned` in Engine Manager and explicitly select v1, insert Owned “Evolving notebook” and save its parent. Select v2, then reopen that same block. Existing prose remains; new lists/maps start empty. Add an objective or label, use its scoped Undo/Redo, save rich child changes, save the parent and reopen. The two compiled releases are v1 `6e9497a1dc78416297de1001a7293ea70836553c42d7c8a30ad73d0ff2e1e78e` and v2 `108a6673ba6f038994341dbf03078ef15797d74e937ad6d321aba3a5b98a782c`. Engine enablement and version selection are separate explicit controls. Source notes in this example retain their prior contract.
 
-Captures, history/Archive, hidden eras and frozen Published readers retain their stored descriptor/data/preview. JSON/Duplicate/ZIP remap declared identities in editable snapshots, including historical plain Owned hosts, without regenerating frozen reader HTML/hash or recovering deleted source. The primary [field documentation](https://docs.beta.vvd.world/workshop/reference/sdk#field) and [defineDocumentCodec](https://docs.beta.vvd.world/workshop/reference/sdk#definedocumentcodec) distinguish field additions from format migration. Writer's per-envelope opt-in is its own JSON/CAS contract: upstream `defineBlock` uses a host document codec and collaborative prose. Official CLI scaffold execution does not prove upstream runtime, binary compatibility or character collaboration.
+Captures, history/Archive, hidden eras and frozen Published readers retain their stored descriptor/data/preview. JSON/Duplicate/ZIP remap declared identities in editable snapshots, including historical plain Owned hosts, without regenerating frozen reader HTML/hash or recovering deleted source. The primary [field documentation](https://docs.beta.vvd.world/workshop/reference/sdk#field) and [defineDocumentCodec](https://docs.beta.vvd.world/workshop/reference/sdk#definedocumentcodec) distinguish field additions from format migration. Writer's per-envelope opt-in is its own JSON/CAS contract: upstream `defineBlock` uses a host document codec and collaborative prose. Official CLI scaffold execution does not prove upstream runtime, binary compatibility or character collaboration. [Evidence, delivery status and limits](../tasks/vvd1095/verification-sdk-owned-evolution.md).
 
 
 ## Own locale catalogs and host language
@@ -1037,7 +1037,7 @@ Partial/empty catalogs or a missing default translation are valid; invalid JSON/
 
 The normal `examples.localized-notebook` is compiled source, not automatically enabled. Enable Localized notebook / Libreta traducida in Engine Manager, create/open its source document, type and switch the normal Settings language, then Save explicitly. For an Owned example, save the Codex card first, reopen its editor, place the cursor in the body and use Source blocks. Save the child's briefing and then Save Changes in the parent. A refused insertion now reports that prerequisite; a message does not claim a block was inserted. Reopen verifies authored words, not translated copies. The existing author command is `node scripts/test-local-tool.mjs --id examples.localized-notebook`.
 
-`wh_local_tool_describe` reports default/supported locale metadata only when declared; `includeLocaleCatalogs:true` explicitly requests own JSON catalogs. Selected/exact-hash releases retain their existing resolution; no new tool/permission. Catalogs belong to compiled source packages, not project data backups. Reader/wiki/Published keep their captured authored projections when live code changes or is absent. These are additive Writer signatures, not universal upstream compatibility.
+`wh_local_tool_describe` reports default/supported locale metadata only when declared; `includeLocaleCatalogs:true` explicitly requests own JSON catalogs. Selected/exact-hash releases retain their existing resolution; no new tool/permission. Catalogs belong to compiled source packages, not project data backups. Reader/wiki/Published keep their captured authored projections when live code changes or is absent. [Verification, evidence boundaries and delivery status](../tasks/vvd1095/verification-sdk-locale.md). These are additive Writer signatures, not universal upstream compatibility.
 
 ## Optional tutorials for Source and legacy editors
 
@@ -1080,7 +1080,7 @@ Progress uses the existing app-wide settings row, separate from authored data an
 
 Enable **Guided counter / Contador guiado** through Engine Manager after compiling its source, then create/open a Counter document and press Help. Next reaches the action step; Increment saves the real count and then finishes. To exercise the legacy host, use its existing legacy view. No compiled example is enabled automatically. The normal author command is `node scripts/test-local-tool.mjs --id examples.guided-counter`.
 
-`createFakeLocalToolHost` exposes inert `host.tutorial` and `host.tutorialCommands`; show/signal records intention and show returns unavailable rather than fabricating an overlay. Pure descriptor helpers, fake and real author module remain usable without DOM/DB. `wh_local_tool_describe` returns detached `tours` only when declared. With `projectId` and `includeTutorialState:true`, optional `eraId` selects matching currently mounted editor snapshots; an exact candidate cannot borrow the selected release's state. No new MCP tool or headless show operation is added.
+`createFakeLocalToolHost` exposes inert `host.tutorial` and `host.tutorialCommands`; show/signal records intention and show returns unavailable rather than fabricating an overlay. Pure descriptor helpers, fake and real author module remain usable without DOM/DB. `wh_local_tool_describe` returns detached `tours` only when declared. With `projectId` and `includeTutorialState:true`, optional `eraId` selects matching currently mounted editor snapshots; an exact candidate cannot borrow the selected release's state. No new MCP tool or headless show operation is added. [Verification, reference boundaries and delivery status](../tasks/vvd1095/verification-sdk-tours.md).
 
 ## Optional host context menus
 
@@ -1122,9 +1122,9 @@ The port belongs to its mounted instance, selected release and scope. Hiding, re
 
 Without a host the hook is inert. `createRecordingLocalToolContextMenu()` returns `{port, requests}`: valid requests record detached labels and entry metadata recursively, including nonblank action icons, without events, DOM or callbacks; `open` returns `false`, does not consume the event and never invokes a callback. The author fake exposes `contextMenu` and `contextMenuRequests` with the same behavior. No popup tree is serialized into state, JSON/ZIP, Published or MCP describe.
 
-This port is not supplied to Owned/world blocks, readonly readers or fullscreen. The example is compiled from `installed/examples.context-counter`; enable it normally, then create/open a Source document. Compilation and CLI pack/check are not project enablement or a package-installation E2E proof. There is no new tool or permission: existing describe/call/state Undo/Redo expose the example's normal operations, not live menu callbacks.
+This port is not supplied to Owned/world blocks, readonly readers or fullscreen. The example is compiled from `installed/examples.context-counter`; enable it normally, then create/open a Source document. Compilation and CLI pack/check are not project enablement or a package-installation E2E proof. There is no new tool or permission: existing describe/call/state Undo/Redo expose the example's normal operations, not live menu callbacks. [Evidence, limits and delivery receipts](../tasks/vvd1095/verification-sdk-context-menus.md).
 
-The original flat 1501 delivery remains documented at the link above; records the additive 1505 extension separately. The optional action icon has its own contract and verification. The general SDK remains partial; there is no claim of universal submenu behavior.
+The original flat 1501 delivery remains documented at the link above; [nested behavior, verification and delivery status](../tasks/vvd1095/verification-local-tool-submenus.md) records the additive 1505 extension separately. The optional action icon has its own [contract and verification](../tasks/vvd1095/verification-sdk-menu-icons2999.md). The general SDK remains partial; there is no claim of universal submenu behavior or binary compatibility with VVD.
 
 ## Shared world/tool/key preferences
 
@@ -1144,7 +1144,7 @@ A snapshot contains `projectId`, `namespace`, `key`, `revision: number|null` and
 
 The normal Icon notebook demonstrates Save favorite and Use favorite. Save changes the world preference; Use resolves the stored catalogue ID and applies only iconId through the normal Source action. Both preserve the notes draft. Unknown/non-string favorite JSON remains stored and unavailable; old hosts without defaults keep notes, symbols and their available services. Notes have their existing separate Save/Undo/Redo.
 
-Persistence reuses the host-only `@writers/tool-defaults` record in Project.localToolStates, with an in-memory map codec and no invalid author contract. That exact stored identity does not become a valid author namespace. Base/era share preferences. Session receipts commit or abort with the outer transaction, can Undo a first set to absence and are not serialized. Corrupt stored maps fail rather than becoming absence or triggering a read-time repair. JSON clone and Duplicate preserve opaque strings while resetting record revision0; ZIP restores the exact record. General world/Owned/WorldPick coverage, parallel writes inside one outer operation and upstream ABI/runtime are not certified.
+Persistence reuses the host-only `@writers/tool-defaults` record in Project.localToolStates, with an in-memory map codec and no invalid author contract. That exact stored identity does not become a valid author namespace. Base/era share preferences. Session receipts commit or abort with the outer transaction, can Undo a first set to absence and are not serialized. Corrupt stored maps fail rather than becoming absence or triggering a read-time repair. JSON clone and Duplicate preserve opaque strings while resetting record revision0; ZIP restores the exact record. General world/Owned/WorldPick coverage, parallel writes inside one outer operation and upstream ABI/runtime are not certified. [Attributed verification and delivery](../tasks/vvd1095/verification-sdk-defaults.md).
 
 ## Optional resolved workspace theme
 
@@ -1156,7 +1156,7 @@ The real reader reuses the existing Base/era Appearance cascade and contrast cal
 
 Resolved data is not an applied-DOM signal. `LocalToolAppliedThemeProvider` is a pure React host integration receiving `scope`, `style` and children. The normal workspace places it with each of its two existing pane styles in the same render/commit. Its stable signature follows those nine style variables, colorScheme and scope; it adds no DOM wrapper. `LocalToolIcon` uses that signature to invalidate painting only when color is inherited, then reads its own wrapper's computed color as before. An explicit icon color keeps priority. Data can advance while a panel's style commit is held; the old DOM and Canvas must stay together until that commit. Passing an early data snapshot as proof of an applied style would violate this distinction. Other hosts without the Provider keep their prior fallback; arbitrary external class changes and unexecuted hosts are not certified.
 
-No second event bus, polling, observer, timer or new writer is introduced. Confirmed Appearance notifications wait for the root transaction; an aborted outer operation does not publish a provisional theme. Existing world/media readers, queries, subscriptions and `useLocalToolWorld` remain the collection API. These are Writer signatures, without upstream ABI/runtime or general SDK-parity certification.
+No second event bus, polling, observer, timer or new writer is introduced. Confirmed Appearance notifications wait for the root transaction; an aborted outer operation does not publish a provisional theme. Existing world/media readers, queries, subscriptions and `useLocalToolWorld` remain the collection API. [Verification, preserved failures, transport attribution and delivery status](../tasks/vvd1095/verification-sdk-theme.md). These are Writer signatures, without upstream ABI/runtime or general SDK-parity certification.
 
 
 ## Optional workspace concentration
@@ -1169,24 +1169,24 @@ Focus is ephemeral and shared within that shell; either available host can resto
 
 `wh_workspace_focus_get({projectId,eraId?,namespace?,documentId?})` is readonly and lists actual available mounted host IDs. `wh_workspace_focus_set({...filters,hostId,active})` uses one such ephemeral ID; a missing/foreign/revoked target returns unavailable/inactive. It uses the existing generic write/audit transport without inventing a document Undo or headless workspace. With no mounted shell, get returns an empty target list.
 
-The pure author fake supplies an inert recording port and `focusModeCommands`; it records set/toggle intent without DOM, shell state or data writes. Tests may explicitly provide an in-memory override. Do not use a fake to claim actual shell behavior. These are Writer signatures; overall SDK parity remains partial.
+The pure author fake supplies an inert recording port and `focusModeCommands`; it records set/toggle intent without DOM, shell state or data writes. Tests may explicitly provide an in-memory override. Do not use a fake to claim actual shell behavior. [Use, two-key transport, actual shell and limitations](../tasks/vvd1095/verification-rows-places-zones-focus.md). These are Writer signatures; overall SDK parity remains partial.
 
 
 ## Mounted Tables fullscreen targets
 
 Writer's Tables and Sheets use the existing workspace focus transport for the **Full screen** control in the document toolbar. A mounted, visible document can appear in `wh_workspace_focus_get({projectId,eraId?,namespace:'tables',documentId?})`. Use the returned ephemeral `hostId` in `wh_workspace_focus_set` with the matching scope and `active: true` to expand or `active: false` to leave. An omitted `eraId` leaves discovery unfiltered by era; a Base target returns no `eraId`. The UI and MCP observe the same logical state. A hidden pane or inactive companion tab cannot be operated through its target. Closing its document or leaving the workspace revokes the target. Rediscover the host after navigation instead of caching its ID.
 
-Fullscreen expands the owning pane in Writer, leaving the other pane mounted. It does not use browser fullscreen. It preserves the effective Base or era, grid and session state; it does not save, create a document Undo receipt or start a headless editor. This `tables` target is built into Writer; it does not extend the optional Source author port `context.focusMode` or change Source concentration.
+Fullscreen expands the owning pane in Writer, leaving the other pane mounted. It does not use browser fullscreen. It preserves the effective Base or era, grid and session state; it does not save, create a document Undo receipt or start a headless editor. This `tables` target is built into Writer; it does not extend the optional Source author port `context.focusMode` or change Source concentration. [Scope and verification](../tasks/vvd1095/verification-table-fullscreen2942.md).
 
 ## Mounted Codex graph fullscreen targets
 
 The mounted **Codex → Graph** pane exposes `namespace: 'world-graph'` through the existing `wh_workspace_focus_get/set` pair. Query with `projectId` and optional `eraId`; omit `documentId`, because the graph target represents a pane rather than a document. With no era filter discovery may return Base and era targets; Base omits `eraId` in its result. Use the observed ephemeral `hostId` in `wh_workspace_focus_set` with `active: true` or `false`. The toolbar and tools use the same logical state. A hidden, missing or revoked target is unavailable; requests are not queued. Leaving the graph for Cards revokes its target.
 
-Graph fullscreen expands only its own Writer pane, retains the mounted canvas and leaves the other pane mounted. It does not save, enter browser fullscreen or change the optional Source author port. The era of a focus target does not change the project-level persistence of graph spacing, display settings and pinned positions.
+Graph fullscreen expands only its own Writer pane, retains the mounted canvas and leaves the other pane mounted. It does not save, enter browser fullscreen or change the optional Source author port. The era of a focus target does not change the project-level persistence of graph spacing, display settings and pinned positions. [Graph scope and verification](../tasks/vvd1095/verification-world-graph-fullscreen2991.md).
 
 ## Executable local packages, trials and session feedback
 
-The normal package manager accepts a complete own runtime JSON file without rebuilding Writer. Inspect validates canonical bytes/hashes without evaluating its module or factory; Install publishes the app/tool batch into the global inventory. Installation does not enable engines or select project pins. Each project explicitly selects member versions, using the existing compatibility/CAS/era/draft rules. Source/1 author bundles retain their separate compiled-source contract. Runtime packages use the host React/JSX/SDK and existing Source writer. See format, CLI and evidence.
+The normal package manager accepts a complete own runtime JSON file without rebuilding Writer. Inspect validates canonical bytes/hashes without evaluating its module or factory; Install publishes the app/tool batch into the global inventory. Installation does not enable engines or select project pins. Each project explicitly selects member versions, using the existing compatibility/CAS/era/draft rules. Source/1 author bundles retain their separate compiled-source contract. Runtime packages use the host React/JSX/SDK and existing Source writer. See [format, CLI and evidence](../tasks/vvd1095/verification-sdk-runtime-packages.md).
 
 MCP shares inspect/install/list/export: inspect/install take file:{name,mime,base64}, list accepts an optional package/member namespace, export takes the exact contentHash and returns the complete JSON file. Data backups do not install code implicitly. The author CLI supports pack --runtime --source DIR --output FILE with local-tool.runtime.json.
 
@@ -1217,11 +1217,11 @@ The file contains `documentBacked`, `stateFields` and, optionally, the tool's ex
 
 Use `pack --runtime` to compile the package and `check --runtime` to view its `catalogue`. Writer's package panel and `wh_local_package_inspect` also show it before installation. These previews do not run the tool. The package hash includes the catalogue. Installation compares the catalogue with the compiled tool's derived operations, document scope and effective index before saving or registering it. Handwritten operations are outside this preview; a handwritten index takes precedence. Packages without the optional declaration and Source/1 author packages keep their existing format and behavior.
 
-Probar creates a normal project from an installed member and explicitly selected dependencies; Keep removes only the trial marker and retains editor/draft/route/data. Discard uses normal pending writes and deletes only that still-marked project; unresolved drafts remain recoverable. Usage reads saved project pins and legacy/document/era/archive instances without evaluating packages or returning prose.
+Probar creates a normal project from an installed member and explicitly selected dependencies; Keep removes only the trial marker and retains editor/draft/route/data. Discard uses normal pending writes and deletes only that still-marked project; unresolved drafts remain recoverable. Usage reads saved project pins and legacy/document/era/archive instances without evaluating packages or returning prose. [Exact signatures and portability](../tasks/vvd1095/verification-sdk-runtime-trials.md).
 
 wh_local_package_errors({namespace?,contentHash?,phase?}) returns errors/sessionOnly:true. The manager observes that same renderer memory. wh_local_package_errors_clear accepts the same AND filters; no filters clear all current history. Neither tool loads code or changes projects, pins or package availability. Clearing does not repair a factory or reset a boundary; use normal loader/view Retry or explicitly retry an operation. Closing or reloading starts an empty history.
 
-Entries use verified package/member identity, phase, stable host message, finite error type and repetition count; no saved prose, arguments, arbitrary exception text or stack. Phases are load/factory/prepare/persist/publish/notify/render/operation. Render errors belong to the implementation actually shown, including an older retained version while a new pin supplies current authority. A failing child preserves sibling drafts; the crashing view's own unmounted draft is not promised recoverable. Callback failures retain transaction rollback; validation failures before the callback and compiled Source errors are excluded. This is not a global console/event-handler observer.
+Entries use verified package/member identity, phase, stable host message, finite error type and repetition count; no saved prose, arguments, arbitrary exception text or stack. Phases are load/factory/prepare/persist/publish/notify/render/operation. Render errors belong to the implementation actually shown, including an older retained version while a new pin supplies current authority. A failing child preserves sibling drafts; the crashing view's own unmounted draft is not promised recoverable. Callback failures retain transaction rollback; validation failures before the callback and compiled Source errors are excluded. This is not a global console/event-handler observer. [API, independent review and evidence scopes](../tasks/vvd1095/verification-sdk-runtime-errors.md).
 
 These deliveries do not provide general CRDT, character-level prose collaboration, presence, every Host/world-query service or hosting. The broader SDK parity task remains open.
 
@@ -1254,7 +1254,7 @@ MCP `wh_local_tool_open_document_query({projectId,eraId?,namespace?,fields})` re
 
 In author tests, `createFakeLocalToolHost` owns an independent membership registry. After normal fixture/client setup, use `const close = host.mountDocument(scope, documentId)` to represent a mount, query through the public client, and call `close()` on teardown. Creating a client, reading or running a durable query never mounts a document. The kit shares the pure projection with the browser adapter and keeps normal Source Save behavior; it is not a DOM or Browser simulation.
 
- Writer signatures differ from the upstream reference; this bounded saved-Source capability does not close SDK34, all Host queries, character-level prose collaboration, presence or hosting.
+[Attributed checks, preserved failures and delivery status](../tasks/vvd1095/verification-sdk-open-documents.md). Writer signatures differ from the upstream reference; this bounded saved-Source capability does not close SDK34, all Host queries, character-level prose collaboration, presence or hosting.
 
 
 ## Explicit draft fields from a Source pane
@@ -1279,7 +1279,7 @@ A new publication replaces only its own host token. A returned old revoker canno
 
 MCP `wh_local_tool_open_document_query` remains readonly and defaults to `source:'saved'`. Pass `source:'published'` for explicit publications and optionally `instanceId` to select one host. No headless producer is created; an available empty scope returns `[]`. The kit adds explicit `host.mountDocumentPublisher(scope,id)` returning `documentFields`, its instance-bound `client`, and `dispose`; ordinary `mountDocument` retains saved membership only. Neither `createClient` nor `read` publishes.
 
-Source `004ee3e1` is approved at writers1890/submission1 and integrated in Main. The installed `examples.published-fields` Source demonstrates two pane drafts, explicit Publish, Discard and ordinary Save using these hooks. Existing Source packages do not auto-publish. This own opt-in extension does not establish the reference provider's undocumented draft policy or close SDK34/1095.
+Source `004ee3e1` is approved at writers1890/submission1 and integrated in Main. The installed `examples.published-fields` Source demonstrates two pane drafts, explicit Publish, Discard and ordinary Save using these hooks. Existing Source packages do not auto-publish. [Task1890 delivery evidence and limits](../tasks/vvd1095/verification-sdk-published-fields.md). This own opt-in extension does not establish the reference provider's undocumented draft policy or close SDK34/1095.
 
 
 ## Opt-in plain UTF16 text
@@ -1345,7 +1345,7 @@ function Briefing({client,context}:LocalToolProps<{briefing:string}>) {
 
 The host supplies `this.editor`; the author does not create a parallel editor or writer. Save/Discard, captured baseline/CAS, Source receipts and local text Undo retain their existing scopes. The demonstrated shortcut toggles bold already supported by the saved HTML profile. Supplying a compatible `doc` node disables StarterKit's `doc`, so only one top node is installed; the checked example uses `content:'paragraph+'`.
 
-The prop adds author behavior, not arbitrary persistent schema support. New tags/attributes may still be removed by the existing HTML sanitizer. It is not serialized into document JSON or sent as an MCP object; the registered rich Source/Owned/era dispatcher retains its existing signatures. Readonly/pin recovery and conflicting Save retain their prior authority and draft rules; remote archive recovery is separately open in1808. Rich collaborative engine3, dynamic schemas and general SDK parity remain open.
+The prop adds author behavior, not arbitrary persistent schema support. New tags/attributes may still be removed by the existing HTML sanitizer. It is not serialized into document JSON or sent as an MCP object; the registered rich Source/Owned/era dispatcher retains its existing signatures. Readonly/pin recovery and conflicting Save retain their prior authority and draft rules; remote archive recovery is separately open in1808. [Normal package/Brave and independent checks](../tasks/vvd1095/verification-sdk-rich-prose.md#optional-rich-editor-extensions-source-f437039). Rich collaborative engine3, dynamic schemas and general SDK parity remain open.
 
 
 ## Source recovery after remote archive
@@ -1356,7 +1356,7 @@ Restore issues a new document generation. An older captured draft baseline still
 
 The linked notebook example confirms clearing the successfully saved captured string synchronously before its flusher returns, so the normal afterWrites check observes completion before navigation. A different newer draft, an unadded item or a failed write is retained; the global pending ledger and shared state hook are unchanged.
 
-Source `48539f8` is approved in 1808/1829 revision1 and integrated. distinguish real Brave, the registered MCP dispatcher and component oracles, and preserve the later rename/readiness limitation. No new stdio transport, second key, rich engine3 or arbitrary persistent schema follows. The existing optional extensions and HTML profile keep their prior contract.
+Source `48539f8` is approved in 1808/1829 revision1 and integrated. [Attributed recovery checks](../tasks/vvd1095/verification-sdk-rich-prose.md#source-recovery-48539f8) distinguish real Brave, the registered MCP dispatcher and component oracles, and preserve the later rename/readiness limitation. No new stdio transport, second key, rich engine3 or arbitrary persistent schema follows. The existing optional extensions and HTML profile keep their prior contract.
 
 
 ## Collaborative rich paragraphs
@@ -1392,15 +1392,15 @@ The readonly MCP equivalents are `wh_local_tool_rich_range`, `wh_local_tool_rich
 
 Bindings prove the retained snapshot's field provenance, including hidden/inactive history. They are not a cached permission or validation-policy result. The successful-proof memo is private to one replica and is invalidated on receive, reverse/replacement, incompatible writes and metadata changes. It does not make historical reads trust the current raw view. Schema/profile/generation mismatches keep their ordinary rejection and fallback rules.
 
-Source55d391be is approved at writers1796/submission2 and integrated Main. Shared presence, physical IME, an extensible persisted Node/Mark schema and interactive performance at large retained histories are still pending; this is not universal SDK parity.
+Source55d391be is approved at writers1796/submission2 and integrated Main. [Attributed tests and remaining limits](../tasks/vvd1095/verification-sdk-rich-prose.md#collaborative-rich-paragraphs-source55d391be). Shared presence, physical IME, an extensible persisted Node/Mark schema and interactive performance at large retained histories are still pending; this is not universal SDK parity.
 
 
-Private projection reuse in Source7d3f1365 does not change these contracts. It caches only a quiet raw image, invalidates on transaction/context changes, and clones public results. Mutable policy and historical admission remain live; performance with large retained histories is still an open acceptance item.
+Private projection reuse in Source7d3f1365 does not change these contracts. It caches only a quiet raw image, invalidates on transaction/context changes, and clones public results. Mutable policy and historical admission remain live; performance with large retained histories is still an open acceptance item. [Attributed functional checks](../tasks/vvd1095/verification-sdk-rich-prose.md#private-replica-projection-source7d3f1365).
 ### Empty list item exit in the shared block profile
 
 Candidate1895 handles Enter at offset0 of a genuinely empty paragraph that is its list item's only visible child. It moves that same leaf outside a top-level list, or lifts the same item one level from a nested list. Intermediate items split the structural list while preserving the suffix's item/leaf IDs and reading order. No text buffers or HTML are copied. List continuations use current effective numbering, including an already-received remote start change. Whitespace, headings, multi-child items and noncollapsed selections retain their existing Enter path.
 
-`richBlockEmptyItemCapture(field,nodeId)` on the replica/document convergence client and readonly MCP `wh_local_tool_rich_block_empty_item_capture` capture the explicit retained structural frame and empty range. Apply `rich-block-exit-empty-item` through the existing state writer; `continuationListId` is required semantically only when both prefix and suffix need separate list containers. An absent ID in that case rejects the whole proposal. A changed parent/owner or a new boundary outside the captured intent also rejects atomically; global bindings do not extend that authority. The ordinary author Undo/Redo, draft and Save/reopen paths remain in use.
+`richBlockEmptyItemCapture(field,nodeId)` on the replica/document convergence client and readonly MCP `wh_local_tool_rich_block_empty_item_capture` capture the explicit retained structural frame and empty range. Apply `rich-block-exit-empty-item` through the existing state writer; `continuationListId` is required semantically only when both prefix and suffix need separate list containers. An absent ID in that case rejects the whole proposal. A changed parent/owner or a new boundary outside the captured intent also rejects atomically; global bindings do not extend that authority. The ordinary author Undo/Redo, draft and Save/reopen paths remain in use. [Evidence and precise scope](../tasks/vvd1095/verification-empty-item1895.md).
 
 ### Shared blocks: explicit writers-blocks/1 profile
 
@@ -1412,7 +1412,7 @@ The finite catalogue is sorted by block ID; its parentId/slot/afterId placements
 
 Public document/replica capture methods are `richBlockCapture`, `richBlockMoveCapture`, `richBlockEditCapture`, `richBlockSplitCapture` and `richBlockJoinCapture`. Matching readonly MCP tools use `wh_local_tool_rich_block_*_capture`. Apply the unchanged returned capture with `rich-block-wrap/move/insert/transform/container/hide/unwrap/list-indent/split/join` through normal `state.apply`; start/export/import and author Undo remain the existing APIs. Split/join prove tree adjacency at the captured frontier before reusing text routing. Whole-field replacement and legacy paragraph structural commands are not block editing operations.
 
-This first schema declares these node kinds and five marks; it does not persist arbitrary callbacks or arbitrary Node/Mark extensions. A future declared schema/version can extend that contract. Multi-block arbitrary PM paste/drag transformations, physical IME, images/tables/links in this shared profile, portable custom rendering, presence and large-history interactive performance remain separate work. New Native93 verifies the combined SourceHost, normal editor Save and cold reopening, including saved/published coexistence without opt-in publications. Empty-list Enter remains follow-up1895; this does not close global parity.
+This first schema declares these node kinds and five marks; it does not persist arbitrary callbacks or arbitrary Node/Mark extensions. A future declared schema/version can extend that contract. Multi-block arbitrary PM paste/drag transformations, physical IME, images/tables/links in this shared profile, portable custom rendering, presence and large-history interactive performance remain separate work. [Delivery verification and exact limits](../tasks/vvd1095/verification-shared-blocks1883.md). New Native93 verifies the combined SourceHost, normal editor Save and cold reopening, including saved/published coexistence without opt-in publications. Empty-list Enter remains follow-up1895; this does not close global parity.
 
 
 
@@ -1440,7 +1440,7 @@ The viewport host draws remote pointers and offers **Follow** for a specific con
 
 One SSE stream per renderer and normal POST updates use the same actual renderer listener in development and the packaged application. No extra production port, daemon, external API or paid service is required. The stream is independent of the optional MCP bridge switch. Standalone static hosting without this local listener reports unavailable transport; a localhost link is not a link to another computer. Disconnect/unmount/retarget withdraw sessions; reconnection uses a fresh connection and does not restore old payloads from disk.
 
-`wh_local_tool_presence_query({projectId, eraId?, namespace, documentId})` reads the existing host projection without joining or opening a document. Two MCP keys read the same people; keys do not become peers. Presence is absent from document state, checkpoints, dirty state, Save, Undo, snapshots, history and backups. Profile preferences are separate explicit metadata.
+`wh_local_tool_presence_query({projectId, eraId?, namespace, documentId})` reads the existing host projection without joining or opening a document. Two MCP keys read the same people; keys do not become peers. Presence is absent from document state, checkpoints, dirty state, Save, Undo, snapshots, history and backups. Profile preferences are separate explicit metadata. [Attributed checks and remaining limits](../tasks/vvd1095/verification-sdk-presence.md).
 
 Presence alone never exchanges document content. Leave **Share document content too** unchecked to keep that mode, including hiding carets whose units are unknown locally.
 
@@ -1472,7 +1472,7 @@ await content?.control('leave')
 
 **Leave without saving here** first stops this document instance's content network and new gestures, then reconciles only its already-started Save operations. It starts no new Save, flush or retry. After acknowledgement it reloads the current saved Source in this library, which may include a Save by another pane. Other peers keep the shared contributions. A failed or uncertain write retains recovery instead of silently destroying the draft. Outside content sharing, **Discard and reload** keeps its existing behavior.
 
-The same open host provides `wh_local_tool_live_query`, `wh_local_tool_live_rich_capture`, `wh_local_tool_live_apply` and `wh_local_tool_live_control`. All require the exact project/era/namespace/document and `instanceId`; query/capture are readonly. There is no headless draft, implicit join or second actor from an MCP key. Existing durable document tools continue reading saved Source.
+The same open host provides `wh_local_tool_live_query`, `wh_local_tool_live_rich_capture`, `wh_local_tool_live_apply` and `wh_local_tool_live_control`. All require the exact project/era/namespace/document and `instanceId`; query/capture are readonly. There is no headless draft, implicit join or second actor from an MCP key. Existing durable document tools continue reading saved Source. [Current verification and delivery status](../tasks/vvd1095/verification-live-content1913.md).
 
 This first increment covers the normal shared rich profiles and the SDK port. It does not establish autosave, remote hosting, physical IME, every module or large-history interactive performance. Manual Save remains the current contract; a future explicit automatic mode can use the same cut-based writer without changing it implicitly.
 
@@ -1490,7 +1490,7 @@ Manual outside a shared room keeps each field Save independent. Entering Automat
 
 ### Automatic saving1952: acceptance update
 
-The API and Manual/Automatic contract immediately above remain the current1952 contract. The earlier1913 statement about no autosave describes that delivery; the first-cut Native/Brave-pending note is historical preparation, superseded here by the attributed CUT3 acceptance. Source `0ac21d2cd02ef500a4ac08f6492d10b94710efe1`; Main `0ac21d2cd02ef500a4ac08f6492d10b94710efe1`, no push. Native acceptance: Native R2-final nuevo PASS:121tools/129RPC/121IPC (99/103/99 preparación y22/26/22 frío), cuatro claves/cuatro stdio y cuatro revocaciones401 sin IPC posterior; EOF/exit0 en ambas fases. Un SourceHost normal/dos campos, cliente original, Auto/Manual por MCP, Save por campo, sharing UI/SSE real, Undo/Redo, Leave y edición posterior. Otro Electron40936→30532 usa el mismo perfil real dSdFnR y origen59663, lee el corte exacto sin seed/host y una instancia nueva recuerda Auto/IDs; edición posterior se guarda automáticamente. Cleanup final89tablas/150índices0, ledger/hosts0, streams cerrados/unhandled[], siete PIDs ausentes y puerto cerrado. Recibo7f0b29ce/extracción1aa072ef,35329inputs/16Source/HEAD/índice exactos. Sin conteo de imports, carrera retenida, fallo inyectado o Retry positivo Native; Retry sanoFalse es sólo despacho. Dos claves no son dos personas; sin IME físico, fluidez, hosting o paridad completa..
+The API and Manual/Automatic contract immediately above remain the current1952 contract. The earlier1913 statement about no autosave describes that delivery; the first-cut Native/Brave-pending note is historical preparation, superseded here by the attributed [CUT3 acceptance](../tasks/vvd1095/verification-autosave1952.md#current-acceptance-of-cut3). Source `0ac21d2cd02ef500a4ac08f6492d10b94710efe1`; Main `0ac21d2cd02ef500a4ac08f6492d10b94710efe1`, no push. Native acceptance: Native R2-final nuevo PASS:121tools/129RPC/121IPC (99/103/99 preparación y22/26/22 frío), cuatro claves/cuatro stdio y cuatro revocaciones401 sin IPC posterior; EOF/exit0 en ambas fases. Un SourceHost normal/dos campos, cliente original, Auto/Manual por MCP, Save por campo, sharing UI/SSE real, Undo/Redo, Leave y edición posterior. Otro Electron40936→30532 usa el mismo perfil real dSdFnR y origen59663, lee el corte exacto sin seed/host y una instancia nueva recuerda Auto/IDs; edición posterior se guarda automáticamente. Cleanup final89tablas/150índices0, ledger/hosts0, streams cerrados/unhandled[], siete PIDs ausentes y puerto cerrado. Recibo7f0b29ce/extracción1aa072ef,35329inputs/16Source/HEAD/índice exactos. Sin conteo de imports, carrera retenida, fallo inyectado o Retry positivo Native; Retry sanoFalse es sólo despacho. Dos claves no son dos personas; sin IME físico, fluidez, hosting o paridad completa..
 
 Explicit `setSaveMode` changes the existing instance immediately and records only the future local default. Its return value is void; callers read `getSnapshot()` for mode/readiness/error. MCP uses `action:"set-save-mode"` with `mode:"manual"|"automatic"`; `action:"retry"` explicitly recovers a stopped attempt. Neither readonly query/capture nor a cold live request starts a host, timer, room or Save. Durable queries continue reading confirmed Source.500ms is a coalescing interval, not a latency guarantee.
 
@@ -1524,7 +1524,7 @@ MCP uses the existing `wh_local_tool_rich_range`, `wh_local_tool_state_apply` an
 
 Source `93e1766088185d209110af5f9f7b8b94bc687109` is approved exactly at writers1958/submission1 and integrated locally without push. Final CUT3 (`4ed1b671...`) passed Node139, original mounted SourceHost61, actual Source/dispatcher/ZIP23, the unchanged Auto79/profile3 regression, quick and build. Independent157 checks include two preserved RED-to-GREEN SDK defects. Root Brave independently verifies the original example and two real libraries over local content transport, destination/null/Undo, preserved remote Unicode and durable Manual/Auto/Leave behavior.
 
-New Native acceptance uses the original shipping definition/client/context:115tools/123RPC/115IPC, four genuine keys/four stdio, public durable apply plus live apply, field1/batch negatives, per-field Manual Save and Auto link/Unicode insertion. Another Electron in the same actual profile/origin reads the exact saved data/IDs before mounting; a new instance remembers Auto. Final89tables/150own-index queries are empty, all keys revoked and processes closed. Keys control one author; the legacy3 control is an explicitly declared headless QA definition, not an installed example.
+New Native acceptance uses the original shipping definition/client/context:115tools/123RPC/115IPC, four genuine keys/four stdio, public durable apply plus live apply, field1/batch negatives, per-field Manual Save and Auto link/Unicode insertion. Another Electron in the same actual profile/origin reads the exact saved data/IDs before mounting; a new instance remembers Auto. Final89tables/150own-index queries are empty, all keys revoked and processes closed. Keys control one author; the legacy3 control is an explicitly declared headless QA definition, not an installed example. [Evidence and limitations](../tasks/vvd1095/verification-rich-links1958.md).
 
 This acceptance covers NEW native4/profile2 origins only. No adoption declaration, transfer of old-client authority, mixed3/4 room promotion or generic migration is implemented by this increment. The separately agreed adoption milestone remains open; earlier first-cut pending notes are historical preparation, not an additional unperformed acceptance.
 
@@ -1551,7 +1551,7 @@ A synchronous SDK `replica.receive(original)` can report `local_tool_rich_adopti
 
 The local relay promotes the **same** room with its accumulated bytes, members and message identities. A later join treats the invite as a locator: it verifies full history, D and the current declared pair before membership and binding. Source3/active4 liveness uses that local proof; it does not relabel an original3 envelope or confirm Source. Opening a same-lineage copy from an invite is not admission. Selection, stored formatting, focus and local folded toggles are carried only across the same owner's schema transition. Conservative project transfer retains history; identity-remapping import remains a fork.
 
-This second milestone is integrated in Source `624474ba06e2903293e6d6a4814cf07eec31cf0c`, approved at writers1958/revision2. separates independent recovery/Source-owner and real-room tests, Root Brave Save/Leave/cold checks, and the Native run's successful adoption phase from its later readonly setup failure. First-milestone evidence is not relabelled as adoption evidence.
+This second milestone is integrated in Source `624474ba06e2903293e6d6a4814cf07eec31cf0c`, approved at writers1958/revision2. [The verification record](../tasks/vvd1095/verification-rich-links1958.md#existing-shared-histories) separates independent recovery/Source-owner and real-room tests, Root Brave Save/Leave/cold checks, and the Native run's successful adoption phase from its later readonly setup failure. First-milestone evidence is not relabelled as adoption evidence.
 
 The optional `full` argument of the explicit durable `adopt` must already be an engine4 update. Supplying a healthy engine3 export rejects atomically with `local_tool_rich_adoption_invalid`; use ordinary `import` for engine3 contributions. The operation never reports a successful adoption while leaving its result at3.
 
@@ -1572,7 +1572,7 @@ The normal installed `examples.shared-tables` notebook exposes a table-capable b
 
 Source reads/captures/readonly export do not write. The normal era start forks causal identity while retaining grid IDs/data; an era edit leaves Base intact. Same-ID ZIP restore retains causal bytes, while semantic copying creates a new genesis and refuses captures from the original origin. An epoch change can still export the old checkpoint readonly and cannot author into that old contract.
 
-This increment is fixed-grid only. Variable axes, cell merge/split, resizing, shared images and adoption of existing origins remain open; table support is not a claim of complete SDK/editor parity. the earlier author-only record remains unchanged as historical evidence.
+This increment is fixed-grid only. Variable axes, cell merge/split, resizing, shared images and adoption of existing origins remain open; table support is not a claim of complete SDK/editor parity. Current evidence and limits are recorded in `tasks/vvd1095/verification-shared-tables2003.md`; the earlier author-only record remains unchanged as historical evidence.
 
 
 A surviving whole-table move is also a structural witness when it creates no text or leaf. Its selected current placement must have observed that exact table at the placement transaction's parents. Undoing creation retains that moved table's fixed scaffold and position, never all other tables from the same creation receipt. Explicit hide still wins; independently undone moves and constructor placements alone cannot sustain a retired table.
@@ -1671,7 +1671,7 @@ The SDK prose editor preserves `data-wh-codex-image="true"` on a valid local Cod
 
 An explicitly linked appearance of the card currently being edited also keeps its image choice. Only automatic name detection excludes that card; explicit links use the complete admitted project/era entries.
 
-This HTML preference does not extend the causal1958/engine5 Link grammar, which remains href-only. Portable thumbnail presentation and the separate publishing HTML/PDF compiler remain pending; existing authored-image policies are preserved.
+This HTML preference does not extend the causal1958/engine5 Link grammar, which remains href-only. Portable thumbnail presentation and the separate publishing HTML/PDF compiler remain pending; existing authored-image policies are preserved. [Contract, verification and consumer limits](../tasks/vvd1095/verification-mention-image2028.md).
 
 
 ### Declarative inline annotations in new paragraph documents

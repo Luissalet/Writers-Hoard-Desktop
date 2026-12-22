@@ -3,11 +3,12 @@
 // ============================================
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { LayoutGrid } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { EngineComponentProps } from '@/engines/_types';
 import EngineSpinner from '@/engines/_shared/components/EngineSpinner';
-import { useAutoSelect, useEnsureDefault, CollectionDashboard, useDeepLinkParam } from '@/engines/_shared';
+import NewItemForm from '@/engines/_shared/components/NewItemForm';
+import { useAutoSelect, useEnsureDefault, ConfirmDialog, useDeepLinkParam } from '@/engines/_shared';
 import { useStoryboards, useStoryboardPanels, useStoryboardConnectors } from './hooks';
 import { findStoryboardIdForEntity, getPanelCountsByStoryboard } from './operations';
 import { generateId } from '@/utils/idGenerator';
@@ -18,6 +19,9 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
   const { t } = useTranslation();
   const { items: storyboards, loading: storyboardsLoading, addItem: addStoryboard, editItem: updateStoryboard, removeItem: deleteStoryboard } = useStoryboards(projectId);
   const [activeStoryboardId, setActiveStoryboardId] = useState<string>('');
+  const [showNewStoryboard, setShowNewStoryboard] = useState(false);
+  const [newStoryboardName, setNewStoryboardName] = useState('');
+  const [pendingDeleteStoryboardId, setPendingDeleteStoryboardId] = useState<string | null>(null);
 
   const { items: panels, addItem: addPanel, editItem: updatePanel, removeItem: deletePanel, reorder: reorderPanels } = useStoryboardPanels(activeStoryboardId);
   const { items: connectors, addItem: addConnector, editItem: updateConnector, removeItem: deleteConnector } = useStoryboardConnectors(activeStoryboardId);
@@ -75,36 +79,40 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
     [storyboards, activeStoryboardId],
   );
 
-  const createStoryboard = async (title: string) => {
-    const sb = { id: generateId('sb'), projectId, title, columns: 3, createdAt: Date.now(), updatedAt: Date.now() };
+  const handleCreateStoryboard = async () => {
+    const sb = {
+      id: generateId('sb'),
+      projectId,
+      title: newStoryboardName.trim(),
+      columns: 3,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
     await addStoryboard(sb);
     setActiveStoryboardId(sb.id);
+    setNewStoryboardName('');
+    setShowNewStoryboard(false);
   };
-  const removeStoryboard = async (id: string) => {
-    await deleteStoryboard(id);
-    if (activeStoryboardId === id) setActiveStoryboardId(storyboards.find(row => row.id !== id)?.id ?? '');
+
+  const confirmDeleteStoryboard = async () => {
+    if (!pendingDeleteStoryboardId) return;
+    const storyboardId = pendingDeleteStoryboardId;
+    setPendingDeleteStoryboardId(null);
+    await deleteStoryboard(storyboardId);
+    if (activeStoryboardId === storyboardId) {
+      const remaining = storyboards.filter(s => s.id !== storyboardId);
+      if (remaining.length > 0) {
+        setActiveStoryboardId(remaining[0].id);
+      } else {
+        setActiveStoryboardId('');
+      }
+    }
   };
 
   if (storyboardsLoading && storyboards.length === 0) return <EngineSpinner />;
 
   return (
-    <div className="space-y-4">
-      <CollectionDashboard
-        icon={LayoutGrid}
-        title={t('storyboard.yourStoryboards')}
-        itemNoun={t('storyboard.itemNoun')}
-        items={storyboards}
-        activeId={activeStoryboardId}
-        note={sb => `${panelCounts[sb.id] ?? 0} ${t('storyboard.panels')}`}
-        onSelect={setActiveStoryboardId}
-        onCreate={createStoryboard}
-        onRename={(id, title) => updateStoryboard(id, { title })}
-        onDelete={removeStoryboard}
-        deleteMessage={sb => t('storyboard.deleteConfirm').replace('{name}', sb.title)}
-        mayEmpty
-        placeholder={t('storyboard.namePlaceholder')}
-      />
-
+    <div className="space-y-6">
       {/* Main Storyboard View */}
       {activeStoryboard && (
         <StoryboardView
@@ -123,6 +131,81 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
           scenes={scenes}
         />
       )}
+
+      {/* Storyboards List */}
+      <div className="border border-border rounded-xl bg-surface/50 p-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold text-text-primary">{t('storyboard.yourStoryboards')}</h3>
+          <button
+            onClick={() => setShowNewStoryboard(true)}
+            className="flex items-center gap-1.5 px-3 py-1 bg-accent-gold text-deep rounded font-semibold text-sm hover:bg-accent-amber transition"
+          >
+            <Plus size={14} />
+            {t('storyboard.new')}
+          </button>
+        </div>
+
+        {/* New Storyboard Form */}
+        {showNewStoryboard && (
+          <NewItemForm
+            variant="expanded"
+            value={newStoryboardName}
+            onChange={setNewStoryboardName}
+            placeholder={t('storyboard.namePlaceholder')}
+            onConfirm={handleCreateStoryboard}
+            onCancel={() => {
+              setShowNewStoryboard(false);
+              setNewStoryboardName('');
+            }}
+          />
+        )}
+
+        {/* Storyboards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {storyboards.map((sb) => (
+            <div
+              key={sb.id}
+              className={`p-3 rounded-lg border-2 text-left transition ${
+                activeStoryboardId === sb.id
+                  ? 'border-accent-gold bg-accent-gold/10'
+                  : 'border-border bg-surface hover:border-accent-gold'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <button type="button" onClick={() => setActiveStoryboardId(sb.id)} aria-pressed={activeStoryboardId === sb.id} className="min-w-0 flex-1 text-left">
+                  <h4 className="font-semibold text-text-primary text-sm mb-1">{sb.title}</h4>
+                  <p className="text-text-muted text-xs">{panelCounts[sb.id] ?? 0} {t('storyboard.panels')} • {sb.columns} {t('storyboard.columns')}</p>
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingDeleteStoryboardId(sb.id);
+                  }}
+                  className="p-2 text-text-muted hover:text-danger focus-visible:text-danger transition"
+                  title={t('storyboard.deleteStoryboard')}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={pendingDeleteStoryboardId !== null}
+        destructive
+        message={
+          pendingDeleteStoryboardId
+            ? t('storyboard.deleteConfirm').replace(
+                '{name}',
+                storyboards.find((s) => s.id === pendingDeleteStoryboardId)?.title || 'Unnamed',
+              )
+            : ''
+        }
+        onConfirm={confirmDeleteStoryboard}
+        onCancel={() => setPendingDeleteStoryboardId(null)}
+      />
     </div>
   );
 }

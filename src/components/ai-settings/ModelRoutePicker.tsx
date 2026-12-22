@@ -70,7 +70,7 @@ export default function ModelRoutePicker({ type, value, onChange, requireCapabil
         {groups
           .filter((g) => g.models.length > 0)
           .map(({ connection, models }) => (
-            <optgroup key={connection.id} label={connection.kind === 'hub' ? t('settings.ai.hub.name') : connection.name}>
+            <optgroup key={connection.id} label={connection.name}>
               {models.map((model) => (
                 <option key={model.id} value={`${connection.id}::${model.id}`}>
                   {connection.kind.endsWith('-subscription') && model.id === 'client-default' ? t('settings.ai.subscription.defaultModel') : model.label ?? model.id}

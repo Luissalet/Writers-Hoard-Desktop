@@ -81,8 +81,6 @@ const LANE_PADDING = 16;
 const LANE_LABEL_WIDTH = 160;
 const EVENT_SPACING = 160;
 const EVENT_RADIUS = 20;
-/** A point with no picture of its own is a dot; the hand still finds it a finger wide. */
-const POINT_RADIUS = 7;
 const RANGE_HEIGHT = 36;
 const MILESTONE_SIZE = 16;
 const TOP_PADDING = 40;
@@ -262,22 +260,11 @@ interface TooltipData {
   targetTitle?: string;
 }
 
-/** The name under the mark and its date over it; beside it, and alone, when the day is shared. */
-function EventName({ evt, x, y, reach, stacked }: { evt: TimelineEvent; x: number; y: number; reach: number; stacked: boolean }) {
-  const { locale } = useTranslation();
-  const room = stacked ? 15 : 20, name = evt.title.length > room ? `${evt.title.slice(0, room - 1)}…` : evt.title;
-  if (stacked) return <text x={x + reach + 8} y={y + 4} fill="var(--color-text-primary)" fontSize={12.5} fontWeight={500} className="pointer-events-none select-none">{name}</text>;
-  return <>
-    <text x={x} y={y + reach + 18} textAnchor="middle" fill="var(--color-text-primary)" fontSize={12.5} fontWeight={500} className="pointer-events-none select-none">{name}</text>
-    {getDisplayDate(evt, locale) && <text x={x} y={y - reach - 10} textAnchor="middle" fill="var(--color-text-dim)" fontSize={11} className="pointer-events-none select-none">{compactEventDate(evt, locale)}</text>}
-  </>;
-}
-
 // ── Event Node (SVG) ──
 
 function EventNode({
   evt, x, y,
-  isSelected, isConnecting, isDragTarget, isConnectTarget, stacked = false,
+  isSelected, isConnecting, isDragTarget, isConnectTarget,
   onMouseDown, onDoubleClick, onClick, onContextMenu,
   onHoverStart, onHoverEnd,
 }: {
@@ -286,8 +273,6 @@ function EventNode({
   isSelected: boolean;
   isConnecting: boolean;
   isDragTarget: boolean;
-  /** Others fall on the same day: the names go beside the marks, one under another. */
-  stacked?: boolean;
   isConnectTarget: boolean; // true when another event is being connected and this is a valid target
   onMouseDown: (e: React.MouseEvent) => void;
   onDoubleClick: () => void;
@@ -340,15 +325,15 @@ function EventNode({
             strokeWidth={isSelected || isConnecting ? 3 : 2} />
           <text x={x + EVENT_SPACING * 0.35 - EVENT_RADIUS + (hasVisual ? 12 : 0)} y={y + 1}
             textAnchor="middle" dominantBaseline="middle"
-            fill={evt.color} fontSize={12.5} fontWeight={500}
-           
+            fill={evt.color} fontSize={11} fontWeight={600}
+            fontFamily="ui-serif, Georgia, serif"
             className="pointer-events-none select-none">
             {evt.title.length > (hasVisual ? 10 : 16) ? evt.title.slice(0, hasVisual ? 9 : 15) + '…' : evt.title}
           </text>
           {/* Date below range bar */}
           {getDisplayDate(evt, locale) && (
             <text x={x + EVENT_SPACING * 0.35 - EVENT_RADIUS} y={y + RANGE_HEIGHT / 2 + 14}
-              textAnchor="middle" fill="var(--color-text-dim)" fontSize={11}
+              textAnchor="middle" fill="#8a8578" fontSize={9}
               className="pointer-events-none select-none">
               {compactEventDate(evt, locale, 30)}
             </text>
@@ -361,14 +346,38 @@ function EventNode({
             fill={`${evt.color}30`} stroke={evt.color}
             strokeWidth={isSelected || isConnecting ? 3 : 2}
             transform={`rotate(45 ${x} ${y})`} />
-          <EventName evt={evt} x={x} y={y} reach={MILESTONE_SIZE + 6} stacked={stacked} />
+          <text x={x} y={y + MILESTONE_SIZE + 16}
+            textAnchor="middle" fill="#d4d0c8" fontSize={11} fontWeight={600}
+            fontFamily="ui-serif, Georgia, serif"
+            className="pointer-events-none select-none">
+            {evt.title.length > 20 ? evt.title.slice(0, 19) + '…' : evt.title}
+          </text>
+          {getDisplayDate(evt, locale) && (
+            <text x={x} y={y - MILESTONE_SIZE - 10}
+              textAnchor="middle" fill="#8a8578" fontSize={9}
+              className="pointer-events-none select-none">
+              {compactEventDate(evt, locale)}
+            </text>
+          )}
         </>
       ) : (
         <>
-          <circle cx={x} cy={y} r={hasVisual ? EVENT_RADIUS : POINT_RADIUS}
-            fill={hasVisual ? `${evt.color}30` : evt.color} stroke={evt.color}
-            strokeWidth={isSelected || isConnecting ? 3 : hasVisual ? 2 : 0} />
-          <EventName evt={evt} x={x} y={y} reach={hasVisual ? EVENT_RADIUS : POINT_RADIUS} stacked={stacked} />
+          <circle cx={x} cy={y} r={EVENT_RADIUS}
+            fill={`${evt.color}30`} stroke={evt.color}
+            strokeWidth={isSelected || isConnecting ? 3 : 2} />
+          <text x={x} y={y + EVENT_RADIUS + 16}
+            textAnchor="middle" fill="#d4d0c8" fontSize={11} fontWeight={600}
+            fontFamily="ui-serif, Georgia, serif"
+            className="pointer-events-none select-none">
+            {evt.title.length > 20 ? evt.title.slice(0, 19) + '…' : evt.title}
+          </text>
+          {getDisplayDate(evt, locale) && (
+            <text x={x} y={y - EVENT_RADIUS - 8}
+              textAnchor="middle" fill="#8a8578" fontSize={9}
+              className="pointer-events-none select-none">
+              {compactEventDate(evt, locale)}
+            </text>
+          )}
         </>
       )}
 
@@ -499,12 +508,6 @@ export default function SwimLaneView({
   const { positions, totalWidth } = useMemo(() => buildEventPositions(lanes, events, boundaries.map(boundary => boundary.key)), [lanes, events, boundaries]);
 
   const svgWidth = Math.max(800, totalWidth + 80);
-  // Where more than one event stands on the same day of the same lane.
-  const shared = useMemo(() => {
-    const seen = new Set<string>(), twice = new Set<string>();
-    for (const { laneIdx, x } of positions.values()) { const key = `${laneIdx}:${x}`; if (seen.has(key)) twice.add(key); seen.add(key); }
-    return twice;
-  }, [positions]);
   const svgHeight = Math.max(300, TOP_PADDING + lanes.length * LANE_HEIGHT + 40);
   const viewportState = (): TimelineViewportState => {
     const container = containerRef.current, width = container?.clientWidth ?? 0;
@@ -925,8 +928,8 @@ export default function SwimLaneView({
         </div>
       )}
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <h3 className="sr-only">{t('timeline.swimLaneView')}</h3>
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h3 className="text-lg font-serif font-bold text-accent-gold">{t('timeline.swimLaneView')}</h3>
         <div className="flex flex-wrap items-center gap-2">
           {connectingFromId && (() => {
             const src = events.find(e => e.id === connectingFromId);
@@ -941,20 +944,20 @@ export default function SwimLaneView({
           {draggingId && (
             <span className="text-xs text-accent-gold animate-pulse">{t('timeline.dragging')}</span>
           )}
-          <span className="mr-auto hidden text-text-dim sm:inline">{t('timeline.canvasHint')}</span>
-          <button onClick={handleZoomOut} className="h-btn h-btn-0 h-btn-i" title={t('timeline.zoomOut')}>
+          <span className="text-[10px] text-text-dim hidden sm:inline">{t('timeline.canvasHint')}</span>
+          <button onClick={handleZoomOut} className="p-2 border border-border rounded-lg hover:bg-elevated transition" title={t('timeline.zoomOut')}>
             <ZoomOut size={14} className="text-text-muted" />
           </button>
           <span className="text-xs text-text-dim w-12 text-center">{new Intl.NumberFormat(locale, { maximumFractionDigits: zoom < 0.01 ? 2 : 0 }).format(zoom * 100)}%</span>
-          <button onClick={handleZoomIn} className="h-btn h-btn-0 h-btn-i" title={t('timeline.zoomIn')}>
+          <button onClick={handleZoomIn} className="p-2 border border-border rounded-lg hover:bg-elevated transition" title={t('timeline.zoomIn')}>
             <ZoomIn size={14} className="text-text-muted" />
           </button>
-          <button type="button" onClick={fitViewport} disabled={!viewportVisible || !timelineFitScale(viewportWidth, svgWidth)} aria-pressed={viewportMode === 'fit'} aria-label={t('timeline.fitView')} title={t('timeline.fitView')} className="h-btn"><Minimize2 size={14} aria-hidden="true" />{t('timeline.fitView')}</button>
+          <button type="button" onClick={fitViewport} disabled={!viewportVisible || !timelineFitScale(viewportWidth, svgWidth)} aria-pressed={viewportMode === 'fit'} aria-label={t('timeline.fitView')} title={t('timeline.fitView')} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs text-text-muted transition hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent-gold disabled:opacity-40"><Minimize2 size={14} aria-hidden="true" />{t('timeline.fitView')}</button>
         </div>
       </div>
 
       {/* Canvas container (for tooltip positioning) */}
-      <div ref={containerRef} className="relative overflow-auto border-y border-border bg-deep"
+      <div ref={containerRef} className="relative overflow-auto border border-border rounded-xl bg-deep"
         style={{ maxHeight: '70vh' }}
       >
         <svg
@@ -1005,7 +1008,7 @@ export default function SwimLaneView({
                   {/* Date label at top */}
                   <text x={x} y={TOP_PADDING - 12}
                     textAnchor="middle" fill="#6b6560" fontSize={10}
-                    fontFamily="inherit">
+                    fontFamily="ui-monospace, monospace">
                     {label}
                   </text>
                 </g>
@@ -1026,7 +1029,7 @@ export default function SwimLaneView({
                 />
                 {/* Lane track line */}
                 <line x1={LANE_LABEL_WIDTH + 20} y1={getLaneY(i)} x2={svgWidth - 20} y2={getLaneY(i)}
-                  stroke={`${tl.color || '#c4973b'}40`} strokeWidth={1.5} />
+                  stroke={`${tl.color || '#c4973b'}40`} strokeWidth={2} strokeDasharray="6 4" />
 
                 {/* Lane label — click opens the rename dialog */}
                 <g
@@ -1040,14 +1043,18 @@ export default function SwimLaneView({
                     setRenamingTimeline(tl);
                   }}
                 >
-                  <rect x={0} y={y + LANE_PADDING} width={LANE_LABEL_WIDTH} height={LANE_HEIGHT - LANE_PADDING * 2} fill="transparent" />
-                  <rect x={14} y={getLaneY(i) - 5} width={9} height={9} rx={2} fill={tl.color || '#c4973b'} />
-                  <text x={32} y={getLaneY(i) + 4} fill="var(--color-text-primary)" fontSize={13} fontWeight={600}>
+                  <rect x={8} y={y + LANE_PADDING}
+                    width={LANE_LABEL_WIDTH - 16} height={LANE_HEIGHT - LANE_PADDING * 2}
+                    rx={8} fill={`${tl.color || '#c4973b'}15`}
+                    stroke={`${tl.color || '#c4973b'}40`} strokeWidth={1} />
+                  <text x={LANE_LABEL_WIDTH / 2} y={getLaneY(i) - 6}
+                    textAnchor="middle" fill={tl.color || '#c4973b'}
+                    fontSize={13} fontWeight={700} fontFamily="ui-serif, Georgia, serif">
                     {tl.title.length > 18 ? tl.title.slice(0, 17) + '…' : tl.title}
                   </text>
                   {tl.description && (
-                    <text x={32} y={getLaneY(i) + 21}
-                      fill="var(--color-text-dim)" fontSize={11}>
+                    <text x={LANE_LABEL_WIDTH / 2} y={getLaneY(i) + 12}
+                      textAnchor="middle" fill="#8a8578" fontSize={9}>
                       {tl.description.length > 24 ? tl.description.slice(0, 23) + '…' : tl.description}
                     </text>
                   )}
@@ -1147,7 +1154,6 @@ export default function SwimLaneView({
                 dragTargetLane === tl.id && dragTargetIdx === evtIdx;
               return (
                 <EventNode key={evt.id} evt={evt} x={pos.x} y={pos.y}
-                  stacked={shared.has(`${pos.laneIdx}:${pos.x}`)}
                   isSelected={selectedEventId === evt.id}
                   isConnecting={connectingFromId === evt.id}
                   isDragTarget={isDragTarget}
@@ -1177,7 +1183,7 @@ export default function SwimLaneView({
                   <circle cx={pos.x - btnSpacing} cy={btnY} r={12}
                     fill="#1a1a1a" stroke="#c4973b" strokeWidth={1.5} />
                   <text x={pos.x - btnSpacing} y={btnY + 1} textAnchor="middle" dominantBaseline="middle"
-                    fill="#c4973b" fontSize={12.5} fontWeight={500}>✎</text>
+                    fill="#c4973b" fontSize={11} fontWeight={600}>✎</text>
                 </g>
                 {/* Connect */}
                 <g className="cursor-pointer" onClick={(e) => {
@@ -1367,7 +1373,7 @@ export default function SwimLaneView({
                       onClick={() => void saveConnection({ kind: 'update', id: conn.id, changes: { style } })}
                       className={`flex-1 px-1.5 py-1 text-[10px] rounded transition ${
                         conn.style === style
-                          ? 'wh-chosen'
+                          ? 'bg-accent-gold/20 text-accent-gold font-semibold'
                           : 'bg-elevated text-text-muted hover:text-text-primary'
                       }`}
                     >
@@ -1480,7 +1486,7 @@ export default function SwimLaneView({
                 <button key={type} onClick={() => setForm({ ...form, eventType: type })}
                   className={`px-3 py-1.5 text-xs rounded-md transition ${
                     form.eventType === type
-                      ? 'wh-chosen'
+                      ? 'bg-accent-gold/20 text-accent-gold font-semibold'
                       : 'text-text-muted hover:text-text-primary'
                   }`}>
                   {TYPE_LABELS[type]}
@@ -1495,19 +1501,19 @@ export default function SwimLaneView({
             <div className="flex items-center gap-1 mb-2 p-0.5 bg-elevated rounded-lg border border-border w-fit">
               <button onClick={() => setForm({ ...form, dateMode: 'text' })}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-                  form.dateMode === 'text' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
+                  form.dateMode === 'text' ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted hover:text-text-primary'
                 }`}>
                 <Type size={12} /> {t('timeline.freeText')}
               </button>
               <button onClick={() => setForm({ ...form, dateMode: 'calendar' })}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-                  form.dateMode === 'calendar' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
+                  form.dateMode === 'calendar' ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted hover:text-text-primary'
                 }`}>
                 <Calendar size={12} /> {t('timeline.calendar')}
               </button>
               <button onClick={() => setForm({ ...form, dateMode: 'world' })} data-testid="date-mode-world"
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-                  form.dateMode === 'world' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
+                  form.dateMode === 'world' ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted hover:text-text-primary'
                 }`}>
                 <Globe size={12} /> {t('timeline.world.mode')}
               </button>

@@ -185,20 +185,6 @@ export default function MapsEngine({ projectId }: EngineComponentProps) {
       navigate(pathname + '?' + query);
     }}>
     {({ requestChange: guard }) => { guardRef.current = guard; return <div className="space-y-4">
-      <CollectionDashboard
-        tourAnchor="maps-list"
-        icon={Map}
-        title={t('maps.yourMaps')}
-        itemNoun={t('maps.itemNoun')}
-        items={maps}
-        activeId={activeMapId}
-        onSelect={id => { void requestChange(() => setActiveMapId(id)); }}
-        onCreate={handleCreateMap}
-        onRename={(id, title) => editMap(id, { title })}
-        onDelete={handleDeleteMap}
-        placeholder={t('mapsEngine.namePlaceholder')}
-      />
-
       {mapsLoading && maps.length === 0 && <EngineSpinner />}
       {activeMapId && (
         <>
@@ -301,6 +287,18 @@ export default function MapsEngine({ projectId }: EngineComponentProps) {
         </>
       )}
 
+      <CollectionDashboard
+        tourAnchor="maps-list"
+        icon={Map}
+        title={t('maps.yourMaps')}
+        itemNoun={t('maps.itemNoun')}
+        items={maps}
+        activeId={activeMapId}
+        onSelect={id => { void requestChange(() => setActiveMapId(id)); }}
+        onCreate={handleCreateMap}
+        onDelete={handleDeleteMap}
+        placeholder={t('mapsEngine.namePlaceholder')}
+      />
     </div>; }}
     </MapToolWorkspace>
   );

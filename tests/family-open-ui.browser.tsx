@@ -189,13 +189,7 @@ export async function testFamilyOpenUi(): Promise<string[]> {
     await act(async () => { listener?.({ seq: 3, uri: 'hoard://writer/project/does-not-exist', locator: null }); await pause(200); });
     assert(where() === '/publishing', 'a project that is not in this library does not navigate');
     await waitFor('the notice', () => [...document.querySelectorAll('[role="status"], [role="alert"]')].some(node => /proyecto|project/i.test(node.textContent ?? '')));
-    await act(async () => { listener?.({ seq: 4, uri: `hoard://writer/project/${P}`, locator: 'engine/beta-reading' }); await pause(200); });
-    await waitFor('the engine the address names', () => where() === `/project/${P}/beta-reading`);
-    assert((await db.projects.get(P))?.enabledEngines.join() === 'writings,codex,beta-reading', 'an engine the project had off is turned on, after its own');
-    await act(async () => { listener?.({ seq: 5, uri: 'hoard://borges/document/41', locator: null }); await pause(120); });
-    await waitFor('back to the library', () => where() === '/publishing');
-    takePublishingOpen();
-    await act(async () => { listener?.({ seq: 6, uri: 'hoard://links/link/1', locator: null } as FamilyOpenDelivery); await pause(120); });
+    await act(async () => { listener?.({ seq: 4, uri: 'hoard://links/link/1', locator: null } as FamilyOpenDelivery); await pause(120); });
     assert(where() === '/publishing' && opens.length === 2, 'a delivery for another app\'s URI neither navigates nor is passed on');
     await unmount();
     passed.push('Open from the hub: a pending or live delivery navigates at once (also from inside a project); repeats, unknown projects and foreign URIs do not');

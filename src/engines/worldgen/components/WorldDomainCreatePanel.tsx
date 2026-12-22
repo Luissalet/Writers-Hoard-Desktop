@@ -80,7 +80,7 @@ export default function WorldDomainCreatePanel({ scope, onCreated }: {
         <input id={`${id}-name`} value={title} onChange={event => setTitle(event.target.value)} className={`${control} mt-1 block w-full`} />
       </label>
       <div role="group" aria-label={t('worldgen.preset.title')} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {WORLD_PRESETS.map(preset => <button key={preset.id} type="button" aria-pressed={presetId === preset.id} onClick={() => setPresetId(preset.id)} className={`${control} text-left ${presetId === preset.id ? 'wh-chosen' : ''}`}>{t(`worldgen.preset.${preset.id}`)}</button>)}
+        {WORLD_PRESETS.map(preset => <button key={preset.id} type="button" aria-pressed={presetId === preset.id} onClick={() => setPresetId(preset.id)} className={`${control} text-left ${presetId === preset.id ? 'border-accent-gold text-accent-gold' : ''}`}>{t(`worldgen.preset.${preset.id}`)}</button>)}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label htmlFor={`${id}-width`} className="text-sm text-text-muted">{t('worldgen.domain.width')}
@@ -91,7 +91,7 @@ export default function WorldDomainCreatePanel({ scope, onCreated }: {
         </label>
       </div>
       <div role="group" aria-label={t('worldgen.params.resolution')} className="flex flex-wrap gap-2">
-        {([['Fast', 1024], ['Standard', 2048], ['High', 3072]] as const).map(([name, value]) => <button key={value} type="button" aria-pressed={resolution === value} onClick={() => setResolution(value)} className={`${control} ${resolution === value ? 'wh-chosen' : ''}`}>{t(`worldgen.params.res${name}`)}</button>)}
+        {([['Fast', 1024], ['Standard', 2048], ['High', 3072]] as const).map(([name, value]) => <button key={value} type="button" aria-pressed={resolution === value} onClick={() => setResolution(value)} className={`${control} ${resolution === value ? 'border-accent-gold text-accent-gold' : ''}`}>{t(`worldgen.params.res${name}`)}</button>)}
       </div>
     </fieldset>
     {plan ? <dl className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

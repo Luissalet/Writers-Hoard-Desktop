@@ -95,8 +95,6 @@ function scheduleDeferredStartupWork(): void {
   void import('./autoBackup')
     .then(module => module.scheduleStartupBackupCheck())
     .catch(error => console.error('[startup] the backup scheduler could not load', error));
-  // Keeps what chapters lose. It only listens to finished writes: see services/cuts/watch.ts.
-  void import('./cuts/watch').then(module => module.watchCuts()).catch(error => console.debug('[startup] nothing is watching for cuts', error));
 }
 
 /**

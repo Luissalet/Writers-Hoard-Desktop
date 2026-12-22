@@ -10,8 +10,6 @@ import {PROJECT_PIN_HANDLERS} from '@/services/projectPin/bridge';
 import {PROJECT_DUPLICATE_HANDLERS} from '@/services/projectDuplicate/bridge';
 import {WRITING_TOOL_DOCK_HANDLERS} from '@/engines/writings/toolDock/bridge';
 import { CONTINUITY_HANDLERS } from '@/services/continuity/bridge';
-import { REHEARSAL_HANDLERS } from '@/services/rehearsal/bridge';
-import { TRANSLATION_HANDLERS } from '@/services/translation/bridge';
 import { WORLD_HISTORY_HANDLERS } from '@/engines/worldgen/history/bridge';
 import {readLibraryCreationContext} from '@/components/project/workspace/library/createCodex';
 import { WORLD_GRAPH_QUERY_HANDLERS } from '@/engines/codex/worldGraph/bridge';
@@ -20,7 +18,6 @@ import { WIKI_PROFILE_HANDLERS } from '@/services/wikiProfiles/bridge';
 import { CODEX_REVEAL_HANDLERS } from '@/engines/codex/revealBridge';
 import { ENTITY_DETECTION_HANDLERS } from '@/services/entityDetection/bridge';
 import { PARALLEL_DRAFT_HANDLERS } from '@/engines/writings/parallelDraftBridge';
-import { CUTS_HANDLERS } from '@/services/cuts/bridge';
 import { CODEX_OPTION_LIST_HANDLERS } from '@/engines/codex/optionListBridge';
 // ============================================================================
 // AI bridge — name → handler table
@@ -39,7 +36,6 @@ import { PUBLISHING_HANDLERS } from './publishing';
 import { REVISION_HANDLERS } from './revisions';
 import { EDITORIAL_HANDLERS } from './editorialDocument';
 import { EVIDENCE_DRAFT_HANDLERS } from './evidenceDraft';
-import { RECEIVE_HANDLERS } from '@/services/familyMaterials/receive';
 import { PROOFING_HANDLERS } from './proofing';
 import { MODEL_HANDLERS } from '@/engines/model-viewer/bridge';
 import { RADAR_HANDLERS } from '@/engines/radar/bridge';
@@ -48,7 +44,6 @@ import { TABLE_RULES_HANDLERS } from '@/engines/character-sheets/tableRulesBridg
 import { whAppendConversationTurn } from './dialog';
 import { whStylePlace } from './worldgenStyle';
 import { IN_WORLD_MAP_HANDLERS } from '@/engines/worldgen/inWorldMaps/bridge';
-import { RELIEF_HANDLERS } from '@/engines/worldgen/relief/bridge';
 import { WORLD_ERA_HANDLERS } from '@/services/worldEras/bridge';
 import { READER_HANDLERS } from './reader';
 import { VOICE_MEMO_HANDLERS } from '@/engines/media/voiceBridge';
@@ -56,15 +51,11 @@ import { BOARD_CANVAS_HANDLERS } from '@/engines/board/canvasBridge';
 import { WORKSPACE_APPEARANCE_HANDLERS } from '@/services/workspaceAppearance/bridge';
 import { WORKSPACE_THEME_HANDLERS } from '@/services/workspaceAppearance/themeBridge';
 import { LOCAL_TOOL_HANDLERS } from '@/engines/local/bridge';
-import { PLAY_HANDLERS } from '@/engines/play/bridge';
 import { RELATION_TREE_HANDLERS } from '@/engines/genealogy/treeBridge';
 import { DOCUMENT_HISTORY_HANDLERS } from '@/services/documentHistory/bridge';
 import { MODEL_READER_WIKI_HANDLERS } from './modelReaderWiki';
 import { TIMELINE_BATCH_HANDLERS } from '@/engines/timeline/batchBridge';
 import { ANNOTATION_THREAD_HANDLERS } from '@/engines/annotations/bridge';
-import { MARGIN_ORDER_HANDLERS } from '@/services/marginOrders/bridge';
-import { PROSE_HANDLERS } from '@/services/prose/bridge';
-import { BETA_READER_HANDLERS } from '@/services/readers/bridge';
 import { DOCUMENT_IMAGE_HANDLERS } from '@/services/documentImage/bridge';
 import { PREP_BLOCK_HANDLERS } from '@/engines/prepBlocks/bridge';
 import { TABLE_HANDLERS } from '@/engines/tables/bridge';
@@ -148,7 +139,6 @@ import {
   whCreateOutline,
   whListBeats,
   whListOutlines,
-  whMoveBeat,
   whUpdateBeat,
 } from './outline';
 import { whSessionPlanner, whSessionSetStatus } from './sessionPlanner';
@@ -302,7 +292,6 @@ import {
   whSetTimelineEvidence,
 } from './narrativeCoverage';
 import { whDelete } from './deletion';
-import { whRename } from './rename';
 import { whImportEvidence } from './evidenceImport';
 import {
   whAchMatrix,
@@ -398,16 +387,12 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...WORKSPACE_APPEARANCE_HANDLERS,
   ...WORKSPACE_THEME_HANDLERS,
   ...LOCAL_TOOL_HANDLERS,
-  ...PLAY_HANDLERS,
   ...RELATION_TREE_HANDLERS,
   ...DOCUMENT_HISTORY_HANDLERS,
   ...MODEL_READER_WIKI_HANDLERS,
   ...TIMELINE_BATCH_HANDLERS,
   ...TIMELINE_BANNER_HANDLERS,
   ...ANNOTATION_THREAD_HANDLERS,
-  ...MARGIN_ORDER_HANDLERS,
-  ...PROSE_HANDLERS,
-  ...BETA_READER_HANDLERS,
   ...DOCUMENT_IMAGE_HANDLERS,
   ...PREP_BLOCK_HANDLERS,
   ...TABLE_HANDLERS,
@@ -425,20 +410,16 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...PROJECT_DUPLICATE_HANDLERS,
   ...WRITING_TOOL_DOCK_HANDLERS,
   ...CONTINUITY_HANDLERS,
-  ...REHEARSAL_HANDLERS,
-  ...TRANSLATION_HANDLERS,
   ...WORLD_HISTORY_HANDLERS,
   ...WORLD_GRAPH_QUERY_HANDLERS,
   ...ENTITY_DETECTION_HANDLERS,
   ...PARALLEL_DRAFT_HANDLERS,
-  ...CUTS_HANDLERS,
   ...FICTION_HANDLERS,
   ...PUBLISHING_HANDLERS,
   ...DOCUMENT_HANDLERS,
   ...REVISION_HANDLERS,
   ...EDITORIAL_HANDLERS,
   ...EVIDENCE_DRAFT_HANDLERS,
-  ...RECEIVE_HANDLERS,
   ...PROOFING_HANDLERS,
   wh_get_writing_headings: whGetWritingHeadings,
   ...codexFolderHandlers,
@@ -464,7 +445,6 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   wh_enable_engine: whEnableEngine,
   wh_search: whSearch,
   wh_delete: whDelete,
-  wh_rename: whRename,
   // Manuscript
   wh_list_writings: whListWritings,
   wh_get_writing: whGetWriting,
@@ -552,7 +532,6 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   wh_session_set_status: whSessionSetStatus,
   wh_list_beats: whListBeats,
   wh_create_beat: whCreateBeat,
-  wh_move_beat: whMoveBeat,
   wh_update_beat: whUpdateBeat,
   // Notes
   wh_list_notes: whListNotes,
@@ -635,7 +614,6 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   wh_plan_journey: whPlanJourney,
   wh_style_place: whStylePlace,
   ...IN_WORLD_MAP_HANDLERS,
-  ...RELIEF_HANDLERS,
   wh_list_places: whListPlaces,
   wh_find_place: whFindPlace,
   wh_place_at: whPlaceAt,
@@ -767,15 +745,6 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
  * their own HTTP routes.
  */
 export const INTERNAL_HANDLERS: Record<string, ToolHandler> = {
-  // The family's routes about this app's things (electron/aibridge/familyMaterials.ts).
-  __family_things: async (args) => (await import('@/services/familyMaterials')).familyThings(args as import('@/services/familyMaterials').ThingQuery),
-  __family_preview: async (args) => (await import('@/services/familyMaterials/preview')).familyPreview(String(args.kind), String(args.id)),
-  __family_material: async (args) => (await import('@/services/familyMaterials/material')).familyMaterial(String(args.kind), String(args.id), String(args.type), typeof args.locator === 'string' ? args.locator : null),
-  // The family's proposals about this app's things (electron/aibridge/familyProposals.ts).
-  __proposal_things: async (args) => (await import('@/services/proposals/documents')).proposalThings(Array.isArray(args.ids) ? args.ids.map(String) : []),
-  __proposal_load: async (args) => (await import('@/services/proposals/documents')).loadProposalDocument(String(args.kind), String(args.id)),
-  __proposal_apply: async (args) => (await import('@/services/proposals/documents')).applyProposalChange(String(args.kind), String(args.id), args.parts as string[], args.value, args.remove === true),
-  __proposal_propose: async (args) => (await import('@/services/proposals/documents')).proposeFromCall(String(args.name), args.args as ToolArgs),
   __selftest: async (args) => {
     // Imported lazily so the self-test suite is not part of the chunk the
     // bridge loads to serve ordinary tool calls.

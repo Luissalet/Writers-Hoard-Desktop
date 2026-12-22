@@ -78,13 +78,11 @@ export async function testCodexTemplatePresentation():Promise<string[]>{
     const entries=await db.codexEntries.where('projectId').equals(P).toArray();
     await render(<CodexEntryList projectId={P} entries={entries} onAdd={async()=>{}} onEdit={async()=>{}} onDelete={()=>{}}/>);
     await wait(()=>Boolean(button('Hush'))||[...document.querySelectorAll('button')].some(node=>node.textContent?.includes('Hush')),'Codex list ready');
-    const card=(title:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(node=>node.querySelector('.h-crece')?.textContent?.trim()===title);
+    const card=(title:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(node=>node.querySelector('h3')?.textContent?.trim()===title);
     assert(card('Hush')&&!card('Hush')!.querySelector('img')&&card('Hush')!.querySelector('svg.lucide-sword'),'hidden type cards remain visible with custom icon and no image');
-    const layout=()=>document.querySelector<HTMLElement>('.wh-card-portrait')?.dataset.layout;
-    await click(card('Coast'),'open landscape card');assert(card('Coast')?.querySelector('img')&&layout()==='landscape','a landscape type opens with a wide picture');
-    await click(card('Beacon'),'open portrait card');assert(layout()==='portrait','a portrait type opens with a tall one');
+    assert(card('Coast')?.querySelector('img')?.className.includes('w-16')&&card('Beacon')?.querySelector('img')?.className.includes('h-14'),'landscape and portrait cards apply distinct layouts');
     const filter=document.querySelector<HTMLSelectElement>('[aria-label="'+t('codex.templates.template')+'"]');assert(filter?.options[0].value===''&&![...filter.options].some(option=>option.value===hidden.id),'All remains available while hidden template filters are omitted');
-    await click(card('Hush'),'open hidden card');const dialog=document.querySelector<HTMLElement>('.wh-codex-card')!;
+    await click(card('Hush'),'open hidden card');const dialog=[...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1)!;
     assert(!dialog.querySelector('img[src="'+image+'"]')&&dialog.textContent?.includes('Coast'),'detail hides only image and keeps linked cards accessible');
     passed.push('Codex list/detail: All exposes hidden-type cards, custom icons/colors and portrait/landscape/none apply without hiding existing links');
 
