@@ -157,7 +157,7 @@ export async function proposePremises(d: WorldDigest, wishes: Wishes, llm: Llm, 
   ].filter(Boolean).join('\n');
   const answer = await ask(llm, { name: 'play_premises', system: PREMISES_ASK[d.lang](wishes.pages), user: `${digestText(d, 30000, lead ? [lead.id] : [])}\n\n${asked}`.trim(), schema: PREMISES, maxTokens: 1800, temperature: 0.9 }, signal, (value) => list(value.premises).length > 0);
   const people = d.people.filter((person) => !person.dead);
-  return list(answer.premises).slice(0, 3).flatMap((value) => {
+  const found = list(answer.premises).slice(0, 3).flatMap((value) => {
     const item = row(value), hero = lead ?? pick(people, item.hero);
     if (!hero || !text(item.situation)) return [];
     const start = clockTime(text(item.start), 0) ?? 21 * 60;
@@ -170,9 +170,11 @@ export async function proposePremises(d: WorldDigest, wishes: Wishes, llm: Llm, 
       situation: text(item.situation, 700), stake: text(item.stake, 300), start, end, deadline: text(item.deadline, 120).replace(/[.\s]+$/, ''), tone: text(item.tone, 80),
     }];
   });
+  if (!found.length) throw new PlayError('model', 'No opening could be used.');
+  return found;
 }
 
-/** What the four questions share. */
+/** What the four questions share, once there is a premise. */
 function premiseText(d: WorldDigest, premise: Premise): string {
   const es = d.lang === 'es';
   return [

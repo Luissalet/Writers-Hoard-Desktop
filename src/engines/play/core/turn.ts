@@ -210,7 +210,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     if (linger > 0) notice(pass(linger));
   } else if (reading.kind === 'wait') {
     // Waiting ends when something happens.
-    for (let left = Math.max(5, minutes); left > 0; left -= 5) { const passed = pass(Math.min(5, left)); notice(passed); if (passed.noticed.length || passed.came.length) break; }
+    for (let more = Math.min(left, Math.max(5, minutes)); more > 0; more -= 5) { const passed = pass(Math.min(5, more)); notice(passed); if (passed.noticed.length || passed.came.length) break; }
   }
 
   hooks.stage?.('people');

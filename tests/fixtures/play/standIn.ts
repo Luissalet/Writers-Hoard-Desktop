@@ -99,10 +99,12 @@ function read(user: string): Row {
   return { ...base, kind: 'look', minutes: 4, win: { text: 'No hay nada que no estuviera antes.', then: [] } };
 }
 
+/** Whether what happens is what a scripted attempt was about. */
+const tells = (user: string, read: Row): boolean => user.includes(String(read.seen)) || (read.kind === 'go' && read.to === 'p5' && /va hasta La casa de Práxedes/.test(user));
+
 function mind(system: string, user: string, count: number): Row {
   const name = /^(?:Eres|You are) ([^.\n]+)/.exec(system)?.[1] ?? '';
-  const happening = user;
-  for (const scripted of SCRIPT) for (const [who, row] of Object.entries(scripted.minds ?? {})) if (name.includes(who) && happening.includes(String(scripted.read.seen))) return { says: '', why: '', claims: null, tells: null, lies: false, trust: 0, goes: null, rethink: false, does: '', ...row };
+  for (const scripted of SCRIPT) for (const [who, row] of Object.entries(scripted.minds ?? {})) if (name.includes(who) && tells(user, scripted.read)) return { says: '', why: '', claims: null, tells: null, lies: false, trust: 0, goes: null, rethink: false, does: '', ...row };
   const key = Object.keys(VOICES).find((word) => name.includes(word)), lines = key ? VOICES[key] : ['No sé nada de eso.'];
   const given = /\[(f\d+)\]/.exec(user.split('Suéltalo')[1] ?? '')?.[1] ?? null;
   const yields = /lo consigue contigo/.test(user) && !/no lo consigue contigo/.test(user);
@@ -112,7 +114,7 @@ function mind(system: string, user: string, count: number): Row {
 
 function page(user: string): string {
   if (/PRIMERA PÁGINA|FIRST PAGE/.test(user)) return OPENING;
-  const scripted = SCRIPT.find((row) => user.includes(String(row.read.seen)) || (row.read.kind === 'go' && /va hasta La casa de Práxedes/.test(user) && row.read.to === 'p5'));
+  const scripted = SCRIPT.find((row) => tells(user, row.read));
   if (scripted) return scripted.page;
   const events = user.split('\n').flatMap((row) => /^\d+\.\s+(.*)/.exec(row)?.[1] ?? []);
   return events.map((event) => {

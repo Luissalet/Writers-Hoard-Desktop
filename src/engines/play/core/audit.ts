@@ -108,6 +108,11 @@ export function audit(input: Adventure): Audited {
       ending.when.push({ is: 'time', from: a.end });
       mended.push(`${ending.id} waits for the end`);
     }
+    // Setting foot somewhere is no ending while the night is young.
+    else if (ending.when.length && ending.when.filter((condition) => !check(a, start, condition)).every((condition) => condition.is === 'at')) {
+      ending.when.push({ is: 'time', from: Math.round(a.start + length * 0.6) });
+      mended.push(`${ending.id} waits until late`);
+    }
     // A good ending has to be earned.
     if (ending.kind === 'good' && !ending.when.some((condition) => ['knows', 'has', 'together', 'trust', 'at'].includes(condition.is) && !condition.not)) { ending.kind = 'mixed'; mended.push(`${ending.id} is not earned`); }
     return true;

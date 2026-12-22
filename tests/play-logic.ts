@@ -56,6 +56,8 @@ export async function* runPlayLogicTests(): AsyncGenerator<string> {
   assert(route(mended.adventure, { ...freshState(mended.adventure, 1), visited: mended.adventure.places.map((row) => row.id) }, 'p8'), 'every place can be reached');
   assert(mended.adventure.people.some((person) => person.knows.includes('f2')), 'every secret is known by somebody or shown by something');
   assert(mended.adventure.endings.some((ending) => ending.kind === 'good' && ending.when.some((c) => c.is === 'knows')) && mended.adventure.endings.some((ending) => ending.kind === 'bad'), 'there is a good ending to earn and a bad one waiting');
+  const hasty = audit({ ...structuredClone(a), endings: [{ id: 'e1', title: 'En el camión', kind: 'good', when: [{ is: 'at', who: HERO, place: 'p2' }], sense: '' }] });
+  assert(hasty.adventure.endings[0].when.some((row) => row.is === 'time' && row.from > a.start + 60), 'crossing the square is not the end of the night');
   yield 'loose ends of a prepared game are mended';
 
   // -------------------------------------------------------------------------
