@@ -77,8 +77,13 @@ export function useWritingPlace(id: string | undefined, title: string, editor: E
       view: () => (live() ? writingSpot(editor) : undefined),
       restore: (view, _found, asked) => {
         if (!live() || !isSpot(view) || (!asked && (placed || editor.state.selection.from !== began))) return;
-        const chain = asked ? editor.chain().focus() : editor.chain();
-        chain.setTextSelection(findWritingSpot(editor.state.doc, view)).scrollIntoView().run();
+        const spot = findWritingSpot(editor.state.doc, view);
+        // Ready to go on writing, unless the author is already somewhere else in the window.
+        const free = asked || document.activeElement === document.body || document.activeElement === null;
+        (free ? editor.chain().focus(null, { scrollIntoView: false }) : editor.chain()).setTextSelection(spot).run();
+        // The editor scrolls to its selection only while it has the focus; the place is shown in any case.
+        const { node } = editor.view.domAtPos(spot.from);
+        (node instanceof Element ? node : node.parentElement)?.scrollIntoView({ block: 'center' });
       },
     });
   }, [editor, id]);
