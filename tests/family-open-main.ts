@@ -54,6 +54,7 @@ export async function runFamilyOpenMainTests(): Promise<string[]> {
   const play = familyOpenTarget('hoard://writer/project/p1', 'engine/play');
   assert(play?.kind === 'project' && play.route === '/project/p1/play' && play.projectId === 'p1', 'a project opens at one of its engines');
   assert(familyOpenTarget('hoard://writer/project/p1', 'engine/beta-reading')?.route === '/project/p1/beta-reading', 'also at one without things of its own');
+  assert(familyOpenTarget('hoard://writer/project/p1#book')?.route === '/project/p1/writings?press=1', 'and at the book as it is printed');
   const elsewhere = familyOpenTarget('hoard://writer/project/p1', 'engine/nothing-like-it');
   assert(elsewhere?.kind === 'project' && elsewhere.route === '/project/p1', 'an engine it does not have opens the project');
   const chapter = familyOpenTarget('hoard://writer/project/p1', 'writing/w-1');

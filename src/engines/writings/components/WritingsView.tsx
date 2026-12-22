@@ -1294,6 +1294,17 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // link opens it and Back leaves it.
   const linkedRehearsal = useDeepLinkParam('rehearsal');
   const linkedRehearsalAt = useDeepLinkParam('at');
+  // The printed book, asked for by its address.
+  const linkedPress = useDeepLinkParam('press');
+  const [pressLinkSeen, setPressLinkSeen] = useState<string | null>(null);
+  if (linkedPress !== pressLinkSeen) {
+    setPressLinkSeen(linkedPress);
+    if (linkedPress) setPressAt({});
+  }
+  const closePress = () => {
+    setPressAt(null);
+    if (linkedPress) navigate(`/project/${encodeURIComponent(projectId)}/writings`, { replace: true });
+  };
   const deepLinkedQuote = useDeepLinkParam('quote');
   const voiceParagraph = useDeepLinkParam('voiceParagraph');
   const voiceColumn = useDeepLinkParam('voiceColumn');
@@ -2412,7 +2423,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         <PressView
           scope={{ projectId, eraId: scope.eraId, manuscriptId: manuscriptId ?? 'main' }}
           startAt={pressAt.at}
-          onClose={() => setPressAt(null)}
+          onClose={closePress}
           onOpenPassage={(id, quote) => { setPressAt(null); handleJudgeNavigate(id, quote); }}
         />
       </Suspense>

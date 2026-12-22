@@ -93,7 +93,7 @@
   "x-family": {
     "model_tasks": {"scene-rehearsal": {"es": "Ensayar una escena", "en": "Rehearsing a scene"}},
     "news": [
-      {"id": "printed-book", "since": "2026-12-22", "says": {"es": "Tu novela se ve como el libro impreso y sale lista para la imprenta, con cubierta y EPUB", "en": "Your novel shows as the printed book and comes out ready for the printer, with its cover and EPUB"}, "try": {"ask": {"es": "Compón mi novela como libro y dime qué marcaría un corrector de pruebas", "en": "Set my novel as a book and tell me what a proofreader would mark"}}, "words": "libro imprimir maquetar imprenta pdf epub cubierta lomo pruebas corrector"},
+      {"id": "printed-book", "since": "2026-12-22", "says": {"es": "Tu novela se ve como el libro impreso y sale lista para la imprenta, con cubierta y EPUB", "en": "Your novel shows as the printed book and comes out ready for the printer, with its cover and EPUB"}, "try": {"open": "hoard://writer/project/$id#book", "with": "writer/project"}, "words": "libro imprimir maquetar imprenta pdf epub cubierta lomo pruebas corrector"},
       {"id": "cast-reading", "since": "2026-12-22", "says": {"es": "Tu novela se lee en voz alta con una voz distinta para cada personaje", "en": "Your novel is read aloud with a different voice for each character"}, "try": {"ask": {"es": "Haz un audio del último capítulo de mi novela, con una voz por personaje", "en": "Make an audio of the last chapter of my novel, with a voice for each character"}}, "words": "leer escuchar audiolibro voces capitulo narrador reparto dialogos"},
       {"id": "beta-readers", "since": "2026-12-22", "says": {"es": "Cinco lectores leen tu novela sin saber el final y apuntan dónde se pierden, qué ven venir y qué se quedó sin cerrar", "en": "Five readers read your novel without knowing the end: where they get lost, what they see coming, what was never paid"}, "try": {"ask": {"es": "Que los lectores beta lean mi novela esta noche", "en": "Have the beta readers read my novel tonight"}}, "words": "lectores beta leer novela opinion giro aburrido entender capitulo final suspense margen"},
       {"id": "who-knows-what", "since": "2026-12-22", "says": {"es": "Avisa cuando un personaje dice algo que todavía no podía saber, y enseña dónde se cuenta", "en": "It warns when a character says something they could not know yet, and shows where it is told"}, "try": {"ask": {"es": "¿Dice alguien en mi novela algo que no podía saber?", "en": "Does anybody in my novel say something they could not know?"}}, "words": "continuidad secreto error trama personaje sabe contradiccion"},
@@ -165,6 +165,7 @@
       {"uri": "hoard://borges/document/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/project/{id}", "locator": "writing/{writing}", "path": "/#/open?uri={uri}&locator={locator}"},
       {"uri": "hoard://writer/project/{id}", "locator": "engine/{engine}", "path": "/#/open?uri={uri}&locator={locator}"},
+      {"uri": "hoard://writer/project/{id}", "locator": "book", "path": "/#/open?uri={uri}&locator={locator}"},
       {"uri": "hoard://writer/project/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/reading/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/writing/{id}", "locator": "quote/{quote}", "path": "/#/open?uri={uri}&locator={locator}"},
