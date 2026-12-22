@@ -102,6 +102,9 @@ export const WRITER_ITEMS: Readonly<Record<string, WriterItemPlace>> = {
   translation: { table: 'translations', engine: 'translation', param: 'translation' },
 };
 
+/** The engines a project address can name with `engine/<name>`. */
+const PROJECT_ENGINES: ReadonlySet<string> = new Set(Object.values(WRITER_ITEMS).map((item) => item.engine));
+
 const ITEM_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,160}$/;
 
 /** What a chapter's locator names: `quote/<words>` (the passage itself) or `block/<id>` (a section received with its sources). */
@@ -133,6 +136,8 @@ export function familyOpenTarget(uri: unknown, locator?: unknown): FamilyOpenTar
   if (parsed.app === 'writer' && parsed.kind === 'project' && PROJECT_ID.test(parsed.id)) {
     const chapter = /^writing\/([^/]+)$/.exec(parsed.locator ?? '')?.[1];
     if (chapter && ITEM_ID.test(chapter)) return { kind: 'item', ...WRITER_ITEMS.writing, id: chapter, route: '/', exact: true };
+    const engine = /^engine\/([a-z][a-z0-9-]{0,39})$/.exec(parsed.locator ?? '')?.[1];
+    if (engine && PROJECT_ENGINES.has(engine)) return { kind: 'project', route: `/project/${parsed.id}/${engine}`, projectId: parsed.id, exact: true };
     return { kind: 'project', route: `/project/${parsed.id}`, projectId: parsed.id, exact: true };
   }
   // What a group of beta readers has read: `<project>:<manuscript>`.

@@ -51,6 +51,10 @@ export async function runFamilyOpenMainTests(): Promise<string[]> {
   assert(line?.kind === 'item' && line.table === 'writings' && line.id === 'w-1' && line.quote === 'La lluvia cesó' && line.exact, 'a passage of a chapter has a place');
   const section = familyOpenTarget('hoard://writer/writing/w-1#block/block-7');
   assert(section?.kind === 'item' && section.block === 'block-7' && section.quote === undefined, 'a received section has a place');
+  const play = familyOpenTarget('hoard://writer/project/p1', 'engine/play');
+  assert(play?.kind === 'project' && play.route === '/project/p1/play' && play.projectId === 'p1', 'a project opens at one of its engines');
+  const elsewhere = familyOpenTarget('hoard://writer/project/p1', 'engine/nothing-like-it');
+  assert(elsewhere?.kind === 'project' && elsewhere.route === '/project/p1', 'an engine it does not have opens the project');
   const chapter = familyOpenTarget('hoard://writer/project/p1', 'writing/w-1');
   assert(chapter?.kind === 'item' && chapter.id === 'w-1', 'a delivery answer opens the chapter it made');
   const manifestKinds = new Set((JSON.parse(readFileSync('faustus-plugin.json', 'utf8')) as { 'x-family': { open: Array<{ uri: string }> } })['x-family'].open.map(row => /^hoard:\/\/writer\/([a-z]+)\//.exec(row.uri)?.[1]).filter(Boolean));

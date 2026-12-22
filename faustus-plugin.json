@@ -161,6 +161,7 @@
       {"uri": "hoard://borges/document/{id}", "locator": "unit/{unit}", "path": "/#/open?uri={uri}&locator={locator}"},
       {"uri": "hoard://borges/document/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/project/{id}", "locator": "writing/{writing}", "path": "/#/open?uri={uri}&locator={locator}"},
+      {"uri": "hoard://writer/project/{id}", "locator": "engine/{engine}", "path": "/#/open?uri={uri}&locator={locator}"},
       {"uri": "hoard://writer/project/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/reading/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/writing/{id}", "locator": "quote/{quote}", "path": "/#/open?uri={uri}&locator={locator}"},
