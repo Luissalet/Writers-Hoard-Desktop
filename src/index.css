@@ -1071,3 +1071,9 @@ button.bg-accent-gold.text-deep:disabled{background:none;color:var(--hoard-tinta
 button:is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false])).bg-accent-gold{background:var(--hoard-pasar);color:var(--hoard-tinta);box-shadow:inset 0 0 0 1px var(--hoard-linea)}
 .wh-nothing{display:grid;justify-items:center;gap:4px;padding:64px 16px;text-align:center;color:var(--hoard-tinta-3)}
 .wh-nothing>span svg{width:22px;height:22px;stroke-width:1.6}.wh-nothing h3{margin-top:6px;font-weight:600;color:var(--hoard-tinta)}.wh-nothing p{max-width:44ch}.wh-nothing .h-btn{margin-top:12px}
+
+/* On a phone the first words of an empty board stand beside its tools, not on top of them. */
+@media (max-width: 639px) {
+  .react-flow__panel.board-welcome { left: auto !important; right: 0 !important; width: calc(100% - 7.75rem); margin: 0 8px 15rem 0; transform: none !important; }
+  .board-welcome > div { padding: 16px 12px; }
+}
