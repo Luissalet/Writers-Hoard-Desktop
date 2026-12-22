@@ -1483,6 +1483,21 @@ Change a beat. Only the fields you pass are touched. Moving a beat to "drafted" 
     },
   },
   {
+    name: 'wh_move_beat',
+    description: 'Move a line of the outline, with all that hangs from it: under another beat (parentId, "" for the top level), to a place among its siblings (position, 1 = first; the last one when left out), or both. Levels follow where it hangs. Undoable.',
+    writes: true,
+    schema: {
+      type: 'object',
+      properties: {
+        id: s('Beat id.'),
+        parentId: s('Beat it will hang from, in the same outline. "" takes it to the top level.'),
+        position: { type: 'integer', minimum: 1, description: 'Place among the beats that hang from the same one, 1 = first.' },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'wh_session_planner',
     description:
       `Read the table sessions (outlines marked as sessions) grouped live, next, prep and played.

@@ -229,9 +229,9 @@ Panel «Radiografía de ritmo» junto al capítulo abierto (debajo de Voz por pe
   cada 100 palabras de prosa, palabras por frase y un ritmo de 0 a 1 (diálogo, acción y frases cortas lo suben).
   Los capítulos promedian sus escenas por palabras.
 - **Curva.** La tensión manual o el ritmo calculado de cada escena a lo largo del manuscrito (por palabras),
-  con los beats de los esquemas en morado (en su capítulo enlazado o su posición en la historia) y los tramos
+  con los hitos de los esquemas en morado (en su capítulo enlazado o su posición en la historia) y los tramos
   planos sombreados en ámbar.
-  Clic en un punto, en una escena o en un aviso selecciona su comienzo en el capítulo; clic en un beat abre el esquema.
+  Clic en un punto, en una escena o en un aviso selecciona su comienzo en el capítulo; clic en un hito abre el esquema.
 - **Avisos.** Tramo plano (4 o más escenas seguidas dentro de una banda de 0,04 en la curva), escena casi toda
   descripción o casi todo diálogo, escena larga sin diálogo, escena tres veces más larga que la mediana.
 - **Tensión.** El autor puede guardar un valor del 0 al 100 % por escena, dejarlo en blanco para usar el ritmo
@@ -242,20 +242,33 @@ Panel «Radiografía de ritmo» junto al capítulo abierto (debajo de Voz por pe
 ## Deriva del plan
 
 Panel «Deriva del plan» junto al capítulo abierto (debajo de Radiografía de ritmo): el camino de vuelta de «escribir
-el capítulo de este beat».
+el capítulo de este hito».
 
-- **Comparación.** Cada beat de los esquemas de historia frente al capítulo enlazado: personajes, lugares y otras
-  fichas del Códex que nombra el beat (nombre o alias), y las semillas y pagos enlazados al beat; en el capítulo, los
+- **Comparación.** Cada hito de los esquemas de historia frente al capítulo enlazado: personajes, lugares y otras
+  fichas del Códex que nombra el hito (nombre o alias), y las semillas y pagos enlazados al hito; en el capítulo, los
   nombres del texto, los sucesos del mapa contados en él y las promesas por enlace o por su título en el texto.
-  Estado: lo cumple, se ha desviado (menos de la mitad de lo que nombra el beat) o sin capítulo. Dice qué falta y qué
+  Estado: lo cumple, se ha desviado (menos de la mitad de lo que nombra el hito) o sin capítulo. Dice qué falta y qué
   trae además el capítulo. Determinista, sin modelo. Capítulos, fichas y sucesos del mapa se leen en la época
-  activa. Los beats y las promesas pertenecen al esquema compartido del proyecto.
-- **Vistas.** «Este capítulo» (sus beats) y «Todo el esquema» (beats desviados, sin capítulo o con propuesta, y los
-  capítulos que ningún beat enlaza), con enlaces al beat y al capítulo.
-- **Actualizar el esquema desde el capítulo.** Propuesta con el antes y el después: el título del capítulo si el beat
-  se ha desviado (si no, el del beat) y una descripción hecha con la sinopsis del capítulo (o su comienzo) y quién y
-  dónde aparece. Solo se escribe al pulsar «Actualizar el beat», con Deshacer.
+  activa. Los hitos y las promesas pertenecen al esquema compartido del proyecto.
+- **Vistas.** «Este capítulo» (sus hitos) y «Todo el esquema» (hitos desviados, sin capítulo o con propuesta, y los
+  capítulos que ningún hito enlaza), con enlaces al hito y al capítulo.
+- **Actualizar el esquema desde el capítulo.** Propuesta con el antes y el después: el título del capítulo si el hito
+  se ha desviado (si no, el del hito) y una descripción hecha con la sinopsis del capítulo (o su comienzo) y quién y
+  dónde aparece. Solo se escribe al pulsar «Actualizar el hito», con Deshacer.
 - **MCP.** `wh_plan_drift` (lectura) y `wh_plan_drift_apply` (escritura, con Deshacer).
+
+## Portada del proyecto y esquema escrito línea a línea
+
+- **Portada** (`/project/<id>`): cifras del proyecto, la última página que se tocó y el libro tendido, con un trozo por
+  capítulo (ancho según sus palabras, tono según su estado). Izquierda y derecha lo recorren; Intro abre el capítulo.
+- **Esquema**: cada hito es una línea que se escribe en su sitio. Intro abre la siguiente, Tab y Mayús+Tab cambian su
+  nivel, las flechas pasan de una a otra, se arrastra y se pliega. Quitar una línea pregunta antes y
+  deja lo que colgaba de ella en su sitio. Por el puente: `wh_create_beat`, `wh_update_beat` y `wh_move_beat` (con todo
+  lo que cuelga, bajo otra línea o a otro puesto; con Deshacer).
+- **Documentos de un motor** (esquemas, líneas temporales, mapas, mundos, storyboards, biografías): una sola fila
+  arriba para pasar de uno a otro, crear y borrar.
+- **Semillas**: tramos sobre la historia, del capítulo donde se plantan al capítulo donde se pagan. **Arcos**: de la
+  creencia a la verdad, con los momentos entre medias.
 
 ## El libro impreso
 

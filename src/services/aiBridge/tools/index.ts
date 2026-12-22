@@ -147,6 +147,7 @@ import {
   whCreateOutline,
   whListBeats,
   whListOutlines,
+  whMoveBeat,
   whUpdateBeat,
 } from './outline';
 import { whSessionPlanner, whSessionSetStatus } from './sessionPlanner';
@@ -547,6 +548,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   wh_session_set_status: whSessionSetStatus,
   wh_list_beats: whListBeats,
   wh_create_beat: whCreateBeat,
+  wh_move_beat: whMoveBeat,
   wh_update_beat: whUpdateBeat,
   // Notes
   wh_list_notes: whListNotes,

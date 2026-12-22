@@ -642,6 +642,14 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     await db.projects.update(entry.projectId, { timelineViews: views.length ? views as never : undefined, updatedAt: Date.now() });
     return { undone: true, kind, entityId, what: summary };
   }
+  // A line moved in the outline took others along: each one goes back to where it was.
+  if (entry.tool === 'wh_move_beat' && entry.before && typeof entry.before === 'object') {
+    const beats = (entry.before as Record<string, unknown>).__beats;
+    if (!Array.isArray(beats)) throw new BridgeError('cannot-undo', 'This outline move did not record where the lines were.');
+    const { placeBeats } = await import('@/engines/outline/operations');
+    await placeBeats(beats.filter((row): row is Parameters<typeof placeBeats>[0][number] => !!row && typeof (row as { id?: unknown }).id === 'string' && typeof (row as { order?: unknown }).order === 'number'));
+    return { undone: true, kind, entityId, what: summary };
+  }
   // A chapter moved in the manuscript renumbered several chapters: they all go back.
   if (entry.tool === 'wh_move_chapter' && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object') {
     const chapters = (entry.before as Record<string, unknown>).__chapters;

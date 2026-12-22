@@ -107,3 +107,19 @@ export function stepOut(beats: readonly BeatRow[], id: string): Step | null {
   if (!beat || !parent) return null;
   return hang(beats, beat, LEVELS.indexOf(parent.level) - LEVELS.indexOf(beat.level), parentOf(beats, parent), parent.order + .5);
 }
+
+/** Hung from another line, or at the top without one, at a place among what is already there (0 is the first;
+    none, the last). All that hangs from it goes along. 'loop' when it would end up hanging from itself. */
+export function stepUnder(beats: readonly BeatRow[], id: string, parentId?: string, place?: number): Step | 'loop' | null {
+  // Its own numbers may repeat or skip: they are dealt again so that there is a gap to go into.
+  const read = ids(beats), rows = beats.map(row => ({ ...row, order: read.indexOf(row.id) }));
+  const beat = rows.find(row => row.id === id);
+  if (!beat || (parentId !== undefined && !rows.some(row => row.id === parentId))) return null;
+  for (let up = parentId, guard = rows.length; up && guard >= 0; guard--) { if (up === id) return 'loop'; up = parentOf(rows, rows.find(row => row.id === up)!); }
+  const there = childrenOf(rows, parentId).filter(row => row.id !== id), at = Math.min(there.length, Math.max(0, place ?? there.length));
+  const order = at ? there[at - 1].order + .5 : (there[0]?.order ?? beat.order) - .5;
+  if (parentOf(rows, beat) === parentId) return hang(rows, beat, 0, parentId, order);
+  if (parentId === undefined) return hang(rows, beat, LEVELS.indexOf(there[0]?.level ?? 'act') - LEVELS.indexOf(beat.level), undefined, order);
+  const { own, inside } = levelsInside(rows, parentId), step = hang(rows, beat, LEVELS.indexOf(inside) - LEVELS.indexOf(beat.level), parentId, order);
+  return own === rows.find(row => row.id === parentId)!.level ? step : { ...step, moves: [...step.moves, { id: parentId, changes: { level: own } }] };
+}

@@ -235,7 +235,8 @@ nodo de nota; en codex, diario y biografía `[^1]` sigue siendo texto literal.
 `wh_list_events`, `wh_create_event`, `wh_update_event`, `wh_connect_events`.
 
 **Esquema**: `wh_list_outlines`, `wh_create_outline`, `wh_list_beats`,
-`wh_create_beat`, `wh_update_beat`. `wh_create_outline` acepta `template` y
+`wh_create_beat`, `wh_update_beat`, `wh_move_beat` (una línea con todo lo que cuelga
+de ella, bajo otra o a otro puesto). `wh_create_outline` acepta `template` y
 deja plantado un beat sheet entero (`save-the-cat`, `three-act`,
 `heros-journey`, `five-act`) ya traducido.
 
@@ -427,7 +428,8 @@ Tras la descarga ya hay imagen que mirar, y el bucle de visión se cierra.
 - `wh_list_notes`, `wh_create_note`, `wh_update_note`. Con `inbox: true` operan
   sobre el buzón sin proyecto (`__inbox__`), que es un ámbito real, no un
   proyecto nulo — así que funcionan aunque no haya ningún proyecto abierto.
-- `wh_list_outlines`, `wh_list_beats`, `wh_create_beat`, `wh_update_beat`. Leer
+- `wh_list_outlines`, `wh_list_beats`, `wh_create_beat`, `wh_update_beat`,
+  `wh_move_beat`. Leer
   los beats es la forma más rápida de que un modelo entienda la forma de una
   historia antes de escribir dentro de ella.
 
