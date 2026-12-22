@@ -1956,6 +1956,7 @@ const es = {
   'gdocs.link': 'Vincular',
 
   // ── Biography Engine ──
+  'biography.itemNoun': 'Biografía',
   'biography.yourBiographies': 'Tus Biografías',
   'biography.newBiography': 'Nueva Biografía',
   'biography.noBiographies': 'Aún no hay biografías. Crea una para empezar.',
@@ -2006,6 +2007,7 @@ const es = {
   'diary.tagsLabel': 'Etiquetas (separadas por comas)',
 
   // ── Storyboard Engine ──
+  'storyboard.itemNoun': 'Storyboard',
   'storyboard.yourStoryboards': 'Tus Storyboards',
   'storyboard.defaultName': 'Storyboard Principal',
   'storyboard.new': 'Nuevo',

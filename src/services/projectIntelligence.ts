@@ -149,6 +149,14 @@ export function deriveDocumentGrowth(rows: ReadonlyArray<{ createdAt?: number }>
   return { months: [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count })), undated };
 }
 
+/** The latest of the lot, without one tool filling the list by itself: twelve lines of a plan just written
+    down would hide the chapter that was being written before them. */
+export function severalKinds<T extends { engineId: string; updatedAt: number }>(newestFirst: readonly T[], limit: number, each = 4): T[] {
+  const seen = new Map<string, number>(), first: T[] = [], rest: T[] = [];
+  for (const item of newestFirst) { const n = (seen.get(item.engineId) ?? 0) + 1; seen.set(item.engineId, n); (n <= each ? first : rest).push(item); }
+  return [...first.slice(0, limit), ...rest.slice(0, Math.max(0, limit - first.length))].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
 export function deriveNextProjectMove(enabled: readonly string[], data: Pick<ProjectCockpitData, 'counts' | 'outlineCount'>): 'write' | 'outline' | 'review' | 'notes' | 'continue' {
   if (data.counts.unresolved > 0) return 'review';
   if (enabled.includes('writings') && data.counts.writings === 0) return 'write';
@@ -657,7 +665,7 @@ export async function loadProjectCockpit(projectId: string): Promise<ProjectCock
     annotatedSnapshotIds.has(snapshot.id),
   ).length;
 
-  const recent: RecentProjectItem[] = [
+  const recent: RecentProjectItem[] = severalKinds([
     ...rawEntities.filter(row => ['board', 'character-arc', 'relationships', 'outline', 'seeds'].includes(row.engineId))
       .map(row => ({ id: row.id, engineId: row.engineId, title: row.title, subtitle: row.subtitle ?? row.entityType, updatedAt: row.updatedAt ?? 0 })),
     ...writings.map(row => ({ id: row.id, engineId: 'writings', title: row.title, subtitle: row.status, updatedAt: row.updatedAt })),
@@ -666,7 +674,7 @@ export async function loadProjectCockpit(projectId: string): Promise<ProjectCock
     ...notes.map(row => ({ id: row.id, engineId: 'notes', title: row.text.split('\n')[0] || 'Note', subtitle: row.kind, updatedAt: row.updatedAt })),
     ...snapshots.map(row => ({ id: row.id, engineId: 'scrapper', title: row.title || row.url, subtitle: row.source, updatedAt: row.preservedAt || row.createdAt })),
     ...diaryEntries.map(row => ({ id: row.id, engineId: 'diary', title: row.title || row.entryDate, subtitle: 'diary', updatedAt: row.updatedAt })),
-  ].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12);
+  ].sort((a, b) => b.updatedAt - a.updatedAt), 12);
 
   const assets: AssetInventoryItem[] = [
     // Label and status used to come from the row itself (`notes || tags[0]`

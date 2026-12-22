@@ -34,7 +34,7 @@ export function DocumentGrowthPanel({ growth }: { growth: DocumentGrowth }) {
 
 /** Manual tips and a contextual next action; no background timer or new scheduler. */
 export default function ProjectHomeTools({ projectId, data, started = false, onReview, onContinue }: {
-  projectId: string; data: ProjectCockpitData; /** The page to go on from is already in sight. */ started?: boolean; onReview: () => void; onContinue: () => void;
+  projectId: string; data: ProjectCockpitData; /** The page to go on from, and what is to be looked at, are already in sight. */ started?: boolean; onReview: () => void; onContinue: () => void;
 }) {
   const { t } = useTranslation(), { project } = useProject(projectId);
   const navigate = useEraNavigate(), scope = useWorldEraScope(projectId), pane = useEnginePane();
@@ -63,7 +63,7 @@ export default function ProjectHomeTools({ projectId, data, started = false, onR
     finally { busyRef.current = false; setBusy(false); }
   };
   return <>
-    {!(started && move === 'continue') && <section>
+    {!(started && (move === 'continue' || move === 'review')) && <section>
       <h3>{t('home.nextMove')}</h3>
       <p>{t(`home.reason.${move}`)}</p>
       <button type="button" className="h-btn mt-2" onClick={() => moveEngine ? choose(moveEngine) : move === 'review' ? onReview() : onContinue()}>{t(`home.move.${move}`)}</button>

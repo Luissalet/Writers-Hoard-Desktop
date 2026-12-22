@@ -1656,6 +1656,7 @@ const en = {
   'writingStats.goals.saveGoals': 'Save Goals',
 
   // ── Biography Engine ──
+  'biography.itemNoun': 'Biography',
   'biography.yourBiographies': 'Your Biographies',
   'biography.newBiography': 'New Biography',
   'biography.noBiographies': 'No biographies yet. Create one to get started.',
@@ -1706,6 +1707,7 @@ const en = {
   'diary.tagsLabel': 'Tags (comma-separated)',
 
   // ── Storyboard Engine ──
+  'storyboard.itemNoun': 'Storyboard',
   'storyboard.yourStoryboards': 'Your Storyboards',
   'storyboard.defaultName': 'Main Storyboard',
   'storyboard.new': 'New',

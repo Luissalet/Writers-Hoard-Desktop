@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import ProjectCockpit from '@/components/project/ProjectCockpit';
 import { ago } from '@/components/project/front/words';
 import { db } from '@/db';
+import { severalKinds } from '@/services/projectIntelligence';
 import { useLocaleStore } from '@/stores/localeStore';
 import type { Project, Writing } from '@/types';
 
@@ -56,6 +57,9 @@ export async function testProjectFront(): Promise<string[]> {
 
     const rows = [...host.querySelectorAll('.wh-front-row')].map(row => row.textContent!);
     assert(rows[0].includes('El río suena distinto de noche') && rows[0].includes('hace 2 min'), `what was touched last comes first: ${rows[0]}`);
+    const many = [...Array.from({ length: 12 }, (_, index) => ({ engineId: 'outline', updatedAt: 100 - index })), { engineId: 'writings', updatedAt: 50 }];
+    const kinds = severalKinds(many, 12).map(item => item.engineId);
+    assert(kinds.length === 12 && kinds.filter(kind => kind === 'writings').length === 1 && severalKinds(many.slice(0, 12), 12).length === 12, 'one tool alone does not push the rest out of what was touched last');
     assert(ago(now - 30_000, 'es', now) === 'ahora' && ago(now - 26 * 3_600_000, 'es', now) === 'ayer', 'times in the words of the language');
     await act(async () => { pieces[0].click(); await pause(); });
     await until(() => host.querySelector('[data-testid=where]')!.textContent!.startsWith(`/project/${P}/writings`), 'a chapter did not open');
