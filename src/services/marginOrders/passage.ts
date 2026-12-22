@@ -56,11 +56,16 @@ export function changesOf(passage: Passage, answer: readonly PieceChange[]): Arr
     const index = passage.first + n - 1, now = passage.pieces[n - 1], next = text.replace(/\r\n?/g, '\n').trim();
     if (now === undefined || seen.has(n) || next === now.trim()) return [];
     seen.add(n);
-    // An emptied paragraph takes its break with it.
-    const gone = !next && passage.all.length > 1, tail = gone && index < passage.all.length - 1 ? PARAGRAPH_BREAK : '', head = gone && !tail ? PARAGRAPH_BREAK : '';
-    let quote = head + now + tail, after = next, back = index - 1;
-    const many = (part: string) => part ? chapter.split(part).length > 2 : true;
-    while (many(quote) && back >= 0) { quote = `${passage.all[back]}${PARAGRAPH_BREAK}${quote}`; after = `${passage.all[back]}${after || !gone ? PARAGRAPH_BREAK : ''}${after}`; back -= 1; }
+    const gone = !next && passage.all.length > 1, last = index === passage.all.length - 1;
+    let quote = '', after = '', from = index;
+    do {
+      const ahead = passage.all.slice(from, index).map(piece => piece + PARAGRAPH_BREAK).join('');
+      // An emptied paragraph takes a break with it: the one after, or the one before if it is the last.
+      if (!gone) { quote = ahead + now; after = ahead + next; }
+      else if (!last) { quote = ahead + now + PARAGRAPH_BREAK; after = ahead; }
+      else { quote = ahead ? ahead + now : PARAGRAPH_BREAK + now; after = ahead.slice(0, -PARAGRAPH_BREAK.length); }
+      from -= 1;
+    } while (from >= 0 && (!quote || chapter.split(quote).length > 2));
     if (!quote) return [];
     return [{ path: 'text' as const, quote, after, reason: why.trim().slice(0, 400), split: false as const }];
   });

@@ -310,7 +310,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
           <>
             <ProposalBar review={review} locale={lang} />
             <header className="wh-card-head">
-              <button type="button" className="h-btn h-btn-0 h-btn-i wh-card-back" onClick={() => setSelectedEntryId(null)} aria-label={t('writings.back')} title={t('writings.back')}><ArrowLeft size={16} aria-hidden="true" /></button>
+              <button type="button" className="h-btn h-btn-0 h-btn-i wh-card-back" onClick={() => setSelectedEntryId(null)} aria-label={t('common.back')} title={t('common.back')}><ArrowLeft size={16} aria-hidden="true" /></button>
               {selectedEntry.avatar && selectedTemplate?.imageLayout !== 'none' && (
                 <button type="button" onClick={() => setLightboxSrc(selectedEntry.avatarOriginal || selectedEntry.avatar || null)} className="wh-card-portrait" data-layout={selectedTemplate?.imageLayout} aria-label={t('gallery.lightbox.title')} title={t('gallery.lightbox.title')}>
                   <img src={selectedEntry.avatar} alt="" />

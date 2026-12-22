@@ -16,8 +16,8 @@ export function OrderLine({ placeholder, suggestions, scope, onSend, onCancel, l
   useEffect(() => {
     field.current?.focus({ preventScroll: true });
     // Once the margin has given the line its place, so that it is seen whole.
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => field.current?.closest('.wh-note, .wh-order')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
-    return () => cancelAnimationFrame(frame);
+    const timer = window.setTimeout(() => field.current?.closest('.wh-note, .wh-order')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 180);
+    return () => window.clearTimeout(timer);
   }, []);
   const send = (when: MarginOrder['when']) => { if (words.trim()) onSend(words.trim(), when); };
   const keys = (event: KeyboardEvent) => {
@@ -38,9 +38,9 @@ export function OrderLine({ placeholder, suggestions, scope, onSend, onCancel, l
 
 export function OrderDraftNote({ orders, projectId, locale }: { orders: MarginOrders; projectId: string; locale: Locale }) {
   const copy = ORDER_COPY[locale], draft = orders.draft!, [whole, setWhole] = useState(draft.whole), [recent, setRecent] = useState<string[]>([]);
-  useEffect(() => { let on = true; void recentWords(projectId).then(found => { if (on) setRecent(found); }); return () => { on = false; }; }, [projectId]);
+  useEffect(() => { let on = true; void recentWords(projectId, 2).then(found => { if (on) setRecent(found); }); return () => { on = false; }; }, [projectId]);
   const label = draft.words !== null ? copy.words(draft.words) : copy.paragraphs(draft.paragraphs);
-  return <OrderLine locale={locale} placeholder={copy.what} suggestions={[...recent, ...copy.usual.filter(text => !recent.includes(text))].slice(0, 4)} scope={{ label, whole, onWhole: setWhole }} onSend={(words, when) => orders.send(words, when, whole)} onCancel={orders.cancel} />;
+  return <OrderLine locale={locale} placeholder={copy.what} suggestions={[...recent, ...copy.usual.filter(text => !recent.includes(text))].slice(0, 5)} scope={{ label, whole, onWhole: setWhole }} onSend={(words, when) => orders.send(words, when, whole)} onCancel={orders.cancel} />;
 }
 
 export function OrderNote({ row, orders, locale }: { row: Order; orders: MarginOrders; locale: Locale }) {

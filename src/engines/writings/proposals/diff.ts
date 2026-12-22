@@ -10,13 +10,30 @@ const tokens = (text: string): string[] => text.match(TOKEN) ?? [];
 const MAX_CELLS = 12_000_000;
 
 /**
+ * A paragraph that comes or goes after one that ends like it («…door.» «…warm.»)
+ * can be read as starting at that last full stop. Slid along, it is the whole
+ * paragraph with the break before it.
+ */
+function whole(before: string, hunk: TextHunk): TextHunk {
+  const adds = hunk.start === hunk.end, piece = adds ? hunk.text : before.slice(hunk.start, hunk.end);
+  if ((!adds && hunk.text) || !piece.includes('\n\n')) return hunk;
+  for (let by = 0, moved = piece; by < piece.length; by += 1) {
+    const end = hunk.end + by;
+    if (moved.startsWith('\n\n') && (end === before.length || before.startsWith('\n\n', end))) return { start: hunk.start + by, end, text: adds ? moved : '' };
+    if (before[end] !== moved[0]) break;
+    moved = moved.slice(1) + moved[0];
+  }
+  return hunk;
+}
+
+/**
  * Of the two equal ways to take a word out or put one in, the one that leaves
  * the space with the word after it. A whole paragraph comes and goes with the
  * break before it, so it belongs with the block above and not with a quote or
  * a list that follows.
  */
-function settle(before: string, hunk: TextHunk): TextHunk {
-  const { start, end, text } = hunk;
+function settle(before: string, given: TextHunk): TextHunk {
+  const hunk = whole(before, given), { start, end, text } = hunk;
   if (start > 1 && before.slice(start - 2, start) === '\n\n') {
     if (!text && end > start && before.slice(end - 2, end) === '\n\n') return { start: start - 2, end: end - 2, text };
     if (start === end && text.endsWith('\n\n')) return { start: start - 2, end: end - 2, text: `\n\n${text.slice(0, -2)}` };

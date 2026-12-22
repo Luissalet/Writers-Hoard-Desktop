@@ -30,6 +30,9 @@ export interface Review {
   dismiss: () => void;
 }
 
+const STILL_MS = 180_000;
+const eachMinute = (changed: () => void) => { const timer = window.setInterval(changed, 60_000); return () => window.clearInterval(timer); };
+const thisMinute = () => Math.floor(Date.now() / 60_000) * 60_000;
 const quiet = (element: Element | null): boolean => !!element?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
 const covered = (): boolean => !!document.querySelector('[role="dialog"][aria-modal="true"]');
 
@@ -123,10 +126,13 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
     return () => window.removeEventListener('keydown', keys, true);
   }, [decide, editor, step, surface, undo, undoable, uri, waiting.length]);
 
-  const total = proposals.reduce((sum, proposal) => sum + proposal.changes.length, 0);
+  // An agent that stopped halfway leaves its proposal open: after a while nobody is writing it.
+  const now = useSyncExternalStore(eachMinute, thisMinute);
+  // A proposal with nothing left to decide says nothing about the ones that wait.
+  const total = proposals.filter(proposal => proposal.changes.some(change => waiting.includes(change))).reduce((sum, proposal) => sum + proposal.changes.length, 0);
   return {
     proposals, order, placed, active: waiting.find(change => change.id === active) ?? null, busy: state.busy, error: state.error,
-    total: total || closed?.total || 0, waiting: waiting.length, decided: (total || closed?.total || 0) - waiting.length, writing: proposals.some(proposal => proposal.status === 'open'),
+    total: total || closed?.total || 0, waiting: waiting.length, decided: (total || closed?.total || 0) - waiting.length, writing: proposals.some(proposal => proposal.status === 'open' && now - Date.parse(proposal.updated_at) < STILL_MS),
     loaded: state.loaded, select, step, keep: ids => decide(ids, 'keep'), discard: ids => decide(ids, 'discard'), undo, canUndo: undoable > 0,
     dismiss: () => { last.current = []; setUndoable(0); setClosed(null); },
   };

@@ -12,7 +12,7 @@ export async function adviceFor(changes: ReadonlyArray<{ n: number; text: string
   for (const { n, text, was } of changes) {
     if (!text.trim()) continue;
     const own = new Set(check(was, { genre: 'novel' }).findings.map(item => item.id));
-    for (const item of check(text, { genre: 'novel' }).findings) if (item.grade === 'fault' && !own.has(item.id)) lines.push(`- [${n}] «${item.quote.slice(0, 120)}»: ${item.why}${item.hint ? ` ${item.hint}` : ''}`);
+    for (const item of check(text, { genre: 'novel' }).findings) if (item.grade !== 'note' && !own.has(item.id)) lines.push(`- [${n}] «${item.quote.slice(0, 120)}»: ${item.why}${item.hint ? ` ${item.hint}` : ''}`);
   }
   return lines.slice(0, 12).join('\n');
 }

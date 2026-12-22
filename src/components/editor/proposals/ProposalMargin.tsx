@@ -39,8 +39,13 @@ export default function ProposalMargin({ editor, review, orders, projectId, surf
   const copy = PROPOSAL_COPY[locale], activeId = review.active?.id ?? null;
   const rows = useMemo((): Row[] => {
     const change = (item: ProposalChange, at: number | null): Row => ({ id: item.id, at, data: { 'data-proposal-note': item.id, 'data-active': item.id === activeId || undefined, 'data-stale': item.status === 'stale' || undefined }, note: <ChangeNote change={item} active={item.id === activeId} review={review} orders={orders} locale={locale} /> });
+    // An answered order goes where its first change is, even when its words come later in the paragraph.
+    const over = (proposal: string | undefined, at: number | null) => {
+      const own = review.proposals.find(item => item.id === proposal)?.changes.map(item => item.id) ?? [], first = review.placed.find(item => own.includes(item.change.id));
+      return first ? Math.min(first.from, at ?? first.from) : at;
+    };
     const placed = [
-      ...(orders?.items ?? []).map((row): Row => ({ id: `order:${row.id}`, at: orders!.at(row.id), hold: row.id, data: { 'data-order-note': row.id, 'data-busy': orders!.working.has(row.id) || undefined }, note: <OrderNote row={row} orders={orders!} locale={locale} /> })),
+      ...(orders?.items ?? []).map((row): Row => ({ id: `order:${row.id}`, at: over(row.order.tries.at(-1)?.proposal, orders!.at(row.id)), hold: row.id, data: { 'data-order-note': row.id, 'data-busy': orders!.working.has(row.id) || undefined }, note: <OrderNote row={row} orders={orders!} locale={locale} /> })),
       ...(orders?.draft ? [{ id: 'draft', at: orders.at('draft') ?? orders.draft.from, data: { 'data-order-note': 'draft', 'data-active': true }, note: <OrderDraftNote key={orders.draft.from} orders={orders} projectId={projectId} locale={locale} /> }] : []),
       ...review.placed.map(item => change(item.change, item.from)),
     ];
@@ -102,11 +107,11 @@ export function FieldProposal({ review, path, locale }: { review: Review; path: 
 
 /** Who proposes, what was asked and how much is left. Nothing at all when there is nothing. */
 export function ProposalBar({ review, locale }: { review: Review; locale: Locale }) {
-  const copy = PROPOSAL_COPY[locale], first = review.proposals[0];
+  const copy = PROPOSAL_COPY[locale], live = review.proposals.filter(proposal => proposal.changes.some(change => change.status === 'pending' || change.status === 'stale')), first = live[0];
   if (!review.waiting && !review.canUndo) return null;
   // A write call kept as a proposal has no words of its own: only the tool's name.
-  const asked = first?.summary || (/^wh[ _]/.test(first?.request ?? '') ? '' : first?.request);
-  const agents = [...new Set(review.proposals.map(proposal => copy.from(proposal.agent)))];
+  const asked = first?.summary || (/^wh[ _]/.test(first?.request ?? '') ? '' : first?.request.split('\n')[0]);
+  const agents = [...new Set(live.map(proposal => copy.from(proposal.agent)))];
   const pending = review.order.filter(change => change.status === 'pending').map(change => change.id);
   return <div className="wh-proposal-bar" role="region" aria-label={copy.region}>
     <span className="wh-proposal-what" aria-live="polite">

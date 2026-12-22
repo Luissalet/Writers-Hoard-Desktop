@@ -91,7 +91,7 @@ await Promise.all([
   }),
 ]);
 await mkdir(path.join(ROOT, 'dist-electron/fonts'), { recursive: true });
-await Promise.all(['family-materials.json', 'proposal-tools.json', 'proposals.js', 'gestures.js', 'hoard-theme.css', 'fonts/radio-canada.woff2', 'fonts/literata.woff2', 'fonts/literata-italic.woff2']
+await Promise.all(['family-materials.json', 'proposal-tools.json', 'proposals.js', 'gestures.js', 'motion.js', 'hoard-theme.css', 'fonts/radio-canada.woff2', 'fonts/literata.woff2', 'fonts/literata-italic.woff2']
   .map(file => copyFile(path.join(ROOT, 'electron/vendor/hoard-commons', file), path.join(ROOT, 'dist-electron', file))));
 
 console.log('[electron] bundled main.cjs + preload.cjs + forge/*.cjs + aibridge/mcpStdio.cjs + wikiHosting/writer-wiki-host.cjs → dist-electron/');
