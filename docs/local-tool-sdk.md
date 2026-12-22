@@ -1,6 +1,6 @@
 # Local tool source SDK
 
-Writer’s Hoard can compile trusted React tools into the desktop app. This is a source-extension workflow for developers who can review TypeScript and rebuild the app. It is **not** VVD Workshop compatibility, an app store, a binary plugin loader, or a sandbox for downloaded code. No account, server or network API is required.
+Writer’s Hoard can compile trusted React tools into the desktop app. This is a source-extension workflow for developers who can review TypeScript and rebuild the app. It is **not** an app store, a binary plugin loader, or a sandbox for downloaded code. No account, server or network API is required.
 
 The client exposes scoped JSON storage, effective world documents, local media, search, contextual navigation and the product's normal tool operations. React source itself runs with application-code trust: inspect it and its dependencies as carefully as any other source change. These helpers are not a JavaScript sandbox. No downloaded HTML, runtime `eval`, iframe or remote import is part of this SDK.
 
@@ -205,7 +205,7 @@ npm run build:desktop
 
 `install` also accepts `--root APP_SOURCE_DIRECTORY` for another application source checkout. It writes only an immutable `src/engines/local/installed/<namespace>/versions/<contentHash>/` release directory. The manifest records the API/format version, human release label, SHA256 file hashes and byte lengths. Content identity is deterministic; identical input produces the same hash. Check/install reject changed bytes, unsafe/duplicate paths and unexpected files, and never overwrite a different existing release. The Vite build verifies installed releases before compiling them. Checking a package validates its bytes and paths, not the correctness of arbitrary TypeScript: run the author test and normal build too.
 
-New source requires rebuilding and reopening the application. Installation alone does not execute it, enable an engine, select a project version or change authored data. All compiled release modules are eagerly imported as trusted application source; a project pin selects the rendered component and operation implementation, not a sandbox for top-level source effects. These are source packages, not runtime binary plugins or VVD-compatible packages.
+New source requires rebuilding and reopening the application. Installation alone does not execute it, enable an engine, select a project version or change authored data. All compiled release modules are eagerly imported as trusted application source; a project pin selects the rendered component and operation implementation, not a sandbox for top-level source effects. These are source packages, not runtime binary plugins.
 
 Open **Engine Manager → Local tool versions**, choose a compiled version, and press **Apply version**. This applies immediately and separately from the manager's engine-order Save Changes. Each project keeps its own hash pin, shared across its eras; Base/era state stays separately scoped. UI and native operations resolve exactly the same pin. Installing another release does not update existing pins. Missing pinned code is reported as unavailable; no latest-version fallback runs. An unpinned tool uses its legacy development module only when that module exists; a packaged-only tool requires a selection.
 
@@ -1124,7 +1124,7 @@ Without a host the hook is inert. `createRecordingLocalToolContextMenu()` return
 
 This port is not supplied to Owned/world blocks, readonly readers or fullscreen. The example is compiled from `installed/examples.context-counter`; enable it normally, then create/open a Source document. Compilation and CLI pack/check are not project enablement or a package-installation E2E proof. There is no new tool or permission: existing describe/call/state Undo/Redo expose the example's normal operations, not live menu callbacks.
 
-The original flat 1501 delivery remains documented at the link above; records the additive 1505 extension separately. The optional action icon has its own contract and verification. The general SDK remains partial; there is no claim of universal submenu behavior or binary compatibility with VVD.
+The original flat 1501 delivery remains documented at the link above; records the additive 1505 extension separately. The optional action icon has its own contract and verification. The general SDK remains partial; there is no claim of universal submenu behavior.
 
 ## Shared world/tool/key preferences
 
