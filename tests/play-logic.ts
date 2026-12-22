@@ -8,8 +8,9 @@ import { advance, apply, carried, cloneState, endingNow, endingsOpen, exitsFrom,
 import { plainWalk } from '@/engines/play/core/settle';
 import { takeSentences } from '@/engines/play/core/text';
 import { openGame, playTurn, PlayError } from '@/engines/play/core/turn';
-import type { Adventure, Page } from '@/engines/play/core/types';
+import type { Adventure, Llm, Page } from '@/engines/play/core/types';
 import { valdehozDigest } from './fixtures/play/digest';
+import { SALOBRE, SALOBRE_ANSWERS, SALOBRE_ORDERS } from './fixtures/play/salobre';
 import { OPENING, standIn } from './fixtures/play/standIn';
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -204,4 +205,19 @@ export async function* runPlayLogicTests(): AsyncGenerator<string> {
   assert(told.page.state.over?.ending === 'e9', 'in their own words too');
   assert(!(await playTurn(open, square.page, [start], 'Miro alrededor', standIn({ change: (name, answer) => (name === 'play_read' ? { ...answer as object, ends: 'e2' } : answer) }))).page.state.over, 'nothing else ends it');
   yield 'nobody ends the story for whoever is playing it';
+
+  // -------------------------------------------------------------------------
+  let next = 0;
+  const hand = (name: string): unknown => { const answer = SALOBRE_ANSWERS[next]; next += 1; assert(answer !== undefined, `${name} asked for more than there is`); return answer; };
+  const byHand: Llm = { json: async (call) => hand(call.name), prose: async (call, onText) => { const page = String(hand(call.name)); onText(page); return page; } };
+  const salt = (await prepareAdventure(SALOBRE, (await proposePremises(SALOBRE, { pages: 12, hero: 'x1' }, byHand))[0], 12, byHand)).adventure;
+  const game: Page[] = [await (await openGame(salt, 5, byHand)).noted];
+  for (const order of SALOBRE_ORDERS) game.push(await (await playTurn(salt, game[game.length - 1], game.slice(0, -1), order, byHand)).noted);
+  const said = (n: number) => game[n - 1].act!.events.join('\n'), end = game[game.length - 1];
+  assert(next === SALOBRE_ANSWERS.length && game.length === 8 && end.state.over?.ending === 'e1' && end.last?.after.length === 4, 'the whole game, and no question more');
+  assert(said(3).startsWith('Lo intenta y no le sale: ') && !('hero' in game[2].state.things.n1.at), 'what is tried is not told as done');
+  assert('person' in game[3].state.things.n1.at && said(4).includes('se queda con esto'), 'people pick things up');
+  assert('hero' in game[4].state.things.o2.at && said(5).includes('le da a Iria Cantero: la libreta de Orol') && said(5).includes('Y le cuesta esto: '), 'and hand them over');
+  assert('f4' in game[5].state.known && game[6].act!.minutes === 5 && !game[6].state.over, 'the notebook, a short walk, and nobody ends it for her');
+  yield 'a whole game answered by hand comes out as it did';
 }
