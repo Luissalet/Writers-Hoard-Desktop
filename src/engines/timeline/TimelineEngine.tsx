@@ -271,6 +271,7 @@ export default function TimelineEngine({ projectId }: EngineComponentProps) {
           activeId={activeTimelineId}
           onSelect={setActiveTimelineId}
           onCreate={handleCreateTimeline}
+          onRename={(id, title) => editTimeline(id, { title })}
           onDelete={handleDeleteTimeline}
           placeholder={t('timeline.namePlaceholder')}
         />

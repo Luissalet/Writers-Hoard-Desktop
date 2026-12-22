@@ -200,6 +200,7 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
         activeId={activeWorldId}
         onSelect={id => { void requestChange(() => setActiveWorldId(id)); }}
         onCreate={handleCreate}
+        onRename={(id, title) => editWorld(id, { title })}
         onDelete={handleDelete}
         placeholder={t('worldgenEngine.namePlaceholder')}
         preview={item => item.coverImage || item.thumbnail ? { src: item.coverImage || item.thumbnail!, alt: worldCoverCopy(locale).preview(item.title) } : null}
@@ -207,17 +208,8 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
 
       {loading && worlds.length === 0 && <EngineSpinner />}
       {error && <ReadErrorNotice onRetry={refresh} retrying={refetching} />}
-      {worlds.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex min-w-0 items-center gap-2 text-text-primary">
-          <Mountain size={19} className="shrink-0 text-accent-gold" />
-          <span className="sr-only">{t('worldgen.itemNoun')}</span>
-          <select value={activeWorldId} onChange={event => { const id = event.target.value; void requestChange(() => setActiveWorldId(id)); }} className="min-w-0 max-w-full rounded-lg border border-border bg-surface px-3 py-2 text-base font-semibold">
-            {worlds.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select>
-        </label>
-        {activeWorld?.originWorldId && worlds.some(item => item.id === activeWorld.originWorldId) &&
+      {activeWorld?.originWorldId && worlds.some(item => item.id === activeWorld.originWorldId) &&
           <button onClick={() => { void requestChange(() => setActiveWorldId(activeWorld.originWorldId!)); }} className="text-sm text-accent-gold underline underline-offset-4">{worldWorkspaceCopy(locale).openOriginal}</button>}
-      </div>}
       <WorldDomainCreatePanel
         key={`create:${projectId}:${scope.eraId ?? ''}:${activeWorldId}`}
         scope={scope}

@@ -301,6 +301,7 @@ import {
   whSetTimelineEvidence,
 } from './narrativeCoverage';
 import { whDelete } from './deletion';
+import { whRename } from './rename';
 import { whImportEvidence } from './evidenceImport';
 import {
   whAchMatrix,
@@ -461,6 +462,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   wh_enable_engine: whEnableEngine,
   wh_search: whSearch,
   wh_delete: whDelete,
+  wh_rename: whRename,
   // Manuscript
   wh_list_writings: whListWritings,
   wh_get_writing: whGetWriting,

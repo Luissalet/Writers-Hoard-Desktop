@@ -260,6 +260,21 @@ Delete one thing, after asking the person at the keyboard. A dialog opens in the
     },
   },
   {
+    name: 'wh_rename',
+    description: 'Give a document another name: an outline, a timeline, a map, a board, a storyboard, a biography (its subject) or a generated world. Chapters, cards and notes are renamed with their own update tool. Undoable.',
+    writes: true,
+    schema: {
+      type: 'object',
+      properties: {
+        type: s('What kind of document.', { enum: ['outline', 'timeline', 'map', 'board', 'storyboard', 'biography', 'generated-world'] }),
+        id: s('Its id.'),
+        title: s('The new name.'),
+      },
+      required: ['type', 'id', 'title'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'wh_search',
     description:
       `Full-text search across a project's prose, codex, notes, outline, timeline and more.

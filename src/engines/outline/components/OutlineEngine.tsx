@@ -148,6 +148,7 @@ export default function OutlineEngine({ projectId }: EngineComponentProps) {
           note={outline => [count(outline.id), isSession(outline) ? t('outline.session.badge') : ''].filter(Boolean).join(', ')}
           onSelect={id => { setActiveOutlineId(id); setView('outlines'); }}
           onCreate={name => { setNewOutlineName(name); setShowTemplateSelector(true); }}
+          onRename={(id, title) => editOutline(id, { title })}
           onDelete={handleDeleteOutline}
           deleteMessage={outline => t('outline.deleteConfirm').replace('{name}', outline.title)}
           mayEmpty

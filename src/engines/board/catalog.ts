@@ -109,7 +109,7 @@ export const MIN_SIZE: Record<BoardNodeKind, BoardSize> = {
 };
 
 export const DEFAULT_NODE_COLOR: Record<BoardNodeKind, string> = {
-  card: '#c4973b',
+  card: '#8a8690',
   postit: '#d4a843',
   text: '#e8e5e0',
   image: '#8a8690',

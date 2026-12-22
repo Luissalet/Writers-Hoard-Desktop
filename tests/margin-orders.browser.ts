@@ -7,6 +7,8 @@ import { answerOrder, attendNow, dropOrder, isOrder, leaveForTonight, leaveOrder
 import { t } from '@/i18n/useTranslation';
 import { MARGIN_ORDER_HANDLERS } from '@/services/marginOrders/bridge';
 import { changesOf, passageAt } from '@/services/marginOrders/passage';
+import { comments } from '@/engines/annotations/readState';
+import { getAnnotationsForProject } from '@/engines/annotations/operations';
 import { diffText } from '@/engines/writings/proposals/diff';
 import type { ProposalRequest } from '@/services/proposals/protocol';
 import { setProposalPort } from '@/services/proposals/store';
@@ -57,6 +59,8 @@ export async function testMarginOrders(): Promise<string[]> {
     assert((await db.writings.get(writingId))?.content.includes('Dentro olía a cera'), 'An answer writes in the chapter');
     const answered = (await ordersOf(writingId))[0];
     assert(!answered.order.waiting && answered.order.tries[0].text === 'Nadia empujó.', 'The order does not keep its answer');
+    const kept = await getAnnotationsForProject(projectId);
+    assert(kept.length === 1 && comments(kept).length === 0, 'An order counts as a comment to be read');
     await sayAgain(id, 'Que se oiga la cera', 'later');
     const again = await takeOrder(id);
     assert(again.row.order.waiting && again.row.replies?.at(-1)?.body === 'Que se oiga la cera' && again.row.order.tries.length === 1, '«Not like this» forgets the first attempt');

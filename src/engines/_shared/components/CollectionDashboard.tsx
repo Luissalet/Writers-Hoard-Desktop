@@ -2,7 +2,7 @@
 // of names over the one that is open, with what makes a new one at the end.
 
 import { useState } from 'react';
-import { Ellipsis, Plus, Trash2 } from 'lucide-react';
+import { Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import NewItemForm from './NewItemForm';
 import ConfirmDialog from './ConfirmDialog';
@@ -26,6 +26,8 @@ export interface CollectionDashboardProps<T extends { id: string; title: string;
   onSelect: (id: string) => void;
   /** Called when user creates a new item. Receives the trimmed name string. */
   onCreate: (name: string) => Promise<void> | void;
+  /** Gives one another name: from the menu, or pressing its name twice. */
+  onRename?: (id: string, title: string) => Promise<unknown> | void;
   /** Called when user deletes an item */
   onDelete: (id: string) => Promise<void>;
   /** Placeholder for the new item input */
@@ -43,7 +45,7 @@ export interface CollectionDashboardProps<T extends { id: string; title: string;
 }
 
 export default function CollectionDashboard<T extends { id: string; title: string; createdAt: number }>({
-  icon: Icon, title, itemNoun, items, activeId, onSelect, onCreate, onDelete, placeholder, tourAnchor, note, deleteMessage, mayEmpty = false, preview,
+  icon: Icon, title, itemNoun, items, activeId, onSelect, onCreate, onRename, onDelete, placeholder, tourAnchor, note, deleteMessage, mayEmpty = false, preview,
 }: CollectionDashboardProps<T>) {
   const { t } = useTranslation();
   const [showNew, setShowNew] = useState(false);
@@ -51,6 +53,9 @@ export default function CollectionDashboard<T extends { id: string; title: strin
   // A dialog of our own and never `window.confirm()`: a browser may answer that
   // one by itself when the tab is put to sleep, and has deleted things that way.
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
+  const rename = async () => { if (!renaming || !onRename) return; const { id, title: name } = renaming; setRenaming(null); if (name.trim() && name.trim() !== items.find(item => item.id === id)?.title) await onRename(id, name.trim()); };
+  const renamer = renaming && <NewItemForm key={renaming.id} variant="compact" value={renaming.title} onChange={value => setRenaming({ ...renaming, title: value })} label={t('shared.dashboard.rename')} confirmLabel={t('common.save')} onConfirm={rename} onCancel={() => setRenaming(null)} />;
 
   const create = async () => {
     if (!newName.trim()) return;
@@ -71,16 +76,18 @@ export default function CollectionDashboard<T extends { id: string; title: strin
         : items.length > 0 && <div role="group" aria-label={title} className="wh-docs-row">
             {items.map(item => {
               const image = preview?.(item), extra = note?.(item);
-              return <button key={item.id} type="button" className="h-btn h-btn-0" aria-pressed={item.id === activeId} title={new Date(item.createdAt).toLocaleDateString()} onClick={() => onSelect(item.id)}>
+              return renaming?.id === item.id ? renamer : <button key={item.id} type="button" className="h-btn h-btn-0" aria-pressed={item.id === activeId} title={new Date(item.createdAt).toLocaleDateString()} onClick={() => onSelect(item.id)} onDoubleClick={onRename && (() => setRenaming({ id: item.id, title: item.title }))}>
                 {image?.src && <img src={image.src} alt={image.alt} data-testid="collection-preview" data-item-id={item.id} />}
                 <span>{item.title}</span>{extra && <small>{extra}</small>}
               </button>;
             })}
           </div>}
-      {active && (items.length > 1 || mayEmpty) && <details className="wh-menu">
+      {items.length > ROW && renamer}
+      {active && (items.length > 1 || mayEmpty || onRename) && <details className="wh-menu">
         <summary className="h-btn h-btn-0 h-btn-i" title={t('shared.dashboard.more')} aria-label={t('shared.dashboard.more')}><Ellipsis size={15} aria-hidden="true" /></summary>
         <div className="wh-menu-body">
-          <button type="button" className="h-btn h-btn-0 h-btn-x" title={t('shared.dashboard.deleteItem').replace('{item}', itemNoun)} onClick={() => setPendingDeleteId(active.id)}><Trash2 size={15} aria-hidden="true" />{t('shared.dashboard.delete').replace('{name}', active.title)}</button>
+          {onRename && <button type="button" className="h-btn h-btn-0" onClick={() => setRenaming({ id: active.id, title: active.title })}><Pencil size={15} aria-hidden="true" />{t('shared.dashboard.rename')}</button>}
+          {(items.length > 1 || mayEmpty) && <button type="button" className="h-btn h-btn-0 h-btn-x" title={t('shared.dashboard.deleteItem').replace('{item}', itemNoun)} onClick={() => setPendingDeleteId(active.id)}><Trash2 size={15} aria-hidden="true" />{t('shared.dashboard.delete').replace('{name}', active.title)}</button>}
         </div>
       </details>}
       {showNew

@@ -71,17 +71,17 @@ export default function ReferenceChip({
     <button
       onClick={() => route?scopedNavigate(route):adapter.navigateToEntity(targetEntityId, scope.projectId||undefined, scopedNavigate)}
       disabled={loading||!title}
-      className="flex min-h-9 w-full items-center gap-2 rounded-md border border-accent-gold/40 bg-accent-gold/5 hover:bg-accent-gold/10 transition px-2.5 py-1.5 text-left group"
+      className="wh-thread-ref"
     >
-      <span className="text-[10px] uppercase tracking-wide text-accent-gold flex-shrink-0">
+      <span className="wh-thread-kind">
         {engineLabel}
       </span>
-      <span className="flex-1 min-w-0 text-xs text-text-primary truncate">
+      <span className="h-crece truncate">
         {loading ? '…' : title ?? t('annotations.chip.missingTarget')}
       </span>
       <ArrowUpRight
         size={13}
-        className="text-text-secondary group-hover:text-accent-gold flex-shrink-0"
+        aria-hidden="true"
       />
     </button>
   );

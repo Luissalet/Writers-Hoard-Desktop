@@ -11,7 +11,7 @@ import CommentThreadList from './CommentThreadList';
 
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { MessageSquare } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import type { EngineComponentProps } from '@/engines/_types';
 import { EngineSpinner } from '@/engines/_shared';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -56,35 +56,39 @@ export default function AnnotationsEngine({ projectId }: EngineComponentProps) {
   if (loading) return <EngineSpinner />;
   if (error) return <ReadErrorNotice onRetry={refresh} retrying={refetching} />;
 
+  const es = locale === 'es', filtering = !!(query || onlyOrphans || engine || activeDoc || onlyUnread);
+  const toolName = (id: string) => { const key = `engines.${id}.name`, name = t(key); return name === key ? id : name; };
   return (
-    <div className="space-y-4">
-      <header className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-base font-serif font-semibold text-text-primary flex items-center gap-2">
-          <MessageSquare size={15} className="text-accent-gold" />
-          {t('annotations.dashboard.title')}
-        </h2>
-        <button
-          onClick={() => refresh()}
-          className="min-h-9 px-3 py-1.5 text-xs rounded-md border border-border text-text-secondary hover:text-text-primary hover:bg-bg-elevated transition"
-        >
-          {t('common.refresh')}
-        </button>
+    <div className="wh-threads-page">
+      <header className="wh-threads-head">
+        <h2>{t('annotations.dashboard.title')}</h2>
+        <p>
+          <span>{items.length}</span>
+          <span data-annotations-unread-total={unreadTotal} hidden={!unreadTotal}>{unreadTotal} {es ? 'sin leer' : 'unread'}</span>
+          {orphanCount > 0 && <span>{orphanCount} {es ? 'sin su texto' : 'without their text'}</span>}
+          {scope.eraId && <span>{es ? 'de esta era' : 'in this era'}</span>}
+        </p>
+        <span className="h-crece" />
+        <button type="button" onClick={() => refresh()} className="h-btn h-btn-0 h-btn-i" title={t('common.refresh')} aria-label={t('common.refresh')}><RefreshCw size={15} aria-hidden="true" /></button>
+        <button type="button" className="h-btn h-btn-1" onClick={() => setComposing(value => !value)}>{composing ? t('common.cancel') : (es ? 'Nuevo comentario' : 'New comment')}</button>
       </header>
-
-      <p className="text-sm text-text-muted">{scope.eraId?(locale==='es'?'Comentarios de esta era':'Comments in this era'):(locale==='es'?'Comentarios de Base compartida':'Shared base comments')} · {items.length} · {orphanCount} {t('annotations.card.orphan')} · <span data-annotations-unread-total={unreadTotal}>{unreadTotal} {locale==='es'?'sin leer':'unread'}</span> · {items.filter(row=>row.noteType==='reference').length} {t('annotations.dashboard.references')}</p>
-      <button type="button" className="min-h-10 rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:bg-elevated" onClick={()=>setComposing(value=>!value)}>{composing?t('common.cancel'):(locale==='es'?'Nuevo comentario':'New comment')}</button>
-      {composing&&<NewThreadComposer key={`new:${JSON.stringify(scope)}`} scope={scope} onDone={()=>setComposing(false)}/>}
-      {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('annotations.searchNotes')} placeholder={t('annotations.searchNotes')} className="min-w-0 flex-1 rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
-          <label className="text-xs text-text-muted">{locale==='es'?'Herramienta de origen':'Source tool'} <select aria-label={locale==='es'?'Herramienta de origen':'Source tool'} value={engine} onChange={event=>setEngine(event.target.value)} className="min-h-9 rounded-lg border border-border bg-deep px-2 text-sm text-text-primary"><option value="">{locale==='es'?'Todas':'All'}</option>{[...new Set(items.map(row=>row.sourceEngineId))].map(id=><option key={id}>{id}</option>)}</select></label>
-          <label className="text-xs text-text-muted">{locale==='es'?'Solo este documento':'Only this document'} <select aria-label={locale==='es'?'Solo este documento':'Only this document'} data-comment-document-filter value={activeDoc} onChange={event=>setDocKey(event.target.value)} className="min-h-9 max-w-56 rounded-lg border border-border bg-deep px-2 text-sm text-text-primary"><option value="">{locale==='es'?'Todos los documentos':'All documents'}</option>{documents?.map(doc=><option key={doc.key} value={doc.key}>{doc.title} · {doc.engineId}</option>)}</select></label>
-          <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" data-comment-only-unread checked={onlyUnread} onChange={event=>setOnlyUnread(event.target.checked)} />{locale==='es'?'Solo sin leer':'Only unread'}</label>
-          <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" checked={onlyOrphans} onChange={event => setOnlyOrphans(event.target.checked)} />{t('annotations.onlyOrphans')}</label>
-          {(query || onlyOrphans || engine || activeDoc || onlyUnread) && <button type="button" onClick={() => { setQuery(''); setOnlyOrphans(false);setEngine('');setDocKey('');setOnlyUnread(false); }} className="px-3 py-2 text-sm text-accent-gold hover:underline">{t('common.resetFilters')}</button>}
-        </div>
-      )}
-      <CommentThreadList key={`threads:${JSON.stringify(scope)}`} items={grouped.flatMap(([,rows])=>rows)} scope={scope} emptyLabel={items.length>0&&grouped.length===0&&(search||onlyOrphans||engine||activeDoc||onlyUnread)?t('common.filteredEmpty'):undefined}/>
+      {composing && <NewThreadComposer key={`new:${JSON.stringify(scope)}`} scope={scope} onDone={() => setComposing(false)} />}
+      <CommentThreadList key={`threads:${JSON.stringify(scope)}`} items={grouped.flatMap(([, rows]) => rows)} scope={scope}
+        emptyLabel={items.length > 0 && grouped.length === 0 && filtering ? t('common.filteredEmpty') : undefined}
+        filters={items.length > 0 && <>
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('annotations.searchNotes')} placeholder={t('annotations.searchNotes')} className="h-campo wh-threads-find" />
+          <select className="h-sel" aria-label={es ? 'Herramienta de origen' : 'Source tool'} value={engine} onChange={event => setEngine(event.target.value)}>
+            <option value="">{es ? 'De todas partes' : 'From everywhere'}</option>
+            {[...new Set(items.map(row => row.sourceEngineId))].map(id => <option key={id} value={id}>{toolName(id)}</option>)}
+          </select>
+          <select className="h-sel" aria-label={es ? 'Solo este documento' : 'Only this document'} data-comment-document-filter value={activeDoc} onChange={event => setDocKey(event.target.value)}>
+            <option value="">{es ? 'Todos los documentos' : 'All documents'}</option>
+            {documents?.map(doc => <option key={doc.key} value={doc.key}>{doc.title}</option>)}
+          </select>
+          <label className="wh-threads-only"><input type="checkbox" data-comment-only-unread checked={onlyUnread} onChange={event => setOnlyUnread(event.target.checked)} />{es ? 'Sin leer' : 'Unread'}</label>
+          {(orphanCount > 0 || onlyOrphans) && <label className="wh-threads-only"><input type="checkbox" checked={onlyOrphans} onChange={event => setOnlyOrphans(event.target.checked)} />{t('annotations.onlyOrphans')}</label>}
+          {filtering && <button type="button" className="h-btn h-btn-0" onClick={() => { setQuery(''); setOnlyOrphans(false); setEngine(''); setDocKey(''); setOnlyUnread(false); }}>{t('common.resetFilters')}</button>}
+        </>} />
     </div>
   );
 }

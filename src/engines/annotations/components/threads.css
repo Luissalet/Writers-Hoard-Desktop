@@ -1,0 +1,42 @@
+/* Comments: one under another, with a line between them. What is done with one
+   shows when the pointer or the keyboard is on it. */
+.wh-threads-page{max-width:960px;margin:0 auto}
+.wh-threads-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:12px}
+.wh-threads-head h2{margin:0;font-size:var(--hoard-f4);font-weight:600;color:var(--hoard-tinta)}
+.wh-threads-head p{display:flex;gap:12px;margin:0;font-size:var(--hoard-f1);color:var(--hoard-tinta-2)}
+.wh-threads-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--hoard-linea-suave)}
+.wh-threads-bar[hidden]{display:none}
+.wh-threads-bar .h-sel{width:auto;max-width:200px}
+.wh-threads-find{flex:1 1 140px;min-width:0}
+.wh-threads-only{display:inline-flex;align-items:center;gap:6px;padding:0 6px;font-size:var(--hoard-f1);color:var(--hoard-tinta-2);white-space:nowrap}
+.wh-threads-none{margin:0;padding:18px 0;font-size:var(--hoard-f2);color:var(--hoard-tinta-3)}
+.wh-thread{min-width:0;padding:12px 0 8px;border-bottom:1px solid var(--hoard-linea-suave);font-size:var(--hoard-f2);line-height:20px;color:var(--hoard-tinta)}
+.wh-thread>*+*{margin-top:6px}
+.wh-thread>header{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:28px;font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
+.wh-thread-new{padding:0 2px;font-size:var(--hoard-f1);font-weight:600;color:var(--hoard-acento-tinta);white-space:nowrap}
+.wh-thread-source{display:inline-flex;align-items:center;gap:4px;min-height:28px;max-width:100%;padding:0;border:0;background:none;text-align:left;font-size:var(--hoard-f1);font-weight:600;color:var(--hoard-tinta);cursor:pointer}
+.wh-thread-source:hover{text-decoration:underline;text-underline-offset:3px}.wh-thread-source:disabled{font-weight:400;color:var(--hoard-tinta-3);text-decoration:none;cursor:default}
+.wh-thread-source svg{flex:none;opacity:.6}
+.wh-thread-lost{display:inline-flex;align-items:center;gap:4px;color:var(--hoard-peligro-tinta)}
+.wh-thread-acts{display:inline-flex;opacity:0}.wh-thread:is(:hover,:focus-within) .wh-thread-acts{opacity:1}
+.wh-thread blockquote{margin:0;padding-left:10px;border-left:2px solid color-mix(in srgb,currentColor 38%,transparent);font-family:var(--hoard-serif);color:var(--hoard-tinta-2);overflow-wrap:anywhere}
+.wh-thread>blockquote{margin-top:2px}
+.wh-thread-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wh-thread-where{margin:0;font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
+.wh-thread-replies{display:grid;gap:8px;margin:0;padding:2px 0 2px 14px;border-left:1px solid var(--hoard-linea-suave);list-style:none}
+.wh-thread-line{display:flex;align-items:center;gap:6px;min-height:26px;font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
+.wh-thread-end{display:flex;gap:2px;margin-left:-8px}
+.wh-thread[data-resolved] :is(.wh-thread-body,blockquote){color:var(--hoard-tinta-3)}
+.wh-thread-ref{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:1px solid var(--hoard-linea);border-radius:var(--hoard-r1);background:none;text-align:left;font-size:var(--hoard-f1);color:var(--hoard-tinta)}
+.wh-thread-ref:hover:not(:disabled){background:var(--hoard-elegido)}.wh-thread-kind{color:var(--hoard-tinta-3)}
+.wh-thread-write{display:block;width:100%;min-height:84px;margin-top:4px;line-height:20px;resize:vertical}
+.wh-thread-new-one{display:grid;gap:8px;padding:10px 0 12px;border-block:1px solid var(--hoard-linea-suave)}
+.wh-thread-new-one [aria-pressed=true]{background:var(--hoard-elegido);color:var(--hoard-tinta)}
+/* Beside its own document the source goes without saying. */
+.wh-threads-here{width:100%}.wh-threads-here>*+*{margin-top:10px}
+.wh-threads-here h3{display:flex;gap:6px;margin:0;font-size:var(--hoard-f2);font-weight:600;color:var(--hoard-tinta)}.wh-threads-here h3 span{font-weight:400;color:var(--hoard-tinta-3)}
+.wh-threads-here .wh-thread-source{display:none}.wh-threads-here .wh-threads-bar .h-crece{display:none}
+@media (hover:none){.wh-thread-acts{opacity:1}}
+@media (max-width:760px){.wh-thread-acts .h-btn,.wh-thread-end .h-btn,.wh-thread-source{min-height:40px}.wh-thread-acts .h-btn{min-width:40px}.wh-threads-bar .h-sel{flex:1 1 40%;max-width:none}}
+/* The page says it at the top. */
+.wh-threads-page .wh-threads-bar [data-comment-unread-count]{display:none}

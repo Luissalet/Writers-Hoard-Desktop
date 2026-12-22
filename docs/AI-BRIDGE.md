@@ -189,6 +189,7 @@ lo exigen explícito, como las tres de recursos locales descritas más abajo.
 | `wh_list_projects` | Todos los proyectos con recuentos por motor. |
 | `wh_search` | Búsqueda por **cuerpo completo** en los diecisiete orígenes de prosa del proyecto (§15). |
 | `wh_delete` | Borra una cosa, con diálogo de confirmación. Ver §13. |
+| `wh_rename` | Cambia el nombre de un esquema, una línea de tiempo, un mapa, un tablero, un storyboard, una biografía o un mundo. |
 | `wh_enable_engine` | Enciende un motor en un proyecto. No apaga. Ver §16. |
 
 **Manuscrito**

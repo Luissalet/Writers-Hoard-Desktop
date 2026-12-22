@@ -267,8 +267,8 @@ el capítulo de este hito».
   nivel, las flechas pasan de una a otra, se arrastra y se pliega. Quitar una línea pregunta antes y
   deja lo que colgaba de ella en su sitio. Por el puente: `wh_create_beat`, `wh_update_beat` y `wh_move_beat` (con todo
   lo que cuelga, bajo otra línea o a otro puesto; con Deshacer).
-- **Documentos de un motor** (esquemas, líneas temporales, mapas, mundos, storyboards, biografías): una sola fila
-  arriba para pasar de uno a otro, crear y borrar.
+- **Documentos de un motor** (esquemas, líneas temporales, mapas, mundos, storyboards, biografías, tableros): una sola fila
+  arriba para pasar de uno a otro, crear, cambiar el nombre (o doble clic en él) y borrar. Por el puente: `wh_rename`.
 - **Semillas**: tramos sobre la historia, del capítulo donde se plantan al capítulo donde se pagan. **Arcos**: de la
   creencia a la verdad, con los momentos entre medias.
 

@@ -800,15 +800,11 @@ function Mhe2382Shell({projectId,kind,links,paneId}:Mhe2382ShellProps){
 }
 
 function mhe2382DashboardButton(root:ParentNode,title:string){
- const button=[...root.querySelectorAll<HTMLButtonElement>('button')].find(item=>item.classList.contains('w-full')&&item.classList.contains('text-left')&&[...item.querySelectorAll('span')].some(span=>span.textContent===title));
+ const button=[...root.querySelectorAll<HTMLButtonElement>('button')].find(item=>!!item.closest('.wh-docs-row')&&[...item.querySelectorAll('span')].some(span=>span.textContent===title));
  mh2382Need(button,'Actual CollectionDashboard row absent: '+title);return button;
 }
 function mhe2382Active(root:ParentNode,title:string){
- try{return mhe2382DashboardButton(root,title).parentElement!.classList.contains('border-accent-gold');}catch{return false;}
-}
-function mhe2382WorldSelector(root:ParentNode,firstId:string,secondId:string){
- const select=[...root.querySelectorAll<HTMLSelectElement>('select')].find(item=>[...item.options].some(option=>option.value===firstId)&&[...item.options].some(option=>option.value===secondId));
- mh2382Need(select,'Actual WorldgenEngine selector absent');return select;
+ try{return mhe2382DashboardButton(root,title).getAttribute('aria-pressed')==='true';}catch{return false;}
 }
 async function mhe2382Choose(select:HTMLSelectElement,value:string){
  await mh2382Act(async()=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));await mh2382Tick();});
@@ -886,9 +882,9 @@ async function mhe2382EngineScenario(kind:Mhe2382Kind){
      await mh2382Click(reader);check(emission(documentId)?.context.canEdit===true&&emission(documentId)?.context.map?.readOnly===false,'reader fog leaves author map host editable');await mh2382Click(reader);
     }else limitations.push((inEra?'E':'Base')+': reader fog interaction waits for real generation; no substitute event or readonly inference');
     await dirty('World selector blocked own draft Ω');const before=await sourceSnapshot(),instance=emission(documentId)!.instance;
-    await mhe2382Choose(mhe2382WorldSelector(mount,a,b),b);
+    await mh2382Click(mhe2382DashboardButton(mount,titleB));
     check(active(titleA)&&textarea(documentId).value==='World selector blocked own draft Ω'&&emission(documentId)?.instance===instance&&await sourceSnapshot()===before,'actual world selector preserves A and author draft when pending check refuses');
-    await discard();await mhe2382Choose(mhe2382WorldSelector(mount,a,b),b);await mh2382Wait(()=>active(titleB),'world selector refused after recovery');await openA();
+    await discard();await mh2382Click(mhe2382DashboardButton(mount,titleB));await mh2382Wait(()=>active(titleB),'world selector refused after recovery');await openA();
     limitations.push((inEra?'E':'Base')+': WorldView worker/terrain, place fly-to and regional map opening require Root Browser/Native; this body asserts engine admission only');
    }
 

@@ -70,6 +70,7 @@ export default function BiographyEngine({ projectId }: EngineComponentProps) {
         preview={bio => bio.photo ? { src: bio.photo, alt: '' } : null}
         onSelect={setActiveBiographyId}
         onCreate={createBiography}
+        onRename={(id, subjectName) => editBiography(id, { subjectName })}
         onDelete={deleteBiography}
         deleteMessage={bio => t('biography.deleteConfirm').replace('{name}', bio.title)}
         placeholder={t('biography.subjectNamePlaceholder')}

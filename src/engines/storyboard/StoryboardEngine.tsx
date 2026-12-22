@@ -98,6 +98,7 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
         note={sb => `${panelCounts[sb.id] ?? 0} ${t('storyboard.panels')}`}
         onSelect={setActiveStoryboardId}
         onCreate={createStoryboard}
+        onRename={(id, title) => updateStoryboard(id, { title })}
         onDelete={removeStoryboard}
         deleteMessage={sb => t('storyboard.deleteConfirm').replace('{name}', sb.title)}
         mayEmpty

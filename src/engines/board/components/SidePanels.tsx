@@ -85,7 +85,7 @@ export function LayersPanel({
         type="button"
         onClick={() => onSetActive(null)}
         className={`w-full rounded-lg border px-2 py-1.5 text-left text-xs transition ${
-          activeLayerId === null ? 'border-accent-gold text-accent-gold' : 'border-border text-text-muted'
+          activeLayerId === null ? 'wh-chosen' : 'border-border text-text-muted'
         }`}
       >
         {t('board.layers.none')}
