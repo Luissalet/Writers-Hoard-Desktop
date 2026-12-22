@@ -52,7 +52,7 @@ export function FamilyOpenRoute() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const target = familyOpenTarget(params.get('uri'), params.get('locator') ?? undefined);
-  const item = target?.kind === 'item' ? JSON.stringify(target) : '';
+  const item = target?.kind === 'item' || target?.kind === 'project' ? JSON.stringify(target) : '';
   useEffect(() => {
     if (!item) return;
     let active = true;

@@ -64,7 +64,8 @@ export type FamilyOpenTarget =
   | { kind: 'library-document'; route: '/publishing'; module: 'library'; hash: string; exact: true }
   /** The library has no page per collection: the list opens. */
   | { kind: 'library-collections'; route: '/publishing'; module: 'library'; hash: '#/colecciones'; exact: false }
-  | { kind: 'project'; route: string; projectId: string; exact: true }
+  /** `engine` is the one the address names: opening it turns it on in a project that had it off. */
+  | { kind: 'project'; route: string; projectId: string; engine?: string; exact: true }
   /** One item of a project. Its project is looked up when it is opened: a URI names the item, not where it is kept. */
   | { kind: 'item'; table: WriterItemPlace['table']; engine: string; param: string; id: string; quote?: string; block?: string; route: '/'; exact: true }
   /** The story engine has no address for one world: its home opens. */
@@ -137,12 +138,12 @@ export function familyOpenTarget(uri: unknown, locator?: unknown): FamilyOpenTar
     const chapter = /^writing\/([^/]+)$/.exec(parsed.locator ?? '')?.[1];
     if (chapter && ITEM_ID.test(chapter)) return { kind: 'item', ...WRITER_ITEMS.writing, id: chapter, route: '/', exact: true };
     const engine = /^engine\/([a-z][a-z0-9-]{0,39})$/.exec(parsed.locator ?? '')?.[1];
-    if (engine && PROJECT_ENGINES.has(engine)) return { kind: 'project', route: `/project/${parsed.id}/${engine}`, projectId: parsed.id, exact: true };
+    if (engine && PROJECT_ENGINES.has(engine)) return { kind: 'project', route: `/project/${parsed.id}/${engine}`, projectId: parsed.id, engine, exact: true };
     return { kind: 'project', route: `/project/${parsed.id}`, projectId: parsed.id, exact: true };
   }
   // What a group of beta readers has read: `<project>:<manuscript>`.
   const reading = parsed.app === 'writer' && parsed.kind === 'reading' ? /^([A-Za-z0-9_-]{1,80}):([A-Za-z0-9_-]{1,80})$/.exec(parsed.id) : null;
-  if (reading) return { kind: 'project', route: `/project/${reading[1]}/beta-reading?tab=reading&book=${reading[2]}`, projectId: reading[1], exact: true };
+  if (reading) return { kind: 'project', route: `/project/${reading[1]}/beta-reading?tab=reading&book=${reading[2]}`, projectId: reading[1], engine: 'beta-reading', exact: true };
   const item = parsed.app === 'writer' && Object.prototype.hasOwnProperty.call(WRITER_ITEMS, parsed.kind) ? WRITER_ITEMS[parsed.kind] : undefined;
   if (item && ITEM_ID.test(parsed.id)) {
     return { kind: 'item', ...item, id: parsed.id, ...(item.table === 'writings' ? chapterPlace(parsed.locator) : {}), route: '/', exact: true };
