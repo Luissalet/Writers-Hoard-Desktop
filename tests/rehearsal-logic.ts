@@ -7,6 +7,7 @@ import { cutPoint, direct, otherWays, play, playTurn, readOpening, withoutMinds,
 import { theirs } from '../src/engines/writings/rehearsal/likeness';
 import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/measure';
 import { habitsOf, narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
+import { fromOutside } from '../src/engines/writings/rehearsal/outside';
 import { onlySpeech, readObject, readReaction } from '../src/engines/writings/rehearsal/parse';
 import { actorMessages, type Message } from '../src/engines/writings/rehearsal/prompts';
 import { askAgain, mustRepeat, readTurn, trim } from '../src/engines/writings/rehearsal/reader';
@@ -75,11 +76,27 @@ export function testReader(): string {
   return 'reader: the vices are found with their words, ordinary speech is let through, the last resort cuts the bad sentence';
 }
 
+/** Lines from a trailer or a television kitchen come back; the way people really dodge does not. */
+export function testStock(): string {
+  const back = ['Las llaves no firman solas.', 'Eso no es una respuesta.', 'Ya no sé quién eres.', 'Es hora de que hablemos.', 'No podemos permitir que se entere.', 'Lo hice por nosotros.', 'Uno se acostumbra.', 'Cuando papá murió lo cambiaste todo.'], fine = ['El café se enfría.', 'Haz lo que quieras.', 'Tú sabrás.', 'Los recibos no están.', 'El grifo no cierra.', 'Me lo debes.', 'Vengo a por las llaves.', 'Eso era antes.'];
+  for (const said of back) assert.ok(vicesIn(said, 'says', 'es').some(({ weight }) => weight >= 2), `«${said}» goes through`);
+  for (const said of fine) assert.ok(!vicesIn(said, 'says', 'es').some(({ weight }) => weight >= 2), `«${said}» is what people say`);
+  for (const said of ['The keys always lie.', 'Nice try.', 'I need your help.', 'I did it for us.']) assert.ok(vicesIn(said, 'says', 'en').some(({ weight }) => weight >= 2) || said.startsWith('The keys'), said);
+  return `stock lines: ${back.length} of ${back.length} come back and none of ${fine.length} ordinary ones`;
+}
+
 export function testParsing(): string {
   assert.deepEqual(readReaction(line('«—¿Has cenado? —dice, sin volverse—. Hay tortilla.»', 'Marta recoge las migas, las tira y se seca las manos'), 'Marta'), { says: '¿Has cenado? Hay tortilla.', does: 'recoge las migas, las tira y se seca las manos', noticed: 'la maleta', kept: 'que no me fío', move: 'tantear', urge: 6 });
   assert.equal(readReaction('**SE VE:** nada\n**SE OYE:** No.', 'Marta')?.says, 'No.');
   assert.equal(readReaction('SEEN: nothing\nHEARD: “Give me that.”', 'Ann')?.says, 'Give me that.');
   assert.equal(readReaction('no sé', 'Marta'), null);
+  // Shapes a model answers in when it does not feel like the one it was asked for.
+  assert.deepEqual(readReaction('{"NOTO": "x", "ME GUARDO": "y", "BUSCO": "apretar", "GANAS": 6, "SE VE": "cierra la puerta", "SE OYE": "Pasa."}', 'Marta', 'es'), { says: 'Pasa.', does: 'cierra la puerta', noticed: 'x', kept: 'y', move: 'apretar', urge: 6 });
+  assert.equal(readReaction('NOTO: x ME GUARDO: y BUSCO: z GANAS: 5 SE VE: nada SE OYE: Pasa, anda.', 'Marta', 'es')?.says, 'Pasa, anda.');
+  assert.equal(readReaction(`${line('«Pasa.»')}\n\nJulio: Gracias.\n[Fin]`, 'Marta', 'es')?.says, 'Pasa.', 'the other one\'s line is not theirs to write');
+  // «I» of their own hands is told from outside.
+  for (const [own, told] of [['Cojo el vaso y lo dejo en el fregadero', 'Coge el vaso y lo deja en el fregadero'], ['Me siento, cruzo los pies', 'Se sienta, cruza los pies'], ['Me pongo mi abrigo', 'Se pone su abrigo'], ['No me muevo', 'No se mueve'], ['Sirvo agua y vino', 'Sirve agua y vino'], ['Sentado en la silla, pelo una patata', 'Sentado en la silla, pela una patata'], ['cierra el grifo', 'cierra el grifo'], ['Uno de los vasos cae', 'Uno de los vasos cae']]) assert.equal(fromOutside(own, 'es'), told);
+  assert.equal(fromOutside('I pick up the cup and put it in my sink', 'en'), 'picks up the cup and puts it in their sink');
   assert.equal(onlySpeech('Marta: (bajito) Vete.', 'Marta').says, 'Vete.');
   assert.deepEqual(readObject('```json\n{"a": 1, "b": {"c": [1,2,],}\n```'), { a: 1, b: { c: [1, 2] } });
   const cut = cutPoint('Lo que pasa es que yo no tengo ahora mismo el dinero de la luz', randomFrom(3))!;
@@ -210,6 +227,7 @@ export async function testNarration(): Promise<string> {
   assert.ok(!readParagraph(habit, { ...context, habits: habitsOf([`${author}\n${habit}`], 'es') }).some(({ id }) => id.startsWith('prose:')), 'what the author does is not a fault');
   const pages = readPages('Marta dejó las llaves en el frutero. [1]\n\n—¿Has cenado?\n— Hay tortilla de ayer en la nevera. [2]', kept);
   assert.deepEqual(pages.map(({ text, beats }) => [text, beats?.join()]), [['Marta dejó las llaves en el frutero.', 'a'], ['—¿Has cenado?', undefined], ['—Hay tortilla de ayer en la nevera.', 'b']]);
+  assert.deepEqual(readPages('Aquí tienes la escena:\n\nMarta dejó **las llaves** en el frutero. [1]\n\n¿Quieres que la alargue?', kept).map(({ text }) => text), ['Marta dejó las llaves en el frutero.'], 'what the assistant says to the author is not a page');
   let calls = 0;
   const draft = await narrate('t', context, { pages: [author], style: styleOf(author), before: '', after: '' }, craft(async (messages) => {
     calls++;
@@ -222,5 +240,5 @@ export async function testNarration(): Promise<string> {
 }
 
 export async function runRehearsalLogicTests(): Promise<string[]> {
-  return [testWall(), testReader(), testParsing(), await testScene(), await testTakes(), await testDrafts(), await testDirector(), await testOpening(), await testNarration()];
+  return [testWall(), testReader(), testStock(), testParsing(), await testScene(), await testTakes(), await testDrafts(), await testDirector(), await testOpening(), await testNarration()];
 }

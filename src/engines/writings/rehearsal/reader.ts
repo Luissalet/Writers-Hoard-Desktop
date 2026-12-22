@@ -143,7 +143,7 @@ export function askAgain(faults: readonly Fault[], lang: Setup['lang']): string 
 
 /**
  * Last resort when it will not come out clean: cut instead of asking. The bad
- * sentence goes if something is left without it; the bad gesture goes whole.
+ * sentence goes if something is left without it, and so does the bad gesture.
  */
 export function trim(turn: { says: string; does: string }, faults: readonly Fault[]): { says: string; does: string } {
   const bad = faults.filter(({ weight }) => weight >= 2);
@@ -158,5 +158,8 @@ export function trim(turn: { says: string; does: string }, faults: readonly Faul
     });
     if (kept.length && kept.length < parts.length) says = kept.join(' ');
   }
-  return { says, does: bad.some(({ part }) => part === 'does') ? '' : turn.does };
+  // Of two movements the good one stays.
+  let from = 0;
+  const steps = turn.does.split(', ').filter((step) => { const start = from, end = from + step.length; from = end + 2; return !bad.some((fault) => fault.part === 'does' && fault.start < end && fault.end > start); });
+  return { says, does: steps.join(', ') };
 }

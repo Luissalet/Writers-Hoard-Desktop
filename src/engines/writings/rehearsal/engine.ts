@@ -76,10 +76,10 @@ async function call(setup: Setup, path: readonly Beat[], role: Role, order: Orde
   const leaks = leaksIn(messages.map(({ content }) => content).join('\n'), setup, path, role.id);
   if (leaks.length) { craft.leaked?.(leaks, role.id); throw new RehearsalError('leak', `${role.name}: «${leaks[0].words}»`); }
   const options: AskOptions = { kind: 'actor', temperature: HOT, maxTokens: 420, signal: craft.signal };
-  let raw = await craft.ask(messages, options), reaction = readReaction(raw, role.name);
+  let raw = await craft.ask(messages, options), reaction = readReaction(raw, role.name, setup.lang);
   if (!reaction) {
     raw = await craft.ask(againMessages(messages, raw || '…', setup.lang === 'es' ? '- Faltan las líneas.' : '- The lines are missing.', setup.lang), options);
-    reaction = readReaction(raw, role.name);
+    reaction = readReaction(raw, role.name, setup.lang);
   }
   if (!reaction) {
     const { says } = onlySpeech(raw.split('\n').filter(Boolean).at(-1) ?? '', role.name);
@@ -117,7 +117,7 @@ async function insist(setup: Setup, path: readonly Beat[], first: Answer, order:
     craft.watch?.({ type: 'returned', role: role.id, faults: reading.faults.map(({ id }) => id) });
     const messages = againMessages(first.messages, answer.raw, askAgain(reading.faults, lang), lang);
     const raw = await craft.ask(messages, { kind: 'actor', temperature: HOT + 0.05 * (tries + 1), maxTokens: 420, signal: craft.signal });
-    const again = readReaction(raw, role.name);
+    const again = readReaction(raw, role.name, setup.lang);
     if (!again) continue;
     const reaction = settled(again, first.still), next = read(reaction);
     if (next.score <= reading.score || !mustRepeat(next, tries + 1)) { answer = { ...answer, raw, reaction: { ...reaction, urge: reaction.urge ?? answer.reaction.urge } }; reading = next; }

@@ -94,11 +94,14 @@ export function readParagraph(text: string, context: ProseContext, last = false)
   return out;
 }
 
+/** The assistant talking to whoever asked, before or after the page. */
+const ASIDE = /^(?:aqui (?:tienes|va|esta)|claro|por supuesto|here(?:'s| is| you go)|sure|of course)[^.!?]{0,120}[:.!]$|^(?:¿?quieres que|espero que|si quieres|dime si|would you like|let me know|i hope|if you want)/;
+
 /** The paragraphs of an answer, and the turns each one says it tells. */
 export function readPages(answer: string, kept: readonly Beat[]): DraftParagraph[] {
   const shown = kept.filter((beat) => !['cut', 'note', 'goal'].includes(beat.kind));
-  const text = answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '').trim();
-  const rows = text.split(/\n\s*\n/).flatMap((block) => block.split(/\n(?=\s*[—–-]\s*\S)/)).map((block) => block.replace(/\s*\n\s*/g, ' ').trim()).filter((block) => /\p{L}/u.test(block) && !/^#+\s/.test(block));
+  const text = answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '').replace(/(\*{1,3})(?=\S)([^*\n]+?)\1/g, '$2').trim();
+  const rows = text.split(/\n\s*\n/).flatMap((block) => block.split(/\n(?=\s*[—–-]\s*\S)/)).map((block) => block.replace(/\s*\n\s*/g, ' ').trim()).filter((block) => /\p{L}/u.test(block) && !/^#+\s/.test(block)).filter((block, index, all) => all.length < 2 || (index && index < all.length - 1) || !ASIDE.test(fold(block)));
   return rows.map((row) => {
     const beats: string[] = [];
     const clean = row.replace(/\s*\[([\d\s,;y–-]+)\]\s*/g, (_, numbers: string) => {

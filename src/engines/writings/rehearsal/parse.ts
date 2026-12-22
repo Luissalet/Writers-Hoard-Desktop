@@ -2,7 +2,8 @@
 // Models forget colons, add quotes, dress a line with its own stage direction:
 // the reading is forgiving, and what cannot be read is said so.
 import { fold, shortName } from './text';
-import type { Inner } from './types';
+import { fromOutside } from './outside';
+import type { Inner, Lang } from './types';
 
 export interface Reaction extends Inner { says: string; does: string; to?: string }
 
@@ -48,17 +49,28 @@ export function onlySpeech(text: string, name = ''): { says: string; told: strin
   return { says: out.replace(/\s+([.,;:!?…])/g, '$1').replace(/([.!?…])\s*[.,](?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim(), told };
 }
 
-export function readReaction(answer: string, name: string): Reaction | null {
+/** The labels, when they all come in one line. */
+const INLINE = /(?<=\S)[ \t]*(?=(?:NOTO|ME GUARDO|BUSCO|GANAS|SE VE|SE OYE|NOTICE|KEEP|AIM|URGE|SEEN|HEARD)\s*\*{0,2}\s*:)/g;
+/** The same answer given as an object, line by line. */
+function asLines(text: string): string {
+  if (!/^\s*\{/.test(text)) return text;
+  const row = readObject(text);
+  return row ? Object.entries(row).map(([key, value]) => `${key.replace(/_/g, ' ')}: ${textOf(value)}`).join('\n') : text;
+}
+
+export function readReaction(answer: string, name: string, lang?: Lang): Reaction | null {
   const raw: Partial<Raw> = {};
   let current: keyof Raw | null = null, whom = '';
-  for (const line of answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '').split(/\r?\n/)) {
+  for (const line of asLines(answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '')).replace(INLINE, '\n').split(/\r?\n/)) {
+    if (/^\s*[[(*].*[\])*]\s*$/.test(line) && !/:/.test(line)) continue;
     const match = /^[\s>*_#-]*([\p{L}][\p{L} ]{1,40}?)(?:\s+(?:a|para|to|by)\s+([\p{L}][\p{L} .'-]{0,40}?))?[*_\s]*[:：][*_\s]*(.*)$/iu.exec(line);
     const key = match && LABELS.find(([, test]) => test.test(fold(match[1].trim())))?.[0];
     if (match && key) {
       current = key;
       if (key === 'quiet') { whom = match[2]?.trim() ?? ''; }
       raw[key] = match[3].trim();
-    } else if (current && line.trim()) raw[current] = `${raw[current] ?? ''} ${line.trim()}`.trim();
+    } else if (current === 'says' && /^\s*\p{Lu}[\p{L} .]{1,30}:\s/u.test(line)) break; // somebody else's turn, which is not theirs to write
+    else if (current && line.trim()) raw[current] = `${raw[current] ?? ''} ${line.trim().replace(/^[—–-]\s*/, '')}`.trim();
   }
   if (raw.says === undefined && raw.quiet === undefined && raw.does === undefined) return null;
   const spoken = raw.says && !isNothing(raw.says, true) ? raw.says : raw.quiet && !isNothing(raw.quiet, true) ? raw.quiet : '';
@@ -67,7 +79,7 @@ export function readReaction(answer: string, name: string): Reaction | null {
   const tidy = (text: string | undefined) => text && !isNothing(text, false) ? unwrap(text).slice(0, 400) : undefined;
   const urge = Number(/\d+(?:[.,]\d+)?/.exec(raw.urge ?? '')?.[0].replace(',', '.'));
   return {
-    says, does: onlyDeed(body, name), ...(raw.quiet && spoken === raw.quiet && whom ? { to: whom } : {}),
+    says, does: fromOutside(onlyDeed(body, name), lang), ...(raw.quiet && spoken === raw.quiet && whom ? { to: whom } : {}),
     ...(tidy(raw.noticed) ? { noticed: tidy(raw.noticed) } : {}), ...(tidy(raw.kept) ? { kept: tidy(raw.kept) } : {}),
     ...(tidy(raw.move) ? { move: tidy(raw.move)!.replace(/[.\s]+$/, '').split(/[,;.(]/)[0].toLowerCase().slice(0, 40) } : {}),
     ...(Number.isFinite(urge) ? { urge: Math.max(0, Math.min(10, urge)) } : {}),
@@ -79,7 +91,7 @@ export function onlyDeed(text: string, name = ''): string {
   let out = text.replace(/\s+/g, ' ').replace(/["«»“”*]/g, '').trim();
   if (name) out = out.replace(new RegExp(`^(?:${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|él|ella|he|she|they)\\s+`, 'iu'), '');
   const steps = out.split(/[;,]|\.(?=\s)|\s(?:luego|después|mientras|entonces|then|while)\s/u).map((s) => s.replace(/^\s*(?:y|and|luego|después|then)\s/iu, '').trim()).filter(Boolean);
-  out = steps.slice(0, 2).join(', ').replace(/[.\s]+$/, '');
+  out = steps.slice(0, 2).map((step, k) => k ? step.charAt(0).toLowerCase() + step.slice(1) : step).join(', ').replace(/[.\s]+$/, '');
   return out.slice(0, 220);
 }
 
