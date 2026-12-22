@@ -59,6 +59,12 @@ export const POSITIVE: Array<[string, string]> = [
   ['Teo se había dejado crecer el bigote.', 'teo|Bigote|sí'],
   ['Desde entonces llevaba un parche en el ojo. Nerea nunca se lo quitó.', 'nerea|Parche|parche en el ojo'],
   ['Nerea cambió el uniforme por un abrigo de lana gris.', 'nerea|Ropa|un abrigo de lana gris'],
+  ['Nerea apareció con el pelo cortísimo.', 'nerea|Pelo|cortísimo'], ['Nerea volvió con la cabeza rapada.', 'nerea|Pelo|rapado'], ['Teo había encanecido de golpe aquel invierno.', 'teo|Pelo|canoso'], ['Nerea se había puesto mechas azules.', 'nerea|Pelo|con mechas azules'],
+  ['A Nerea le había crecido el pelo hasta la cintura.', 'nerea|Pelo|largo, hasta la cintura'], ['Nerea se dejó el flequillo.', 'nerea|Pelo|con flequillo'], ['A Teo le habían saltado dos dientes en la pelea.', 'teo|Dientes|le faltan dos dientes'], ['Teo volvió de la guerra sin una pierna.', 'teo|Piernas|le falta una pierna'],
+  ['Teo arrastraba la pierna izquierda.', 'teo|Andares|arrastra la pierna izquierda'], ['Inés iba en silla de ruedas.', 'ines|Andares|en silla de ruedas'], ['Inés necesitaba bastón desde la operación.', 'ines|Bastón|sí'], ['Desde el susto, Teo tartamudeaba.', 'teo|Voz|tartamudea'],
+  ['Inés hablaba en un hilo de voz desde la operación.', 'ines|Voz|en un hilo de voz'], ['Teo hablaba ahora con acento francés.', 'teo|Voz|con acento francés'], ['Nerea vestía de negro desde el entierro.', 'nerea|Ropa|de negro'], ['Nerea ya no era confiada.', 'nerea|Carácter|ya no es confiada'],
+  ['—Estás más delgada, Inés —dijo Teo.', 'ines|Constitución|más delgada'], ['Teo engordó quince kilos en un año.', 'teo|Constitución|ha engordado quince kilos'], ['El fuego le había comido media cara a Teo.', 'teo|Rostro|media cara destrozada'], ['Una quemadura le cubría el cuello a Teo.', 'teo|Quemadura|en el cuello'],
+  ['El almirante ascendió a Teo a sargento.', 'teo|Papel|sargento'], ['Teo llevaba un ojo de cristal.', 'teo|Ojos|un ojo de cristal'],
   ['Nerea had cut her hair short.', 'nerea|Pelo|short'],
   ['Teo had lost an eye in the war.', 'teo|Ojos|missing an eye'],
   ['There was a new scar across her left eyebrow, and Nerea did not hide it.', 'nerea|Cicatriz|across her left eyebrow'],
@@ -72,6 +78,8 @@ export const NEGATIVE: string[] = [
   'Nerea se quedó callada.', 'Nerea se quedó sola en el muelle.', 'Teo se quedó dormido.', 'Teo se cortó con el cuchillo.', 'Nerea se cortó la mano al abrir la lata.', 'Nerea se puso el abrigo.', 'Nerea llevaba un vestido azul.',
   'Ahora llevaba la carta en el bolsillo. Nerea sonrió.', 'El barco había perdido un ojo de buey.', 'Le habían cortado la luz a Teo.', 'Teo dejó crecer la hierba.', 'La casa había envejecido.', 'Nerea nunca había perdido un dedo.',
   'Teo had lost his way.', 'Nerea turned twice.', 'She turned one corner and then another.', 'Teo cut the bread.', 'El mar tenía el color de los ojos de su padre.', 'Nerea miró el cielo azul.',
+  'El perro de Teo cojeaba.', 'La abuela de Nerea usaba bastón.', 'Nerea hablaba con el tendero desde la puerta.', 'Teo vestía a su hijo desde la cama.', 'Teo andaba buscando trabajo desde el verano.', 'Teo estaba más viejo en la foto que en persona.', 'Nerea iba con el pelo mojado.', 'Teo volvió de la feria sin un duro.',
+  'A Teo le partieron la cartera.', 'Nerea ya no era la primera de la fila.', 'Nombraron a Teo en la radio.', 'Nerea creyó que Teo se había dejado bigote.',
 ];
 
 export function runTraitsLogicTests(): string[] {

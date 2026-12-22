@@ -14,13 +14,23 @@ import type { CodexEntry, Writing } from '@/types';
 import { dismissFinding, setBaseTrait, setTraitChange, type TraitReceipt } from './ops';
 import { traitContextFrom, type TraitScope } from './store';
 
-export interface FindingsReport { findings: TraitFinding[]; dismissed: TraitFinding[]; chapters: Record<string, { chapter: number | null; title: string }>; names: Record<string, string> }
+export interface FindingsReport { findings: TraitFinding[]; dismissed: TraitFinding[]; /** The chapters the model has not read as they are now. */ unread: string[]; chapters: Record<string, { chapter: number | null; title: string }>; names: Record<string, string> }
 
 // A chapter that has not changed, with the same cast, is not read again.
 const read = new Map<string, ReadParagraph[]>();
 const MAX_READ = 400;
-/** What the model found in a chapter, while its text stays the same. */
-const told = new Map<string, { key: string; rows: TraitFinding[] }>();
+/** What the rules see in a chapter, while its text and the cards stay the same: writing in one does not read the book again. */
+const seenByRule = new Map<string, TraitFinding[]>();
+
+/** What the model found in each chapter, while its text stays the same. A book takes a while to read, so it stays on this computer. */
+interface Told { key: string; rows: TraitFinding[] }
+const toldKey = ({ projectId, eraId }: TraitScope) => `wh:traits-told:${projectId}${eraId ? `:${eraId}` : ''}`;
+function toldOf(scope: TraitScope): Record<string, Told> {
+  try { return JSON.parse(window.localStorage.getItem(toldKey(scope)) ?? '{}') as Record<string, Told>; } catch { return {}; }
+}
+function keepTold(scope: TraitScope, writingId: string, row: Told): void {
+  try { window.localStorage.setItem(toldKey(scope), JSON.stringify({ ...toldOf(scope), [writingId]: row })); } catch { /* full or closed: it is asked again another day */ }
+}
 
 async function readBook(scope: TraitScope, options: { writingId?: string }) {
   const { projectId, eraId } = scope;
@@ -45,7 +55,7 @@ async function readBook(scope: TraitScope, options: { writingId?: string }) {
       if (read.size >= MAX_READ) read.delete(read.keys().next().value as string);
       read.set(key, paragraphs);
     }
-    return { key, writingId: source.writingId, paragraphs, narratorId: source.narratorId };
+    return { key, text: contentStamp(source.text), writingId: source.writingId, paragraphs, narratorId: source.narratorId };
   });
   const known = new Map<string, ReturnType<typeof traitsAt>>();
   const cardAt = (id: string, point: { writingId: string }) => {
@@ -54,27 +64,36 @@ async function readBook(scope: TraitScope, options: { writingId?: string }) {
     if (!rows) { const entry = cards.get(id); rows = entry ? traitsAt(entry, point, context) : []; known.set(key, rows); }
     return rows;
   };
-  return { chapters, characters, things, cards, context, cardAt, order };
+  const cardsStamp = contentStamp([codex.map(entry => [entry.id, entry.updatedAt]), context.moments, context.yearDays]);
+  return { chapters, characters, things, cards, context, cardAt, order, cardsStamp };
 }
 
 export async function traitFindings(scope: TraitScope, options: { entryId?: string; writingId?: string } = {}): Promise<FindingsReport> {
-  const { chapters, characters, things, cards, context, cardAt, order } = await readBook(scope, options);
+  const { chapters, characters, things, cards, context, cardAt, order, cardsStamp } = await readBook(scope, options);
   const languageOf = (id: string) => cards.has(id) ? cardLanguage(cards.get(id)!) : 'es', wanted = options.entryId ? cards.get(options.entryId)?.type ?? null : undefined;
-  const byRule = [
-    ...(wanted === undefined || wanted === 'character' ? findTraitChanges({ chapters, characters, languageOf, cardAt }) : []),
-    ...(wanted === undefined || wanted === 'location' || wanted === 'item' ? findThingChanges({ chapters, things, languageOf, cardAt }) : []),
-  ];
-  const seen = new Set(byRule.map(row => row.id)), said = new Set(byRule.map(row => `${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`));
-  const byModel = chapters.flatMap(chapter => told.get(chapter.writingId)?.key === chapter.key ? told.get(chapter.writingId)!.rows : [])
-    .filter(row => !seen.has(row.id) && !said.has(`${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`) && !covered(cardAt(row.characterId, row), { part: row.part, es: row.trait, en: row.trait, value: row.value }).covered);
+  const byRule = new Map<string, TraitFinding>();
+  for (const chapter of wanted === null ? [] : chapters) {
+    const key = `${chapter.key}:${cardsStamp}`;
+    let rows = seenByRule.get(key);
+    if (!rows) {
+      rows = [...findTraitChanges({ chapters: [chapter], characters, languageOf, cardAt }), ...findThingChanges({ chapters: [chapter], things, languageOf, cardAt })];
+      if (seenByRule.size >= MAX_READ) seenByRule.delete(seenByRule.keys().next().value as string);
+      seenByRule.set(key, rows);
+    }
+    for (const row of rows) if (!byRule.has(row.id)) byRule.set(row.id, row);        // said again later: the first time counts
+  }
+  const said = new Set([...byRule.values()].map(row => `${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`));
+  const told = toldOf(scope);
+  const byModel = chapters.flatMap(chapter => told[chapter.writingId]?.key === chapter.text ? told[chapter.writingId].rows : [])
+    .filter(row => !byRule.has(row.id) && cards.has(row.characterId) && !said.has(`${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`) && !covered(cardAt(row.characterId, row), { part: row.part, es: row.trait, en: row.trait, value: row.value }).covered);
   // «Había ardido», told again chapters after the card took it: a memory, not news.
   const recalled = (row: TraitFinding) => /\b(?:habia|habian|had)\b/.test(fold(row.quote)) && (cards.get(row.characterId)?.traits?.changes ?? []).some(change => change.part === row.part && fold(change.trait) === fold(row.trait) && (order.get(change.writingId) ?? 1e9) <= (order.get(row.writingId) ?? 0)
     && (change.value && row.value ? covered([change], { part: row.part, es: row.trait, en: row.trait, value: row.value }).covered : !change.value && !row.value));
-  const all = [...byRule, ...byModel].filter(row => (!options.entryId || row.characterId === options.entryId) && !recalled(row))
+  const all = [...byRule.values(), ...byModel].filter(row => (!options.entryId || row.characterId === options.entryId) && !recalled(row))
     .sort((a, b) => (order.get(a.writingId) ?? 1e9) - (order.get(b.writingId) ?? 1e9) || a.paragraph - b.paragraph || a.column - b.column);
   const no = (row: TraitFinding) => row.key in (cards.get(row.characterId)?.traits?.dismissed ?? {});
   return {
-    findings: all.filter(row => !no(row)), dismissed: all.filter(no),
+    findings: all.filter(row => !no(row)), dismissed: all.filter(no), unread: chapters.filter(chapter => told[chapter.writingId]?.key !== chapter.text).map(chapter => chapter.writingId),
     chapters: Object.fromEntries(context.moments.map(row => [row.writingId, { chapter: row.chapter, title: row.title }])), names: Object.fromEntries([...characters, ...things].map(row => [row.id, row.name])),
   };
 }
@@ -85,9 +104,22 @@ export async function askTraits(scope: TraitScope, writingId: string): Promise<n
   if (!chapter) return 0;
   const { askChapter } = await import('./modelPass');
   const rows = await askChapter({ writingId, paragraphs: chapter.paragraphs, characters, things, cardAt: id => cardAt(id, { writingId }) });
-  told.set(writingId, { key: chapter.key, rows });
+  keepTold(scope, writingId, { key: chapter.text, rows });
   notifyDataChanged({ source: 'other', projectId: scope.projectId, table: 'codexEntries' });
   return (await traitFindings(scope, { writingId })).findings.filter(row => row.by === 'model').length;
+}
+
+/** The model reads, one after another, the chapters it has not read as they are now. Stops when told to, and goes on where it was. */
+export async function askBook(scope: TraitScope, { onRead, signal }: { onRead?: (done: number, total: number) => void; signal?: AbortSignal } = {}): Promise<{ read: number; unread: number }> {
+  const { unread } = await traitFindings(scope);
+  let read = 0;
+  for (const writingId of unread) {
+    if (signal?.aborted) break;
+    onRead?.(read, unread.length);
+    await askTraits(scope, writingId);
+    read += 1;
+  }
+  return { read, unread: unread.length - read };
 }
 
 /** The finding goes to the card: from its paragraph on, or to how the story starts when it says it was so before. */

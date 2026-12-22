@@ -42,6 +42,8 @@ interface Rule { re: RegExp; read: (m: RegExpExecArray, raw: (from: number, to: 
 
 const PRONOUN: Record<string, 1 | 2 | 3> = { me: 1, te: 2, se: 3, le: 3, la: 3, lo: 3, les: 3, my: 1, your: 2, his: 3, her: 3, their: 3, i: 1, you: 2, he: 3, she: 3, they: 3 };
 const HAIR = 'pelo|cabello|melena|cabeza|coleta|trenzas?|flequillo', FACIAL = 'barba|bigote|perilla';
+/** Since when: a time or something that happened, never a place («desde la puerta»). */
+const SINCE = 'desde\\s+(?:entonces|que\\s|siempre|hacia\\s|(?:el|la|los|las|aquel|aquella|su)\\s+(?:accidente|entierro|funeral|incendio|golpe|invierno|verano|otono|primavera|dia|noche|ano|divorcio|parto|susto|disparo|naufragio|derrumbe|juicio|ataque|infarto|ictus|guerra|operacion|caida|muerte|enfermedad|boda|pelea|fiebre|carcel|paliza|explosion|desgracia|perdida|viudez|mili|atentado|secuestro)(?![\\p{L}]))';
 const TAIL = '(?:\\s*,)?(?:\\s+((?:de|del|a|al|por|hasta|en|casi|muy)\\s+[^.,;:!?—]{2,42}))?';
 const LIMB: Record<string, [string, string]> = {
   ojo: ['Ojos', 'Eyes'], ojos: ['Ojos', 'Eyes'], brazo: ['Brazos', 'Arms'], mano: ['Manos', 'Hands'], dedo: ['Manos', 'Hands'], dedos: ['Manos', 'Hands'], pierna: ['Piernas', 'Legs'], pie: ['Piernas', 'Legs'],
@@ -52,7 +54,7 @@ const STATES: Record<string, [TraitPart, string, string]> = {
   cieg: ['look', 'Ojos', 'Eyes'], tuert: ['look', 'Ojos', 'Eyes'], coj: ['look', 'Andares', 'Gait'], manc: ['look', 'Brazos', 'Arms'], calv: ['look', 'Pelo', 'Hair'], can: ['look', 'Pelo', 'Hair'], canos: ['look', 'Pelo', 'Hair'],
   mud: ['voice', 'Voz', 'Voice'], sord: ['other', 'Oído', 'Hearing'], ronc: ['voice', 'Voz', 'Voice'], afonic: ['voice', 'Voz', 'Voice'],
 };
-const TEMPER = 'huran|desconfiad|amarg|agri|dur|fri|cruel|cinic|callad|silencios|taciturn|reservad|hosc|arisc|iracund|irritable|impacient|violent|agresiv|temeros|asustadiz|miedos|cobard|valient|audaz|temerari|prudent|precavid|melancolic|trist|alegr|risuen|amable|dulc|tiern|generos|egoist|avar|orgullos|soberbi|arrogant|humild|sever|sever|estrict|blandengue|bland|sentimental|devot|supersticios|paranoic|obsesiv|metodic|descuidad|distant|insegur|segur|solitari|sociabl|hablador|parlanchin|apatic|indolent|sombri|hermetic|resentid|vengativ|calculador|pragmatic|escéptic|esceptic';
+const TEMPER = 'confiad|pacient|olvidadiz|despistad|maniatic|mezquin|tacan|timid|atrevid|rencoros|celos|introvertid|pesimist|optimist|ingenu|inocent|huran|desconfiad|amarg|agri|dur|fri|cruel|cinic|callad|silencios|taciturn|reservad|hosc|arisc|iracund|irritable|impacient|violent|agresiv|temeros|asustadiz|miedos|cobard|valient|audaz|temerari|prudent|precavid|melancolic|trist|alegr|risuen|amable|dulc|tiern|generos|egoist|avar|orgullos|soberbi|arrogant|humild|sever|sever|estrict|blandengue|bland|sentimental|devot|supersticios|paranoic|obsesiv|metodic|descuidad|distant|insegur|segur|solitari|sociabl|hablador|parlanchin|apatic|indolent|sombri|hermetic|resentid|vengativ|calculador|pragmatic|escéptic|esceptic';
 const JOBS = 'celador|policia|soldad|marin|medic|enfermer|abogad|juez|jueza|cura|monj|maestr|profesor|cociner|camarer|taxist|periodist|escritor|pintor|music|actor|actriz|librer|panader|carpinter|albanil|pescador|cazador|mercenari|guardi|espi|ladron|contrabandist|capitan|comandant|sargent|tenient|general|alcald|alcaldes|concejal|ministr|rey|reina|princip|princes|sacerdot|sacerdotis|obisp|detectiv|inspector|miner|jardiner|conductor|pilot|mecanic|costurer|modist|sastr|pastor|granjer|tabernero|tabernera|posader|carter|bomber|vendedor|comerciant|banquer|director|jef|encargad|gerent|president|secretari|senador|diputad|coronel|almirant|caporal|capataz';
 const jobGender = (word: string): VoiceGender | undefined => /(?:a|triz)$/.test(word) && !/(?:ista|policia|guardia|espia)$/.test(word) ? 'feminine' : /o$/.test(word) ? 'masculine' : undefined;
 type HairTrait = 'Pelo' | 'Barba' | 'Bigote';
@@ -67,6 +69,7 @@ for (const group of ['verde green esmeralda', 'azul blue celeste turquesa zarco'
 export const COLORS = Object.keys(COLOR).map(word => word.endsWith('o') ? `${word.slice(0, -1)}[oa]s?` : `${word}(?:e?s)?`).join('|');
 const colorOf = (word: string): string | undefined => { const folded = fold(word); return COLOR[folded] ?? COLOR[folded.replace(/e?s$/, '')] ?? COLOR[folded.replace(/as?$/, 'o')] ?? COLOR[folded.replace(/s$/, '')]; };
 const colorsIn = (text: string) => new Set((fold(text).match(/\p{L}+/gu) ?? []).map(colorOf).filter((color): color is string => !!color));
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const trim = (text: string) => text.replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ');
 const endGender = (word: string): VoiceGender | undefined => /as?$/.test(word) ? 'feminine' : /os?$/.test(word) ? 'masculine' : undefined;
 /** Where a description stops being about the trait: «en la ceja que no estaba allí» → «en la ceja». */
@@ -123,6 +126,60 @@ const RULES: Rule[] = [
     read: (m) => ({ part: 'look', es: m[1] === 'nariz' ? 'Nariz' : /^d/.test(m[1]) ? 'Dientes' : 'Rostro', en: m[1] === 'nariz' ? 'Nose' : /^d/.test(m[1]) ? 'Teeth' : 'Face', value: m[1] === 'nariz' ? 'rota' : m[1] === 'mandibula' ? 'mandíbula rota' : `${m[1]} roto${m[1].endsWith('s') ? 's' : ''}`, person: PRONOUN[m[0].slice(0, 2)] }) },
   { re: /\b(?:quemadura|herida|fuego|acido|explosion|navajazo|golpe)\s+(le|me|te)\s+(?:(?:habia|ha)\s+)?(?:dejado|dejo)\s+(?:a\s+\p{L}+\s+)?(?:el|la|los|las)\s+([^.,;:!?—]{4,42})/u,
     read: (m, raw) => { const end = m.index + m[0].length, value = untilClause(raw(end - m[2].length, end)), hit = traitWordIn(value); return hit && !hit.word.mark ? { part: hit.word.part, es: hit.word.es, en: hit.word.en, value, person: PRONOUN[m[1]] } : null; } },
+  // Lasting things said in passing
+  { re: /\bcon\s+(?:el|la)\s+(pelo|cabello|melena|barba)\s+(?:muy\s+|mas\s+|casi\s+|recien\s+)?(cortisim[oa]|larguisim[oa]|cort[oa]|larg[oa]|cortad[oa]|rapad[oa]|tenid[oa]|al\s+(?:rape|cero|uno|dos)|blanc[oa]|gris)(?![\p{L}])/u,
+    read: (m, raw) => ({ ...hairReading(m[1] === 'barba' ? 'Barba' : 'Pelo', raw(m.index + m[0].length - m[2].length, m.index + m[0].length)), kind: 'missing', person: 3 }) },
+  { re: /\bllevaba\s+(?:ahora|ya\s+siempre)\s+el\s+(?:pelo|cabello)\s+([^.,;:!?—]{4,40})/u, read: (m, raw) => ({ ...hairReading('Pelo', untilClause(raw(m.index + m[0].length - m[1].length, m.index + m[0].length))), person: 3 }) },
+  { re: /\b(?:(?:habia|ha|he|has)\s+encanecido|encanecio)\b/u, read: () => ({ ...hairReading('Pelo', 'canoso'), person: 3 }) },
+  { re: new RegExp(`\\b(se|me|te)\\s+(?:(?:habia|ha|he|has)\\s+)?(?:puesto|puso|puse|hecho|hizo|hice|dado|dio|di)\\s+(?:unas\\s+|la\\s+)?(mechas|rastas|extensiones|trenzas|permanente|reflejos)(?![\\p{L}])(\\s+(?:${COLORS}))?`, 'u'),
+    read: (m) => ({ ...hairReading('Pelo', `con ${m[2]}${m[3] ?? ''}`), person: PRONOUN[m[1]] }) },
+  { re: /\b(se|me|te)\s+(?:(?:habia|ha|he|has)\s+)?(?:dejado|dejo|deje)\s+(flequillo|el\s+flequillo|patillas|las\s+patillas|coleta|la\s+coleta|rastas)\b/u, read: (m) => ({ ...hairReading('Pelo', `con ${m[2].replace(/^(?:el|las?)\s+/, '')}`), person: PRONOUN[m[1]] }) },
+  { re: /\b(?:llevaba|gastaba|usaba|lucia)\s+(?:ahora\s+|ya\s+)?(?:unas\s+|un\s+|una\s+)?(gafas|lentes|bigote|perilla|barba|parche|peluca|audifono|dentadura postiza|muletas|baston)(?![\p{L}])(?!\s+de\s+(?:\p{L}+\s+)?(?:dias|semanas)|\s+de\s+sol)/u,
+    read: (m) => { const hit = traitWordIn(m[1]); return { part: 'look', es: hit?.word.es ?? cap(m[1]), en: hit?.word.en ?? cap(m[1]), value: 'sí', kind: 'missing', person: 3, sure: -0.05 }; } },
+  { re: /\b(?:necesitaba|usaba|andaba\s+con|caminaba\s+con|se\s+apoyaba\s+en|iba\s+con|iba\s+en)\s+(?:ya\s+|ahora\s+|siempre\s+)?(?:un\s+|una\s+|unas\s+)?(baston|muletas?|silla\s+de\s+ruedas|andador)(?![\p{L}])/u,
+    read: (m) => ({ part: 'look', es: m[1].startsWith('silla') ? 'Andares' : m[1] === 'andador' ? 'Andares' : 'Bastón', en: /^silla|^andador/.test(m[1]) ? 'Gait' : 'Cane', value: m[1].startsWith('silla') ? 'en silla de ruedas' : m[1] === 'andador' ? 'con andador' : m[1].startsWith('muleta') ? 'con muletas' : 'sí', kind: 'missing', person: 3 }) },
+  { re: new RegExp(`\\b(vestia|hablaba|tartamudeaba|andaba|caminaba)\\s+([^.,;:!?—]{0,36}?)\\s*\\b${SINCE}`, 'u'),
+    read: (m, raw) => {
+      const from = m.index + m[1].length + 1, value = trim(raw(from, from + m[2].length));
+      if (m[1] === 'tartamudeaba') return { part: 'voice', es: 'Voz', en: 'Voice', value: 'tartamudea', person: 3 };
+      if (value.length < 4 || /^(?:a|al|con\s+(?:el|la|los|las|su|sus)|por|hacia)\s|^\p{L}+[aie]ndo(?!\p{L})/iu.test(value)) return null;
+      return m[1] === 'hablaba' ? { part: 'voice', es: 'Voz', en: 'Voice', value, person: 3 } : m[1] === 'vestia' ? { part: 'clothes', es: 'Ropa', en: 'Clothes', value, person: 3 } : { part: 'look', es: 'Andares', en: 'Gait', value, person: 3 };
+    } },
+  { re: /\bhablaba\s+ahora\s+((?:con|en|a|como|mas|muy|despacio|bajo)\s*[^.,;:!?—]{0,36})/u, read: (m, raw) => { const value = untilClause(raw(m.index + m[0].length - m[1].length, m.index + m[0].length)); return /^con\s+(?:el|la|los|las|su)\s/iu.test(value) ? null : { part: 'voice', es: 'Voz', en: 'Voice', value, person: 3 }; } },
+  { re: new RegExp(`\\bya\\s+no\\s+era\\s+(?:tan\\s+)?((?:${TEMPER})[oae]?)(?![\\p{L}])`, 'u'), read: (m, raw) => ({ part: 'temper', es: 'Carácter', en: 'Temper', value: `ya no es ${raw(m.index + m[0].length - m[1].length, m.index + m[0].length)}`, person: 3, gender: endGender(m[1]) }) },
+  { re: new RegExp(`\\b(se|me|te)\\s+(?:tino|teni|teniste)\\s+de\\s+(${COLORS})(?![\\p{L}])`, 'u'), read: (m, raw) => ({ ...hairReading('Pelo', `teñido de ${raw(m.index + m[0].length - m[2].length, m.index + m[0].length)}`), person: PRONOUN[m[1]] }) },
+  { re: /\b(le|me|te)\s+(?:habia\s+)?(?:crecido|crecio)\s+(?:el\s+pelo|el\s+cabello|la\s+melena|la\s+barba)((?:\s+(?:hasta|por)\s+[^.,;:!?—]{3,30})?)/u,
+    read: (m, raw) => { const to = untilClause(raw(m.index + m[0].length - m[2].length, m.index + m[0].length)), beard = m[0].includes('barba'); return { ...hairReading(beard ? 'Barba' : 'Pelo', `${beard ? 'larga' : 'largo'}${to ? `, ${to}` : ''}`), person: PRONOUN[m[1]] }; } },
+  { re: /\b(le|me|te)\s+(?:habian?|han?)\s+salido\s+(?:ya\s+)?(barriga|canas|arrugas|joroba|chepa|papada|ojeras)\b/u,
+    read: (m) => m[2] === 'ojeras' ? null : m[2] === 'canas' ? { ...hairReading('Pelo', 'con canas'), person: PRONOUN[m[1]] } : { part: 'look', es: m[2] === 'arrugas' ? 'Rostro' : 'Constitución', en: m[2] === 'arrugas' ? 'Face' : 'Build', value: `con ${m[2]}`, person: PRONOUN[m[1]] } },
+  { re: /\b(?:llevaba|tenia|lucia)\s+(?:ahora\s+)?un\s+(ojo\s+de\s+cristal|diente\s+de\s+oro|brazo\s+ortopedico|garfio)\b/u,
+    read: (m, raw) => { const hit = traitWordIn(m[1])!; return { part: 'look', es: hit.word.es, en: hit.word.en, value: `un ${raw(m.index + m[0].length - m[1].length, m.index + m[0].length)}`, kind: 'missing', person: 3 }; } },
+  { re: /\b(?:habia\s+perdido|perdio)\s+(?:el\s+oido|la\s+audicion)((?:\s+(?:derecho|izquierdo))?)/u, read: (m) => ({ part: 'other', es: 'Oído', en: 'Hearing', value: m[1] ? `sin oído${m[1]}` : 'sin oído', person: 3 }) },
+  { re: /\b(le|me|te)\s+(?:habia\s+quedado|quedo)\s+un\s+(temblor|ceceo|tartamudeo|tic|silbido)\b((?:\s+(?:en|al)\s+[^.,;:!?—]{3,30})?)/u,
+    read: (m, raw) => { const tail = untilClause(raw(m.index + m[0].length - m[3].length, m.index + m[0].length)), where = traitWordIn(tail), voice = /^(?:ceceo|tartamudeo|silbido)$/.test(m[2]) || where?.word.part === 'voice' || /hablar/.test(tail); return { part: voice ? 'voice' : 'look', es: voice ? 'Voz' : where?.word.es ?? 'Rostro', en: voice ? 'Voice' : where?.word.en ?? 'Face', value: trim(`con un ${m[2]}${voice && where ? '' : ` ${tail}`}`), person: PRONOUN[m[1]] }; } },
+  { re: /\b(le|me|te)\s+(?:habia\s+)?(comido|quemado|abrasado|deformado|destrozado|desfigurado|quemo|abraso|deformo|destrozo|desfiguro)\s+(media\s+cara|la\s+cara|el\s+rostro|las\s+manos|la\s+mano|el\s+brazo|la\s+espalda|un\s+brazo|una\s+mano)((?:\s+(?:izquierd|derech)[oa])?)/u,
+    read: (m) => { const hit = traitWordIn(m[3])!, end = /^las/.test(m[3]) ? 'as' : /^(?:la|una|media)\b/.test(m[3]) ? 'a' : 'o', how = /^(?:quem|abras)/.test(m[2]) ? 'quemad' : /^d/.test(m[2]) ? m[2].replace(/(?:ado|o)$/, 'ad') : 'destrozad'; return { part: 'look', es: hit.word.es, en: hit.word.en, value: `${/^(?:media|un)/.test(m[3]) ? `${m[3]}${m[4]} ` : m[4] ? `${m[3].split(' ')[1]}${m[4]} ` : ''}${how}${end}`, person: PRONOUN[m[1]] }; } },
+  { re: /\b(?:ascendio|ascendieron|nombro|nombraron|degrado|degradaron)\s+a\s+(?:\p{L}+\s+){1,3}?(?:a|como)\s+(\p{L}{3,}(?:\s+(?:de|del)\s+[^.,;:!?—]{3,24})?)/u,
+    read: (m, raw) => new RegExp(`^(?:${JOBS})[oae]?(?![\\p{L}])`, 'u').test(m[1]) ? { part: 'role', es: 'Papel', en: 'Role', value: raw(m.index + m[0].length - m[1].length, m.index + m[0].length), person: 3 } : null },
+  { re: /\bdesde\s+(?:la|el|los|las|aquella?|aquellos|aquellas|que|entonces)\b[^.;:!?—]{0,44}?,?\s+(?:ya\s+)?tartamudeaba\b/u, read: () => ({ part: 'voice', es: 'Voz', en: 'Voice', value: 'tartamudea', person: 3 }) },
+  { re: /\bcon\s+la\s+cabeza\s+(rapada|afeitada)\b/u, read: () => ({ ...hairReading('Pelo', 'rapado'), kind: 'missing', person: 3 }) },
+  { re: /\b(?:arrastraba|arrastra)\s+(?:ya\s+)?((?:una|la)\s+pierna(?:\s+(?:izquierda|derecha))?)/u, read: (m) => ({ part: 'look', es: 'Andares', en: 'Gait', value: `arrastra ${m[1]}`, kind: 'missing', person: 3 }) },
+  { re: new RegExp(`\\bera\\s+(?:ahora|ya)\\s+(?:un|una)\\s+(?:hombre|mujer|muchach[oa]|chic[oa]|persona)\\s+(?:muy\\s+|mas\\s+)?((?:${TEMPER})[oae]?)(?![\\p{L}])`, 'u'), read: (m, raw) => ({ part: 'temper', es: 'Carácter', en: 'Temper', value: raw(m.index + m[0].length - m[1].length, m.index + m[0].length), person: 3 }) },
+  { re: new RegExp(`\\b${SINCE}[^.;:!?—]{0,40}?,\\s*(?:\\p{L}+(?:\\s+\\p{L}+)?\\s+)?vestia\\s+(de\\s+[^.,;:!?—]{3,30})`, 'u'), read: (m, raw) => ({ part: 'clothes', es: 'Ropa', en: 'Clothes', value: untilClause(raw(m.index + m[0].length - m[1].length, m.index + m[0].length)), person: 3 }) },
+  { re: /\buna\s+(?:(?:gran|vieja|nueva)\s+)?quemadura\s+(le|me|te)\s+(?:cubria|cruzaba|bajaba\s+por|marcaba|subia\s+por)\s+([^.,;:!?—]{3,36}?)(?=\s+a\s+\p{L}|[.,;:!?—]|$)/u, read: (m, raw) => ({ part: 'look', es: 'Quemadura', en: 'Burn', value: `en ${untilClause(raw(m.index + m[0].length - m[2].length, m.index + m[0].length))}`, kind: 'missing', person: PRONOUN[m[1]] }) },
+  { re: /\b(se|me|te)\s+(?:habia\s+)?operado\s+(?:de\s+)?(?:la|el|los|las)\s+(nariz|orejas?|ojos?|barbilla|cara)\b/u, read: (m) => { const hit = traitWordIn(m[2])!; return { part: 'look', es: hit.word.es, en: hit.word.en, value: /s$/.test(m[2]) ? 'operados' : 'operada', person: PRONOUN[m[1]] }; } },
+  { re: /\b(?:llevaba|lucia|tenia)\s+(?:ahora\s+)?(?:un|otro)\s+(?:piercing|pendiente|aro)\s+((?:en|de)\s+[^.,;:!?—]{4,30})/u, read: (m, raw) => ({ part: 'look', es: 'Piercing', en: 'Piercing', value: untilClause(raw(m.index + m[0].length - m[1].length, m.index + m[0].length)), kind: 'missing', person: 3 }) },
+  { re: /\b(le|me|te)\s+temblaban\s+(?:ya|ahora|siempre)\s+las\s+manos\b/u, read: (m) => ({ part: 'look', es: 'Manos', en: 'Hands', value: 'le tiemblan', person: PRONOUN[m[1]] }) },
+  { re: /\b(le|me|te)\s+(?:(?:habian?|han?)\s+)?(?:saltado|saltaron|salto|volado|volaron|volo|partido|partieron|partio)\s+(un|una|dos|tres|cuatro|varios|los)\s+(dientes?|dedos?|ojo|oreja|muelas?)(?![\p{L}])/u,
+    read: (m) => { const limb = LIMB[m[3]] ?? LIMB.dientes; return { part: 'look', es: limb[0], en: limb[1], value: `le falta${/^(?:un|una)$/.test(m[2]) ? '' : 'n'} ${m[2]} ${m[3]}`, person: PRONOUN[m[1]] }; } },
+  { re: /\b(?:volvio|regreso|aparecio|llego|salio|habia\s+vuelto)\b[^.;,:!?]{0,30}?\bsin\s+(un|una|el|la|dos|tres)\s+(ojo|brazo|mano|dedos?|piernas?|pie|oreja|dientes?)(?![\p{L}])((?:\s+(?:izquierd|derech)[oa])?)/u,
+    read: (m) => { const limb = LIMB[m[2]] ?? LIMB[m[2].replace(/s$/, '')]; return { part: 'look', es: limb[0], en: limb[1], value: `le falta${/^(?:dos|tres)$/.test(m[1]) ? 'n' : ''} ${m[1]} ${m[2]}${m[3]}`, person: 3 }; } },
+  { re: /\bse\s+(le|me|te)\s+(?:habia\s+)?(?:ido|fue|apagado|apago|perdido)\s+la\s+voz\s+(?:para\s+siempre|del\s+todo)/u, read: (m) => ({ part: 'voice', es: 'Voz', en: 'Voice', value: 'sin voz', person: PRONOUN[m[1]] }) },
+  { re: /\b(estas|estaba|te\s+veo|la\s+encontro|lo\s+encontro)\s+(?:mucho\s+)?mas\s+(delgad|gord|flac|viej|alt|fuert)([oae])(?![\p{L}])(?!\s+(?:que|en)\s)/u,
+    read: (m) => ({ part: 'look', es: 'Constitución', en: 'Build', value: `más ${m[2]}${m[3]}`, person: /^(?:estas|te)/.test(m[1]) ? 2 : 3, gender: endGender(m[3]), sure: -0.05 }) },
+  { re: /\b(adelgazo|engordo|encogio|envejecio)\s+((?:\p{L}+\s+)?(?:kilos|anos|libras|de golpe|mucho))(?![\p{L}])/u,
+    read: (m, raw) => ({ part: 'look', es: 'Constitución', en: 'Build', value: `ha ${({ adelgazo: 'adelgazado', engordo: 'engordado', encogio: 'encogido', envejecio: 'envejecido' } as Record<string, string>)[m[1]]} ${raw(m.index + m[0].length - m[2].length, m.index + m[0].length)}`, person: 3 }) },
+  { re: new RegExp(`\\b(?:habia|ha)\\s+dejado\\s+de\\s+ser\\s+(?:\\p{L}+\\s+){0,3}?((?:${TEMPER})[oae]?)(?![\\p{L}])`, 'u'), read: (m, raw) => ({ part: 'temper', es: 'Carácter', en: 'Temper', value: `ya no es ${raw(m.index + m[0].length - m[1].length, m.index + m[0].length)}`, person: 3, gender: endGender(m[1]) }) },
   // Marks: a scar, a tattoo, glasses…
   { re: /\b(?:con|tenia|llevaba|lucia|traia|ensenaba|ensenando|asomaba)\s+(?:un|una|otro|otra)\s+(?:(?:gran|nuevo|nueva|viejo|vieja|pequeno|pequena|enorme)\s+)?(tatuaje|quemadura|cicatriz)\b(?:\s+(?:nuev[oa]|reciente|rosad[oa]|larg[oa]|fin[oa]|blanc[oa]|enorme))?\s+((?:en|sobre|bajo|de|por|del|a lo largo de)\s+[^.,;:!?—]{3,42})/u,
     read: (m, raw) => { const end = m.index + m[0].length, hit = traitWordIn(m[1])!; return { part: 'look', es: hit.word.es, en: hit.word.en, value: untilClause(raw(end - m[2].length, end)), kind: 'missing', person: 3 }; } },
@@ -194,7 +251,7 @@ const RULES: Rule[] = [
   { re: new RegExp(`\\b(his|her|my|your|with|the)\\s+(?:(?:big|wide|pale|dark|light|bright)\\s+)?(${COLORS})\\s+(eyes|hair)\\b`, 'u'), read: (m) => ({ part: 'look', es: m[3] === 'eyes' ? 'Ojos' : 'Pelo', en: m[3] === 'eyes' ? 'Eyes' : 'Hair', value: m[2], kind: 'missing', person: PRONOUN[m[1]] ?? 3, gender: m[1] === 'her' ? 'feminine' : m[1] === 'his' ? 'masculine' : undefined }) },
 ];
 
-export const UNREAL = /\b(?:son(?:o|aba|ando)|imagin\p{L}*|como si|ojala|quiza|quizas|tal vez|acaso|si\s+(?:se|le|me|te)\s+\p{L}+(?:ara|iera|ase|iese)|habria|podria|deberia|dreamt|dreamed|imagin\p{L}*|as if|maybe|perhaps|would have)\b/u;
+export const UNREAL = /\b(?:son(?:o|aba|ando)|cre(?:ia|yo|ian|yeron)\s+que|temia\s+que|parecia\s+que|imagin\p{L}*|como si|ojala|quiza|quizas|tal vez|acaso|si\s+(?:se|le|me|te)\s+\p{L}+(?:ara|iera|ase|iese)|habria|podria|deberia|dreamt|dreamed|imagin\p{L}*|as if|maybe|perhaps|would have)\b/u;
 export const DENIED = /\b(?:no|nunca|jamas|nadie|ni|sin|casi|tampoco|never|not|nobody|almost|without|nor)(?:\s+(?:se|le|me|te|lo|la|los|las|habia|ha|had|has|his|her))*\s*$/u;
 export const BEFORE = /\b(?:de (?:nin[oa]|pequen[oa]|joven|chic[oa])|cuando era|en su juventud|en su infancia|(?:hacia|desde hacia|hace) (?:\p{L}+ )?anos|anos (?:atras|antes)|desde siempre|as a (?:child|boy|girl)|years (?:ago|before|earlier)|when (?:he|she) was)\b/u;
 
@@ -218,6 +275,9 @@ export function covered(rows: readonly TraitRow[], found: { part: TraitPart; es:
   if (!wanted.size) return { known, covered: same.length > 0 };
   const colors = colorsIn(found.value);
   if (colors.size && same.length && [...colorsIn(known ?? '')].some(color => colors.has(color))) return { known, covered: true };
+  // «hasta la cintura» is not «hasta los hombros», however much the rest agrees.
+  const reach = /\b(?:hasta|por|to|down to)\s+(?:la|el|los|las|the|her|his)\s+(\p{L}+)/u.exec(fold(found.value))?.[1];
+  if (reach && same.length && [...stems(reach)].some(word => !said.has(word))) return { known, covered: false };
   const hits = [...wanted].filter(word => said.has(word)).length;
   return { known, covered: hits / wanted.size >= (same.length ? 0.5 : 0.75) };
 }
@@ -300,7 +360,9 @@ export function findTraitChanges({ chapters, characters, cardAt, languageOf = ()
         const present = new Set([...named[index], ...(named[index + 1] ?? [])].map(row => row.id).filter(id => id !== speaker && suits(id, read.gender)));
         return speaker && !only.length && present.size === 1 ? { id: [...present][0], sure: 0.68 } : null;
       }
-      const here = named[index].filter(row => row.at >= start && row.at < end && suits(row.id, read.gender)), at = start + match.index, stop = at + match[0].length;
+      // «el perro de Bruno cojeaba»: the dog; «la voz de Bruno», Bruno
+      const lent = (row: Mention) => { const noun = /(?<![\p{L}])(?:el|la|los|las|un|una|su|al|del)\s+(\p{L}+)\s+de\s+(?:la\s+|el\s+)?$/u.exec(folded[index].slice(start, row.at))?.[1]; return !!noun && !traitWordIn(noun); };
+      const here = named[index].filter(row => row.at >= start && row.at < end && suits(row.id, read.gender) && !(row.at < start + match.index && lent(row))), at = start + match.index, stop = at + match[0].length;
       const owned = here.find(row => row.at >= stop && /^\s+(?:de|del)\s+(?:la\s+|el\s+)?$/u.test(folded[index].slice(stop, row.at)));
       if (owned) return { id: owned.id, sure: 0.95 };
       const within = new Set(here.filter(row => row.at >= at && row.at < stop).map(row => row.id));

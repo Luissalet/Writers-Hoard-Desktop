@@ -174,17 +174,27 @@ export async function testCardTraits(): Promise<void> {
 
   // Beside the manuscript, and after an edit of the form
   equal(all('#chapter [data-testid="trait-finding"]').length, 2, 'the chapter has the haircut and the beard');
+  localStorage.removeItem(`wh:traits-told:${P}`);
   const originalFetch = globalThis.fetch;
   let prompt = '';
   useAiStore.setState(state => ({ config: { ...state.config, enabled: true, provider: 'proxy' } }));
+  let asks = 0;
   globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
-    prompt = String(init?.body ?? '');
+    prompt = String(init?.body ?? ''); asks += 1;
     const content = '```json\n[{"id":"teo","part":"temper","trait":"Memoria","value":"tarda en reconocer a la gente","p":0,"quote":"Teo tardó en reconocerla"},{"id":"teo","part":"look","trait":"Nariz","value":"torcida","p":0,"quote":"la nariz torcida de Teo"}]\n```';
     return new Response(JSON.stringify({ choices: [{ message: { content } }], content: [{ type: 'text', text: content }] }), { headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   try {
     await click('#chapter [data-testid="traits-ask-model"]');
     await until(() => all('#chapter [data-testid="trait-finding"]').length === 3, 'what the model adds, without what it made up');
+    const chapterPrompt = prompt;
+    equal((await run('wh_trait_findings', { writingId: 't4' })).unread, 0, 'the chapter is read');
+    await click('#chapter [data-testid="traits-ask-book"]');
+    await until(() => all('#chapter')[0].textContent!.includes('El modelo ya ha leído el libro'), 'and then the rest of the book');
+    const once = asks;
+    equal((await run('wh_trait_findings', { model: true })).unread, 0, 'nothing is left to read');
+    equal(asks, once, 'and nothing is read twice');
+    prompt = chapterPrompt;
   } finally { globalThis.fetch = originalFetch; }
   assert(prompt.includes('Nerea Vidal') && prompt.includes('Ojos: verdes') && prompt.includes('se había cortado el pelo'), 'the model gets the cards and the chapter');
   assert(all('#chapter')[0].textContent!.includes('Lo propone el modelo'), 'and what it says is marked');

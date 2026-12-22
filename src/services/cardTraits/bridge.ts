@@ -4,7 +4,7 @@ import { START, type StoryPoint } from '@/engines/codex/traits/types';
 import { partOfField } from '@/engines/codex/traits/lexicon';
 import { assertEngineEnabled, BridgeError, optBoolean, optNumber, optString, requireString, resolveProjectId, withAudit, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import { codexKind } from '@/services/familyMaterials/index';
-import { askTraits, discardFinding, keepFinding, traitFindings } from './findings';
+import { askBook, askTraits, discardFinding, keepFinding, traitFindings } from './findings';
 import { isTraitPart, removeTraitChange, setBaseTrait, setTraitChange, type TraitReceipt } from './ops';
 import { readCard, traitContext } from './store';
 import { worldCall } from './world';
@@ -28,6 +28,8 @@ async function world(path: string, body?: Record<string, unknown>): Promise<Reco
   return answer;
 }
 
+/** How long the model reads for one call: an agent does not wait much more for an answer. */
+const MODEL_TURN_MS = 45_000;
 export const TRAIT_HANDLERS = {
   async wh_traits(args: ToolArgs) {
     const { scope, entry } = await cardOf(args), context = await traitContext(scope), writingId = optString(args, 'writingId'), paragraph = optNumber(args, 'paragraph');
@@ -56,10 +58,11 @@ export const TRAIT_HANDLERS = {
   },
   async wh_trait_findings(args: ToolArgs) {
     const projectId = resolveProjectId(args);
-    if (optBoolean(args, 'model')) await asBridge(askTraits({ projectId, eraId: optString(args, 'eraId') }, requireString(args, 'writingId')));
+    const scope = { projectId, eraId: optString(args, 'eraId') }, chapter = optString(args, 'writingId');
+    if (optBoolean(args, 'model')) await asBridge<unknown>(chapter ? askTraits(scope, chapter) : askBook(scope, { signal: AbortSignal.timeout(MODEL_TURN_MS) }));
     const report = await traitFindings({ projectId, eraId: optString(args, 'eraId') }, { entryId: optString(args, 'entryId'), writingId: optString(args, 'writingId') });
     const row = (item: (typeof report.findings)[number]) => ({ id: item.id, character: report.names[item.characterId], entryId: item.characterId, kind: item.kind, part: item.part, trait: item.trait, value: item.value, known: item.known, writingId: item.writingId, chapter: report.chapters[item.writingId], paragraph: item.paragraph, quote: item.quote, confidence: item.confidence, ...(item.before ? { before: true } : {}), ...(item.by ? { by: item.by } : {}) });
-    return { projectId, findings: report.findings.map(row), ...(optBoolean(args, 'dismissed') ? { dismissed: report.dismissed.map(row) } : {}) };
+    return { projectId, findings: report.findings.map(row), unread: report.unread.length, ...(optBoolean(args, 'dismissed') ? { dismissed: report.dismissed.map(row) } : {}) };
   },
   async wh_trait_finding_decide(args: ToolArgs) {
     const scope = { projectId: resolveProjectId(args), eraId: optString(args, 'eraId') }, id = requireString(args, 'findingId'), keep = optBoolean(args, 'keep') === true;
