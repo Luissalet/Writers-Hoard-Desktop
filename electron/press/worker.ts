@@ -10,7 +10,7 @@ import path from 'node:path';
 import { constants, inflateSync } from 'node:zlib';
 import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler';
 import type { BookInfo, PressBook } from '../../src/engines/writings/press/types';
-import { pageBoxes } from './pageBoxes';
+import { finishPdf } from './finish';
 import { Press, withAdjust, type TypeSetter } from './press';
 import type { PressRequest, PressResult } from './protocol';
 
@@ -62,7 +62,7 @@ const setter: TypeSetter = { set(main, input, data) { const made = run(main, inp
 const press = new Press(setter, inflate);
 
 const slugOf = (book: PressBook): number => { const bleed = book.print?.bleed ?? 0; return book.print?.marks ? Math.max(bleed + 7, 10) : bleed; };
-const cut = (pdf: Uint8Array, book: PressBook): Uint8Array => slugOf(book) ? pageBoxes(pdf, slugOf(book), book.print?.bleed ?? 0) : pdf;
+const cut = (pdf: Uint8Array, book: PressBook): Uint8Array => finishPdf(pdf, slugOf(book), book.print?.bleed ?? 0);
 
 function handle(request: PressRequest): PressResult {
   const started = performance.now(), book = filed(request.book);

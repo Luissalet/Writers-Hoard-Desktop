@@ -45,7 +45,9 @@ export async function runPressTests(paths: { templates: string; worker: string }
     const lines = pdf.lines(page - 1).filter(line => line.size > 11 && line.size < 12 && line.y > 60 && line.y < 520);
     assert(lines.length > 8, 'the lines of a page can be read back');
     for (let i = 1; i < lines.length; i += 1) { const step = (lines[i].y - lines[0].y) / 14.2; assert(Math.abs(step - Math.round(step)) < 0.02, 'every line stands on the grid'); }
-    done.push('the lines read back from the file stand on one grid');
+    const file = Buffer.from(set.pdf).toString('latin1'), touched = file.slice(Number(/\/Prev (\d+)>>/.exec(file)?.[1] ?? 0));
+    assert(touched.includes('begincmap') && !/<(?=[0-9A-Fa-f]{8})(?:[0-9A-Fa-f]{4})*2060(?:[0-9A-Fa-f]{4})*>/.test(touched), 'a dash is searched and copied with its word');
+    done.push('the lines read back from the file stand on one grid, and its words can be searched');
 
     const composed = await run({ action: 'compose', book });
     assert(composed.after! < composed.before! * 0.6, `composing removes most marks (${composed.before} → ${composed.after})`);
