@@ -17,9 +17,19 @@ let audioOverride: AudioTransport | null = null;
 /** Tests only: replace what answers the audio. */
 export function setReadingAudio(transport: AudioTransport | null): void { audioOverride = transport; }
 
+/** The hub hands on what Boltagon refuses in English only. */
+const IN_SPANISH: Readonly<Record<string, string>> = {
+  'The local reading voices are not installed.': 'Las voces de lectura no están instaladas en Boltagon.',
+  'The resident engine cannot read with this cast right now.': 'Las voces naturales no pueden leer con este reparto ahora mismo.',
+  'That voice is not in the reading catalogue.': 'Esa voz ya no está en el catálogo de lectura.',
+  'The phrase could not be spoken.': 'No se ha podido leer la frase.',
+  'That audio format needs FFmpeg, which was not found.': 'Ese formato necesita FFmpeg y no se ha encontrado.',
+};
+const inWords = (error: string): string => (typeof document !== 'undefined' && !document.documentElement.lang.startsWith('en') ? IN_SPANISH[error] ?? error : error);
+
 async function call<T>(tool: string, args: Record<string, unknown>, timeoutS = 30): Promise<T> {
   const answer = await callFamily('boltagon', tool, args, { timeoutS });
-  if (!answer.ok) throw new ReadingError(answer.code, answer.error);
+  if (!answer.ok) throw new ReadingError(answer.code, inWords(answer.error));
   return answer.result as T;
 }
 
