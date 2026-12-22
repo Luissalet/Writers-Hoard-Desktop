@@ -98,6 +98,8 @@ import { useWorldEraScope } from '@/services/worldEras/hooks';
 const AUTOSAVE_MS = 1200;
 /** Somebody who types without stopping is saved too, this often. */
 const AUTOSAVE_MAX_MS = 8000;
+/** A save that failed (a full disk) is tried again by itself. */
+const RETRY_MS = 6000;
 /** A book this size or smaller opens whole. */
 const WHOLE_BOOK_MAX_CHAPTERS = 60;
 const WHOLE_BOOK_MAX_WORDS = 120_000;
@@ -790,6 +792,12 @@ export default function BookEditor({
       void flushSave();
     }, Math.max(0, Math.min(AUTOSAVE_MS, session.dirtySince + AUTOSAVE_MAX_MS - Date.now())));
   };
+
+  useEffect(() => {
+    if (saveState !== 'error') return;
+    const timer = window.setTimeout(() => { void flushSaveRef.current(); }, RETRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [saveState]);
 
   // Flush on unmount (sidebar navigation, a jump from search). Best effort:
   // React is leaving, and the write goes out behind it.

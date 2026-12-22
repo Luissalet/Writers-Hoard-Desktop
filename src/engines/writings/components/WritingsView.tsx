@@ -535,6 +535,8 @@ const AUTOSAVE_MS = 1200;
  * the disk, and a power cut took everything written since the last pause.
  */
 const AUTOSAVE_MAX_MS = 8000;
+/** A save that failed (a full disk) is tried again by itself: whoever has stopped writing must not have to notice. */
+const RETRY_MS = 6000;
 /** Throttled journal writes protect active typing without blocking every keypress. */
 const RECOVERY_JOURNAL_MS = 250;
 /** Rehearsing takes the whole view and brings its own engine: it is read when somebody goes in. */
@@ -1047,6 +1049,12 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     }, Math.max(0, Math.min(AUTOSAVE_MS, s.unsavedSince + AUTOSAVE_MAX_MS - Date.now())));
     return () => window.clearTimeout(autosaveTimer);
   }, [editedContent, editedTitle, flushSave, incoming, persistRecoveryDraft, projectId, recoveryOwner]);
+
+  useEffect(() => {
+    if (saveState !== 'error') return;
+    const timer = window.setTimeout(() => { void flushSave(); }, RETRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [saveState, flushSave]);
 
   // Flush on unmount (sidebar navigation, global-search jumps, etc.). The
   // journal is synchronous; the DB flush is best-effort once React is leaving.
