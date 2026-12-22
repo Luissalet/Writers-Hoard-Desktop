@@ -79,6 +79,7 @@ import { familySearch } from './familySearch';
 import { familyOpenInHub, familyRecall, type OpenDelivery } from './familyOpen';
 import type { FamilyOpenDelivery } from '../src/services/familyOpen/targets';
 import { familyCall, familyRefs } from './familyCall';
+import { tellFamilyJob } from './familyJob';
 import { readingAudio, startReading } from './readingAudio';
 import { registerPressIpc } from './press/ipc';
 import { installFamilyRoutes } from './aibridge/server';
@@ -2115,6 +2116,11 @@ function registerIpc(): void {
   ipcMain.handle('family:worldPicture', (event, uri: unknown, full: unknown) => {
     assertIpcSender(event, 'family:worldPicture');
     return familyWorldPicture(uri, full === true);
+  });
+  // How a long job of this window goes, for the hub's list (electron/familyJob.ts).
+  ipcMain.handle('family:job', (event, job: unknown) => {
+    assertIpcSender(event, 'family:job');
+    return tellFamilyJob(job);
   });
   // Phrases and exports of the reading with a cast (electron/readingAudio.ts).
   ipcMain.handle('family:readingAudio', (event, request: unknown) => {

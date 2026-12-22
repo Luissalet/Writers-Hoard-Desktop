@@ -5,8 +5,8 @@ import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, use
 import { pulseOf } from '@/services/readers/curves';
 import type { Finding, Place } from '@/services/readers/findings';
 import type { ReadersView } from '@/services/readers/store';
-import { notesOf, piecesOf, type MarginNote } from './marginNotes';
-import { useRoomWords, type RoomWords } from './words';
+import { notesOf, piecesOf, type MarginNote } from '@/services/readers/marginNotes';
+import { useRoomWords, type RoomWords } from '@/services/readers/words';
 
 export interface PagesHandle { go: (place: Pick<Place, 'sceneId' | 'paragraph'>, smooth?: boolean) => void }
 const GAP = 7, PULSE = 40;

@@ -21,7 +21,7 @@ const SAY = {
 
 Contesta solo con JSON: {"answer": "lo que dices, de una a cinco frases", "quotes": [{"n": 1, "quote": "palabras de esa línea"}]}`,
     who: 'Quién eres', upTo: 'Hasta dónde has leído', chapter: (title: string) => `Hasta el final de esta escena del capítulo «${title}».`, memory: 'Lo que recuerdas', notes: 'Lo que apuntaste', pages: 'Páginas a las que puedes volver', before: 'Ya habéis hablado', you: 'Tú', they: 'Te preguntaron',
-    unread: (words: string) => `Esto que nombran no lo has leído todavía: ${words}.`, question: 'La pregunta', again: 'Tu respuesta no sirve: solo el JSON, y sin nada que no hayas leído.', nothing: 'No apuntaste nada.',
+    unread: (words: string) => `Esto que nombran no lo has leído todavía: ${words}.`, question: 'La pregunta', again: 'Tu respuesta no sirve: solo el JSON, sin nada que no hayas leído y dicho como hablas tú.', nothing: 'No apuntaste nada.',
   },
   en: {
     system: `You have read a novel up to a certain page and somebody asks you about it. You answer yourself, out loud, as you would over coffee: short, in the first person, with what happened to you while reading and why.
@@ -34,7 +34,7 @@ Contesta solo con JSON: {"answer": "lo que dices, de una a cinco frases", "quote
 
 Answer only with JSON: {"answer": "what you say, one to five sentences", "quotes": [{"n": 1, "quote": "words of that line"}]}`,
     who: 'Who you are', upTo: 'How far you have read', chapter: (title: string) => `To the end of this scene of the chapter "${title}".`, memory: 'What you remember', notes: 'What you wrote', pages: 'Pages you can turn back to', before: 'You have already talked', you: 'You', they: 'They asked',
-    unread: (words: string) => `You haven't read this that they mention: ${words}.`, question: 'The question', again: 'Your answer won\'t do: only the JSON, and nothing you haven\'t read.', nothing: 'You wrote nothing.',
+    unread: (words: string) => `You haven't read this that they mention: ${words}.`, question: 'The question', again: 'Your answer won\'t do: only the JSON, nothing you haven\'t read, and said the way you talk.', nothing: 'You wrote nothing.',
   },
 } as const;
 
@@ -81,7 +81,7 @@ export function askMessages({ reader, past, entries, question, history = [], lea
 }
 const certain = (list: readonly Giveaway[]) => list.filter((item) => item.certain).map(({ text }) => text);
 
-export async function askReader(asking: Asking, ask: AskModel, { locale, signal }: { locale: ReadingLocale; signal?: AbortSignal }): Promise<Answer> {
+export async function askReader(asking: Asking, ask: AskModel, { locale, signal, machine }: { locale: ReadingLocale; signal?: AbortSignal; machine?: (text: string) => boolean }): Promise<Answer> {
   const { messages, lines } = askMessages(asking, locale), known = [...promptWords(asking.reader, locale), asking.question];
   let turn = messages, model = '';
   for (let i = 0; i < 2; i++) {
@@ -90,7 +90,7 @@ export async function askReader(asking: Asking, ask: AskModel, { locale, signal 
     let value: { answer?: unknown; quotes?: unknown } = {};
     try { value = parseJsonFromModel(reply.text); } catch { if (i && reply.text.trim() && !/^[[{]/.test(reply.text.trim())) value = { answer: reply.text }; }
     const answer = typeof value.answer === 'string' ? value.answer.trim().slice(0, 1600) : '';
-    if (answer && !certain(asking.leaks(answer, known)).length) {
+    if (answer && !certain(asking.leaks(answer, known)).length && !(i === 0 && machine?.(answer))) {
       const quotes = (Array.isArray(value.quotes) ? value.quotes : []).flatMap((row: { n?: unknown; quote?: unknown }): ReaderTalk['quotes'] => {
         if (typeof row?.quote !== 'string') return [];
         for (const line of [lines[Number(row.n) - 1], ...lines]) { const words = line && findWords(line.text, row.quote); if (words) return [{ writingId: line.writingId, paragraph: line.paragraph, quote: words }]; }

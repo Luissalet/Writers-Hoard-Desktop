@@ -85,6 +85,7 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   // Handing a character, a storyboard or a story world to another family app
   // through the hub, and recording the link: four allowed tools (electron/familyCall.ts).
   'family:call': ['main'],
+  'family:job': ['main'],
   // The audio of the reading with a cast, and starting the app that speaks it (electron/readingAudio.ts).
   'family:readingAudio': ['main'],
   'family:readingStart': ['main'],

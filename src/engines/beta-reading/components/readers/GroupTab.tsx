@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Reader } from '@/services/readers/types';
 import { addReaders, proposeFor, removeReader, restoreReader, updateReader, type GoneReader, type ReaderChanges, type ReadersView } from '@/services/readers/store';
 import { smooth } from './smooth';
-import { useRoomWords } from './words';
+import { useRoomWords } from '@/services/readers/words';
 
 const BLANK = { about: '', likes: '', dislikes: '', patience: 3, memory: 3, suspicion: 3, experience: 3, mixesNames: false, voice: [] as string[] } as const;
 const SCALES = ['patience', 'memory', 'suspicion', 'experience'] as const;

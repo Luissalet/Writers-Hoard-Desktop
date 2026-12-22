@@ -62,6 +62,7 @@ import { TIMELINE_BATCH_HANDLERS } from '@/engines/timeline/batchBridge';
 import { ANNOTATION_THREAD_HANDLERS } from '@/engines/annotations/bridge';
 import { MARGIN_ORDER_HANDLERS } from '@/services/marginOrders/bridge';
 import { PROSE_HANDLERS } from '@/services/prose/bridge';
+import { BETA_READER_HANDLERS } from '@/services/readers/bridge';
 import { DOCUMENT_IMAGE_HANDLERS } from '@/services/documentImage/bridge';
 import { PREP_BLOCK_HANDLERS } from '@/engines/prepBlocks/bridge';
 import { TABLE_HANDLERS } from '@/engines/tables/bridge';
@@ -402,6 +403,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...ANNOTATION_THREAD_HANDLERS,
   ...MARGIN_ORDER_HANDLERS,
   ...PROSE_HANDLERS,
+  ...BETA_READER_HANDLERS,
   ...DOCUMENT_IMAGE_HANDLERS,
   ...PREP_BLOCK_HANDLERS,
   ...TABLE_HANDLERS,

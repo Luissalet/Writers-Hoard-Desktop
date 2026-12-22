@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { SceneChange } from '@/services/readers/compare';
 import { FINDING_KINDS, type Finding, type Place } from '@/services/readers/findings';
 import type { ReadersView } from '@/services/readers/store';
-import { useRoomWords } from './words';
+import { useRoomWords } from '@/services/readers/words';
 
 export default function FindingList({ view, selected, onSelect, onPlace, onDismiss }: {
   view: ReadersView; selected: string | null; onSelect: (finding: Finding | null) => void; onPlace: (place: Place) => void; onDismiss: (finding: Finding, note: string | null) => void;

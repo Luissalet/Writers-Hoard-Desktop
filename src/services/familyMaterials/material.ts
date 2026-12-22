@@ -10,6 +10,7 @@ import { htmlToMarkdown, renderPublishingHtml, renderPublishingMarkdown } from '
 import { selectManuscriptWritings, writingManuscriptId } from '@/engines/writings/manuscripts';
 import { composePublishingDocument, type PublishingDocument } from '@/engines/writings/publishingDocument';
 import { projectWritingHtml } from '@/engines/writings/revisionProjection';
+import { readingOf } from '@/services/readers/share';
 import { useLocaleStore } from '@/stores/localeStore';
 import { gameMarkdown } from '@/engines/play/family';
 import type { Project, Writing } from '@/types';
@@ -60,6 +61,10 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
     const { document } = buildChapterExport([row], { ...words(), projectTitle: owner?.title ?? row.title, footnoteStyle: owner?.footnoteStyle, footnotePlacement: owner?.footnotePlacement });
     const out = await publication(document, type);
     return out && { ...out, title: row.title, revision };
+  }
+  if (kind === 'reading') {
+    const read = await readingOf(id);
+    return read && type === 'text/markdown' ? { text: read.text, title: read.title } : null;
   }
   if (kind === 'project') {
     const project = await db.projects.get(id);

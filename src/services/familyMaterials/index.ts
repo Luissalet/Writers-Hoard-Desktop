@@ -23,7 +23,7 @@ import { languageName } from '@/services/translation/languages';
 import type { Translation } from '@/services/translation/types';
 import { getCodexTypeLabel, STATUS_LABEL } from './labels';
 
-export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'translation' | 'play';
+export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'reading' | 'translation' | 'play';
 export interface ThingRow {
   kind: ThingKind; id: string; title: string; updated: number; created: number; revision: string; summary: string;
   project: { uri: string; title: string } | null; formats?: string[]; matched?: boolean;
@@ -32,7 +32,7 @@ export interface ThingRow {
 }
 export interface ThingQuery { text?: string; since?: number | null; limit?: number; kinds?: string[] | null; id?: string | null }
 
-export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'project', 'translation', 'play'];
+export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'reading', 'project', 'translation', 'play'];
 
 /** 64 bits of a text, as hex. Not for secrets: it only says whether two contents are the same. */
 export function contentStamp(...parts: unknown[]): string {
@@ -123,6 +123,18 @@ async function gameCard(row: PlayGame): Promise<Card> {
   return { kind: 'play', id: row.id, title: row.title, updated: row.updatedAt, created: row.createdAt, projectId: row.projectId, revision: contentStamp(row.title, row.head ?? ''), summary: gameLine(row, await headOf(row)) };
 }
 
+/** What a group of beta readers has read of a book, as one thing: `<project>:<manuscript>`. */
+export async function readingCards(only?: string): Promise<Card[]> {
+  const rows = (await db.betaReadingStates.toArray()).filter(row => row.read && (!only || `${row.projectId}:${row.manuscriptId}` === only));
+  const books = new Map((await db.projects.bulkGet(rows.map(row => row.projectId))).filter((row): row is Project => !!row).map(row => [row.id, row]));
+  return rows.flatMap(row => {
+    const project = books.get(row.projectId), read = row.read!;
+    if (!project) return [];
+    const book = project.manuscriptCatalog?.entries?.find(entry => entry.id === row.manuscriptId)?.title || project.title;
+    return [{ kind: 'reading' as const, id: `${row.projectId}:${row.manuscriptId}`, title: `Lectura beta de ${book}`, updated: read.at, created: read.at, projectId: row.projectId, revision: contentStamp(read.at, read.readers, read.scenes, row.dismissed), summary: `${read.readers === 1 ? '1 lector' : `${read.readers} lectores`} · ${read.scenes === 1 ? '1 escena' : `${read.scenes} escenas`}` }];
+  });
+}
+
 interface Source { table: 'writings' | 'codexEntries' | 'notes'; kind: ThingKind; card: (row: never) => Card }
 const INDEXED: Source[] = [
   { table: 'writings', kind: 'writing', card: writingCard as Source['card'] },
@@ -182,6 +194,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
     if (entry) found.push(codexCard(entry));
     if (note) found.push(noteCard(note));
     if (map) found.push(mapCard(map));
+    if (id.includes(':')) found.push(...await readingCards(id));
     if (project) { await refreshWritings(); found.push(await projectCard(project)); }
     found = found.filter(card => wants(card.kind));
   } else {
@@ -191,6 +204,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
     const parts = await Promise.all([
       ...INDEXED.filter(source => source.kind === 'codex' ? ['character', 'place', 'codex'].some(wants) : wants(source.kind)).map(source => recent(source, since, each, wants)),
       wants('map') ? db.worldMaps.toCollection().primaryKeys().then(async ids => (await db.worldMaps.bulkGet(ids as string[])).filter((row): row is WorldMap => !!row).map(row => cached('map', row.id, row.updatedAt, () => mapCard(row)))) : [],
+      wants('reading') ? readingCards() : [],
       wants('project') ? refreshWritings().then(() => db.projects.toArray()).then(rows => Promise.all(rows.map(projectCard))) : [],
       wants('translation') ? db.translations.toArray().then(translationCards) : [],
       wants('play') ? db.playGames.toArray().then(rows => Promise.all(rows.map(gameCard))) : [],
@@ -209,7 +223,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
 }
 
 /** Brings every chapter's card up to date; only the ones that changed are read. */
-const refreshWritings = () => recent(INDEXED[0], null, Number.MAX_SAFE_INTEGER, () => true);
+const refreshWritings = () => recent(INDEXED[0], null, 2 ** 31 - 1, () => true);
 
 /** A book is as recent as its last chapter, and changes when its text does. */
 async function projectCard(project: Project): Promise<Card> {

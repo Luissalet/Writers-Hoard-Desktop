@@ -35,7 +35,8 @@ function once(request: AiChatRequest, signal?: AbortSignal): Promise<string | Fa
   });
 }
 
-export async function readersModel(projectId: string): Promise<ReadersModel> {
+/** Reading is work nobody waits for; a question to a reader is. */
+export async function readersModel(projectId: string, what: 'read' | 'ask' = 'read'): Promise<ReadersModel> {
   const store = useAiRuntimeStore.getState();
   await Promise.all([store.connectionsLoaded ? undefined : store.loadConnections(), Object.keys(store.defaults).length ? undefined : store.loadDefaults()]);
   const settings = await getProjectSettings(projectId), state = useAiRuntimeStore.getState();
@@ -45,7 +46,7 @@ export async function readersModel(projectId: string): Promise<ReadersModel> {
   let json: AiChatRequest['json'] = true;
   const ask: AskModel = async (messages, { maxTokens, signal }) => {
     for (let i = 0; ; i++) {
-      const answer = await once({ ...route, messages, maxTokens, temperature: 0.9, effort: 'off', ...(json ? { json } : {}) }, signal);
+      const answer = await once({ ...route, messages, maxTokens, temperature: 0.9, effort: 'off', ...(what === 'read' ? { task: 'beta-readers', need: 'back' as const } : { task: 'beta-reader-answer' }), ...(json ? { json } : {}) }, signal);
       if (typeof answer === 'string') return { text: sanitizeModelText(answer), model: routeLabel(route) };
       if (OFF.has(answer.code)) throw new ModelDown(answer.code, answer.message);
       // A server that does not know how to be held to JSON still knows how to write it.

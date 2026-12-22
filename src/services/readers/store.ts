@@ -128,9 +128,9 @@ export interface ReadersView extends BookRef {
 type Italics = Record<number, Array<[number, number]>>;
 const cache = new Map<string, { html: string; scenes: StoryBook['scenes']; italics: Italics }>();
 /** The book, cutting again only the chapters whose text has changed. */
-export function bookOf(writings: readonly Writing[], manuscriptId: string, live?: { writingId: string; content: string }): StoryBook {
+export function bookOf(writings: readonly Writing[], manuscriptId: string): StoryBook {
   const scenes: StoryBook['scenes'] = [];
-  for (const chapter of bookChapters(live ? writings.map((row) => (row.id === live.writingId ? { ...row, content: live.content } : row)) : writings, manuscriptId)) {
+  for (const chapter of bookChapters(writings, manuscriptId)) {
     let known = cache.get(chapter.writingId);
     if (known?.html !== chapter.html) { known = { html: chapter.html, scenes: readBook([chapter]).scenes, italics: readManuscriptText(chapter.html).italics }; cache.set(chapter.writingId, known); }
     for (const scene of known.scenes) scenes.push({ ...scene, title: chapter.title, chapter: chapter.chapter, order: scenes.length });
@@ -140,20 +140,31 @@ export function bookOf(writings: readonly Writing[], manuscriptId: string, live?
 
 const spoken = (scenes: StoryBook['scenes']): string => { let text = ''; for (const scene of scenes) { text += ` ${scene.paragraphs.map((row) => row.text).join(' ')}`; if (text.length > 6000) break; } return text; };
 
-export async function readersView(ref: BookRef, live?: { writingId: string; content: string }): Promise<ReadersView> {
-  const [writings, readers, rows, state] = await Promise.all([
-    db.writings.where('projectId').equals(ref.projectId).toArray(), readersOf(ref), db.betaReadings.where(where(ref)).toArray(), stateOf(ref),
-  ]);
-  const book = bookOf(writings, ref.manuscriptId, live);
-  const mine = (id: string, old: boolean) => rows.filter((row) => row.readerId === id && Boolean(row.replacedAt) === old);
+/** The rows a reading is made of. */
+export interface ReadingRows { writings: Writing[]; readers: Reader[]; readings: ReadingEntry[]; state: ReadersState }
+export async function readingRows(ref: BookRef): Promise<ReadingRows> {
+  const [writings, readers, readings, state] = await Promise.all([db.writings.where('projectId').equals(ref.projectId).toArray(), readersOf(ref), db.betaReadings.where(where(ref)).toArray(), stateOf(ref)]);
+  return { writings, readers, readings, state };
+}
+
+/** The book and where each reader is in it, without working out what it all amounts to. */
+export type ReadingGroup = Pick<ReadersView, 'book' | 'readers' | 'group' | 'left'>;
+export function groupOf({ manuscriptId }: BookRef, { writings, readers, readings }: Omit<ReadingRows, 'state'>): ReadingGroup {
+  const book = bookOf(writings, manuscriptId), mine = (id: string, old: boolean) => readings.filter((row) => row.readerId === id && Boolean(row.replacedAt) === old);
   const group = readers.filter(({ resting }) => !resting).map((reader) => progressOf(book, reader, mine(reader.id, false), mine(reader.id, true)));
+  return { book, readers, group, left: Object.fromEntries(group.flatMap((progress) => { const step = wouldLeave(progress); return step ? [[progress.reader.id, step.scene.id]] : []; })) };
+}
+export const readingGroup = async (ref: BookRef): Promise<ReadingGroup> => groupOf(ref, await readingRows(ref));
+
+export function viewOf(ref: BookRef, rows: ReadingRows): ReadersView {
+  const { book, readers, group, left } = groupOf(ref, rows), { state } = rows;
   const all = findingsOf(book, group), count = (scope: ReadScope) => group.reduce((sum, progress) => sum + toRead(progress, scope).length, 0);
   return {
     ...where(ref), locale: languageOf(spoken(book.scenes), useLocaleStore.getState().locale === 'en' ? 'en' : 'es'), book,
     titles: Object.fromEntries(book.scenes.map(({ writingId, title }) => [writingId, title])), italics: Object.fromEntries(book.scenes.filter(({ n }) => n === 0).map(({ writingId }) => [writingId, cache.get(writingId)?.italics ?? {}])), readers, group,
     findings: all.filter(({ id }) => state.dismissed[id] === undefined), away: all.filter(({ id }) => state.dismissed[id] !== undefined), dismissed: state.dismissed,
-    curves: curvesOf(book, group), changes: changesOf(group, new Map(rows.map((row) => [row.id, row]))),
-    left: Object.fromEntries(group.flatMap((progress) => { const step = wouldLeave(progress); return step ? [[progress.reader.id, step.scene.id]] : []; })),
+    curves: curvesOf(book, group), changes: changesOf(group, new Map(rows.readings.map((row) => [row.id, row]))), left,
     pending: { all: count('all'), changed: count('changed'), shaken: count('shaken') }, state,
   };
 }
+export const readersView = async (ref: BookRef): Promise<ReadersView> => viewOf(ref, await readingRows(ref));

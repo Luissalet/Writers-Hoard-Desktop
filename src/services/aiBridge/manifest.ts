@@ -105,6 +105,7 @@ import { BIBLE_TOOLS } from './manifestBible';
 import { WORLD_MARKDOWN_TOOLS } from './manifestWorldMarkdown';
 import { BETA_TOOLS } from './manifestBeta';
 import { TRANSLATION_TOOLS } from '@/services/translation/bridgeManifest';
+import { BETA_READER_TOOLS } from '@/services/readers/bridgeManifest';
 import { REFERENCE_TOOLS } from './manifestReference';
 import { COVERAGE_TOOLS } from './manifestCoverage';
 import { DOCUMENT_TOOLS } from './manifestDocuments';
@@ -1612,7 +1613,7 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   // Things other apps put in here: they check the engine they write into themselves.
   ...grouped('core', RECEIVE_TOOLS),
   // Beta reading (packages out, reader responses in): manifestBeta.ts.
-  ...grouped('writing', inEngine('beta-reading', BETA_TOOLS)),
+  ...grouped('writing', inEngine('beta-reading', [...BETA_TOOLS, ...BETA_READER_TOOLS])),
   ...grouped('writing', inEngine('translation', TRANSLATION_TOOLS)),
   ...grouped('analysis', inEngine('annotations', ANNOTATION_TOOLS)),
   // STATS_TOOLS straddles two engines and names them itself.

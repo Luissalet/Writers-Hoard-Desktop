@@ -15,6 +15,8 @@ export interface NoteContext {
   nextId: (kind: 'g' | 'q') => string;
   /** What a text gives away of later pages, if anything. */
   leaks: (text: string) => string[];
+  /** Whether a line reads as written by a machine. */
+  machine?: (text: string) => boolean;
   locale: ReadingLocale;
 }
 export interface ParsedNote { note: SceneNote | null; problems: string[]; /** Marks left out. */ dropped: number; leaked: string[] }
@@ -61,11 +63,11 @@ const level = (value: unknown): 1 | 2 | 3 => (value === 3 || value === '3' ? 3 :
 const SAY = {
   es: {
     json: 'No es un objeto JSON válido.', happened: 'Falta "happened": cuenta en una frase qué ha pasado.', quote: (text: string) => `«${text}» no está en ese párrafo: copia las palabras tal cual.`,
-    advice: (text: string) => `«${text}» es un consejo. Di qué te ha pasado a ti.`, praise: (text: string) => `«${text}» es un elogio de crítico. Di qué te ha hecho sentir, o quítalo.`, mark: (text: string) => `«${text}»: aquí no se ponen notas.`,
+    advice: (text: string) => `«${text}» es un consejo. Di qué te ha pasado a ti.`, praise: (text: string) => `«${text}» es un elogio de crítico. Di qué te ha hecho sentir, o quítalo.`, mark: (text: string) => `«${text}»: aquí no se ponen notas.`, machine: (text: string) => `«${text}» suena a máquina. Dilo como se lo dirías a un amigo.`,
   },
   en: {
     json: 'It is not a valid JSON object.', happened: '"happened" is missing: say in one sentence what happened.', quote: (text: string) => `"${text}" is not in that paragraph: copy the words exactly.`,
-    advice: (text: string) => `"${text}" is advice. Say what happened to you.`, praise: (text: string) => `"${text}" is a critic's praise. Say what it made you feel, or leave it out.`, mark: (text: string) => `"${text}": no marks here.`,
+    advice: (text: string) => `"${text}" is advice. Say what happened to you.`, praise: (text: string) => `"${text}" is a critic's praise. Say what it made you feel, or leave it out.`, mark: (text: string) => `"${text}": no marks here.`, machine: (text: string) => `"${text}" sounds like a machine. Say it as you would to a friend.`,
   },
 } as const;
 
@@ -79,7 +81,7 @@ export function parseNote(raw: string, context: NoteContext): ParsedNote {
 
   const fits = (text: string): boolean => {
     if (!text) return false;
-    const why = notAReaction(text), given = why ? [] : leaks(text);
+    const why = notAReaction(text) ?? (context.machine?.(text) ? 'machine' : null), given = why ? [] : leaks(text);
     if (!why && !given.length) return true;
     dropped++;
     if (why) problems.push(say[why](clean(text, 60))); else leaked.push(...given);

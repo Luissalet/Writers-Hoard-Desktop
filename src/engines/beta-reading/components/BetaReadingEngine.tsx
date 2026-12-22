@@ -9,6 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { MAIN_MANUSCRIPT } from '@/engines/writings/manuscripts';
 import { addReaders, proposeFor } from '@/services/readers/store';
+import { leaveForTonight, NoNight, notTonight } from '@/services/readers/share';
 import { minutesFor, startReading, stopReading, type StartOptions } from '@/services/readers/session';
 import { toast } from '@/components/common/toast';
 import '../i18n';
@@ -17,7 +18,7 @@ import type { Measure } from './readers/CurveStrip';
 import GroupTab from './readers/GroupTab';
 import ReadingRoom from './readers/ReadingRoom';
 import { useReadersView } from './readers/useReadersView';
-import { useRoomWords } from './readers/words';
+import { useRoomWords } from '@/services/readers/words';
 import './readers/readers.css';
 
 const TABS = ['reading', 'readers', 'people'] as const;
@@ -26,9 +27,9 @@ type Tab = typeof TABS[number];
 export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
   const words = useRoomWords(), navigate = usePaneNavigate(), root = useRef<HTMLDivElement>(null);
   const [manuscriptId, setManuscriptId] = useState(MAIN_MANUSCRIPT), [tab, setTab] = useState<Tab>('reading'), [readerId, setReaderId] = useState('');
-  const [shown, setShown] = useState<Record<Measure, boolean>>({ interest: true, followed: true }), [narrow, setNarrow] = useState(false), [starting, setStarting] = useState(false);
+  const [shown, setShown] = useState<Record<Measure, boolean>>({ interest: true, followed: true }), [narrow, setNarrow] = useState(false), [starting, setStarting] = useState(false), [now] = useState(() => Date.now());
   // A link may ask for a tab, a book or a scene; each link is followed once.
-  const link = { tab: useDeepLinkParam('tab'), book: useDeepLinkParam('book'), scene: useDeepLinkParam('scene') }, asked = [link.tab, link.book, link.scene].join('|'), [followed, setFollowed] = useState('||');
+  const link = { tab: useDeepLinkParam('tab'), book: useDeepLinkParam('book'), scene: useDeepLinkParam('scene'), reader: useDeepLinkParam('reader') }, asked = [link.tab, link.book, link.scene, link.reader].join('|'), [followed, setFollowed] = useState('|||');
   if (asked !== followed) { setFollowed(asked); const next = link.scene ? 'reading' : TABS.find((id) => id === link.tab); if (next) setTab(next); if (link.book) setManuscriptId(link.book); }
   const ref = useMemo(() => ({ projectId, manuscriptId }), [projectId, manuscriptId]);
   const { view, error, run } = useReadersView(ref);
@@ -52,11 +53,17 @@ export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
   const lanes = 4, estimate = (n: number) => words.readings(n, minutesFor(n, Math.min(lanes, view?.group.length ?? 1)));
   const name = (id: string) => view?.readers.find((reader) => reader.id === id)?.name ?? '';
 
+  const tonight = view?.state.tonight && view.state.tonight.at > now - 86_400_000 ? view.state.tonight : null;
+  const night = async () => {
+    setStarting(true);
+    try { if (tonight) await notTonight(ref, tonight.mark); else await leaveForTonight(ref); } catch (reason) { toast.error(reason instanceof NoNight ? words.noNight[reason.why] : reason instanceof Error ? reason.message : String(reason)); } finally { setStarting(false); }
+  };
   const actions = view && view.group.length > 0 && view.book.scenes.length > 0 && tab !== 'people' && pending && <>
     {reading ? <><div className="rd-prog" role="progressbar" aria-valuemin={0} aria-valuemax={run.total} aria-valuenow={run.done}><i style={{ width: `${(run.done / Math.max(1, run.total)) * 100}%` }} /></div><span className="rd-quiet" data-testid="readers-progress" aria-live="polite">{words.progress(run.done, run.total)}</span><button type="button" className="rd-btn" data-testid="readers-stop" onClick={() => stopReading(ref)}>{words.stop}</button></>
       : pending.changed > 0 && begun ? <><span className="rd-quiet">{estimate(pending.changed)}</span><button type="button" className="rd-btn" data-main data-testid="readers-reread" disabled={starting} onClick={() => void start({ scope: 'changed' })}>{words.reread}</button></>
         : pending.all > 0 ? <><span className="rd-quiet">{estimate(pending.all)}</span><button type="button" className="rd-btn" data-main data-testid="readers-start" disabled={starting} onClick={() => void start({ scope: 'all' })}>{begun ? words.goOn : words.start}</button></>
           : pending.shaken > 0 ? <button type="button" className="rd-btn" data-testid="readers-shaken" disabled={starting} onClick={() => void start({ scope: 'shaken' })}>{words.shaken(pending.shaken)}</button> : begun ? <span className="rd-quiet">{words.upToDate}</span> : null}
+    {!reading && pending.all > 0 && <>{tonight && <span className="rd-quiet" data-testid="readers-tonight-on">{words.tonightOn}</span>}<button type="button" className="rd-btn" data-plain data-testid="readers-tonight" disabled={starting} onClick={() => void night()}>{tonight ? words.notTonight : words.tonight}</button></>}
   </>;
 
   return <div ref={root} className="rd" data-narrow={narrow || undefined} data-testid="beta-engine">
@@ -78,6 +85,6 @@ export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
           : !view.book.scenes.length ? <div className="rd-empty" data-testid="readers-no-chapters"><b>{words.noChapters.title}</b><p>{words.noChapters.body}</p><button type="button" className="rd-btn" onClick={() => navigate(`/project/${encodeURIComponent(projectId)}/writings`)}>{words.noChapters.open}</button></div>
             : !view.readers.length ? <div className="rd-empty" data-testid="readers-empty"><b>{words.empty.title}</b><p>{words.empty.body}</p><div style={{ display: 'flex', gap: 8 }}><button type="button" className="rd-btn" data-main data-testid="readers-propose" onClick={() => void propose()}>{words.empty.propose}</button><button type="button" className="rd-btn" onClick={() => void own()}>{words.empty.own}</button></div></div>
               : tab === 'readers' ? <GroupTab view={view} busy={Boolean(reading) || starting} onAgain={(id) => void start({ scope: 'again', readerIds: [id] })} />
-                : <ReadingRoom view={view} readerId={view.group.some(({ reader }) => reader.id === readerId) ? readerId : ''} measures={measures.length ? measures : ['interest']} narrow={narrow} run={run} linked={link.scene} />}
+                : <ReadingRoom view={view} readerId={view.group.some(({ reader }) => reader.id === readerId) ? readerId : ''} measures={measures.length ? measures : ['interest']} narrow={narrow} run={run} linked={link.scene} asked={link.reader} />}
   </div>;
 }

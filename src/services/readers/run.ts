@@ -26,6 +26,8 @@ export interface RunOptions {
   signal?: AbortSignal;
   onRead?: (entry: ReadingEntry, readers: { calls: number; dropped: number }) => void;
   onStuck?: (readerId: string, sceneId: string, why: string) => void;
+  /** Whether a line reads as written by a machine: it is not kept. */
+  machine?: (text: string) => boolean;
   now?: () => number;
   newId?: () => string;
 }
@@ -52,7 +54,7 @@ export const pendingFor = (book: StoryBook, reader: Reader, entries: readonly Re
   toRead(progressOf(book, reader, entries, replaced), scope, upTo ? placeOf(book, upTo).order : Infinity);
 
 export async function readTogether(book: StoryBook, group: readonly Reader[], store: ReadingStore, model: AskModel, options: RunOptions): Promise<RunReport> {
-  const { scope = 'all', upTo, lanes = 3, signal, onRead, onStuck, locale, now, newId } = options;
+  const { scope = 'all', upTo, lanes = 3, signal, onRead, onStuck, locale, machine, now, newId } = options;
   const report: RunReport = { read: 0, calls: 0, stuck: [] };
   if (!book.scenes.length) return report;
   const guard = leakGuard(book), lane = lanesOf(lanes), halt = new AbortController();
@@ -79,7 +81,7 @@ export async function readTogether(book: StoryBook, group: readonly Reader[], st
       try {
         const { entry, calls, dropped } = await readScene({
           reader, past: until(book, { sceneId: scene.id }), previous, before, leaks: (text, known) => guard.leaks(text, { sceneId: scene.id }, known),
-        }, ask, { locale, signal: stop, now, newId });
+        }, ask, { locale, signal: stop, machine, now, newId });
         await store.save(entry, before);
         entries = [...entries.filter(({ id }) => id !== before?.id), entry];
         if (before) replaced.push(before);

@@ -135,6 +135,9 @@ export function familyOpenTarget(uri: unknown, locator?: unknown): FamilyOpenTar
     if (chapter && ITEM_ID.test(chapter)) return { kind: 'item', ...WRITER_ITEMS.writing, id: chapter, route: '/', exact: true };
     return { kind: 'project', route: `/project/${parsed.id}`, projectId: parsed.id, exact: true };
   }
+  // What a group of beta readers has read: `<project>:<manuscript>`.
+  const reading = parsed.app === 'writer' && parsed.kind === 'reading' ? /^([A-Za-z0-9_-]{1,80}):([A-Za-z0-9_-]{1,80})$/.exec(parsed.id) : null;
+  if (reading) return { kind: 'project', route: `/project/${reading[1]}/beta-reading?tab=reading&book=${reading[2]}`, projectId: reading[1], exact: true };
   const item = parsed.app === 'writer' && Object.prototype.hasOwnProperty.call(WRITER_ITEMS, parsed.kind) ? WRITER_ITEMS[parsed.kind] : undefined;
   if (item && ITEM_ID.test(parsed.id)) {
     return { kind: 'item', ...item, id: parsed.id, ...(item.table === 'writings' ? chapterPlace(parsed.locator) : {}), route: '/', exact: true };

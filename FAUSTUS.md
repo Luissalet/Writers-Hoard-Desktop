@@ -190,6 +190,20 @@ Cualquier herramienta de escritura llamada en modo propuesta (`X-Hoard-Mode: pro
 - Una propuesta que llega de fuera con las palabras de la petición (la del turno de noche) queda colgada de ella. Al decidir su último cambio, la petición se cierra; al deshacer, vuelve.
 
 Herramientas: `wh_margin_orders` (las que esperan, con su pasaje, su contexto y sus intentos), `wh_margin_order_answer` (`changes: [{n, text, why}]` o `note`), `wh_margin_order_add` (`writingId`, `words`, `quote?`, `when`).
+## Lectores que no han leído el final
+
+En «Lectura beta». «Proponer cinco lectores» los elige por el género; en «Lectores» se cambia quién es cada uno, cuánto aguanta, cuánto recuerda, qué se huele y si confunde los nombres parecidos.
+
+- «Que lean» los pone a leer en orden, escena por escena. Cada uno es una llamada aparte con la escena, quién es y lo que recuerda; nada de lo que viene después entra en ella. Se puede parar y seguir.
+- A la izquierda, lo que les ha pasado, por clases. Al pulsar una línea el texto va a esas palabras y se ve quién lo dice, las pistas del giro o quién no está de acuerdo. J y K las recorren; Escape suelta. «Está así a propósito» la guarda.
+- Arriba, interés y comprensión de cada escena, sacados de lo que hicieron (seguir, saltarse un párrafo, perderse) y no de una nota que pongan. La misma línea baja junto al texto, párrafo a párrafo.
+- Al pulsar una nota: qué recordaba ese lector al empezar la escena, qué quería saber y qué creía. Se le pregunta ahí y contesta desde esa página.
+- Lo que no cambia no se vuelve a leer. «Que relean lo cambiado» lo hace con la memoria que tenían entonces y dice qué ha dejado de pasarles.
+- «Esta noche» lo deja para el turno de noche de la familia, con el Hub en marcha.
+- En el capítulo que se escribe, el botón de las personas pone sus notas al margen, de todos o de uno.
+- «Personas» es la lectura beta de siempre: un archivo para enviar y sus comentarios de vuelta.
+
+Son reacciones: ni consejos, ni notas sobre diez, ni elogios. Herramientas: `wh_beta_readers`, `wh_beta_readers_propose`, `wh_beta_reader_save`, `wh_beta_reader_remove`, `wh_beta_read`, `wh_beta_read_status`, `wh_beta_read_stop`, `wh_beta_reading`, `wh_beta_notes`, `wh_beta_ask`, `wh_beta_finding_set`. Lo leído es una cosa de la familia, `hoard://writer/reading/<proyecto>:<libro>`, y se entrega en Markdown. Detalle en `docs/BETA-READING.md`.
 
 ## Quién sabe qué
 

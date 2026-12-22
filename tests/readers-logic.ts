@@ -10,6 +10,7 @@ import { findingsOf, wouldLeave, type Finding } from '@/services/readers/finding
 import { mindAfter, recall } from '@/services/readers/memory';
 import { alikeNames, mentions, sameName } from '@/services/readers/names';
 import { findWords, notAReaction, parseNote } from '@/services/readers/note';
+import { plainCheck } from '@/services/readers/plain';
 import { progressOf, type ReaderProgress } from '@/services/readers/plan';
 import { memoryStore, ModelDown, readTogether, type RunOptions } from '@/services/readers/run';
 import { askMessages, askReader } from '@/services/readers/talk';
@@ -90,6 +91,11 @@ export async function runReadersLogicTests(): Promise<string[]> {
     assert.equal(parse('Claro, aquí tienes mis notas').note, null);
     assert.equal(parse({ pull: 'goes' }).note, null);
     assert.deepEqual(parse({ happened: 'Algo.', felt: [{ p: 4, quote: 'maleta azul', tone: 'tense', text: 'Seguro que es de Pilar.' }], pull: 'goes' }, (text) => text.includes('Pilar') ? ['Pilar'] : []).note!.felt, []);
+    const soundsMade = await plainCheck();
+    for (const text of ['No es solo una casa: es un espejo de su soledad.', 'Hay algo en su silencio que resuena en mí, como un susurro.', 'Me ha parecido un momento que invita a la reflexión.']) assert.ok(soundsMade(text), text);
+    for (const reader of READER_CATALOG) for (const text of [...reader.es.voice, ...reader.en.voice]) assert.ok(!soundsMade(text) && notAReaction(text) === null, text);
+    const made = parseNote(JSON.stringify({ happened: 'Encuentra una maleta.', felt: [{ p: 4, quote: 'maleta azul', tone: 'moved', text: 'No es solo una maleta: es todo lo que no ha dicho.' }, { p: 5, quote: 'la oreja', tone: 'tense', text: 'He dejado de respirar con ella.' }], pull: 'goes' }), { seen, recall: { people: [], mixed: [], events: [], questions: [], guesses: [], distrusts: [], forgotten: [] }, slid: [], nextId: (kind) => `${kind}1`, leaks: () => [], machine: soundsMade, locale: 'es' });
+    assert.deepEqual(made.note!.felt.map(({ text }) => text), ['He dejado de respirar con ella.'], 'what sounds made is left out');
     done.push('a note keeps reactions with words that are in the scene: no advice, no praise, no marks, no invented quotes');
   }
   {

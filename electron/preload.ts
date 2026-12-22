@@ -32,7 +32,7 @@ import type { SdBackend, SdOpResult, SdProgress, SdRuntimeStatus } from '@/servi
 import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
-import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
+import type { FamilyCallRequest, FamilyCallResponse, FamilyJob, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
 import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
 import type { PressAnswer, PressRequest } from './press/protocol';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
@@ -601,6 +601,8 @@ const api = {
       ipcRenderer.invoke('family:call', request),
     link: (request: FamilyRefsRequest): Promise<{ ok: true } | { ok: false; code: string; error: string }> =>
       ipcRenderer.invoke('family:link', request),
+    // How a long job of this window goes (electron/familyJob.ts).
+    job: (job: FamilyJob): Promise<boolean> => ipcRenderer.invoke('family:job', job),
     // Audio of the reading with a cast (electron/readingAudio.ts).
     readingAudio: (request: ReadingAudioRequest): Promise<ReadingAudioResponse> => ipcRenderer.invoke('family:readingAudio', request),
     readingStart: (): Promise<ReadingStartResponse> => ipcRenderer.invoke('family:readingStart'),

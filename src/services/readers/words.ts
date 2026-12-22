@@ -1,7 +1,7 @@
 // What the readers' room says, in both languages.
 import { useLocaleStore } from '@/stores/localeStore';
-import type { Finding, FindingKind } from '@/services/readers/findings';
-import type { Pull, Tone } from '@/services/readers/types';
+import type { Finding, FindingKind } from './findings';
+import type { Pull, Tone } from './types';
 
 const list = (items: readonly string[], and: string) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${and} ${items.at(-1)}`);
 const y = (items: readonly string[]) => list(items, /^h?i(?![ae])/i.test(items.at(-1) ?? '') ? 'e' : 'y');
@@ -9,7 +9,8 @@ const y = (items: readonly string[]) => list(items, /^h?i(?![ae])/i.test(items.a
 const es = {
   tabs: { reading: 'Lectura', readers: 'Lectores', people: 'Personas' },
   tabsLabel: 'Lectura beta',
-  start: 'Que lean', goOn: 'Que sigan', reread: 'Que relean lo cambiado', shaken: (n: number) => (n === 1 ? 'Releer también 1 nota que se apoyaba ahí' : `Releer también ${n} notas que se apoyaban ahí`), stop: 'Parar', tonight: 'Esta noche', tonightOn: 'Leerán esta noche', notTonight: 'Esta noche no',
+  start: 'Que lean', goOn: 'Que sigan', reread: 'Que relean lo cambiado', shaken: (n: number) => (n === 1 ? 'Releer también 1 nota que se apoyaba ahí' : `Releer también ${n} notas que se apoyaban ahí`), stop: 'Parar', tonight: 'Esta noche', tonightOn: 'Leerán esta noche', notTonight: 'Esta noche no', noNight: { hub: 'El Hub no contesta: ahora no se puede dejar para la noche.', route: 'El Hub aún no sabe que Writer tiene lectores. Reinícialo e inténtalo otra vez.' },
+  reportTitle: (book: string) => `Lectura beta de «${book}»`,
   readings: (n: number, minutes: number) => `${n === 1 ? '1 lectura' : `${n} lecturas`}, unos ${minutes} min`, progress: (done: number, total: number) => `Leyendo, ${done} de ${total}`, upToDate: 'Todo leído',
   everybody: 'Todos', filter: 'Notas de', book: 'Libro', interest: 'Interés', followed: 'Comprensión', curves: 'Líneas', before: 'antes',
   axis: { interest: ['No lo suelta', 'Lo deja'], followed: ['Lo sigue', 'Se pierde'] } as Record<'interest' | 'followed', [string, string]>,
@@ -44,6 +45,7 @@ const es = {
   pulls: { stop: 'lo dejaría aquí', drags: 'le cuesta seguir', goes: 'sigue', wants: 'sigue con ganas', hooked: 'no lo suelta' } as Record<Pull, string>,
   slidBy: (n: number, all: number) => `${n} de ${all} por encima`,
   sceneChanged: (n: number): string => (n === 1 ? 'Has cambiado esta escena. La nota es de la versión de antes.' : 'Has cambiado esta escena. Las notas son de la versión de antes.'), compare: (names: string) => `Releída por ${names}.`, noLonger: 'Ya no les pasa',
+  askHere: 'Preguntarle', inChapter: 'Notas de los lectores',
   openChapter: 'Abrir el capítulo', close: 'Cerrar', findings: 'Lo que ha pasado', pages: 'Texto',
   head: { title: (name: string) => `${name}, aquí`, remembers: 'Al empezar la escena recordaba', nothing: 'Nada: era la primera página.', blank: 'Nada de lo anterior.', dim: 'de lejos', forgot: 'Le sonaban y no sabía de qué', mixed: (a: string, b: string) => `Confundía a ${a} con ${b}`, wondered: 'Quería saber', believed: 'Creía', after: 'Al terminarla', ask: (name: string) => `Pregúntale a ${name}`, asking: 'Pensando', send: 'Preguntar', example: '¿Por qué no te fiabas?', failedAsk: 'No ha contestado. Inténtalo otra vez.' },
   group: { add: 'Añadir lector', propose: 'Proponer otros', read: (n: number, all: number) => (n >= all && all ? 'ha leído todo' : n ? `ha leído ${n} de ${all}` : 'sin empezar'), leaves: (title: string) => `lo dejaría en «${title}»`, resting: 'descansa', outdated: 'ha cambiado desde que leyó', again: 'Que lea desde el principio', rest: 'Que descanse', back: 'Que vuelva', remove: 'Quitar', removed: (name: string) => `${name} ya no lee`, pick: 'Elige un lector' },
@@ -58,7 +60,8 @@ const e = (items: readonly string[]) => list(items, 'and');
 const en: typeof es = {
   tabs: { reading: 'Reading', readers: 'Readers', people: 'People' },
   tabsLabel: 'Beta reading',
-  start: 'Have them read', goOn: 'Carry on', reread: 'Read what changed again', shaken: (n) => (n === 1 ? 'Also reread 1 note that leaned on it' : `Also reread ${n} notes that leaned on it`), stop: 'Stop', tonight: 'Tonight', tonightOn: 'They will read tonight', notTonight: 'Not tonight',
+  start: 'Have them read', goOn: 'Carry on', reread: 'Read what changed again', shaken: (n) => (n === 1 ? 'Also reread 1 note that leaned on it' : `Also reread ${n} notes that leaned on it`), stop: 'Stop', tonight: 'Tonight', tonightOn: 'They will read tonight', notTonight: 'Not tonight', noNight: { hub: 'The Hub doesn\'t answer: it can\'t be left for tonight now.', route: 'The Hub doesn\'t know yet that Writer has readers. Restart it and try again.' },
+  reportTitle: (book) => `Beta reading of "${book}"`,
   readings: (n, minutes) => `${n === 1 ? '1 reading' : `${n} readings`}, about ${minutes} min`, progress: (done, total) => `Reading, ${done} of ${total}`, upToDate: 'All read',
   everybody: 'Everybody', filter: 'Notes by', book: 'Book', interest: 'Interest', followed: 'Understanding', curves: 'Lines', before: 'before',
   axis: { interest: ['Can\'t put it down', 'Puts it down'], followed: ['Follows it', 'Gets lost'] },
@@ -93,6 +96,7 @@ const en: typeof es = {
   pulls: { stop: 'would stop here', drags: 'finds it hard going', goes: 'carries on', wants: 'wants to go on', hooked: 'can\'t put it down' },
   slidBy: (n, all) => `${n} of ${all} skimmed`,
   sceneChanged: () => 'You changed this scene. The notes are about the version before.', compare: (names) => `Read again by ${names}.`, noLonger: 'No longer happens',
+  askHere: 'Ask them', inChapter: 'Readers\' notes',
   openChapter: 'Open the chapter', close: 'Close', findings: 'What happened', pages: 'Text',
   head: { title: (name) => `${name}, here`, remembers: 'When the scene began they remembered', nothing: 'Nothing: it was the first page.', blank: 'Nothing of what came before.', dim: 'dimly', forgot: 'Rang a bell, no idea why', mixed: (a, b) => `Mixed up ${a} and ${b}`, wondered: 'Wanted to know', believed: 'Believed', after: 'When it ended', ask: (name) => `Ask ${name}`, asking: 'Thinking', send: 'Ask', example: 'Why didn\'t you trust him?', failedAsk: 'No answer. Try again.' },
   group: { add: 'Add a reader', propose: 'Propose others', read: (n, all) => (n >= all && all ? 'has read it all' : n ? `has read ${n} of ${all}` : 'not started'), leaves: (title) => `would stop at "${title}"`, resting: 'resting', outdated: 'changed since they read', again: 'Read from the beginning', rest: 'Rest', back: 'Bring back', remove: 'Remove', removed: (name) => `${name} no longer reads`, pick: 'Choose a reader' },

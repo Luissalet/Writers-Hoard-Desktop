@@ -9,6 +9,7 @@ import { db } from '@/db';
 import { deleteProject } from '@/db/operations';
 import BetaReadingEngine from '@/engines/beta-reading/components/BetaReadingEngine';
 import { ToastHost } from '@/components/common/toast';
+import { useReadersRun } from '@/services/readers/session';
 import { useLocaleStore } from '@/stores/localeStore';
 import { mendedAgua, novelHtml, readersNovel } from './fixtures/readersNovel';
 
@@ -30,7 +31,7 @@ async function mounted(P: string) {
   let root: Root | null = null;
   const render = async (element: ReactNode) => { await act(async () => { root ??= createRoot(host); root.render(<StrictMode><MemoryRouter><ToastHost />{element}</MemoryRouter></StrictMode>); await pause(80); }); await act(async () => { await pause(150); }); };
   const click = async (target: Element | null | undefined, label: string) => { assert(target, `Missing ${label}`); await act(async () => { target.dispatchEvent(new MouseEvent('click', { bubbles: true })); await pause(120); }); };
-  const until = async (what: string, test: () => boolean, ms = 90_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (test()) return; await act(async () => { await pause(50); }); } throw new Error(`Timed out waiting for ${what}: ${document.body.innerText.slice(0, 600)}`); };
+  const until = async (what: string, test: () => boolean, ms = 90_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (test()) return; await act(async () => { await pause(50); }); } throw new Error(`Timed out waiting for ${what}: ${document.body.innerText.slice(0, 600)} ${JSON.stringify(useReadersRun.getState().runs)} ${pretendModel.calls}`); };
   await render(<BetaReadingEngine projectId={P} />);
   return { render, click, until, end: async () => { await act(async () => { root?.unmount(); await pause(20); }); } };
 }
@@ -117,6 +118,22 @@ export async function testReaders(): Promise<string[]> {
     const agua = `${P}-4`;
     await act(async () => { await db.writings.update(agua, { content: novelHtml({ title: '', scenes: [mendedAgua, readersNovel[3].scenes[1]] }), updatedAt: Date.now() }); await pause(300); });
     await page.until('the offer to read it again', () => Boolean(one('readers-reread')));
+    const calls: Array<[string, unknown]> = [], realFetch = window.fetch;
+    window.fetch = async (url, init) => {
+      if (!String(url).startsWith('/api/family/hub/')) return realFetch(url, init);
+      calls.push([String(url).slice('/api/family/hub'.length), init?.body ? JSON.parse(String(init.body)) : null]);
+      return new Response(JSON.stringify(String(url).includes('/routes') ? { ok: true, routes: [{ id: 'writer/project>document/pdf' }, { id: 'writer/project>@>writer:beta-readers' }] } : { ok: true, mark: { id: 'm1' }, next: { start: '01:30' } }), { headers: { 'Content-Type': 'application/json' } });
+    };
+    try {
+      await page.click(one('readers-tonight'), 'tonight');
+      await page.until('left for the night', () => Boolean(one('readers-tonight-on')));
+      const queued = calls.find(([url]) => url === '/api/night/queue')?.[1] as { uri?: string; convert?: { route?: string; args?: { manuscriptId?: string } } };
+      assert(queued?.uri === `hoard://writer/project/${P}` && queued.convert?.route?.endsWith('writer:beta-readers') && queued.convert.args?.manuscriptId === 'main', JSON.stringify(queued));
+      await page.click(one('readers-tonight'), 'not tonight');
+      await page.until('taken back', () => !one('readers-tonight-on'));
+      assert(calls.some(([url]) => url === '/api/night/queue/m1/remove'), 'the mark is taken off the Hub');
+    } finally { window.fetch = realFetch; }
+    passed.push('it is left for the night and taken back');
     await page.click(one('readers-reread'), 'reread');
     await page.until('the change', () => all('readers-change').length === 1 && !one('readers-progress'));
     assert(pretendModel.calls === 5, `five readings and not ${pretendModel.calls}`);

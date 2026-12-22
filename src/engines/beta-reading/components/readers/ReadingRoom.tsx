@@ -8,16 +8,16 @@ import type { RunState } from '@/services/readers/session';
 import BookPages, { type PagesHandle } from './BookPages';
 import CurveStrip, { type Measure } from './CurveStrip';
 import FindingList from './FindingList';
-import type { MarginNote } from './marginNotes';
+import type { MarginNote } from '@/services/readers/marginNotes';
 import ReaderHead from './ReaderHead';
-import { useRoomWords } from './words';
+import { useRoomWords } from '@/services/readers/words';
 
 const NONE: ReadonlySet<string> = new Set();
 
-export default function ReadingRoom({ view, readerId, measures, narrow, run, linked }: { view: ReadersView; readerId: string; measures: readonly Measure[]; narrow: boolean; run: RunState | undefined; linked: string | null }) {
+export default function ReadingRoom({ view, readerId, measures, narrow, run, linked, asked }: { view: ReadersView; readerId: string; measures: readonly Measure[]; narrow: boolean; run: RunState | undefined; linked: string | null; asked: string | null }) {
   const words = useRoomWords(), navigate = usePaneNavigate(), pages = useRef<PagesHandle>(null);
   const [at, setAt] = useState<string | null>(null), [selected, setSelected] = useState<string | null>(null), [focus, setFocus] = useState<ReadonlySet<string>>(NONE);
-  const [head, setHead] = useState<{ readerId: string; sceneId: string } | null>(null), [away, setAway] = useState<Finding | null>(null), [ve, setVe] = useState<'pages' | 'list'>('pages');
+  const [head, setHead] = useState<{ readerId: string; sceneId: string; toAsk?: boolean } | null>(null), [away, setAway] = useState<Finding | null>(null), [ve, setVe] = useState<'pages' | 'list'>('pages');
   const finding = useMemo(() => [...view.findings, ...view.away].find(({ id }) => id === selected) ?? null, [view, selected]);
   const go = useCallback((place: Pick<Place, 'sceneId' | 'paragraph'>) => { setVe('pages'); requestAnimationFrame(() => pages.current?.go(place)); }, []);
   const select = useCallback((next: Finding | null) => { setSelected(next?.id ?? null); setFocus(NONE); if (next) go(next.place); }, [go]);
@@ -27,6 +27,9 @@ export default function ReadingRoom({ view, readerId, measures, narrow, run, lin
   const openChapter = useCallback((writingId: string) => navigate(`/project/${encodeURIComponent(view.projectId)}/writings?writing=${encodeURIComponent(writingId)}`), [navigate, view.projectId]);
   const target = linked ? view.book.scenes.find(({ id, writingId }) => id === linked || writingId === linked) : undefined, place0 = target?.id ?? '', first = target?.paragraphs[0]?.index ?? 0;
   useEffect(() => { if (place0) pages.current?.go({ sceneId: place0, paragraph: first }, false); }, [place0, first]);
+  // The link may also be to somebody: what they had in mind there, and a place to ask them.
+  const who = asked && place0 ? `${asked} ${place0}` : '', [met, setMet] = useState('');
+  if (who !== met) { setMet(who); if (who) setHead({ readerId: asked!, sceneId: place0, toAsk: true }); }
   const dismiss = (row: Finding, why: string | null) => { void dismissFinding(view, row.id, why); setSelected(null); setAway(why === null ? null : row); };
   useEffect(() => { if (!away) return; const id = window.setTimeout(() => setAway(null), 8_000); return () => window.clearTimeout(id); }, [away]);
   // J and K go through what happened; Escape lets go.

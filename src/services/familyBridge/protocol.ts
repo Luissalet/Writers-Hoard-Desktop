@@ -99,3 +99,17 @@ export function isFamilyCallApp(value: unknown): value is FamilyCallApp {
 export function isAllowedCall(app: unknown, tool: unknown): boolean {
   return isFamilyCallApp(app) && typeof tool === 'string' && ALLOWED_CALLS[app].includes(tool);
 }
+
+/** Long work of this app, for the hub's list of what is going on (electron/familyJob.ts). */
+export interface FamilyJob {
+  id: string;
+  title: string;
+  state: 'started' | 'progress' | 'paused' | 'done' | 'failed' | 'cancelled';
+  kind?: string;
+  /** 0 to 1. */
+  progress?: number;
+  etaS?: number;
+  /** What it is about, or what came out of it. */
+  uri?: string;
+  error?: string;
+}

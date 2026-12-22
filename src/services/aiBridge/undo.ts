@@ -352,6 +352,12 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     return { undone: true, kind, entityId: receipt.mapId, what: summary };
   }
 
+  if (entry.tool === 'wh_beta_reader_remove' && entry.before && typeof entry.before === 'object' && '__betaReader' in entry.before) {
+    const { undoReaderRemoval } = await import('@/services/readers/bridge');
+    await undoReaderRemoval((entry.before as { __betaReader: import('@/services/readers/store').GoneReader }).__betaReader);
+    return { undone: true, kind, entityId, what: summary };
+  }
+
   if (entry.tool === 'wh_project_duplicate' && entry.before && typeof entry.before === 'object') {
     const operationId = (entry.before as Record<string, unknown>).__projectDuplicateOperation;
     if (typeof operationId !== 'string') throw new BridgeError('cannot-undo', 'Project duplicate receipt is missing.');

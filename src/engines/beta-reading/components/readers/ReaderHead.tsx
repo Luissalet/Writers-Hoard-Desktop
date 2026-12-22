@@ -6,14 +6,14 @@ import type { Place } from '@/services/readers/findings';
 import { askAReader } from '@/services/readers/session';
 import { talksWith, type ReadersView } from '@/services/readers/store';
 import { ModelDown } from '@/services/readers/run';
-import { useRoomWords } from './words';
+import { useRoomWords } from '@/services/readers/words';
 
-export default function ReaderHead({ view, readerId, sceneId, onClose, onPlace }: { view: ReadersView; readerId: string; sceneId: string; onClose: () => void; onPlace: (place: Place) => void }) {
+export default function ReaderHead({ view, readerId, sceneId, toAsk, onClose, onPlace }: { view: ReadersView; readerId: string; sceneId: string; /** Opened to ask them something. */ toAsk?: boolean; onClose: () => void; onPlace: (place: Place) => void }) {
   const words = useRoomWords(), say = words.head;
   const [question, setQuestion] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const progress = view.group.find(({ reader }) => reader.id === readerId), step = progress?.steps.find(({ scene }) => scene.id === sceneId), entry = step?.entry;
   const talks = useLiveQuery(() => talksWith(readerId), [readerId])?.filter((talk) => talk.sceneId === sceneId) ?? [];
-  const stop = useRef<AbortController | null>(null), end = useRef<HTMLDivElement>(null);
+  const stop = useRef<AbortController | null>(null), end = useRef<HTMLDivElement>(null), asked = useRef(false);
   useEffect(() => () => stop.current?.abort(), [readerId, sceneId]);
   const count = talks.length;
   useEffect(() => { if (count) end.current?.scrollIntoView({ block: 'nearest' }); }, [count]);
@@ -47,11 +47,11 @@ export default function ReaderHead({ view, readerId, sceneId, onClose, onPlace }
       <h4>{say.ask(reader.name)}</h4>
       {talks.map((talk) => <div key={talk.id} className="rd-talk" data-testid="readers-talk"><p>{talk.question}</p><p>{talk.answer}</p>
         {talk.quotes.map((quote, i) => { const target = view.book.scenes.find((row) => row.writingId === quote.writingId && row.paragraphs.some(({ index }) => index === quote.paragraph)); return target && <div key={i}><button type="button" onClick={() => onPlace({ ...quote, sceneId: target.id, order: target.order })}>«{quote.quote}»</button></div>; })}</div>)}
-      <div ref={end} />
       <form style={{ display: 'flex', gap: 6, marginTop: 8 }} onSubmit={(event) => { event.preventDefault(); void ask(); }}>
-        <input className="rd-field rd-grow" value={question} maxLength={600} placeholder={say.example} aria-label={say.ask(reader.name)} data-testid="readers-question" onChange={(event) => setQuestion(event.target.value)} />
+        <input ref={(input) => { if (input && toAsk && !asked.current) { asked.current = true; input.focus(); } }} className="rd-field rd-grow" value={question} maxLength={600} placeholder={say.example} aria-label={say.ask(reader.name)} data-testid="readers-question" onChange={(event) => setQuestion(event.target.value)} />
         <button type="submit" className="rd-btn" data-testid="readers-ask" disabled={busy || !question.trim()}>{busy ? say.asking : say.send}</button>
       </form>
+      <div ref={end} />
       {error && <p role="alert" style={{ margin: '6px 0 0', color: 'var(--rd-peligro)' }}>{error}</p>}
     </section>
   </aside>;

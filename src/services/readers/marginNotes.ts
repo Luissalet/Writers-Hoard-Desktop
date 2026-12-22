@@ -1,6 +1,6 @@
 // The notes of a scene as they go in the margin: whose, what kind and at which words.
-import type { SceneStep } from '@/services/readers/plan';
-import type { ReadersView } from '@/services/readers/store';
+import type { SceneStep } from './plan';
+import type { ReadingGroup } from './store';
 import type { RoomWords } from './words';
 
 export type NoteKind = 'felt' | 'lost' | 'doubt' | 'guess' | 'question' | 'settled' | 'skipped' | 'left';
@@ -16,7 +16,7 @@ export interface MarginNote {
   text: string;
 }
 
-export function notesOf(view: ReadersView, order: number, words: RoomWords, onlyReader: string): MarginNote[] {
+export function notesOf(view: Pick<ReadingGroup, 'book' | 'group' | 'left'>, order: number, words: RoomWords, onlyReader: string): MarginNote[] {
   const out: MarginNote[] = [], scene = view.book.scenes[order];
   for (const { reader, steps } of view.group) {
     if (onlyReader && reader.id !== onlyReader) continue;

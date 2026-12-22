@@ -6,7 +6,7 @@ import type { SceneCurve } from '@/services/readers/curves';
 import type { Finding, FindingKind } from '@/services/readers/findings';
 import type { ReadersView } from '@/services/readers/store';
 import { smooth } from './smooth';
-import { useRoomWords } from './words';
+import { useRoomWords } from '@/services/readers/words';
 
 export type Measure = 'interest' | 'followed';
 const LEFT = 92, RIGHT = 72, TOP = 12, FLOOR = 88, TRACK = 101, CHAPTERS = 122;

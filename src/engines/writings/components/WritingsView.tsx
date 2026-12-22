@@ -93,6 +93,8 @@ import { ProseBar, ProseSheet } from '@/components/editor/prose/ProseNotes';
 import { PROSE_COPY } from '@/components/editor/prose/copy';
 import AuthorVoicePanel from './voice/AuthorVoicePanel';
 import { liveChapter, registerLiveTitle } from '../proposals/liveChapters';
+import { useChapterReaders } from '@/components/editor/readers/useChapterReaders';
+import ReadersToggle from '@/components/editor/readers/ReadersToggle';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
@@ -726,6 +728,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // Where the chapter is left, for the day it is opened again.
   useWritingPlace(openWriting && !scope.eraId ? openWriting.id : undefined, editedTitle, liveEditor);
   const orders = useMarginOrders({ projectId, writingId: openWriting && !scope.eraId ? openWriting.id : undefined, editor: liveEditor, surface: reviewSurfaceRef, review });
+  const chapterReaders = useChapterReaders({ projectId, writing: scope.eraId ? null : openWriting, editor: liveEditor, onAsk: navigate });
   const marginFits = useMarginFits(chapterRootRef, chapterMainRef, openWriting?.id, readingPrefs.layout === 'page');
   // What a list or Ctrl K asked for this chapter, once its editor is there.
   const startOrder = orders.start;
@@ -2689,6 +2692,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         {!scope.eraId && <button type="button" onClick={prose.toggle} aria-pressed={prose.on} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={PROSE_COPY[es ? 'es' : 'en'].name} aria-label={PROSE_COPY[es ? 'es' : 'en'].name}>
           <TextSearch size={15} aria-hidden="true" />
         </button>}
+        {!focusMode && <ReadersToggle readers={chapterReaders} />}
         {/* What is done with the chapter now and then, by its name. */}
         <details className="wh-menu">
           <summary className="h-btn h-btn-0 h-btn-i" title={es ? 'Más' : 'More'} aria-label={es ? 'Más' : 'More'}><Ellipsis size={15} aria-hidden="true" /></summary>
@@ -2805,7 +2809,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       ...(docked ? [['lookup', es ? 'Consulta' : 'Look up'] as [InspectorTab, string]] : []),
     ];
     const inspectorTab = !docked && inspector.tab === 'lookup' ? 'chapter' : inspector.tab;
-    const marginBusy = orders.items.length > 0 || !!orders.draft || prose.marks.length > 0;
+    const marginBusy = orders.items.length > 0 || !!orders.draft || prose.marks.length > 0 || chapterReaders.rows.length > 0;
 
     return (
       <div ref={chapterRootRef} className={`wh-chapter${focusMode ? ' fixed inset-0 z-40 overflow-y-auto' : ''}`} data-focus-mode={focusMode || undefined} data-wh-paper={paper} data-inspector={inspectorShown || undefined} data-reviewing={review.waiting > 0 || undefined} data-dim={focusMode ? focusPrefs.dim : undefined} data-typewriter={(focusMode && focusPrefs.typewriter) || undefined}>
@@ -2908,10 +2912,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 footnoteStyle={footnoteStyle}
                 ghostText={ghostText}
               />
-              {(review.waiting > 0 || marginBusy) && marginFits && <ProposalMargin editor={liveEditor} review={review} orders={orders} prose={prose} projectId={projectId} surface={reviewSurfaceRef} locale={es ? 'es' : 'en'} />}
+              {(review.waiting > 0 || marginBusy) && marginFits && <ProposalMargin editor={liveEditor} review={review} orders={orders} prose={prose} projectId={projectId} surface={reviewSurfaceRef} locale={es ? 'es' : 'en'} others={chapterReaders.rows} inHand={chapterReaders.inHand} />}
             </div>
             {prose.active && !review.waiting && !marginFits && <ProseSheet prose={prose} locale={es ? 'es' : 'en'} />}
-            {(review.waiting > 0 || marginBusy) && !marginFits && <ProposalSheet review={review} orders={orders} projectId={projectId} locale={es ? 'es' : 'en'} />}
+            {(review.waiting > 0 || marginBusy) && !marginFits && <ProposalSheet review={review} orders={orders} projectId={projectId} locale={es ? 'es' : 'en'} others={chapterReaders.rows} inHand={chapterReaders.inHand} />}
             {/* The reading follows the text above it, in focus mode too. */}
             {readingCastFor === openWriting.id && (
               <ReadingBar

@@ -23,7 +23,7 @@ import type { SdBackend, SdOpResult, SdProgress, SdRuntimeStatus } from '@/servi
 import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
-import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
+import type { FamilyCallRequest, FamilyCallResponse, FamilyJob, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
 import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
@@ -495,6 +495,8 @@ export interface ElectronAPI {
     /** A spoken phrase or a file of an export, from Boltagon (electron/readingAudio.ts). */
     readingAudio?: (request: ReadingAudioRequest) => Promise<ReadingAudioResponse>;
     readingStart?: () => Promise<ReadingStartResponse>;
+    /** Tell the hub how a long job of this window goes (electron/familyJob.ts). */
+    job?: (job: FamilyJob) => Promise<boolean>;
     /** What the other apps have made of a card (electron/familyWorld.ts). */
     world?: (request: WorldRequest) => Promise<WorldAnswer>;
     worldPicture?: (uri: string, full?: boolean) => Promise<WorldPicture>;

@@ -115,6 +115,7 @@ async function chat(
   if (req.task) body.task = req.task;
   if (req.fresh) body.fresh = true;
   if (req.turn) body.turn = req.turn;
+  if (req.need) body.need = req.need;
   if (req.tools?.length) {
     body.tools = req.tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } }));
   }

@@ -8,6 +8,7 @@ import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
 import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import type { CodexEntry } from '@/types';
 import { gameMarkdown, headOf } from '@/engines/play/family';
+import { readingOf } from '@/services/readers/share';
 import { characterRelations } from './character';
 import { both, fieldLabel, getCodexTypeLabel, STATUS_LABEL, type Both } from './labels';
 
@@ -69,6 +70,10 @@ export async function familyPreview(kind: string, id: string): Promise<{ title: 
     if (!map) return null;
     const pins = await db.mapPins.where('mapId').equals(id).toArray();
     return { title: map.title, blocks: [picture(map.backgroundImage, map.title), facts([[both('Ancho', 'Width'), map.widthKm ? `${map.widthKm.toLocaleString('es-ES')} km` : undefined], [both('Lugares', 'Places'), pins.map(pin => pin.name).filter(Boolean).slice(0, 12).join(', ')]])].filter((block): block is PreviewBlock => !!block) };
+  }
+  if (kind === 'reading') {
+    const read = await readingOf(id);
+    return read && { title: read.title, blocks: [text(read.text)] };
   }
   if (kind === 'translation') {
     if (!await db.translations.get(id)) return null;

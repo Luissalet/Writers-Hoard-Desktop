@@ -140,5 +140,7 @@ export interface ReadersState {
   dismissed: Record<string, string>;
   /** Left for the night. */
   tonight?: { at: number; mark?: string };
+  /** When somebody last read, and what there is of it. */
+  read?: { at: number; readers: number; scenes: number };
   updatedAt: number;
 }

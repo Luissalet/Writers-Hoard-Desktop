@@ -25,7 +25,7 @@ export interface SceneReading {
   before?: ReadingEntry;
   leaks: LeakCheck;
 }
-export interface ReadingOptions { locale: ReadingLocale; signal?: AbortSignal; now?: () => number; newId?: () => string }
+export interface ReadingOptions { locale: ReadingLocale; signal?: AbortSignal; machine?: (text: string) => boolean; now?: () => number; newId?: () => string }
 export interface ReadScene { entry: ReadingEntry; calls: number; dropped: number; leaked: string[] }
 
 const TRIES = 2;
@@ -55,7 +55,7 @@ function safeRecall(value: Recall, leaks: (text: string) => string[]): Recall {
 const numberOf = (id: string) => Number(id.slice(1)) || 0;
 
 export async function readScene({ reader, past, previous, before, leaks }: SceneReading, ask: AskModel, options: ReadingOptions): Promise<ReadScene> {
-  const { locale, signal, now = Date.now, newId = () => `${reader.id}:${now().toString(36)}:${Math.random().toString(36).slice(2, 8)}` } = options;
+  const { locale, signal, machine, now = Date.now, newId = () => `${reader.id}:${now().toString(36)}:${Math.random().toString(36).slice(2, 8)}` } = options;
   const scene = past.scenes.at(-1)!, text = scene.paragraphs.map((row) => row.text).join('\n');
   const words = promptWords(reader, locale), gives = (said: string) => certain(leaks(said, words));
 
@@ -75,7 +75,7 @@ export async function readScene({ reader, past, previous, before, leaks }: Scene
     const answer = await ask(turn, { schema: NOTE_SCHEMA, maxTokens: 1800, signal });
     calls++;
     model = answer.model;
-    const parsed = parseNote(answer.text, { seen, recall, slid: skipped, nextId: (kind) => `${kind}${next++}`, leaks: gives, locale });
+    const parsed = parseNote(answer.text, { seen, recall, slid: skipped, nextId: (kind) => `${kind}${next++}`, leaks: gives, machine, locale });
     dropped += parsed.dropped;
     leaked.push(...parsed.leaked);
     if (parsed.note || !last?.note) last = parsed;

@@ -169,6 +169,8 @@ export interface AiChatRequest {
   fresh?: boolean;
   /** Set by the desktop shell: the turn of the person who is waiting for this, so the family's queue answers it first. */
   turn?: string;
+  /** The Hub's model only: `back` when nobody is waiting for it, so it gives way to whoever is. */
+  need?: 'person' | 'sight' | 'due' | 'back' | 'night';
   /** The Hub's model only: ask for one JSON object, optionally of this schema. */
   json?: true | Record<string, unknown>;
   /**
