@@ -46,7 +46,7 @@ import { callPublishingCompat, publishingCompatModule, publishingCompatTools } f
 import { emitFamilyEvent, familyHealthBlock } from './family';
 import { parseOpenDelivery, type OpenDelivery } from '../familyOpen';
 import { installFamilyMaterials, RouteTable } from './familyMaterials';
-import { installFamilyProposals, isProposalTool, proposalsEngine, proposalTools } from './familyProposals';
+import { installFamilyProposals, isProposalTool, proposalsEngine, proposalTools, recorded } from './familyProposals';
 import {
   appendAudit,
   getAuditRecord,
@@ -224,10 +224,9 @@ async function handleCall(parsed: ToolCallBody, keyLabel?: string, headers: Call
 
   // The route is a transport. Policy, scope, audit and the relay itself live
   // in the executor, shared with the in-app copilot (tasks/lessons.md #23).
-  const { args: _sent, ...outcome } = await executeTool(
-    { tool: toolName, args },
-    { origin: 'bridge', clientLabel: client, keyLabel },
-  );
+  const run = () => executeTool({ tool: toolName, args }, { origin: 'bridge', clientLabel: client, keyLabel });
+  const who = { agent: headers.agent || (client ?? ''), session: headers.session, reason: said(parsed.reason) };
+  const { args: _sent, ...outcome } = await (tool.writes && hasWindow() && (await getBridgeConfig()).writesEnabled ? recorded(toolName, args, who, run) : run());
   void _sent;
   const status = outcome.code === 'writes-disabled' ? 403 : 200;
   emitFamilyEvent('agent.call', {

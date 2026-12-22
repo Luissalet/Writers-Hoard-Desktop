@@ -49,6 +49,17 @@ export async function loadProposalDocument(kind: string, id: string): Promise<Do
   return null;
 }
 
+/** Which chapters and cards those ids are, and when each was made (milliseconds). */
+export async function proposalThings(ids: string[]): Promise<Array<{ uri: string; at: number }>> {
+  const uri = (kind: string, id: string) => `hoard://writer/${kind}/${encodeURIComponent(id)}`;
+  const [writings, entries] = await Promise.all([db.writings.bulkGet(ids), db.codexEntries.bulkGet(ids)]);
+  return ids.flatMap((id, i) => {
+    const writing = writings[i], entry = entries[i];
+    if (writing) return [{ uri: uri('writing', id), at: writing.createdAt }];
+    return entry ? [{ uri: uri(entry.type === 'character' ? 'character' : entry.type === 'location' ? 'place' : 'codex', id), at: entry.createdAt }] : [];
+  });
+}
+
 const told = (table: string, entityId: string, projectId: string) => notifyDataChanged({ source: 'ai', tool: 'proposal_decide', table, entityId, projectId });
 
 async function writeChapter(id: string, path: string, value: string): Promise<void> {

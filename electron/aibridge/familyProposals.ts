@@ -22,13 +22,25 @@ import type { ProposalRequest } from '@/services/proposals/protocol';
 // @ts-expect-error Upstream ships pure JavaScript without TypeScript declarations.
 import * as shared from '../vendor/hoard-commons/fam-proposals.js';
 import { emitFamilyEvent } from './family';
-import type { RouteTable } from './familyMaterials';
+import type { RouteRequest, RouteResponse, RouteTable } from './familyMaterials';
 import { callRenderer } from './rpc';
 
 type Json = Record<string, unknown>;
 interface Ref { uri: string; kind: string; id: string; path: string; parts: string[]; op: string; after: unknown; change?: Json }
 interface Who { write: boolean; agent?: string; session?: string; mode?: string; proposal?: string; reason?: string }
+interface Watch { docs: Map<string, unknown> }
+interface Changes {
+  begin: (name: string, args: Json, more: { session?: string; uris?: string[] }) => Promise<Watch | null>;
+  note: (watch: Watch | null, name: string, args: Json, result: unknown, facts: Json) => Promise<Json>;
+  looked: (name: string, args: Json, session: string) => void;
+  drop: (watch: Watch) => void;
+  about: () => Json;
+  thing: (uri: string) => Promise<Json>;
+  put: (body: Json) => Promise<Json>;
+  keep: (row: unknown) => Json;
+}
 interface Engine {
+  changes: Changes;
   kind: (name: string, how: Json) => Engine;
   tools: (list: Json[], how: Json) => Engine;
   plan: (name: string, args: Json, who: Who) => (() => Promise<Json>) | null;
@@ -105,7 +117,66 @@ export const isProposalTool = (name: string): boolean => /^proposal_[a-z]+$/.tes
 export function installFamilyProposals(table: RouteTable, given: ProposalHost): void {
   host = given;
   (shared as { installProposals: (app: RouteTable, proposals: Engine) => void }).installProposals(table, proposalsEngine());
+  installChanges(table);
 }
+
+// What an agent wrote straight away, place by place, so that the author can see it and take it back from the Hub
+// (docs/commons/undo.md there). This app keeps the record and reads and writes one place; the Hub works the undo out.
+function installChanges(table: RouteTable): void {
+  const { changes } = proposalsEngine();
+  const reply = (work: (request: RouteRequest) => unknown) => async (request: RouteRequest, response: RouteResponse) => {
+    response.set('Cache-Control', 'no-store');
+    try { response.json(await work(request) as Json); } catch (error) {
+      const { status = 500, code = 'internal' } = error as { status?: number; code?: string };
+      response.status(status).json({ ok: false, error: error instanceof Error ? error.message : String(error), code });
+    }
+  };
+  const body = (request: RouteRequest): Json => (request.body && typeof request.body === 'object' ? request.body as Json : {});
+  table.get('/api/agent/changes', reply(() => changes.about()));
+  table.get('/api/agent/changes/thing', reply(request => changes.thing(String(request.query.uri ?? ''))));
+  table.post('/api/agent/changes/put', reply(request => changes.put(body(request))));
+  table.post('/api/agent/changes/note', reply(request => changes.keep(body(request).row)));
+}
+
+/** The ids in the arguments or the answer of a tool, at most one level down. */
+function idsIn(value: unknown, deep = true): string[] {
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, one]) => {
+    if (/^ids?$|Ids?$/.test(key)) return (Array.isArray(one) ? one : [one]).filter((id): id is string => typeof id === 'string' && id.length > 0);
+    return deep && one && typeof one === 'object' ? (Array.isArray(one) ? one.slice(0, 40) : [one]).flatMap(row => idsIn(row, false)) : [];
+  });
+}
+/** Which chapters and cards those ids are, and when each was made. */
+const thingsOf = async (value: unknown): Promise<Array<{ uri: string; at: number }>> => {
+  const ids = [...new Set(idsIn(value))].slice(0, 40);
+  return ids.length ? await ask('__proposal_things', { ids }) as Array<{ uri: string; at: number }> : [];
+};
+
+/** The record waits this long for the window, and then the call goes on without it. */
+const RECORD_MS = 6_000;
+const soon = async <T>(work: Promise<T>): Promise<T> => {
+  let timer: NodeJS.Timeout | undefined;
+  try { return await Promise.race([work, new Promise<never>((_done, fail) => { timer = setTimeout(() => fail(new Error('The window took too long.')), RECORD_MS); })]); } finally { clearTimeout(timer); }
+};
+
+/** Run a write of an agent and write down what it changed. The record never fails a call, nor holds it for long. */
+export async function recorded<T extends { ok?: boolean; result?: unknown; error?: string }>(name: string, args: Json, who: { agent: string; session: string; reason: string }, run: () => Promise<T>): Promise<T> {
+  const { changes } = proposalsEngine(), started = Date.now();
+  const told = (error: unknown) => console.error(`[aibridge] the changes of ${name} could not be recorded`, error);
+  let watch: Watch | null = null, outcome: T | undefined;
+  const begun = thingsOf(args).then(things => changes.begin(name, args, { session: who.session || who.agent, uris: things.map(thing => thing.uri) }));
+  try { watch = await soon(begun); } catch (error) { told(error); void begun.then(late => { if (late) changes.drop(late); }, () => undefined); }
+  try { return outcome = await run(); } finally {
+    try {
+      const fine = !!outcome && outcome.ok !== false;
+      if (watch && fine) for (const { uri, at } of await soon(thingsOf(outcome?.result))) if (!watch.docs.has(uri) && at >= started - 1000) watch.docs.set(uri, undefined);
+      await soon(changes.note(watch, name, args, fine ? outcome?.result ?? null : null, { ...who, ok: fine, error: outcome?.error ?? '', ms: Date.now() - started }));
+    } catch (error) { if (watch) changes.drop(watch); told(error); }
+  }
+}
+
+/** An agent read something: its next write may name only a part of it. */
+export const looked = (name: string, args: Json, session: string): void => { proposalsEngine().changes.looked(name, args, session); };
 
 /** A proposal the window has written: opened, filled and handed over in one go, or not at all. */
 async function makeWhole(made: Engine, request: Extract<ProposalRequest, { op: 'make' }>): Promise<Json> {

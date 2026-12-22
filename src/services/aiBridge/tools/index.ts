@@ -764,6 +764,7 @@ export const INTERNAL_HANDLERS: Record<string, ToolHandler> = {
   __family_preview: async (args) => (await import('@/services/familyMaterials/preview')).familyPreview(String(args.kind), String(args.id)),
   __family_material: async (args) => (await import('@/services/familyMaterials/material')).familyMaterial(String(args.kind), String(args.id), String(args.type), typeof args.locator === 'string' ? args.locator : null),
   // The family's proposals about this app's things (electron/aibridge/familyProposals.ts).
+  __proposal_things: async (args) => (await import('@/services/proposals/documents')).proposalThings(Array.isArray(args.ids) ? args.ids.map(String) : []),
   __proposal_load: async (args) => (await import('@/services/proposals/documents')).loadProposalDocument(String(args.kind), String(args.id)),
   __proposal_apply: async (args) => (await import('@/services/proposals/documents')).applyProposalChange(String(args.kind), String(args.id), args.parts as string[], args.value, args.remove === true),
   __proposal_propose: async (args) => (await import('@/services/proposals/documents')).proposeFromCall(String(args.name), args.args as ToolArgs),
