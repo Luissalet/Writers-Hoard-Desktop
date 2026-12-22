@@ -57,6 +57,7 @@ const refs:Record<string,Record<string,string>>={
   enrichmentRuns:{entryId:'codexEntries',citationId:'citations','createdCitationIds.*':'citations'},betaResponses:{packageId:'betaPackages'},betaComments:{responseId:'betaResponses',packageId:'betaPackages',writingId:'writings'},
   rehearsals:{writingId:'writings',eraId:'era','setup.roles.*.characterId':'codexEntries','takes.*.head':'rehearsalBeats','takes.*.out.*':'rehearsalBeats','draft.paragraphs.*.beats.*':'rehearsalBeats','draft.versions.*.paragraphs.*.beats.*':'rehearsalBeats'},
   rehearsalBeats:{rehearsalId:'rehearsals',parent:'rehearsalBeats',keep:'rehearsalBeats'},
+  betaReadings:{readerId:'betaReaders',writingId:'writings',before:'betaReadings'},betaTalks:{readerId:'betaReaders',writingId:'writings','quotes.*.writingId':'writings'},
   localMediaAssets:{'linkedEntryIds.*':'codexEntries'},genealogyLinks:{from:'codexEntries',to:'codexEntries',linkId:'genealogy-link'},
 };
 const richFields:Record<string,string[]>={codexEntries:['content'],writings:['content'],writingSnapshots:['content'],boardNodes:['richContent'],diaryEntries:['content'],biographyFacts:['content'],snapshots:['htmlContent']};
@@ -134,6 +135,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     for(const[path,target]of Object.entries(refs[table]??{}))at(value,path.split('.'),id=>typeof id==='string'&&id?remap(id,target):id);
     for(const field of richFields[table]??[])if(typeof value[field]==='string')value[field]=rich(value[field]);
     if(table==='writings'){if(typeof input.manuscriptId==='string')value.manuscriptId=remap(input.manuscriptId,'manuscript');value.manuscriptSource=cloneManuscriptWritingSource(input.manuscriptSource as Writing['manuscriptSource'],remap);value.toolDock=remapToolDockLayout(input.toolDock as Writing['toolDock'],remap,richProse);}
+    if(table.startsWith('betaRea')||table==='betaTalks'){if(typeof input.manuscriptId==='string'&&input.manuscriptId!=='main')value.manuscriptId=remap(input.manuscriptId,'manuscript');if(typeof input.sceneId==='string')value.sceneId=input.sceneId.replace(String(input.writingId),String(value.writingId));}
     if(table==='publishingProfiles'&&input.writingScope){const scope=writingSelection(input.writingScope);value.writingScope=scope.kind==='manuscript'&&scope.id!=='main'?{kind:'manuscript',id:remap(scope.id,'manuscript')}:scope;}
     if(table==='manuscriptSources')value=cloneManuscriptSource(input as unknown as ManuscriptSourceRow,targetProjectId,remap) as unknown as Row;
     if(table==='worldMaps')value=remapImportedWorldMap(input as unknown as WorldMap,targetProjectId,remap,codexIds,eventIds,mediaIds) as unknown as Row;

@@ -25,6 +25,10 @@ const betaReadingEngine: EngineDefinition = {
     betaPackages: 'id, projectId, version, createdAt',
     betaResponses: 'id, projectId, packageId, reader',
     betaComments: 'id, projectId, writingId, packageId, responseId, createdAt',
+    betaReaders: 'id, projectId, [projectId+manuscriptId]',
+    betaReadings: 'id, projectId, readerId, writingId, [projectId+manuscriptId]',
+    betaTalks: 'id, projectId, readerId, [projectId+manuscriptId]',
+    betaReadingStates: 'id, projectId, [projectId+manuscriptId]',
   },
   component: BetaReadingEngine,
 };
@@ -35,7 +39,7 @@ registerEngine(betaReadingEngine);
 // scoped by projectId and holds only text, ids and numbers.
 registerBackupStrategy(makeSimpleBackupStrategy({
   engineId: 'beta-reading',
-  tables: ['betaPackages', 'betaResponses', 'betaComments'],
+  tables: ['betaPackages', 'betaResponses', 'betaComments', 'betaReaders', 'betaReadings', 'betaTalks', 'betaReadingStates'],
 }));
 
 export { betaReadingEngine };

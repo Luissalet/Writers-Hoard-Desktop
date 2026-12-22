@@ -92,8 +92,10 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
   }));
   const readersOf = (sceneId: string) => unique(reads.filter(({ step }) => step.scene.id === sceneId).map(({ reader }) => reader.id));
   const size = group_.length, out: Finding[] = [];
+  /** A scene by its first words: they stay when chapters change place. */
+  const opening = (order: number) => foldName(book.scenes[order].paragraphs[0].text.split(/\s+/).slice(0, 8).join(' '));
   const add = (kind: FindingKind, place: Place, readers: string[], key: string, rest: Partial<Finding> & { weight: number }) => {
-    out.push({ kind, place, readers: unique(readers), others: readersOf(place.sceneId).filter((id) => !readers.includes(id)), voices: [], ...rest, id: `${kind}:${hashText(`${place.writingId}|${key}`)}` });
+    out.push({ kind, place, readers: unique(readers), others: readersOf(place.sceneId).filter((id) => !readers.includes(id)), voices: [], ...rest, id: `${kind}:${hashText(key)}` });
   };
   const share = (n: number) => n / Math.max(1, size);
 
@@ -101,7 +103,7 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
   const lost = reads.flatMap(({ step, voice }) => step.entry!.note.lost.map((mark) => voice(mark, mark.text))).filter(({ paragraph }) => paragraph >= 0);
   for (const cluster of group(lost, (a, b) => near(a, b, 1))) {
     const readers = unique(cluster.map(({ readerId }) => readerId)), place = centre(cluster);
-    add('lost', place, readers, foldName(place.quote || `${place.sceneId}:${place.paragraph}`), { voices: cluster, weight: share(readers.length) });
+    add('lost', place, readers, foldName(place.quote) || `${opening(place.order)}:${place.paragraph - book.scenes[place.order].paragraphs[0].index}`, { voices: cluster, weight: share(readers.length) });
   }
 
   // Skipped: the stretch most eyes slid over.
@@ -127,7 +129,7 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
     const spot: Spot = cold ?? (last ? { paragraph: last.to, quote: '' } : { paragraph: end.index, quote: '' });
     const same = out.find(({ kind, place }) => kind === 'left' && place.sceneId === step.scene.id), said = read.voice(spot, note.why || cold?.text || '');
     if (same) { same.readers.push(progress.reader.id); same.others = same.others.filter((id) => id !== progress.reader.id); same.voices.push(said); same.weight = share(same.readers.length); }
-    else add('left', read.place(spot), [progress.reader.id], step.scene.id, { voices: [said], weight: share(1) });
+    else add('left', read.place(spot), [progress.reader.id], opening(step.scene.order), { voices: [said], weight: share(1) });
   }
 
   // What the names do to them: taken for one another, or a name with nobody behind.
@@ -160,7 +162,7 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
     const readers = unique(cluster.map(({ readerId }) => readerId)), place = centre(cluster);
     // Only the one who forgets everything has forgotten: that says more of them than of the book.
     if (readers.length < 2 && size > 2 && group_.find(({ reader }) => reader.id === readers[0])!.reader.memory < 3 && !cluster.some(({ text }) => text)) continue;
-    add('forgot', place, readers, `${place.sceneId}|${foldName(cluster[0].names[0])}`, { voices: cluster.filter(({ text }) => text).map(plain), names: cluster[0].names, weight: share(readers.length) });
+    add('forgot', place, readers, `${opening(place.order)}|${foldName(cluster[0].names[0])}`, { voices: cluster.filter(({ text }) => text).map(plain), names: cluster[0].names, weight: share(readers.length) });
   }
 
   // Seen coming: a guess that came true, made well before.
@@ -183,7 +185,7 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
     const readers = unique(early.map(({ readerId }) => readerId)), turn = centre(cluster.map((row) => row.turn));
     const against = reads.filter(({ reader, step }) => step.scene.id === turn.sceneId && !readers.includes(reader.id)).flatMap(({ step, voice }) => step.entry!.note.felt.filter(({ tone }) => tone === 'surprised').slice(0, 1).map((mark) => voice(mark, mark.text)));
     const clues = early.map((row): Clue => ({ ...plain(row), sure: row.sure, scenes: row.scenes, words: row.words })).sort((a, b) => a.order - b.order || a.paragraph - b.paragraph);
-    add('twist', turn, readers, `${foldName(turn.quote) || turn.sceneId}`, { clues, against, voices: [], weight: share(readers.length) * (1 + 0.1 * Math.max(...early.map(({ sure }) => sure))) });
+    add('twist', turn, readers, foldName(turn.quote) || opening(turn.order), { clues, against, voices: [], weight: share(readers.length) * (1 + 0.1 * Math.max(...early.map(({ sure }) => sure))) });
   }
 
   // Promised and never paid.
@@ -220,13 +222,13 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
     const pairs = cold.flatMap((c) => warm.filter((w) => w.readerId !== c.readerId && near(c, w, 1)).map((w) => [c, w] as const));
     if (pairs.length) {
       const place = centre(pairs.map(([c]) => c)), voices = unique(pairs.map(([c]) => c.readerId)).map((readerId) => pairs.find(([c]) => c.readerId === readerId)![0]), against = unique(pairs.map(([, w]) => w.readerId)).map((readerId) => pairs.find(([, w]) => w.readerId === readerId)![1]);
-      add('split', place, voices.map(({ readerId }) => readerId), foldName(place.quote || `${id}:${place.paragraph}`), { voices, against, others: against.map(({ readerId }) => readerId), weight: share(voices.length + against.length) * 0.8 });
+      add('split', place, voices.map(({ readerId }) => readerId), foldName(place.quote) || opening(order), { voices, against, others: against.map(({ readerId }) => readerId), weight: share(voices.length + against.length) * 0.8 });
       continue;
     }
     const out_ = here.filter(({ step }) => ['stop', 'drags'].includes(step.entry!.note.pull)), in_ = here.filter(({ step }) => ['wants', 'hooked'].includes(step.entry!.note.pull));
     if (!out_.length || !in_.length) continue;
     const start = { paragraph: book.scenes[order].paragraphs[0].index, quote: '' }, say = (row: Read) => row.voice(start, row.step.entry!.note.why);
-    add('split', out_[0].place(start), out_.map(({ reader }) => reader.id), `${id}|pull`, { voices: out_.map(say).filter(({ text }) => text), against: in_.map(say).filter(({ text }) => text), others: in_.map(({ reader }) => reader.id), weight: share(out_.length + in_.length) * 0.6 });
+    add('split', out_[0].place(start), out_.map(({ reader }) => reader.id), `${opening(order)}|pull`, { voices: out_.map(say).filter(({ text }) => text), against: in_.map(say).filter(({ text }) => text), others: in_.map(({ reader }) => reader.id), weight: share(out_.length + in_.length) * 0.6 });
   }
 
   // Whom they stopped believing, and since when.

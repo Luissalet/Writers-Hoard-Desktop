@@ -68,7 +68,7 @@ const ENGINE_TABLES: Readonly<Record<string, readonly string[]>> = {
   diary: ['diaryEntries'],
   gallery: ['imageCollections', 'inspirationImages'],
   'image-studio': ['visualRefs', 'imageRecipes', 'inspirationImages'],
-  'beta-reading': ['betaPackages', 'betaResponses', 'betaComments'],
+  'beta-reading': ['betaPackages', 'betaResponses', 'betaComments', 'betaReaders', 'betaReadings', 'betaTalks', 'betaReadingStates'],
   inquiry: ['inquiryCases', 'inquiryClaims', 'inquiryHypotheses', 'inquiryRatings', 'enrichmentRuns'],
   links: ['snapshots'],
   maps: ['worldMaps', 'mapPins'],
@@ -392,6 +392,14 @@ const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
     { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
     { label: 'responseId', values: one('responseId'), targets: fixed('betaResponses'), contained: true },
     { label: 'packageId', values: one('packageId'), targets: fixed('betaPackages'), contained: false },
+  ],
+  betaReadings: [
+    { label: 'readerId', values: one('readerId'), targets: fixed('betaReaders'), contained: true },
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+  ],
+  betaTalks: [
+    { label: 'readerId', values: one('readerId'), targets: fixed('betaReaders'), contained: true },
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
   ],
   enrichmentRuns: [
     { label: 'entryId', values: one('entryId'), targets: fixed('codexEntries'), contained: false },

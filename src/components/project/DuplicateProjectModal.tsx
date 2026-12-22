@@ -19,6 +19,7 @@ export default function DuplicateProjectModal({project,onClose,onOpen}:{project:
   [es?'Tableros e imágenes':'Boards and images',['boards','boardNodes','boardEdges','boardLayers','boardViews','imageCollections','inspirationImages','storyboards','storyboardPanels','storyboardConnectors']],
   [es?'Historial y recuperación':'History and recovery',['writingSnapshots','documentHistory','documentArchives','worldEraVariants','worldEraAssets','manuscriptSources']],
   [es?'Comentarios y respuestas':'Comments and replies',['annotations','annotationReferences','betaComments','betaResponses']],
+  [es?'Lectores y sus notas':'Readers and their notes',['betaReaders','betaReadings','betaTalks']],
  ];
  return <Modal open onClose={onClose} title={es?'Duplicar proyecto':'Duplicate project'} busy={busy} initialFocusRef={nameRef}>
   <div className="space-y-5" data-testid="project-duplicate-modal">

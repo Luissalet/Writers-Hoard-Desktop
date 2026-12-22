@@ -68,6 +68,7 @@ import type {
   InquiryRating,
 } from '@/engines/inquiry/types';
 import type { BetaCommentRow, BetaPackageRow, BetaResponseRow } from '@/services/betaReading/types';
+import type { Reader, ReaderTalk, ReadersState, ReadingEntry } from '@/services/readers/types';
 import type { ReferencePinRow } from '@/services/codexReference/pins';
 import type { Rehearsal } from '@/engines/writings/rehearsal/types';
 import type { BeatRow } from '@/services/rehearsal/store';
@@ -76,7 +77,7 @@ import { migrateLegacyBoards } from './legacyBoardMigration';
 import { migrateGenealogyLinkV36toV37 } from '@/engines/genealogy/genealogyStore';
 
 /** Single source of truth for migration and compatibility tests. */
-export const CURRENT_DB_VERSION = 47;
+export const CURRENT_DB_VERSION = 48;
 
 export class WritersHoardDB extends Dexie {
   localToolPackages!: Table<import('@/engines/local/runtimeTypes').LocalRuntimePackageRow>;
@@ -164,6 +165,10 @@ export class WritersHoardDB extends Dexie {
   betaPackages!: Table<BetaPackageRow>;
   betaResponses!: Table<BetaResponseRow>;
   betaComments!: Table<BetaCommentRow>;
+  betaReaders!: Table<Reader>;
+  betaReadings!: Table<ReadingEntry>;
+  betaTalks!: Table<ReaderTalk>;
+  betaReadingStates!: Table<ReadersState>;
   referencePins!: Table<ReferencePinRow>;
   rehearsals!: Table<Rehearsal>;
   rehearsalBeats!: Table<BeatRow>;
@@ -1057,6 +1062,15 @@ export class WritersHoardDB extends Dexie {
     this.version(47).stores({
       rehearsals: 'id, projectId, writingId, updatedAt',
       rehearsalBeats: 'id, projectId, rehearsalId',
+    });
+    // v48: readers who go through the book in order without knowing the end: who
+    // they are, one row per scene each has read, what they were asked and what the
+    // author has put away. Additive: nothing existing is read or rewritten.
+    this.version(48).stores({
+      betaReaders: 'id, projectId, [projectId+manuscriptId]',
+      betaReadings: 'id, projectId, readerId, writingId, [projectId+manuscriptId]',
+      betaTalks: 'id, projectId, readerId, [projectId+manuscriptId]',
+      betaReadingStates: 'id, projectId, [projectId+manuscriptId]',
     });
 
     installDocumentHistory(this);
