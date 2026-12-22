@@ -18,6 +18,7 @@ div:has(> .wp) { padding: 0 !important; overflow: hidden; container: wp / inline
 
 /* A new game */
 .wp-form { display: flex; width: 340px; flex: none; flex-direction: column; border-right: 1px solid var(--hoard-linea); background: var(--hoard-alza); }
+.wp-form .h-aviso { margin-top: 10px; }
 .wp-form > .wp-pad { flex: 1; overflow: auto; }
 .wp-form .h-dato { grid-template-columns: 84px 1fr; }
 .wp-form .h-dato + .h-dato, .wp-wish { margin-top: 6px; }

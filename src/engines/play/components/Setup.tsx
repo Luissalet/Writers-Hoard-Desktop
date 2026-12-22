@@ -66,7 +66,7 @@ export default function Setup({ projectId, asHero, after, onClose }: { projectId
         <label className="h-dato"><span>{t('play.new.when')}</span><select className="h-sel" value={moment} onChange={(event) => setMoment(event.target.value)}><option value="any">{t('play.new.anywhen')}</option>{moments.map((row) => <option key={row.id ?? 'start'} value={row.id ?? 'start'}>{row.id ? fill(t('play.new.after'), { title: row.label }) : t('play.new.before')}</option>)}</select></label>
         <div className="h-dato"><span>{t('play.new.length')}</span><div className="h-seg" role="group" aria-label={t('play.new.length')}>{LENGTHS.map((value) => <button key={value} type="button" aria-pressed={pages === value} onClick={() => setPages(value)}>{t(`play.new.length${value}`)}</button>)}</div></div>
         <label className="wp-wish"><span>{t('play.new.wish')}</span><textarea className="h-campo" rows={3} value={wish} placeholder={t('play.new.wishHint')} onChange={(event) => setWish(event.target.value)} /></label>
-        {error && <p className="h-error" role="alert">{t(`play.error.${error}`)}</p>}
+        {error && <div className="h-aviso" role="alert"><span className="h-crece">{t(`play.error.${error}`)}</span>{error === 'no-model' && <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => navigate('/settings/ai')}>{t('play.error.settings')}</button>}</div>}
       </div>
       <div className="wp-foot">
         <button type="submit" className={premises ? 'h-btn' : 'h-btn h-btn-1'} disabled={busy || Boolean(preparing) || !people}>{t(premises ? 'play.new.others' : 'play.new.propose')}</button>

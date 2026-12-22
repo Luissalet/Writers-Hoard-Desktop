@@ -159,7 +159,7 @@ const en: Record<string, string> = {
   'play.take.note': 'Note',
   'play.error.nothing': 'Nothing new comes out of those pages.',
 
-  'play.error.no-model': 'No model is answering. Start the Hub or choose one in AI settings.',
+  'play.error.no-model': 'No model is running right now. Turn one on in the Hub, or choose another in the AI settings.',
   'play.error.model': 'The model gave no usable answer. What you wrote is still below.',
   'play.error.empty': 'Nothing came back. Try again.',
   'play.error.no-people': 'This project has no characters. Create one in the Codex.',

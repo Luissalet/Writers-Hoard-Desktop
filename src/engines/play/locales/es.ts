@@ -159,7 +159,7 @@ const es: Record<string, string> = {
   'play.take.note': 'Nota',
   'play.error.nothing': 'De esas páginas no sale nada nuevo.',
 
-  'play.error.no-model': 'No contesta ningún modelo. Enciende el Hub o elige uno en los ajustes de IA.',
+  'play.error.no-model': 'Ahora no hay ningún modelo en marcha. Se enciende en el Hub, o se elige otro en los ajustes de IA.',
   'play.error.model': 'El modelo no ha dado una respuesta que sirva. Lo que escribiste sigue abajo.',
   'play.error.empty': 'No ha llegado nada. Prueba otra vez.',
   'play.error.no-people': 'Este proyecto no tiene personajes. Crea uno en el Codex.',
