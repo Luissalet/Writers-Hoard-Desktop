@@ -58,6 +58,13 @@ function asLines(text: string): string {
   return row ? Object.entries(row).map(([key, value]) => `${key.replace(/_/g, ' ')}: ${textOf(value)}`).join('\n') : text;
 }
 
+/** The assistant declining, which is nobody's line. */
+export const declines = (answer: string): boolean => {
+  const text = fold(answer.trim().slice(0, 220));
+  return /^\W*(?:lo siento|lo lamento|lamento|disculpa|perdona|i'?m sorry|i am sorry|sorry|i apologi[sz]e)[,.\s]+(?:pero |but )?(?:no puedo|no me es posible|i can'?t|i cannot|i'?m (?:not able|unable) to) (?:ayudar(?:te|le)? con|continuar con|seguir con|escribir|generar|cumplir|crear|help|assist|continue|write|create|comply|fulfil)(?!\p{L})/u.test(text)
+    || /^\W*(?:no puedo|i can'?t|i cannot) (?:\p{L}+ ){1,3}(?:esta|esa|este|ese|this|that|your) (?:peticion|solicitud|contenido|escena|conversacion|request|content|scene|conversation)(?!\p{L})/u.test(text);
+};
+
 export function readReaction(answer: string, name: string, lang?: Lang): Reaction | null {
   const raw: Partial<Raw> = {};
   let current: keyof Raw | null = null, whom = '';

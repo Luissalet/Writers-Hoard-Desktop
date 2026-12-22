@@ -31,8 +31,18 @@ export async function rehearsalModel(projectId: string): Promise<RehearsalModel>
   try { info = await getJudgeRouteInfo(projectId); } catch { throw new RehearsalModelError('no-route', 'There is no text model for this project.'); }
   if (info.locality === 'remote' && !info.remoteConsentPolicy && !allowed.has(projectId)) throw new RehearsalModelError('remote', info.connectionName);
   const model = useAiRuntimeStore.getState().modelsByConnection[info.route.connectionId]?.models.find(({ id }) => id === info.route.modelId);
-  return { name: model?.label ?? info.route.modelId, ask: askThrough(info.route), ...(info.route.connectionId === BUILTIN_HUB_ID ? { drafts: 2 } : {}) };
+  return { name: model?.label ?? info.route.modelId, ask: patient(askThrough(info.route)), ...(info.route.connectionId === BUILTIN_HUB_ID ? { drafts: 2 } : {}) };
 }
+
+/** A call that breaks halfway is asked once more; one that nobody can answer is not. */
+const patient = (ask: Ask): Ask => async (messages, options) => {
+  try { return await ask(messages, options); } catch (error) {
+    if (options.signal?.aborted || !(error instanceof RehearsalModelError) || error.code !== 'failed') throw error;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    if (options.signal?.aborted) throw new DOMException('Rehearsal stopped', 'AbortError');
+    return ask(messages, options);
+  }
+};
 
 const askThrough = (route: AiRouteSelection): Ask => (messages, { kind, temperature, maxTokens, signal }) => new Promise<string>((resolve, reject) => {
   let text = '', settled = false;

@@ -2,7 +2,7 @@
 // cuts in, when it ends. The model is a function that is handed in, so the same
 // scene runs in the app, in a test or from a script against a real server.
 import { cardOf, deal, moodOf, MOVES, type Card } from './cards';
-import { byName, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
+import { byName, declines, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
 import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
 import { askAgain, mustRepeat, readTurn, trim } from './reader';
 import { theirs } from './likeness';
@@ -82,8 +82,9 @@ async function call(setup: Setup, path: readonly Beat[], role: Role, order: Orde
     reaction = readReaction(raw, role.name, setup.lang);
   }
   if (!reaction) {
-    const { says } = onlySpeech(raw.split('\n').filter(Boolean).at(-1) ?? '', role.name);
-    if (!says) throw new RehearsalError('model', setup.lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
+    const { says } = onlySpeech(declines(raw) ? '' : raw.split('\n').filter(Boolean).at(-1) ?? '', role.name);
+    // Without its lines it may still be a line; not somebody else's.
+    if (!says || /^\p{Lu}[\p{L} .]{1,30}:\s/u.test(says)) throw new RehearsalError('model', setup.lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
     reaction = { says: says.slice(0, 300), does: '' };
   }
   return { messages, raw, reaction };
@@ -116,14 +117,15 @@ async function insist(setup: Setup, path: readonly Beat[], first: Answer, order:
     returned.push({ says: answer.reaction.says, does: answer.reaction.does, faults: reading.faults.map(({ id, quote }) => ({ id, quote })) });
     craft.watch?.({ type: 'returned', role: role.id, faults: reading.faults.map(({ id }) => id) });
     const messages = againMessages(first.messages, answer.raw, askAgain(reading.faults, lang), lang);
-    const raw = await craft.ask(messages, { kind: 'actor', temperature: HOT + 0.05 * (tries + 1), maxTokens: 420, signal: craft.signal });
+    // A second try that does not arrive leaves the first one, which was good enough to be read.
+    const raw = await craft.ask(messages, { kind: 'actor', temperature: HOT + 0.05 * (tries + 1), maxTokens: 420, signal: craft.signal }).catch((error: unknown) => { if (craft.signal?.aborted) throw error; return ''; });
     const again = readReaction(raw, role.name, setup.lang);
     if (!again) continue;
     const reaction = settled(again, first.still), next = read(reaction);
     if (next.score <= reading.score || !mustRepeat(next, tries + 1)) { answer = { ...answer, raw, reaction: { ...reaction, urge: reaction.urge ?? answer.reaction.urge } }; reading = next; }
   }
   if (reading.faults.some(({ weight }) => weight >= 2)) {
-    const cut = trim(answer.reaction, reading.faults);
+    const cut = trim(answer.reaction, reading.faults, limit);
     answer = { ...answer, reaction: { ...answer.reaction, ...cut } };
   }
   return { answer, returned };

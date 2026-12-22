@@ -22,6 +22,7 @@ export const CONTEXT_GROUPS: readonly ViceGroup[] = [
   { id: 'slip', part: 'says', name: { es: 'Sabe lo que no puede saber', en: 'Knows what it cannot know' }, ask: { es: 'Eso no te lo ha dicho nadie. Habla de lo que sabes.', en: 'Nobody told you that. Talk about what you know.' } },
   { id: 'same', part: 'does', name: { es: 'Ese gesto ya ha salido', en: 'Gesture used already' }, ask: { es: 'Ese gesto ya se ha hecho. Otro, o ninguno.', en: 'That has been done already. Another one, or none.' } },
   { id: 'prop', part: 'does', name: { es: 'No está en la sala', en: 'Not in the room' }, ask: { es: 'Eso no está en la sala. Usa lo que hay.', en: 'That is not in the room. Use what is there.' } },
+  { id: 'nothing', part: 'does', name: { es: 'Ni dice ni hace', en: 'Neither says nor does' }, ask: { es: 'Haz algo o di algo, aunque sea poco.', en: 'Do something or say something, however little.' } },
   { id: 'mine', part: 'says', name: { es: 'Palabra vetada por el autor', en: 'Word the author has banned' }, ask: { es: 'Sin esas palabras.', en: 'Without those words.' } },
 ];
 const ALL = [...GROUPS, ...CONTEXT_GROUPS];
@@ -118,6 +119,7 @@ export function readTurn(turn: { says: string; does: string }, context: ReadCont
     if (slip) add('slip', 'says', slip.words.split(', ')[0], 3);
   }
 
+  if (!says && !does) faults.push({ id: 'nothing', part: 'does', quote: '', start: 0, end: 0, weight: 3 });
   if (does) {
     const stems = meaning(does), before = path.flatMap((beat) => [beat.does ?? '', ...Object.values(beat.others ?? {}).map((row) => row.does ?? '')]).filter(Boolean).slice(-12);
     if (stems.length && before.some((old) => { const theirs = meaning(old); return jaccard(stems, theirs) >= 0.5 || (stems.length >= 2 && stems[0] === theirs[0] && stems[1] === theirs[1]); })) add('same', 'does', does, 2);
@@ -127,7 +129,7 @@ export function readTurn(turn: { says: string; does: string }, context: ReadCont
     }
     if (slipsIn(does, setup, path, roleId).some((slip) => slip.names)) add('slip', 'does', does, 3);
   }
-  if (cardOf(card)?.id === 'ramble') { const at = faults.findIndex((fault) => fault.id === 'long'); if (at >= 0) faults.splice(at, 1); }
+  if (cardOf(card)?.id === 'ramble' && wordsIn(says).length <= (context.limit ?? 55) * 2) { const at = faults.findIndex((fault) => fault.id === 'long'); if (at >= 0) faults.splice(at, 1); }
   return { faults, score: faults.reduce((sum, { weight }) => sum + weight, 0) };
 }
 
@@ -138,15 +140,15 @@ export const mustRepeat = ({ faults, score }: Reading, tries: number): boolean =
 export function askAgain(faults: readonly Fault[], lang: Setup['lang']): string {
   const seen = new Set<string>();
   const rows = [...faults].sort((a, b) => b.weight - a.weight).filter(({ id }) => !seen.has(id) && seen.add(id)).slice(0, 3);
-  return rows.map(({ id, quote }) => `- «${quote.trim()}»: ${faultGroup(id).ask[lang]}`).join('\n');
+  return rows.map(({ id, quote }) => `- ${quote.trim() ? `«${quote.trim()}»: ` : ''}${faultGroup(id).ask[lang]}`).join('\n');
 }
 
 /**
  * Last resort when it will not come out clean: cut instead of asking. The bad
  * sentence goes if something is left without it, and so does the bad gesture.
  */
-export function trim(turn: { says: string; does: string }, faults: readonly Fault[]): { says: string; does: string } {
-  const bad = faults.filter(({ weight }) => weight >= 2);
+export function trim(turn: { says: string; does: string }, faults: readonly Fault[], limit = 0): { says: string; does: string } {
+  const bad = faults.filter(({ id, weight }) => weight >= 2 && id !== 'long');
   let { says } = turn;
   if (bad.some(({ part }) => part === 'says')) {
     const parts = sentences(says);
@@ -157,6 +159,14 @@ export function trim(turn: { says: string; does: string }, faults: readonly Faul
       return !bad.some((fault) => fault.part === 'says' && fault.start < end && fault.end > start);
     });
     if (kept.length && kept.length < parts.length) says = kept.join(' ');
+  }
+  // Somebody who goes on and on is cut where a sentence ends, or a clause when it never does.
+  if (limit && faults.some(({ id, weight }) => id === 'long' && weight >= 2)) {
+    const most = Math.round(limit * 1.5) + 4, parts = sentences(says);
+    let count = 0;
+    const kept = parts.filter((sentence, k) => { count += wordsIn(sentence).length; return !k || count <= most; });
+    says = kept.join(' ');
+    if (wordsIn(says).length > most * 1.6) { const cut = says.split(/\s+/).slice(0, most).join(' '), clause = cut.search(/[,;:][^,;:]*$/); says = `${(clause > cut.length * 0.4 ? cut.slice(0, clause) : cut).replace(/[,;:]$/, '')}.`; }
   }
   // Of two movements the good one stays.
   let from = 0;

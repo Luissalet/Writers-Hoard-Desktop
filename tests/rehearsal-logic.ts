@@ -8,7 +8,7 @@ import { theirs } from '../src/engines/writings/rehearsal/likeness';
 import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/measure';
 import { habitsOf, narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
 import { fromOutside } from '../src/engines/writings/rehearsal/outside';
-import { onlySpeech, readObject, readReaction } from '../src/engines/writings/rehearsal/parse';
+import { declines, onlySpeech, readObject, readReaction } from '../src/engines/writings/rehearsal/parse';
 import { actorMessages, type Message } from '../src/engines/writings/rehearsal/prompts';
 import { askAgain, mustRepeat, readTurn, trim } from '../src/engines/writings/rehearsal/reader';
 import { styleOf, tellerOf } from '../src/engines/writings/rehearsal/style';
@@ -94,6 +94,7 @@ export function testParsing(): string {
   assert.deepEqual(readReaction('{"NOTO": "x", "ME GUARDO": "y", "BUSCO": "apretar", "GANAS": 6, "SE VE": "cierra la puerta", "SE OYE": "Pasa."}', 'Marta', 'es'), { says: 'Pasa.', does: 'cierra la puerta', noticed: 'x', kept: 'y', move: 'apretar', urge: 6 });
   assert.equal(readReaction('NOTO: x ME GUARDO: y BUSCO: z GANAS: 5 SE VE: nada SE OYE: Pasa, anda.', 'Marta', 'es')?.says, 'Pasa, anda.');
   assert.equal(readReaction(`${line('«Pasa.»')}\n\nJulio: Gracias.\n[Fin]`, 'Marta', 'es')?.says, 'Pasa.', 'the other one\'s line is not theirs to write');
+  assert.ok(declines('Lo siento, no puedo continuar con esa petición.') && declines("I'm sorry, but I can't help with that.") && !declines('No puedo ayudarte hasta el jueves.') && !declines('Lo siento, no puedo quedarme.'), 'the assistant declining is nobody\'s line');
   // «I» of their own hands is told from outside.
   for (const [own, told] of [['Cojo el vaso y lo dejo en el fregadero', 'Coge el vaso y lo deja en el fregadero'], ['Me siento, cruzo los pies', 'Se sienta, cruza los pies'], ['Me pongo mi abrigo', 'Se pone su abrigo'], ['No me muevo', 'No se mueve'], ['Sirvo agua y vino', 'Sirve agua y vino'], ['Sentado en la silla, pelo una patata', 'Sentado en la silla, pela una patata'], ['cierra el grifo', 'cierra el grifo'], ['Uno de los vasos cae', 'Uno de los vasos cae']]) assert.equal(fromOutside(own, 'es'), told);
   assert.equal(fromOutside('I pick up the cup and put it in my sink', 'en'), 'picks up the cup and puts it in their sink');
@@ -190,6 +191,30 @@ export async function testDrafts(): Promise<string> {
   return 'drafts: the best of several ways is played and the other good ones are kept';
 }
 
+/** A model at its worst: nothing, refusals, half an object, endless lines, calls that break. The scene goes on or says why it stops. */
+export async function testMess(): Promise<string> {
+  let turns = 0, stopped = 0, most = 0;
+  for (let seed = 1; seed <= 80; seed++) {
+    const r = randomFrom(seed), some = <T>(...list: T[]): T => list[Math.floor(r() * list.length)], text = (count: number) => Array.from({ length: count }, () => some('silla', 'pan', 'martes', 'doce', 'agua', 'papel', 'mano', 'puerta')).join(' ');
+    const mess = craft(async (_, { kind }) => {
+      if (r() < 0.02) throw new Error('502');
+      if (kind === 'director') return some('no sé', '{"tension": "alta", "sala": "la cocina", "corta": "true"}', `{"tension": 40, "cartas": {"Julio": "inventada"}, "corta": true, "ultimo": 99}`);
+      if (kind === 'pick') return some('', 'La 7', '**2**');
+      return some('', 'Lo siento, no puedo continuar con esa petición.', `{"SE OYE": "${text(4)}"`, line('', ''), line(text(200), text(60)), `Marta: ${text(5)}`, ...Array.from({ length: 6 }, () => line(`${text(3 + Math.floor(r() * 8))}.`, some('nada', `Cojo ${text(2)}`))));
+    }, seed, { drafts: seed % 3, pick: seed % 2 === 0 });
+    try {
+      for await (const step of play(setup(), [], mess, { turns: 12 })) if (step.type === 'beats') for (const { kind, says = '', does = '' } of step.beats) {
+        if (kind !== 'turn') continue;
+        turns++; most = Math.max(most, says.split(' ').length);
+        assert.ok(!/SE (?:VE|OYE)|NOTO|[{}]|Lo siento, no puedo|Marta:/.test(`${says} ${does}`), `a scrap got in: ${says} | ${does}`);
+        assert.ok(!/^Cojo/.test(does), does);
+      }
+    } catch (error) { stopped++; assert.ok(/502|nada que se pueda usar/.test((error as Error).message), (error as Error).stack); }
+  }
+  assert.ok(turns > 400 && most <= 130, `${turns} turns, ${most} words at most`);
+  return `mess: ${turns} turns out of answers nobody would want, ${stopped} of 80 scenes stopped saying why`;
+}
+
 export async function testDirector(): Promise<string> {
   const s = setup(), beats = Array.from({ length: 12 }, (_, k) => turn(`t${k}`, k ? `t${k - 1}` : null, k % 2 ? 'j' : 'm', `Línea ${k}.`));
   const answer = '{"tension": 8, "sala": {"Julio": "en la puerta, con la maleta"}, "vueltas": true, "cartas": {}, "corta": true, "ultimo": 11, "motivo": "ya ha firmado"}';
@@ -225,6 +250,7 @@ export async function testNarration(): Promise<string> {
   const habit = 'No era rabia, era cansancio.';
   assert.ok(ids(habit).some((id) => id.startsWith('prose:')), 'the family\'s list for novels reads the pages too');
   assert.ok(!readParagraph(habit, { ...context, habits: habitsOf([`${author}\n${habit}`], 'es') }).some(({ id }) => id.startsWith('prose:')), 'what the author does is not a fault');
+  assert.deepEqual(readPages('Lo siento, no puedo escribir esa escena.', kept), []);
   const pages = readPages('Marta dejó las llaves en el frutero. [1]\n\n—¿Has cenado?\n— Hay tortilla de ayer en la nevera. [2]', kept);
   assert.deepEqual(pages.map(({ text, beats }) => [text, beats?.join()]), [['Marta dejó las llaves en el frutero.', 'a'], ['—¿Has cenado?', undefined], ['—Hay tortilla de ayer en la nevera.', 'b']]);
   assert.deepEqual(readPages('Aquí tienes la escena:\n\nMarta dejó **las llaves** en el frutero. [1]\n\n¿Quieres que la alargue?', kept).map(({ text }) => text), ['Marta dejó las llaves en el frutero.'], 'what the assistant says to the author is not a page');
@@ -240,5 +266,5 @@ export async function testNarration(): Promise<string> {
 }
 
 export async function runRehearsalLogicTests(): Promise<string[]> {
-  return [testWall(), testReader(), testStock(), testParsing(), await testScene(), await testTakes(), await testDrafts(), await testDirector(), await testOpening(), await testNarration()];
+  return [testWall(), testReader(), testStock(), testParsing(), await testScene(), await testTakes(), await testDrafts(), await testMess(), await testDirector(), await testOpening(), await testNarration()];
 }

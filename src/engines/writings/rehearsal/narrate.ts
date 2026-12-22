@@ -2,6 +2,7 @@
 // is checked line by line: no line nobody said, nothing from a head that is not
 // the teller's, none of the tired phrases. A paragraph that fails is done again.
 import { splitParagraph } from '../voice/dialogue';
+import { declines } from './parse';
 import type { Craft } from './engine';
 import { RehearsalError } from './engine';
 import { mendMessages, narratorMessages, type Message, type Telling } from './prompts';
@@ -99,6 +100,7 @@ const ASIDE = /^(?:aqui (?:tienes|va|esta)|claro|por supuesto|here(?:'s| is| you
 
 /** The paragraphs of an answer, and the turns each one says it tells. */
 export function readPages(answer: string, kept: readonly Beat[]): DraftParagraph[] {
+  if (declines(answer)) return [];
   const shown = kept.filter((beat) => !['cut', 'note', 'goal'].includes(beat.kind));
   const text = answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '').replace(/(\*{1,3})(?=\S)([^*\n]+?)\1/g, '$2').trim();
   const rows = text.split(/\n\s*\n/).flatMap((block) => block.split(/\n(?=\s*[—–-]\s*\S)/)).map((block) => block.replace(/\s*\n\s*/g, ' ').trim()).filter((block) => /\p{L}/u.test(block) && !/^#+\s/.test(block)).filter((block, index, all) => all.length < 2 || (index && index < all.length - 1) || !ASIDE.test(fold(block)));
