@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { TrendingUp, Plus, Trash2, ArrowLeft, ChevronDown, ChevronRight, Sparkles, GripVertical, MessageSquare, ListTree } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, GripVertical, ListTree, MessageSquare, Plus, Sparkles, Trash2, TrendingUp } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -37,6 +37,7 @@ import { generateId } from '@/utils/idGenerator';
 import { useCodexEntries } from '@/engines/codex/hooks';
 import { createBeat } from '../operations';
 import { arcBeatLinks, type ArcBeatLink, type ArcBeatLinkCatalog } from '../beatLinks';
+import './arcs.css';
 
 // ---------------------------------------------------------------------------
 // CharacterArcEngine
@@ -98,18 +99,9 @@ export default function CharacterArcEngine({ projectId }: EngineComponentProps) 
   // List view
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-serif font-semibold text-text-primary flex items-center gap-2">
-          <TrendingUp size={15} className="text-accent-gold" />
-          {t('characterArc.title')}
-        </h2>
-        <button
-          onClick={() => setShowNew(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-accent-gold/10 text-accent-gold rounded-lg hover:bg-accent-gold/20 transition"
-        >
-          <Plus size={14} />
-          {t('characterArc.newArc')}
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-text-primary">{t('characterArc.title')}</h2>
+        <button type="button" onClick={() => setShowNew(true)} className="h-btn h-btn-1"><Plus size={14} aria-hidden="true" />{t('characterArc.newArc')}</button>
       </div>
 
       {showNew && (
@@ -133,7 +125,7 @@ export default function CharacterArcEngine({ projectId }: EngineComponentProps) 
           action={{ label: t('characterArc.newArc'), onClick: () => setShowNew(true) }}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="wh-arcs">
           {arcs.map((arc) => (
             <ArcCard
               key={arc.id}
@@ -169,34 +161,18 @@ function ArcCard({ arc, onOpen, onDelete }: { arc: CharacterArc; onOpen: () => v
   const { t } = useTranslation();
   const status = ARC_STATUS_CONFIG[arc.status];
   return (
-    <div className="group relative rounded-xl border-2 border-border bg-elevated hover:border-accent-gold/40 transition p-4 cursor-pointer">
-      <button onClick={onOpen} className="w-full text-left space-y-2">
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-serif font-semibold text-text-primary truncate">{arc.title}</h3>
-            {arc.characterName && (
-              <p className="text-xs text-text-dim truncate">{arc.characterName}</p>
-            )}
-          </div>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap ${status.color}`}>
-            {t(status.labelKey)}
-          </span>
-        </div>
-        {arc.summary && <p className="text-xs text-text-dim line-clamp-2">{arc.summary}</p>}
-        <div className="flex items-center gap-2 text-[10px] text-text-dim pt-1">
-          {arc.lie && <span className="px-1.5 py-0.5 rounded bg-red-500/10 text-red-400">{t('characterArc.core.lie')}</span>}
-          {arc.truth && <span className="px-1.5 py-0.5 rounded bg-green-500/10 text-green-400">{t('characterArc.core.truth')}</span>}
-          {arc.want && <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">{t('characterArc.core.want')}</span>}
-          {arc.need && <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">{t('characterArc.core.need')}</span>}
-        </div>
+    <div className="wh-arc-row">
+      <button type="button" onClick={onOpen} className="wh-arc-open">
+        <span className="wh-arc-who"><h3>{arc.title}</h3>{arc.characterName && <span>{arc.characterName}</span>}</span>
+        {/* What an arc is: from what they believe to what they come to know. */}
+        <span className="wh-arc-turn">
+          {arc.lie || arc.truth
+            ? <><span title={t('characterArc.core.lie')}>{arc.lie || '…'}</span><ArrowRight size={14} aria-hidden="true" /><span title={t('characterArc.core.truth')}>{arc.truth || '…'}</span></>
+            : <span>{arc.summary || arc.want || arc.need}</span>}
+        </span>
+        <small>{t(status.labelKey)}</small>
       </button>
-      <button
-        onClick={onDelete}
-        className="absolute top-2 right-2 p-1 rounded-full opacity-0 group-hover:opacity-100 text-text-dim hover:text-danger hover:bg-danger/10 transition"
-        title={t('common.delete')}
-      >
-        <Trash2 size={12} />
-      </button>
+      <button type="button" onClick={onDelete} className="h-btn h-btn-0 h-btn-i h-btn-x wh-arc-del" title={t('common.delete')} aria-label={t('common.delete')}><Trash2 size={14} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -531,12 +507,12 @@ function ArcEditor({
         </button>
         {corePanelOpen && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 p-4 pt-2">
-            <CoreField label={t('characterArc.core.ghost')} color="bg-gray-500/10 text-gray-300" value={arc.ghost} onChange={handleField('ghost')} placeholder={corePrompts?.ghost} />
-            <CoreField label={t('characterArc.core.lie')} color="bg-red-500/10 text-red-300" value={arc.lie} onChange={handleField('lie')} placeholder={corePrompts?.lie} />
-            <CoreField label={t('characterArc.core.truth')} color="bg-green-500/10 text-green-300" value={arc.truth} onChange={handleField('truth')} placeholder={corePrompts?.truth} />
-            <CoreField label={t('characterArc.core.want')} color="bg-amber-500/10 text-amber-300" value={arc.want} onChange={handleField('want')} placeholder={corePrompts?.want} />
-            <CoreField label={t('characterArc.core.need')} color="bg-blue-500/10 text-blue-300" value={arc.need} onChange={handleField('need')} placeholder={corePrompts?.need} />
-            <CoreField label={t('characterArc.core.summary')} color="bg-accent-gold/10 text-accent-gold" value={arc.summary} onChange={handleField('summary')} rows={4} />
+            <CoreField label={t('characterArc.core.ghost')} value={arc.ghost} onChange={handleField('ghost')} placeholder={corePrompts?.ghost} />
+            <CoreField label={t('characterArc.core.lie')} value={arc.lie} onChange={handleField('lie')} placeholder={corePrompts?.lie} />
+            <CoreField label={t('characterArc.core.truth')} value={arc.truth} onChange={handleField('truth')} placeholder={corePrompts?.truth} />
+            <CoreField label={t('characterArc.core.want')} value={arc.want} onChange={handleField('want')} placeholder={corePrompts?.want} />
+            <CoreField label={t('characterArc.core.need')} value={arc.need} onChange={handleField('need')} placeholder={corePrompts?.need} />
+            <CoreField label={t('characterArc.core.summary')} value={arc.summary} onChange={handleField('summary')} rows={4} />
           </div>
         )}
       </div>
@@ -626,14 +602,12 @@ function CoreField({
   label,
   value,
   onChange,
-  color,
   rows = 2,
   placeholder,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => Promise<void>;
-  color: string;
   rows?: number;
   /** The template's prompt — a hint, never persisted content. */
   placeholder?: string;
@@ -644,7 +618,7 @@ function CoreField({
   const field = useDebouncedField(value, onChange);
   return (
     <label className="space-y-1">
-      <span className={`inline-block text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded ${color}`}>
+      <span className="text-text-muted">
         {label}
       </span>
       <textarea

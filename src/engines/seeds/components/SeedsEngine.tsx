@@ -247,7 +247,7 @@ function SeedCard({
     <div className="wh-seed">
       <div className="wh-seed-row">
         <button type="button" onClick={onOpen} className="wh-seed-open">
-          <strong>{seed.title}</strong>
+          <h3>{seed.title}</h3>
           <span>{seed.description || t(kindCfg.labelKey)}</span>
         </button>
         <SeedReach seed={seed} payoffs={payoffs} label={`${t(kindCfg.labelKey)}, ${t(statusCfg.labelKey).toLocaleLowerCase(locale)}`} />

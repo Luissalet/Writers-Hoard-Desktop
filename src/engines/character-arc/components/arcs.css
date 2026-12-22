@@ -1,0 +1,8 @@
+/* Each arc in a line: whose it is, and the turn it takes. */
+.wh-arcs{border-top:1px solid var(--hoard-linea-suave)}
+.wh-arc-row{display:flex;align-items:center;border-bottom:1px solid var(--hoard-linea-suave)}.wh-arc-row:hover,.wh-arc-row:focus-within{background:var(--hoard-pasar)}
+.wh-arc-open{flex:1;min-width:0;display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr) 110px;align-items:center;gap:0 24px;min-height:52px;padding:4px 6px;text-align:left;color:var(--hoard-tinta-3)}
+.wh-arc-who{min-width:0;display:grid}.wh-arc-who h3{font-weight:500;color:var(--hoard-tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wh-arc-turn{display:flex;align-items:center;gap:10px;min-width:0;color:var(--hoard-tinta-2)}.wh-arc-turn>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wh-arc-turn>svg{flex:none;color:var(--hoard-tinta-3)}
+.wh-arc-open small{font-size:inherit;text-align:right}.wh-arc-del{opacity:0}.wh-arc-row:hover .wh-arc-del,.wh-arc-row:focus-within .wh-arc-del{opacity:1}
+@media (max-width:760px){.wh-arc-open{grid-template-columns:minmax(0,1fr) auto;padding-block:8px}.wh-arc-turn{grid-column:1/-1;grid-row:2}.wh-arc-turn>span{white-space:normal}.wh-arc-row:not(:focus-within) .wh-arc-del{display:none}}
