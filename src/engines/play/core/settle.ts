@@ -8,7 +8,7 @@
 // then are the dice rolled, and the effects of the result put into the world.
 import { roll } from './dice';
 import { cluesHere } from './brief';
-import { apply, arrive, callName, carried, findClue, HERO, peopleAt, placeById, route, thingById, thingsAt } from './state';
+import { apply, arrive, callName, carried, exitsFrom, findClue, ground, HERO, peopleAt, placeById, route, thingById, thingsAt } from './state';
 import { parseEffects } from './effects';
 import { SAY } from './say';
 import { fold, pick } from './text';
@@ -48,6 +48,21 @@ export function readingFrom(a: Adventure, s: State, raw: unknown, input: string)
     finds: (Array.isArray(row.finds) ? row.finds : []).filter((id): id is string => typeof id === 'string' && near.has(id)).slice(0, 2),
     win, price: consequence(row.price), miss: consequence(row.miss),
   };
+}
+
+const WALKS = /^(?:(?:me )?(?:voy|vuelvo|bajo|subo|cruzo|regreso|acerco|marcho|dirijo|encamino)|ir|volver|bajar|subir|cruzar|regresar|acercar[ms]e|dirigir[ms]e)(?: otra vez| de vuelta| de nuevo)? (?:al|a|hasta|hacia) (.+)$|^(?:i )?(?:go|walk|head|return|get)(?: back| over| up| down| out)? (?:to|towards?|into) (.+)$/;
+const ARTICLE = /^(?:el|la|los|las|the) /;
+/** Going somewhere near by open ways, and nothing else: there is nothing to judge, so nobody is asked. */
+export function plainWalk(a: Adventure, s: State, input: string): Reading | null {
+  const said = WALKS.exec(fold(input)), name = (said?.[1] ?? said?.[2] ?? '').replace(ARTICLE, '');
+  if (!name) return null;
+  const known = [...ground(a, s).map((id) => ({ id, name: placeById(a, s, id)?.name ?? '' })), ...exitsFrom(a, s, s.place).map((exit) => ({ id: exit.to, name: exit.name }))];
+  const to = [...new Set(known.filter((row) => fold(row.name).replace(ARTICLE, '') === name).map((row) => row.id))];
+  if (to.length !== 1 || to[0] === s.place) return null;
+  const way = route(a, s, to[0]);
+  if (!way || way.blocked || way.opens.length || way.minutes > 12 || peopleAt(a, s, s.place).some((person) => s.people[person.id].trust <= -2)) return null;
+  const nothing: Consequence = { text: '', then: [] };
+  return { kind: 'go', aim: input.trim(), seen: SAY[a.style.lang].goes(a.hero.name, placeById(a, s, to[0])!.name, 0), quiet: false, to: to[0], who: [], hard: 0, minutes: way.minutes, finds: [], win: nothing, price: nothing, miss: nothing };
 }
 
 export interface Settled {

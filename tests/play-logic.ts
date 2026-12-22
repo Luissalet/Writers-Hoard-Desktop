@@ -5,6 +5,7 @@ import { odds, roll } from '@/engines/play/core/dice';
 import { parseEffect } from '@/engines/play/core/effects';
 import { prepareAdventure, proposePremises } from '@/engines/play/core/prepare';
 import { advance, apply, carried, cloneState, endingNow, exitsFrom, freshState, HERO, peopleAt, route } from '@/engines/play/core/state';
+import { plainWalk } from '@/engines/play/core/settle';
 import { takeSentences } from '@/engines/play/core/text';
 import { openGame, playTurn, PlayError } from '@/engines/play/core/turn';
 import type { Adventure, Page } from '@/engines/play/core/types';
@@ -183,4 +184,11 @@ export async function* runPlayLogicTests(): AsyncGenerator<string> {
   assert(same(takeSentences('Fue a ver a D. Anselmo. No estaba.\n\n—¿Quién va? —dijo.').whole.length, 3), 'sentences end where they end');
   assert(carried(a, freshState(a, 1)).length === 2 && peopleAt(a, freshState(a, 1), 'p2').length === 2, 'the start is as it was prepared');
   yield 'a failure leaves the game where it was';
+
+  // -------------------------------------------------------------------------
+  const quick = standIn(), walked = await playTurn(a, start, [], 'Voy a la plaza.', quick);
+  assert(walked.page.state.place === 'p2' && walked.page.act?.outcome === 'done' && !quick.asked.some((call) => call.name === 'play_read'), 'walking to the square is walking to the square');
+  assert(['Voy a la plaza y me escondo', 'Voy al molino', 'Corro a la plaza gritando', 'Voy al bar', 'Voy a la escuela'].every((text) => plainWalk(a, start.state, text) === null), 'anything more than that is judged');
+  assert(plainWalk(a, walked.page.state, 'Vuelvo a la escuela')?.to === 'p1' && plainWalk(a, walked.page.state, 'Go back to the school') === null, 'and back, by its own name');
+  yield 'a walk by open ways waits for nobody';
 }

@@ -15,7 +15,7 @@ import { mindBrief, nameOf, pageBrief, judgeBrief } from './brief';
 import { READ, MIND, NOTE, PLAN, LAST } from './schemas';
 import { parseEffects } from './effects';
 import { SAY } from './say';
-import { readingFrom, settle, type Settled } from './settle';
+import { plainWalk, readingFrom, settle, type Settled } from './settle';
 import { advance, allPeople, allThings, apply, callName, carried, cloneState, endingNow, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, thingsAt, witness } from './state';
 import { clip, clock, fold, overlap, pick, takeSentences } from './text';
 import { spent } from './vices';
@@ -61,7 +61,9 @@ export async function ask(llm: Llm, call: Parameters<Llm['json']>[0], signal?: A
 }
 
 /** What the player's line means here. One question, before any roll. */
-export async function readAttempt(a: Adventure, page: Page, input: string, llm: Llm, signal?: AbortSignal) {
+export async function readAttempt(a: Adventure, page: Page, input: string, llm: Llm, signal?: AbortSignal): Promise<Reading> {
+  const walk = plainWalk(a, page.state, input);
+  if (walk) return walk;
   const raw = await ask(llm, { name: 'play_read', system: judgeSystem(a.style.lang), user: judgeBrief(a, page.state, page.text, input), schema: READ, maxTokens: 1000, temperature: 0.2 }, signal);
   return readingFrom(a, page.state, raw, input);
 }
