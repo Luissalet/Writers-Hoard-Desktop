@@ -3,7 +3,7 @@
 
 import { db } from '@/db';
 import { askFor, readAnswer } from '@/services/marginOrders/ask';
-import { answerOrder, isOrder, leaveOrder, ordersOf, sayAgain, takeOrder } from '@/services/marginOrders/orders';
+import { answerOrder, dropOrder, isOrder, leaveForTonight, leaveOrder, ordersOf, sayAgain, takeAlong, takeOrder, unsent } from '@/services/marginOrders/orders';
 import { MARGIN_ORDER_HANDLERS } from '@/services/marginOrders/bridge';
 import { changesOf, passageAt } from '@/services/marginOrders/passage';
 import { diffText } from '@/engines/writings/proposals/diff';
@@ -60,10 +60,30 @@ export async function testMarginOrders(): Promise<string[]> {
     assert(again.row.order.waiting && again.row.replies?.at(-1)?.body === 'Que se oiga la cera' && again.row.order.tries.length === 1, '«Not like this» forgets the first attempt');
     let refused = false; try { await MARGIN_ORDER_HANDLERS.wh_margin_order_answer({ id, changes: [{ n: 4, text: 'x', why: '' }] }); } catch { refused = true; }
     assert(refused && isOrder(again.row), 'A paragraph that is not in the passage is accepted');
+
+    // Tonight, with nobody there to take it; and later, when there is.
+    const nightly = await leaveOrder({ projectId, writingId, anchor: anchor('Nadie contestó.'), words: 'Que no se repita', when: 'tonight' }), real = window.fetch;
+    const night = async () => (await ordersOf(writingId)).find(row => row.id === nightly)!, asked: string[] = [];
+    let there: 'nobody' | 'faustus' | 'away' = 'away';
+    window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (!path.includes('/api/night/')) return real(input, init);
+      asked.push(`${path.slice(path.indexOf('/api/night'))} ${String(init?.body)}`);
+      if (there === 'nobody') throw new TypeError('Failed to fetch');
+      return there === 'away' ? Response.json({ ok: false, code: 'faustus_unavailable', error: 'away' }, { status: 503 }) : Response.json({ ok: true, mark: { id: 'm1' } });
+    }) as typeof fetch;
+    try {
+      for (const none of ['away', 'nobody'] as const) { there = none; await leaveForTonight(nightly); assert(unsent(await night()) && !(await night()).order.error, `Left for tonight with ${none}, it is a failure and not something that waits`); }
+      assert(await takeAlong() === 0 && unsent(await night()), 'It counts as taken with nobody there');
+      there = 'faustus'; assert(await takeAlong() === 1 && (await night()).order.mark === 'm1' && !unsent(await night()), 'It is not taken along once there is somebody');
+      const before = asked.length; await takeAlong(); assert(asked.length === before && asked.at(-1)!.includes('Que no se repita'), 'It goes to the list twice');
+      await dropOrder(nightly); assert(asked.at(-1)!.startsWith('/api/night/queue/m1/remove'), 'Taken back, it stays in the night list');
+    } finally { window.fetch = real; }
   } finally {
     setProposalPort(undefined);
     await db.annotations.where('projectId').equals(projectId).delete(); await db.writings.delete(writingId); await db.projects.delete(projectId);
   }
   passed.push('an order is left, listed for any agent, answered with a proposal and asked again with what failed');
+  passed.push('an order for tonight waits when nobody can take it, goes along once when somebody can, and leaves the list when it is taken back');
   return passed;
 }

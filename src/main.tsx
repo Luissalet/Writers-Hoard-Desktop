@@ -19,6 +19,8 @@ if (window.electronAPI) installFamilyGestures()
 
 
 installMenus();
+// What was left for tonight with nobody there to take it goes along as soon as there is.
+setTimeout(() => { void import('./services/marginOrders/orders').then(orders => orders.keepTakingAlong()); }, 8000);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -3,7 +3,7 @@
 // Ctrl+Enter leaves it for tonight, Escape goes back to the text.
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { recentWords, type OrderNote as Order } from '@/services/marginOrders/orders';
+import { recentWords, unsent, type OrderNote as Order } from '@/services/marginOrders/orders';
 import type { MarginOrder } from '@/engines/annotations/types';
 import { ORDER_COPY } from './copy';
 import type { MarginOrders } from './useMarginOrders';
@@ -46,7 +46,7 @@ export function OrderDraftNote({ orders, projectId, locale }: { orders: MarginOr
 export function OrderNote({ row, orders, locale }: { row: Order; orders: MarginOrders; locale: Locale }) {
   const copy = ORDER_COPY[locale], { order } = row, working = orders.working.has(row.id), said = [row.noteBody ?? '', ...(row.replies ?? []).map(reply => reply.body)];
   if (orders.refusing === row.id) return <><p className="wh-order-words">{said.at(-1)}</p><OrderLine locale={locale} placeholder={copy.no} onSend={(words, when) => orders.sayNo(row.id, words, when)} onCancel={orders.cancel} /></>;
-  const state = working ? null : order.waiting ? order.error || (row.isOrphaned ? copy.lost : order.when === 'tonight' ? copy.atNight : order.when === 'later' ? copy.waits : '') : order.note ?? '';
+  const state = working ? null : order.waiting ? order.error || (row.isOrphaned ? copy.lost : unsent(row) ? copy.unsent : order.when === 'tonight' ? copy.atNight : order.when === 'later' ? copy.waits : '') : order.note ?? '';
   const act = (label: string, run: () => void, quiet = true) => <button key={label} type="button" className={`h-btn h-btn-s${quiet ? ' h-btn-0' : ''}`} onClick={run}>{label}</button>;
   return <>
     {said.map((words, index) => <p key={index} className="wh-order-words" data-past={index < said.length - 1 || undefined}>{words}</p>)}

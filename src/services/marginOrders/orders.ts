@@ -163,25 +163,58 @@ async function polished(answer: OrderAnswer, passage: Passage, question: { syste
 
 // ---- tonight, by the family's night shift ----------------------------------
 
+/** Nobody there to take it now: not a failure of the order, which waits and is taken along later. */
+class Away extends Error {}
+
 async function hub<T>(path: string, body: unknown): Promise<T> {
   let answer: Response;
   try { answer = await fetch(`/api/family/hub${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) }); }
-  catch { throw new Error(t('writings.orders.noHub')); }
-  const read = await answer.json().catch(() => null) as (T & { ok?: boolean; error?: string; message?: string }) | null;
-  if (!answer.ok || !read || read.ok === false) throw new Error(answer.status >= 502 || !read ? t('writings.orders.noHub') : read.error || read.message || t('writings.orders.failed'));
+  catch { throw new Away(t('writings.orders.noHub')); }
+  const read = await answer.json().catch(() => null) as (T & { ok?: boolean; code?: string; error?: string; message?: string }) | null;
+  if (read?.code === 'faustus_unavailable' || answer.status >= 502) throw new Away(t('writings.orders.noHub'));
+  if (!answer.ok || !read || read.ok === false) throw new Error(!read ? t('writings.orders.noHub') : read.error || read.message || t('writings.orders.failed'));
   return read;
 }
 
 const ends = (text: string): string => { const words = text.split(/\s+/); return words.length <= 60 ? text : `${words.slice(0, 25).join(' ')} […] ${words.slice(-25).join(' ')}`; };
 
+const leaving = new Set<string>();
 export async function leaveForTonight(id: string): Promise<void> {
+  if (leaving.has(id)) return;
+  leaving.add(id);
   try {
     const { row, passage, title } = await takeOrder(id), before = row.order.tries.at(-1);
     const where = passage.whole ? '' : `\n\n${t('writings.orders.nightWhere')}\n«${ends(passage.words ?? passage.pieces.join('\n\n'))}»`;
     const instruction = `${lastWords(row)}${where}${before ? `\n\n${t('writings.orders.nightBefore')}\n«${ends(before.text)}»` : ''}`;
     const queued = await hub<{ mark?: { id?: string } }>('/api/night/queue', { uri: chapterUri(row.sourceEntityId), title, instruction });
     await setOrder(id, { when: 'tonight', waiting: true, error: undefined, mark: queued.mark?.id });
-  } catch (error) { await setOrder(id, { when: 'tonight', waiting: true, error: error instanceof Error ? error.message : t('writings.orders.failed') }); }
+  } catch (error) { await setOrder(id, { when: 'tonight', waiting: true, mark: undefined, error: error instanceof Away ? undefined : error instanceof Error ? error.message : t('writings.orders.failed') }); }
+  finally { leaving.delete(id); }
+}
+
+/** Left for tonight, and not in the night's list yet because nobody was there to take it. */
+export const unsent = (row: OrderNote): boolean => row.order.when === 'tonight' && row.order.waiting && !row.order.mark && !row.order.error && !row.resolvedAt;
+
+/** Takes to the night's list what could not be left there before. Stops at the first that finds nobody. */
+export async function takeAlong(): Promise<number> {
+  const rows = (await db.annotations.filter(row => isOrder(row) && unsent(row)).toArray()).filter(isOrder);
+  let taken = 0;
+  for (const row of rows) {
+    await leaveForTonight(row.id);
+    const after = await db.annotations.get(row.id);
+    if (!after?.order?.mark && !after?.order?.error) break;
+    taken++;
+  }
+  return taken;
+}
+
+/** Looks now, when the window is looked at again and every five minutes. */
+export function keepTakingAlong(every = 300_000): () => void {
+  let last = 0;
+  const look = () => { if (Date.now() - last < 30_000) return; last = Date.now(); void takeAlong().catch(() => undefined); };
+  const first = setTimeout(look, 0), clock = setInterval(look, every);
+  window.addEventListener('focus', look);
+  return () => { clearTimeout(first); clearInterval(clock); window.removeEventListener('focus', look); };
 }
 
 async function unmark(row: Annotation | undefined): Promise<void> {
