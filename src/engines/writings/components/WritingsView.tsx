@@ -18,6 +18,7 @@ import {
   PenLine,
   CheckCircle2,
   FileText,
+  Archive,
   ArrowLeft,
   Hash,
   Cloud,
@@ -191,6 +192,8 @@ import { useWorldCalendar } from '@/engines/timeline/useWorldCalendar';
 import { toast } from '@/components/common/toast';
 import { ReadAloudPanel } from '@/components/read-aloud';
 import { writingToReadAloudBlocks, type ReadAloudNoteAnchor } from '@/services/readAloud';
+
+const CutsDrawer = lazy(() => import('./cuts/Drawer'));
 
 const STATUS_CONFIG: Record<WritingStatus, { icon: typeof Lightbulb; color: string; bg: string }> = {
   idea: { icon: Lightbulb, color: 'var(--color-text-muted)', bg: 'var(--hoard-pasar)' },
@@ -687,6 +690,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const [readingStartId, setReadingStartId] = useState<string | null>(null);
   // The whole book as one document (BookEditor). A full return like reading.
   const [bookMode, setBookMode] = useState(false);
+  // What has been taken out of the chapters.
+  const [showCuts, setShowCuts] = useState(false);
   // The live Tiptap instance of the open chapter, for the panels beside it
   // (footnotes) and the page count. The setter is what TiptapEditor gets:
   // it is stable, so its effect does not re-run per render.
@@ -2431,6 +2436,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     );
   }
 
+  if (showCuts) return <Suspense fallback={null}><CutsDrawer projectId={projectId} onClose={() => { setShowCuts(false); void onRefresh?.(); }} onOpen={(id) => { setShowCuts(false); void onRefresh?.(); void handleBookOpenChapter(id); }} /></Suspense>;
+
   // ---- Reading View ----
   // A full return rather than an overlay on top of the list: the list behind it
   // would be a card per chapter — 400 of them on a finished manuscript — laid
@@ -3172,6 +3179,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           {homeSummary.lastChapterId && <button type="button" className="h-btn w-full" onClick={() => { const last = writings.find(row => row.id === homeSummary.lastChapterId); if (last) handleOpenRecent(last); }}>{es ? 'Abrir último capítulo editado' : 'Open last edited chapter'}</button>}
         </>}
         {manuscriptOrder.length > 0 && <button type="button" className="h-btn w-full" onClick={() => setPressAt({})} title={t('press.openHint')}><BookText size={15} aria-hidden="true" />{t('press.open')}</button>}
+        <button type="button" onClick={() => setShowCuts(true)} className="h-btn h-btn-0 w-full" title={es ? 'Lo que has quitado de los capítulos' : 'What you took out of the chapters'}><Archive size={15} aria-hidden="true" />{es ? 'Cajón' : 'Drawer'}</button>
         <button type="button" className="h-btn h-btn-0 w-full" onClick={() => openManuscript('library')}>{es ? 'Relatos' : 'Manuscripts'}</button>
         {/* What moved lately: the question the manuscript order cannot answer. */}
         <RecentlyChanged projectId={projectId} writings={writings} onOpen={handleOpenRecent} />
