@@ -57,7 +57,7 @@ export const codexKind = (entry: Pick<CodexEntry, 'type'>): 'character' | 'place
 /** One line that says who or what this is: a summary the author wrote, or the first facts of the card. */
 export function codexGist(entry: Pick<CodexEntry, 'fields' | 'content'>): string {
   const fields = entry.fields ?? {};
-  const own = fields.summary || fields.role || fields.occupation || fields.Oficio || fields.Resumen || fields.Tipo;
+  const own = fields.summary || fields.role || fields.occupation || fields.Oficio || fields['Ocupación'] || fields.Resumen || fields.Tipo;
   return clip(own?.trim() ? own : stripHtml(entry.content) || Object.values(fields).find(value => typeof value === 'string' && value.trim()) || '');
 }
 /** What makes a card another card. The portrait counts; tags and folders do not. */

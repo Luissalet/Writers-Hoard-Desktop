@@ -9,7 +9,7 @@ const FIELD_PARTS: Array<[TraitPart, RegExp]> = [
   ['clothes', /^(cloth|outfit|ropa|vestuario|vestimenta|atuendo|indumentaria|armor|armadura|uniform)/],
   ['voice', /^(voice|voz|speech|habla|como habla|forma de hablar|accent|acento|manner of speaking)/],
   ['temper', /^(personality|personalidad|caracter|temperament|temper|flaws?$|defecto|virtu|humor|miedos?$|fears?$|manias?$)/],
-  ['role', /^(role|rol|papel|occupation|oficio|profesion|job|rango|rank|cargo|titulo|title$|puesto|trabajo)/],
+  ['role', /^(role|rol|papel|occupation|ocupacion|oficio|profesion|job|rango|rank|cargo|titulo|title$|puesto|trabajo)/],
   ['look', /^(physical|appearance|look|aspect|fisic|descripcion fisica|hair|pelo|cabello|eyes?$|ojos?$|height|altura|estatura|build|complexi|constitucion|skin|piel|species|especie|raza|race$|scar|cicatri|weight|peso|face|cara|rostro|rasgos|barba|beard|tatuaje|tattoo|marcas?$|gender|genero|sex|sexo)/],
 ];
 const PLACE_PARTS: Array<[TraitPart, RegExp]> = [

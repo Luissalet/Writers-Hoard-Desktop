@@ -25,7 +25,8 @@ export default function TraitsFace({ entry, eraId, context, findings }: { entry:
   const [at, setAt] = useState(LATEST), [editing, setEditing] = useState<Editing | null>(null);
   const acts = useActs(entry.projectId);
   const stages = useMemo(() => stagesOf(entry, context), [entry, context]);
-  const rows = useMemo(() => traitsAt(entry, at ? { writingId: at } : null, context), [entry, context, at]);
+  // A trait that counts for two parts (their sex, for the look and for the voice) is shown once.
+  const rows = useMemo(() => traitsAt(entry, at ? { writingId: at } : null, context).filter((row, index, all) => all.findIndex(other => other.trait === row.trait && other.value === row.value) === index), [entry, context, at]);
   const nameOf = (id: string) => id === START ? say(locale, 'start') : momentLabel(context.moments.find(row => row.writingId === id) ?? null, lang);
   const parts = TRAIT_PARTS.filter(part => rows.some(row => row.part === part));
   const cardLang = cardLanguage(entry);
@@ -79,7 +80,7 @@ export default function TraitsFace({ entry, eraId, context, findings }: { entry:
       <dl className="grid gap-x-4 text-sm">
         {parts.map(part => (
           <div key={part} className="grid border-t border-border py-2 first:border-t-0 sm:grid-cols-[8rem_1fr]">
-            <dt className="py-1 text-xs text-text-dim">{PART_NAMES[part][lang]}</dt>
+            <dt className="pt-2 text-xs text-text-dim sm:pt-2.5">{PART_NAMES[part][lang]}</dt>
             <dd className="min-w-0">
               {rows.filter(row => row.part === part).map(row => (
                 <div key={row.trait} data-testid="trait-row" data-trait={row.trait} className="group">

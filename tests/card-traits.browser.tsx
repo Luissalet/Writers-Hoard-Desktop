@@ -136,7 +136,7 @@ export async function testCardTraits(): Promise<void> {
   await until(() => all('[data-testid="codex-face-traits"]').length === 1, 'the face of the traits');
   await click('[data-testid="codex-face-traits"]');
   await until(() => all('[data-testid="card-traits"] [data-testid="trait-finding"]').length === 1, 'the haircut the card lacks');
-  assert(all('[data-trait="Cicatriz"]')[0]?.textContent?.includes('desde capítulo 3'), 'since when each trait holds');
+  assert(all('[data-trait="Cicatriz"]')[0]?.textContent?.includes('desde el capítulo 3'), 'since when each trait holds');
   await click('[data-testid="trait-stage-start"]');
   assert(!all('[data-trait="Cicatriz"]').length, 'at the start there is no scar');
   await click('[data-testid="trait-stage-latest"]');

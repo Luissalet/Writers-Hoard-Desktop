@@ -23,7 +23,7 @@ import { fieldLabel } from './labels';
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const LOOK = /^(physical|appearance|look|aspect|fisic|descripcion fisica|hair|eyes?|height|build|skin|clothing|outfit|cabello|pelo|ojos|altura|complexi|ropa|vestuario)/;
 const NATURE = /^(personality|personalidad|caracter|temperament|flaws?|defecto|virtu)/;
-const ROLE = /^(role|rol|papel|occupation|oficio|profesion|job)/;
+const ROLE = /^(role|rol|papel|occupation|ocupacion|oficio|profesion|job)/;
 const SPEECH = /^(voice|voz|speech|habla|como habla)/;
 
 export interface CharacterRelation { name: string; uri: string; label: string }

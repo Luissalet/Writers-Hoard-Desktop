@@ -3,7 +3,7 @@ import type { TraitPart } from '@/engines/codex/traits/types';
 type Lang = 'es' | 'en';
 const COPY = {
   traits: { es: 'Rasgos', en: 'Traits' }, world: { es: 'En otras apps', en: 'In other apps' }, moment: { es: 'Momento', en: 'Moment' }, latest: { es: 'Lo último', en: 'The latest' }, start: { es: 'Al principio', en: 'At the start' },
-  since: { es: 'desde', en: 'since' }, change: { es: 'Cambiar', en: 'Change' }, remove: { es: 'Quitar el cambio', en: 'Take the change off' }, add: { es: 'Añadir rasgo', en: 'Add a trait' }, save: { es: 'Guardar', en: 'Save' }, cancel: { es: 'Cancelar', en: 'Cancel' },
+  since: { es: 'desde el', en: 'since' }, change: { es: 'Cambiar', en: 'Change' }, remove: { es: 'Quitar el cambio', en: 'Take the change off' }, add: { es: 'Añadir rasgo', en: 'Add a trait' }, save: { es: 'Guardar', en: 'Save' }, cancel: { es: 'Cancelar', en: 'Cancel' },
   trait: { es: 'Rasgo', en: 'Trait' }, value: { es: 'Cómo es', en: 'What it is' }, valueGone: { es: 'Vacío: ya no lo tiene', en: 'Empty: it is gone' }, from: { es: 'Desde', en: 'From' }, part: { es: 'Es de', en: 'Part' },
   noTraits: { es: 'La ficha no dice cómo es. Escribe su aspecto o añade un rasgo', en: 'The card does not say what they are like. Write their look or add a trait' },
   findings: { es: 'El texto lo dice y la ficha no', en: 'The text says it and the card does not' }, noFindings: { es: 'La ficha recoge lo que cuenta el texto', en: 'The card has what the text tells' }, reading: { es: 'Leyendo el manuscrito', en: 'Reading the manuscript' },
