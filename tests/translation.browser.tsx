@@ -10,7 +10,7 @@ import { lineUp } from '@/services/translation/match';
 import { numbersIn, numbersThatDiffer } from '@/services/translation/numbers';
 import { replaceTarget, termsIn } from '@/services/translation/terms';
 import { setMarks } from '@/services/translation/typography';
-import { readMarks } from '@/services/translation/prompts';
+import { readDoubts, readFixes, readMarks } from '@/services/translation/prompts';
 import { checkBook, progressOf } from '@/services/translation/book';
 import { runner } from '@/services/translation/runner';
 import * as edit from '@/services/translation/edit';
@@ -58,6 +58,10 @@ export async function testTranslationText(): Promise<string[]> {
   equal(setMarks(['“Come,” he said. “It’s “late”.”'], 'en-GB', 'single'), ['‘Come,’ he said. ‘It’s “late”.’'], 'British marks');
   const marks = readMarks('<translation>\n⟦1⟧ One. ⟦2⟧⟦3⟧ Two and three.\n\n[[4]] Four.\n⟦6⟧ Six ⟦7⟧\n</translation>', 7);
   equal([[...marks.texts], [...marks.joined]], [[[1, 'One.'], [2, 'Two and three.'], [4, 'Four.'], [6, 'Six']], [[3, 2], [7, 6]]], 'Marks');
+  // Dialogue whose quotation marks nobody escaped
+  const loose = readFixes('<fixes>[{"n": 2, "problem": "meaning", "why": "Dice "no", y no "nunca".", "text": ""No," she said, "not that one.""},\n{"n": 3, "why": "Una línea\nen dos.", "text": "He said \\"fine\\"."}]</fixes>');
+  equal(loose.map((f) => [f.n, f.why, f.text]), [[2, 'Dice "no", y no "nunca".', '"No," she said, "not that one."'], [3, 'Una línea en dos.', 'He said "fine".']], 'Unescaped quotation marks');
+  equal(readDoubts('<doubts>[{"n": 1, "kind": "pun", "about": "Partida", "why": "x", "options": [{"text": ""Deal," he said.", "note": "a"}, {"text": "“Cut,” he said.", "note": "b"}]}, {broken]</doubts>').map((d) => d.doubt.options.map((o) => o.text)), [['"Deal," he said.', '“Cut,” he said.']], 'A broken entry leaves the others');
   const tower = { id: 't', source: 'Torre Partida', target: 'the Broken Tower', kind: 'place', rule: 'translate', by: 'author' } as Term;
   equal(termsIn('Subió a la Torre Partida y a otra torre partida.', [tower], 'es')[0].at.length, 1, 'A name is not a description');
   equal(replaceTarget('The Broken Tower was a broken tower; an old Broken Tower’s door.', ['Broken Tower'], 'the Open Tower', 'en'), 'The Open Tower was a broken tower; an old Open Tower’s door.', 'A word changed');
@@ -209,6 +213,18 @@ export async function testTranslation(): Promise<string[]> {
   chapter = (await store.loadBook(made.id)).chapters[0];
   equal(chapter.cells.filter((c) => c.state === 'stale').length, 1, 'Undo');
   await store.editSegment(made.id, 'c1', stale.id, edit.keepOffer);
+  // A change that leaves the translation as good as it was: told, and one tap away from settled
+  const again = (await db.writings.get('c1'))!, now = segment('En algunos tramos').offer!.text;
+  await db.writings.update('c1', { content: again.content.replace('comiéndose una naranja', 'zampándose una naranja'), updatedAt: 3 });
+  runner.ask = async ({ user }) => `<translation>⟦${/⟦(\d+)⟧ TRANSLATE/.exec(user)![1]}⟧ ${now}</translation>`;
+  await runner.start({ translationId: made.id, writingIds: ['c1'], kind: 'refresh' });
+  await runner.settled();
+  chapter = (await store.loadBook(made.id)).chapters[0];
+  const held = segment('En algunos tramos');
+  equal([held.offer?.text === held.target, held.offer?.why], [true, 'El original cambió; la traducción sigue valiendo.'], 'The same version again');
+  await store.editSegment(made.id, 'c1', held.id, edit.keepOffer);
+  chapter = (await store.loadBook(made.id)).chapters[0];
+  equal([chapter.cells.every((c) => c.state === 'done'), segment('En algunos tramos').past?.length], [true, held.past?.length], 'Settled without a new version in its past');
   passed.push('one word changed in the original offers a new version of that sentence alone, to keep, discard or undo');
 
   // ---- A word changes in the whole book

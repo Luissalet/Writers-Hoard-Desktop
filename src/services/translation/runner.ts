@@ -79,7 +79,8 @@ export class TranslationRunner {
           const book = await loadBook(job.translationId), hooks = { ask: this.ask ?? modelFor(book.project.id), locale, signal, onStep: (step: Step) => { if (!signal.aborted) this.set({ step }); } };
           if (job.kind === 'refresh') {
             const lines = await refreshUnit(book, job.writingId, job.unit, hooks);
-            if (lines.length) await offerLines(job.translationId, job.writingId, lines, 'source', locale === 'es' ? 'El original cambió.' : 'The original changed.');
+            const still = locale === 'es' ? 'El original cambió; la traducción sigue valiendo.' : 'The original changed; the translation still holds.';
+            if (lines.length) await offerLines(job.translationId, job.writingId, lines.map(({ same, ...line }) => same ? { ...line, why: still } : line), 'source', locale === 'es' ? 'El original cambió.' : 'The original changed.');
           } else {
             const result = await translateUnit(book, job.writingId, job.unit, {
               ...hooks, draftOnly: request.draftOnly,

@@ -26,11 +26,11 @@ export default function Note({ item, open, touched, onOpen, onKeep, onDiscard, o
   const [asking, setAsking] = useState<'no' | 'open' | 'busy'>('no'), [wish, setWish] = useState('');
   const other = async () => { setAsking('busy'); try { await onOther(wish); setAsking('no'); setWish(''); } catch (error) { toast.error(say('tr.sentence.failed', { error: errorText(error) })); setAsking('open'); } };
   const act = (work: () => void) => (event: { stopPropagation: () => void }) => { event.stopPropagation(); work(); };
-  const past = [...(segment?.past ?? [])].reverse().slice(0, 3);
+  const past = [...(segment?.past ?? [])].reverse().slice(0, 3), same = offer?.source !== undefined && offer.text === segment?.target;
   return (
     <section className="wh-tr-card" data-for={item.key} data-open={open || undefined} onClick={open ? undefined : onOpen}>
-      {offer && <div className="wh-tr-part"><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say(`tr.offer.${offer.from}`)}</b>{offer.why && offer.from !== 'source' && <span>{offer.why}</span>}</button>
-        <span className="wh-tr-acts"><button type="button" className="h-btn h-btn-s" onClick={act(onKeep)}>{say('tr.keep')}{open && <kbd className="h-tecl">A</kbd>}</button><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={act(onDiscard)}>{say('tr.discard')}{open && <kbd className="h-tecl">X</kbd>}</button></span></div>}
+      {offer && <div className="wh-tr-part"><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say(`tr.offer.${offer.from}`)}</b>{same ? <span>{say('tr.offer.same')}</span> : offer.why && offer.from !== 'source' && <span>{offer.why}</span>}</button>
+        <span className="wh-tr-acts"><button type="button" className="h-btn h-btn-s" onClick={act(onKeep)}>{say(same ? 'tr.old.fine' : 'tr.keep')}{open && <kbd className="h-tecl">A</kbd>}</button>{!same && <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={act(onDiscard)}>{say('tr.discard')}{open && <kbd className="h-tecl">X</kbd>}</button>}</span></div>}
       {stale && !offer && <div className="wh-tr-part"><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say('tr.old.title')}</b></button>
         <span className="wh-tr-acts"><button type="button" className="h-btn h-btn-s" onClick={act(() => onRun('refresh'))}>{say('tr.old.redo')}</button><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={act(onFine)}>{say('tr.old.fine')}</button></span></div>}
       {state === 'gone' && <div className="wh-tr-part"><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say('tr.text.gone')}</b></button><span className="wh-tr-acts"><button type="button" className="h-btn h-btn-s" onClick={act(onRemove)}>{say('tr.text.goneRemove')}</button></span></div>}

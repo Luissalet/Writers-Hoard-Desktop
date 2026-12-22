@@ -69,6 +69,7 @@ const es: Record<string, string> = {
 
   'tr.offer.term': 'Palabra cambiada',
   'tr.offer.source': 'El original cambió',
+  'tr.offer.same': 'La traducción sigue valiendo',
   'tr.offer.reader': 'Lectura',
   'tr.offer.agent': 'Propuesta',
   'tr.offer.check': 'Corrección',

@@ -149,7 +149,7 @@ export function findingsOf(book: Book, brief: Brief, texts: ReadonlyMap<number, 
 }
 
 /** New versions of the sentences the author has changed, to be offered beside the ones there are. */
-export async function refreshUnit(book: Book, writingId: string, n: number, hooks: Pick<UnitHooks, 'ask' | 'locale' | 'signal' | 'onStep'>): Promise<Array<{ block: number; at: number; source: string; text: string }>> {
+export async function refreshUnit(book: Book, writingId: string, n: number, hooks: Pick<UnitHooks, 'ask' | 'locale' | 'signal' | 'onStep'>): Promise<Array<{ block: number; at: number; source: string; text: string; /** It reads as it did. */ same: boolean }>> {
   const brief = briefFor(book, writingId, n);
   const wanted = brief?.lines.filter((line) => line.cell.state === 'stale' && line.cell.segment?.offer?.source !== line.text) ?? [];
   if (!brief || !wanted.length) return [];
@@ -160,8 +160,8 @@ export async function refreshUnit(book: Book, writingId: string, n: number, hook
   const { texts } = readMarks(answer, brief.lines.length);
   if (!wanted.some((line) => texts.has(line.n))) throw new UnmarkedError('The model did not return the sentences with their marks.');
   return wanted.flatMap((line) => {
-    const text = texts.get(line.n);
-    return text ? [{ block: line.cell.block, at: line.cell.at, source: line.text, text: setMarks([text], book.translation.target, book.translation.charter.dialogue)[0] }] : [];
+    const answer = texts.get(line.n), text = answer && setMarks([answer], book.translation.target, book.translation.charter.dialogue)[0].trim();
+    return text ? [{ block: line.cell.block, at: line.cell.at, source: line.text, text, same: text === line.cell.segment!.target }] : [];
   });
 }
 

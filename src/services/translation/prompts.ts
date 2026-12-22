@@ -222,14 +222,30 @@ function part(answer: string, tag: string): string | null {
   const from = open + tag.length + 2, close = answer.slice(from).search(new RegExp(`</${tag}>`, 'i'));
   return close < 0 ? answer.slice(from) : answer.slice(from, from + close);
 }
+/** Dialogue comes back with its own quotation marks, and often nobody escaped them: a mark closes the value only when what follows is JSON. */
+function mendQuotes(json: string): string {
+  let out = '', inside = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (inside && c === '\\' && /["\\/bfnrtu]/.test(json[i + 1] ?? '')) { out += c + json[++i]; continue; }
+    if (c === '"') {
+      if (inside && !/^\s*(?:$|[:}\]]|,\s*(?:"[^"\n]{1,40}"\s*:|[{}\]]))/.test(json.slice(i + 1, i + 90))) { out += '\\"'; continue; }
+      inside = !inside;
+    }
+    out += inside && c === '\\' ? '\\\\' : inside && c < ' ' ? ' ' : c;
+  }
+  return out;
+}
+function jsonOf<T>(text: string): T { try { return parseJsonFromModel<T>(text); } catch { return parseJsonFromModel<T>(mendQuotes(text)); } }
 function list(answer: string, tag: string): Array<Record<string, unknown>> {
   const body = part(answer, tag);
   if (!body?.trim()) return [];
-  try { const rows = parseJsonFromModel<unknown>(body); return Array.isArray(rows) ? rows.filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object') : []; }
-  catch {
-    // One broken entry does not take the others with it.
-    return (body.match(/\{[^{}]*(?:\[[^[\]]*\][^{}]*)*\}/g) ?? []).flatMap((piece) => { try { return [JSON.parse(piece) as Record<string, unknown>]; } catch { return []; } });
-  }
+  try { const rows = jsonOf<unknown>(body); return Array.isArray(rows) ? rows.filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object') : []; } catch { /* entry by entry */ }
+  // One broken entry does not take the others with it.
+  return (body.match(/\{[^{}]*(?:\[[^[\]]*\][^{}]*)*\}/g) ?? []).flatMap((piece) => {
+    for (const text of [piece, mendQuotes(piece)]) try { return [JSON.parse(text) as Record<string, unknown>]; } catch { /* the next way */ }
+    return [];
+  });
 }
 const say = (value: unknown, limit = 4000): string => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 const numberOf = (value: unknown): number => typeof value === 'number' ? value : typeof value === 'string' ? Number(value.replace(/\D+/g, '')) : NaN;
@@ -283,7 +299,7 @@ export function readVerdicts(answer: string): Array<{ n: number; take: 'reader' 
 
 /** The letter with what the model proposes wherever the author has not written. */
 export function readCharter(answer: string, translation: Translation): Pick<Translation, 'title' | 'charter' | 'terms'> {
-  const row = parseJsonFromModel<Record<string, unknown>>(answer), own = new Set(translation.charter.own ?? []);
+  const row = jsonOf<Record<string, unknown>>(answer), own = new Set(translation.charter.own ?? []);
   const rows = (value: unknown) => (Array.isArray(value) ? value : []).filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object');
   const text = (key: 'narrator' | 'tense' | 'units' | 'keep') => own.has(key) ? translation.charter[key] : say(row[key], 900) || translation.charter[key];
   const plans = new Map([...rows(row.address), ...rows(row.voices)].map((r) => [say(r.id), say(r.plan, 600)]));
