@@ -167,6 +167,8 @@ export interface AiChatRequest {
   task?: string;
   /** The Hub's model only: another answer to the same question, not the one it already gave. */
   fresh?: boolean;
+  /** Set by the desktop shell: the turn of the person who is waiting for this, so the family's queue answers it first. */
+  turn?: string;
   /** The Hub's model only: ask for one JSON object, optionally of this schema. */
   json?: true | Record<string, unknown>;
   /**

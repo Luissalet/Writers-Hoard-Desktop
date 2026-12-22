@@ -6,7 +6,7 @@ import { X } from 'lucide-react';
 import type { CodexEntry } from '@/types';
 import type { Role, Setup } from '@/engines/writings/rehearsal/types';
 import { castOf, draftSetup, readBrief, type BriefSource } from '@/services/rehearsal/brief';
-import { ideasFor } from '@/services/rehearsal/session';
+import { ideasFor, withNotes } from '@/services/rehearsal/session';
 import { createRehearsal, listRehearsals } from '@/services/rehearsal/store';
 import { listed, type RehearsalCopy } from './copy';
 import type { Problem } from './trouble';
@@ -41,7 +41,7 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { sour
   };
   const suggest = async () => {
     setBusy(true);
-    try { const found = await ideasFor(source.projectId, setup); setIdeas(found.wants); set({ place: found.place, things: found.things }); } catch (error) { onProblem({ error, retry: () => void suggest() }); } finally { setBusy(false); }
+    try { const found = await ideasFor(source.projectId, setup); setIdeas(found.wants); setDraft((now) => ({ ...now, setup: withNotes(now.setup, found.notes) })); } catch (error) { onProblem({ error, retry: () => void suggest() }); } finally { setBusy(false); }
   };
   const start = async () => {
     const title = listed(setup.roles.map(({ name }) => name), setup.lang === 'es' ? 'y' : 'and');

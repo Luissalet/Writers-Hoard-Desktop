@@ -12,6 +12,7 @@
 
 import { subscriptionLogin } from './subscriptionClient';
 import { ipcMain, type BrowserWindow } from 'electron';
+import { personTurn } from './personTurn';
 import type {
   AiChatRequest,
   AiConnectionInput,
@@ -87,7 +88,7 @@ function asRoute(value: unknown): AiRouteSelection | null {
   return { connectionId, modelId };
 }
 
-function asChatRequest(value: unknown): AiChatRequest | null {
+function asChatRequest(value: unknown, turn?: string): AiChatRequest | null {
   if (!isRecord(value)) return null;
   const route = asRoute(value);
   if (!route || !Array.isArray(value.messages)) return null;
@@ -107,6 +108,7 @@ function asChatRequest(value: unknown): AiChatRequest | null {
     effort: EFFORTS.has(value.effort as string) ? value.effort as AiChatRequest['effort'] : undefined,
     task: typeof value.task === 'string' && /^[a-z0-9-]{1,60}$/.test(value.task) ? value.task : undefined,
     fresh: value.fresh === true ? true : undefined,
+    turn,
     json: value.json === true ? true : isRecord(value.json) ? value.json : undefined,
     releaseAfter: value.releaseAfter === true ? true : undefined,
   };
@@ -409,7 +411,7 @@ export function registerAiIpc({ assertIpcSender, window }: AiIpcDeps): void {
     if (!isRecord(payload) || typeof payload.requestId !== 'string' || !ID_RE.test(payload.requestId)) {
       return { ok: false, error: 'Invalid request id.' };
     }
-    const request = asChatRequest(payload.request);
+    const request = asChatRequest(payload.request, personTurn(event.sender));
     const requestId = payload.requestId;
     if (!request) {
       push('ai:stream', { requestId, event: { type: 'error', code: 'bad-request', message: 'Invalid chat request.' } });
@@ -420,7 +422,7 @@ export function registerAiIpc({ assertIpcSender, window }: AiIpcDeps): void {
   });
   ipcMain.handle('ai:complete', (event, payload: unknown) => {
     assertIpcSender(event, 'ai:complete');
-    const request = asChatRequest(payload);
+    const request = asChatRequest(payload, personTurn(event.sender));
     if (!request) return { ok: false, code: 'bad-request', error: 'Invalid chat request.' };
     return complete(request);
   });

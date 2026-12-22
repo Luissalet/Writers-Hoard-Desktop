@@ -1,6 +1,6 @@
 // A rehearsal under way. The screen and the bridge share one per rehearsal, so
 // whatever starts it, everybody sees the same scene go on and can stop it.
-import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, type Craft, type Direction, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
+import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, type Craft, type Direction, type OpeningNotes, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
 import { narrate, retell, type Pages } from '@/engines/writings/rehearsal/narrate';
 import { hash, randomFrom } from '@/engines/writings/rehearsal/text';
 import { childrenOf, keptBeats, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
@@ -181,8 +181,7 @@ export class RehearsalSession {
   async prepare(): Promise<void> {
     await this.run('preparing', async (craft) => {
       const { setup } = await getRehearsal(this.id), notes = await readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'));
-      await editRehearsal(this.id, (row) => ({ setup: { ...row.setup, place: notes.place || row.setup.place, things: notes.things.length ? notes.things : row.setup.things,
-        roles: row.setup.roles.map((role) => { const seen = notes.roles[role.id]; return seen ? { ...role, away: seen.away, ...(seen.at ? { at: seen.at } : {}), saw: seen.saw || role.saw } : role; }) } }));
+      await editRehearsal(this.id, (row) => ({ setup: withNotes(row.setup, notes) }));
     });
   }
   async wants(): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
@@ -248,13 +247,18 @@ export function setupOf(rehearsal: Rehearsal): Setup {
 }
 
 const stopped = (signal: AbortSignal): Promise<void> => new Promise((resolve) => { if (signal.aborted) resolve(); else signal.addEventListener('abort', () => resolve(), { once: true }); });
-export interface Ideas { wants: Record<string, Array<{ wants: string; hides: string }>>; place: string; things: string[] }
+/** What was read in the opening, beside what the author had already said about it, which stays. */
+export const withNotes = (setup: Setup, notes: OpeningNotes | null): Setup => !notes ? setup : {
+  ...setup, place: setup.place || notes.place, things: setup.things.length ? setup.things : notes.things,
+  roles: setup.roles.map((role) => { const seen = notes.roles[role.id]; return seen ? { ...role, ...(role.away || seen.away ? { away: true } : {}), ...(role.at || seen.at ? { at: role.at || seen.at } : {}), saw: seen.saw || role.saw } : role; }),
+};
+export interface Ideas { wants: Record<string, Array<{ wants: string; hides: string }>>; notes: OpeningNotes | null }
 /** Before there is a rehearsal: where they are, what is at hand, and three ways of setting everybody against everybody. */
 export async function ideasFor(projectId: string, setup: Setup, options: { signal?: AbortSignal } = {}): Promise<Ideas> {
   const model = await rehearsalModel(projectId), { opening, roles, lang } = setup;
   const craft: Craft = { ask: model.ask, random: randomFrom(setup.seed), id: beatId, signal: options.signal };
-  const [notes, wants] = await Promise.all([setup.place && setup.things.length ? null : readOpening(opening, roles, lang, craft).catch((error: unknown) => { if (error instanceof RehearsalModelError) throw error; return null; }), proposeWants(opening, setup.place, roles, lang, craft)]);
-  return { wants, place: setup.place || notes?.place || '', things: setup.things.length ? setup.things : notes?.things ?? [] };
+  const [notes, wants] = await Promise.all([setup.place && setup.things.length && setup.roles.every(({ at }) => at) ? null : readOpening(opening, roles, lang, craft).catch((error: unknown) => { if (error instanceof RehearsalModelError) throw error; return null; }), proposeWants(opening, setup.place, roles, lang, craft)]);
+  return { wants, notes };
 }
 
 const directed = ({ tension, room, push }: Direction): Partial<Beat> => ({ ...(tension !== undefined ? { tension } : {}), ...(room ? { room } : {}), ...(push ? { push } : {}) });

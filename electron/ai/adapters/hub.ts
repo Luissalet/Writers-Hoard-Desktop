@@ -26,6 +26,7 @@ import type { AdapterContext, ProviderAdapter } from './types';
 /** The Hub's own word for a failure → the gateway's. */
 const ERROR_CODES: Record<string, AiErrorCode> = {
   no_model: 'no-model',
+  model_away: 'no-model',
   invalid_model: 'model-missing',
   bad_request: 'bad-request',
   too_large: 'bad-request',
@@ -113,6 +114,7 @@ async function chat(
   if (req.json !== undefined) body.json = req.json;
   if (req.task) body.task = req.task;
   if (req.fresh) body.fresh = true;
+  if (req.turn) body.turn = req.turn;
   if (req.tools?.length) {
     body.tools = req.tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } }));
   }
