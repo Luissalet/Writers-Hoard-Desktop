@@ -136,7 +136,7 @@ Every source of the research library as a published reference list, sorted by fi
     name: 'wh_import_evidence',
     description:
       `File a research station's evidence pack as cited sources: each claim keeps its source and quote.
-moppleListId reads a Mopple reading list by id or URI and returns skipped references with reasons, plus uri, revision and locator per passage. coaseReportId pulls a Coase dossier report through the Hub; nightingale {chart_id} or {dataset, columns?, filter?} pulls Nightingale's table with its provenance (one source per data version, one claim per row, the table kept for insertDataTable); pack takes {ref, title, sources:[{id,title,url,publisher,published}], claims:[{text, source_id, quote, locator}]}. Each source becomes a citation, each claim a pending evidence row of it with the quote verbatim. Filing the same pack again reuses what is there and adds only new claims. Returns sourceId and evidenceId per claim for insertCitation. Undo removes what it added.
+moppleListId: a Mopple reading list, by id or URI; says which references it skipped and why. coaseReportId: a Coase dossier report. nightingale {chart_id} or {dataset, columns?, filter?}: its table with provenance, one claim per row, kept for insertDataTable. pack: {ref, title, sources:[{id,title,url,publisher,published}], claims:[{text, source_id, quote, locator}]}. Each claim waits as evidence of its citation, quote verbatim; filing a pack again adds only new claims. Returns sourceId and evidenceId per claim for insertCitation. Undoable.
 Keywords: evidence pack, research dossier, import citations; importar evidencia, dosier, citas`,
     writes: true,
     timeoutMs: 90_000,

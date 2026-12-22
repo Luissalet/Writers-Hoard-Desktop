@@ -36,8 +36,8 @@ Without writingId it is how the story starts: a field of the card. part: ${TRAIT
   },
   {
     name: 'wh_trait_findings',
-    description: `What the manuscript says about the characters, places and objects that their cards do not: a haircut, a lost finger, a birthday, a new scar, a lighthouse that burned down, a ship that sank.
-Found by reading the text, without a model; with model: true the model of the app also reads for what the rules miss (by: model): that chapter with a writingId, else one chapter after another for about a minute. unread says how many it has not read yet: call again to go on. The rules miss a good part of what a novel tells in its own way, so use the model before saying that a card is up to date. kind: changed (something happened to them), missing (the card says nothing of it), differs (the card says another thing, in known). Settle each with wh_trait_finding_decide.`,
+    description: `What the manuscript says of characters, places and objects and their cards do not.
+A haircut, a lost finger, a birthday, a new scar, a lighthouse that burned down. Found by reading the text, without a model; with model: true the model of the app also reads for what the rules miss (by: model): that chapter with a writingId, else one chapter after another for about a minute. unread says how many it has not read yet: call again to go on. The rules miss a good part of what a novel tells in its own way, so use the model before saying that a card is up to date. kind: changed (something happened to them), missing (the card says nothing of it), differs (the card says another thing, in known). Settle each with wh_trait_finding_decide.`,
     writes: false,
     timeoutMs: 300_000,
     schema: { type: 'object', properties: { projectId: PROJECT_ID, eraId: ERA, entryId: s('Only this card.'), writingId: s('Only this chapter.'), model: b('Also ask the model of the app.'), dismissed: b('Also the ones the author said no to.') }, additionalProperties: false },

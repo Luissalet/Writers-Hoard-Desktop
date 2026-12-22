@@ -7,7 +7,7 @@ export const VOICE_TOOLS: BridgeTool[] = [
   {
     name: 'wh_voice_profile',
     description: `Profile of how each character speaks, computed from their dialogue lines in the manuscript.
-Lines are Spanish dash dialogue and English quotes, attributed by speaker name or Codex alias in a speech tag, an unambiguous pronoun based on turn and card gender, a narration beat or a two-voice exchange, plus Dialog Scene blocks. Per character: lines, words, sentence length mean and spread, share of lines with exclamations, questions and ellipses, forms of address (tú/usted/vos) and the dominant one, register, distinctive words against the rest of the cast, repeated openings and endings. Deterministic; the kept prose description (wh_voice_describe) comes with it. includeLines adds the speaker, attribution and manuscript position. eraId scopes chapters, cards and Dialog Scenes.`,
+Lines are Spanish dash dialogue and English quotes, attributed by speaker name or Codex alias in a speech tag, a clear pronoun (turn and card gender), a narration beat or a two-voice exchange, plus Dialog Scene blocks. Per character: lines, words, sentence length mean and spread, share with exclamations, questions and ellipses, forms of address (tú/usted/vos) and the dominant one, register, distinctive words against the rest of the cast, repeated openings and endings. The kept prose description (wh_voice_describe) comes with it. includeLines adds the speaker, attribution and manuscript position. eraId scopes chapters, cards and Dialog Scenes.`,
     writes: false,
     schema: { type: 'object', properties: { projectId: PROJECT_ID, eraId: ERA_ID, characterId: s('Only this character; omit for all.'), includeLines: b('Also list the dialogue lines.') }, additionalProperties: false },
   },

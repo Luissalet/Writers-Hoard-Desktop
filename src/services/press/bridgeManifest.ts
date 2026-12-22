@@ -16,8 +16,8 @@ Change it with wh_book_set, see it with wh_book_proofs and get the files with wh
   },
   {
     name: 'wh_book_set',
-    description: `Change how the manuscript is set as a book. Undoable. Only the settings given change; null takes one off.
-settings: design (${BOOK_DESIGNS.join(', ')}), trim [width, height] in mm, size and leading in points, open (recto, any), dropCap, scene (blank, line or a sign), running, notes (foot, end), halfTitle, titlePage, contents (front, back, none), chapterImages, pictures {key: top|page|spread} and map {id, spread} with the keys and ids of wh_book_settings, language (es, en), subtitle, dedication, epigraph {text, source}, imprint {publisher, city, year, edition, copyright, isbn, deposit, rights, credits[]}, colophon (text or true), cover {picture, layout full|band, background, ink, back, quote, paper, spine, flaps, front-flap, back-flap}.`,
+    description: `Change how the manuscript is set as a book. Undoable. Only what is given changes; null takes one off.
+settings: design (${BOOK_DESIGNS.join(', ')}), trim [width, height] in mm, size and leading in pt, open (recto, any), dropCap, scene (blank, line or a sign), running, notes (foot, end), halfTitle, titlePage, contents (front, back, none), chapterImages, pictures {key: top|page|spread} and map {id, spread} (keys and ids from wh_book_settings), language (es, en), subtitle, dedication, epigraph {text, source}, imprint {publisher, city, year, edition, copyright, isbn, deposit, rights, credits[]}, colophon (text or true), cover {picture, layout full|band, background, ink, back, quote, paper, spine, flaps, front-flap, back-flap}.`,
     writes: true,
     schema: { type: 'object', properties: { ...scope, settings: { type: 'object', description: 'Settings to change.' } }, required: ['settings'], additionalProperties: false },
   },
