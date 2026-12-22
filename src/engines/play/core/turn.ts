@@ -16,7 +16,7 @@ import { READ, MIND, NOTE, PLAN, LAST } from './schemas';
 import { parseEffects } from './effects';
 import { SAY } from './say';
 import { lastStep, plainWalk, readingFrom, settle, type Settled } from './settle';
-import { advance, allPeople, allThings, apply, callName, carried, cloneState, endingNow, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, thingById, thingsAt, witness } from './state';
+import { advance, allPeople, allThings, apply, callName, carried, cloneState, detailsOf, endingNow, endingsNear, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, takeLast, thingById, thingsAt, traces, witness } from './state';
 import { clip, clock, fold, neat, overlap, pick, takeSentences } from './text';
 import { spent } from './vices';
 import { judgeSystem, mindSystem, noteSystem, pageSystem, planSystem } from './voices';
@@ -194,7 +194,9 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   // Walking takes its time before arriving; the rest, while it is done.
   const natural = result.outcome === 'price' && !result.exact ? result.minutes * 1.3 : result.minutes;
   const left = Math.max(0, a.end - s.at);
-  const minutes = Math.min(left, result.exact ? result.minutes : pace(a, s, natural));
+  // The last thing somebody does takes what it takes: nothing else is let in between.
+  const closing = Boolean(reading.ends) && result.outcome !== 'miss' && result.outcome !== 'refused';
+  const minutes = Math.min(left, result.exact || closing ? result.minutes : pace(a, s, natural));
   if (reading.kind === 'go' && result.arriving && result.minutes > left) {
     events.splice(0, events.length, T.midway(a.hero.name, nameOf(a, s, s.place), a.deadline));
     s.place = before.place;
@@ -215,6 +217,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     const passed = pass(minutes);
     s.place = arrivedAt;
     seenBy();
+    events.push(...traces(s).map(T.trace));
     noticed.push(...passed.noticed);
     // Walking takes what it takes; late in a game, arriving takes a while too, or it would not end when it was meant to.
     const linger = s.page > a.pages * 0.6 ? Math.min(a.end - s.at, pace(a, s, 5) - minutes) : 0;
@@ -272,7 +275,8 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const act: Act = { reading, outcome: result.outcome, ...(result.why ? { why: result.why } : {}), ...(result.roll ? { roll: result.roll } : {}), minutes: s.at - page.state.at, events, reactions, found: result.found, learnt: [...new Set(result.learnt)] };
   // Two pages without news: somebody with something at stake comes looking, instead of the player having to guess.
   if (s.still >= 2) { const nudge = stir(a, s); if (nudge) { events.push(nudge); s.still = 0; } }
-  const chosen = result.outcome === 'miss' || result.outcome === 'refused' ? undefined : a.endings.find((row) => row.id === reading.ends);
+  const near = endingsNear(a, page.state).some((row) => row.id === reading.ends);
+  const chosen = result.outcome === 'miss' || result.outcome === 'refused' ? undefined : near ? takeLast(a, s, reading.ends) : a.endings.find((row) => row.id === reading.ends);
   s.over = chosen ? { ending: chosen.id, title: chosen.title, kind: chosen.kind, at: s.at } : endingNow(a, s);
   hooks.act?.(act);
 
@@ -281,7 +285,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const sentences = events.length;
   const size: [number, number] = reading.kind === 'talk' ? [45 + sentences * 12, 85 + sentences * 22] : [50 + sentences * 12, 90 + sentences * 24];
   if (moved && !page.state.visited.includes(s.place)) { size[0] += 25; size[1] += 45; }
-  const brief = pageBrief(a, s, { events, before: page.text, arriving: moved && !page.state.visited.includes(s.place), spent: spent(a, [...trail, page]), gone: around.filter((person) => s.people[person.id].place !== s.place) });
+  const brief = pageBrief(a, s, { events, before: page.text, arriving: moved && !page.state.visited.includes(s.place), spent: spent(a, [...trail, page], s.place), gone: around.filter((person) => s.people[person.id].place !== s.place) });
   const text = await write(a, s.over ? `${brief}\n\n${T.last(ending?.sense || a.deadline)}` : brief, s.over ? null : [Math.min(size[0], 130), Math.min(size[1], 210 + Math.max(0, sentences - 6) * 15)], llm, hooks, signal);
   mentions(a, s, text);
   const next: Page = { id: newId(), parent: page.id, n: page.n + 1, input: input.trim(), act, text, choices: [], state: s, at: Date.now(), ms: Date.now() - started };
@@ -312,7 +316,7 @@ async function note(a: Adventure, page: Page, llm: Llm, hooks: TurnHooks, lost: 
   const s = cloneState(page.state), lang = a.style.lang;
   const place = placeById(a, s, s.place);
   // Whoever reads the page is not told of things nobody has seen; what exists already is not made twice either way.
-  const inSight = [...thingsAt(a, s, s.place), ...carried(a, s)].map((thing) => thing.name).concat(place?.details ?? [], s.added.details[s.place] ?? []);
+  const inSight = [...thingsAt(a, s, s.place), ...carried(a, s)].map((thing) => thing.name).concat(detailsOf(a, s));
   const there = [...allThings(a, s).map((thing) => thing.name), ...(place?.details ?? []), ...(s.added.details[s.place] ?? [])];
   const user = [
     `${place?.name}. ${peopleAt(a, s, s.place).map((person) => callName(a, s, person.id)).join(', ')}`,
@@ -334,6 +338,8 @@ async function note(a: Adventure, page: Page, llm: Llm, hooks: TurnHooks, lost: 
     s.things[id] = { at: { place: s.place }, hidden: false };
   }
   const details = asList(raw.details).map((value) => asText(value, 90)).filter((text) => text && !there.some((known) => overlap(text, known) >= 0.6)).slice(0, 2);
+  const gone = asList(raw.gone).flatMap((value) => detailsOf(a, s).find((known) => overlap(known, asText(value, 90)) >= 0.8) ?? []).slice(0, 3);
+  if (gone.length) s.added.gone = { ...s.added.gone, [s.place]: [...(s.added.gone?.[s.place] ?? []), ...gone] };
   if (details.length) s.added.details[s.place] = [...(s.added.details[s.place] ?? []), ...details].slice(-6);
   for (const value of asList(raw.people).slice(0, 2)) {
     const row = asRow(value), name = asText(row.name, 60), look = asText(row.look, 160);

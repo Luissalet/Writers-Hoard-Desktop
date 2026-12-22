@@ -201,11 +201,13 @@ const NOTE: Record<Lang, string> = {
   es: `Lees la página recién escrita y la pasas a limpio, para que el mundo la recuerde y quien juega sepa seguir.
 - "things": objetos que la página nombra, que se podrían coger o usar y que no están en la lista de lo que ya había. Decorado que no sirve para nada, no.
 - "details": lo que queda a la vista en el lugar y merece volver a mirarse (como mucho dos, muy cortos).
+- "gone": lo de YA ESTABA que después de esta página ya no está así (el cuadro descolgado, la vela apagada), copiado igual. Casi siempre vacío.
 - "people": personas nuevas que aparecen, con su nombre si se dice.
 - "choices": tres cosas distintas que el protagonista podría hacer ahora, cada una en una frase corta en infinitivo, sin punto final. Concretas: nombran a quién, qué o dónde. Una va de frente; otra tiene maña o riesgo; otra es mirar, esperar o tratar con alguien. Que sean de verdad distintas y ninguna sea la buena. No repitas lo que acaba de hacer. No cuentes nada que la página no haya enseñado.`,
   en: `You read the page just written and make a clean copy of it, so that the world remembers it and the player knows how to go on.
 - "things": objects the page names that could be taken or used and are not in the list of what was already there. Not scenery that is good for nothing.
 - "details": what stays in sight in the place and is worth a second look (two at most, very short).
+- "gone": what was ALREADY THERE and after this page is no longer so (the picture taken down, the candle put out), copied as it is. Nearly always empty.
 - "people": new people who appear, with their name if it is said.
 - "choices": three different things the lead could do now, each a short phrase starting with a verb, no full stop. Concrete: they name whom, what or where. One goes straight at it; one is crafty or risky; one is looking, waiting or dealing with somebody. Really different, and none of them the right one. Do not repeat what they have just done. Do not reveal anything the page has not shown.`,
 };

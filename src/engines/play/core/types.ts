@@ -264,6 +264,8 @@ export interface Happening {
   text: string;
   /** The hero saw it. */
   seen: boolean;
+  /** Done so that nobody would notice. */
+  secret?: boolean;
   /** Page in which it happened. */
   page: number;
   kind: 'plan' | 'threat' | 'hero' | 'mind';
@@ -294,7 +296,7 @@ export interface State {
   /** What was tried and failed: the same thing the same way is not rolled again. */
   tried: string[];
   /** What the narration has added: it exists from then on. */
-  added: { places: Place[]; people: Person[]; things: Thing[]; details: Record<string, string[]> };
+  added: { places: Place[]; people: Person[]; things: Thing[]; details: Record<string, string[]>; /** Details that are no longer so: the picture taken down, the candle put out. */ gone?: Record<string, string[]> };
   log: Happening[];
   /** Pages in a row without anything new. */
   still: number;

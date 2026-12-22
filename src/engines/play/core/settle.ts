@@ -8,7 +8,7 @@
 // then are the dice rolled, and the effects of the result put into the world.
 import { roll } from './dice';
 import { cluesHere } from './brief';
-import { apply, arrive, callName, carried, endingsOpen, exitsFrom, findClue, ground, HERO, peopleAt, placeById, route, thingById, thingsAt } from './state';
+import { apply, arrive, callName, carried, endingsNear, endingsOpen, exitsFrom, findClue, ground, HERO, peopleAt, placeById, route, thingById, thingsAt } from './state';
 import { parseEffects } from './effects';
 import { SAY } from './say';
 import { fold, pick } from './text';
@@ -46,7 +46,7 @@ export function readingFrom(a: Adventure, s: State, raw: unknown, input: string)
     trait: trait(row.trait, true), against: trait(row.against, false),
     minutes: Math.max(0, Math.min(240, Math.round(Number(row.minutes) || 5))),
     finds: (Array.isArray(row.finds) ? row.finds : []).filter((id): id is string => typeof id === 'string' && near.has(id)).slice(0, 2),
-    win, price: consequence(row.price), miss: consequence(row.miss), ends: pick(endingsOpen(a, s), row.ends)?.id,
+    win, price: consequence(row.price), miss: consequence(row.miss), ends: pick([...endingsOpen(a, s), ...endingsNear(a, s)], row.ends)?.id,
   };
 }
 

@@ -4,7 +4,7 @@ import { audit } from '@/engines/play/core/audit';
 import { odds, roll } from '@/engines/play/core/dice';
 import { parseEffect } from '@/engines/play/core/effects';
 import { prepareAdventure, proposePremises } from '@/engines/play/core/prepare';
-import { advance, apply, carried, cloneState, endingNow, endingsOpen, exitsFrom, freshState, HERO, peopleAt, route } from '@/engines/play/core/state';
+import { advance, apply, carried, cloneState, endingNow, endingsNear, endingsOpen, exitsFrom, freshState, HERO, peopleAt, route } from '@/engines/play/core/state';
 import { plainWalk } from '@/engines/play/core/settle';
 import { takeSentences } from '@/engines/play/core/text';
 import { openGame, playTurn, PlayError } from '@/engines/play/core/turn';
@@ -204,6 +204,13 @@ export async function* runPlayLogicTests(): AsyncGenerator<string> {
   const told = await playTurn(open, square.page, [start], 'Toco la campana y que lo oigan todos', standIn({ change: (name, answer) => (name === 'play_read' ? { ...answer as object, kind: 'other', ends: 'e9', hard: 0 } : answer) }));
   assert(told.page.state.over?.ending === 'e9', 'in their own words too');
   assert(!(await playTurn(open, square.page, [start], 'Miro alrededor', standIn({ change: (name, answer) => (name === 'play_read' ? { ...answer as object, ends: 'e2' } : answer) }))).page.state.over, 'nothing else ends it');
+  // What they do last may be what was missing: it ends if that brings it about, and later on if it does not yet.
+  const ring = { change: (name: string, answer: unknown) => (name === 'play_read' ? { ...answer as object, kind: 'other', ends: 'e9', hard: 0 } : answer) };
+  const cold: Adventure = { ...open, endings: open.endings.map((row) => (row.id === 'e9' ? { ...row, when: [...row.when, { is: 'knows' as const, who: HERO, fact: 'f2' }] } : row)) };
+  const early = (await playTurn(cold, square.page, [start], 'Toco la campana', standIn(ring))).page;
+  assert(!early.state.over && !endingsOpen(cold, early.state).length && !endingsNear(cold, early.state).length, 'the bell is rung and it is not enough');
+  const found = { ...early, state: { ...early.state, known: { ...early.state.known, f2: { at: early.state.at, page: early.n } } } } as Page;
+  assert((await playTurn(cold, found, [start], 'Miro alrededor', standIn())).page.state.over?.ending === 'e9', 'it ends once the rest is there, without ringing it twice');
   yield 'nobody ends the story for whoever is playing it';
 
   // -------------------------------------------------------------------------

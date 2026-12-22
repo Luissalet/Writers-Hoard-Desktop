@@ -3,7 +3,7 @@
 import { db } from '@/db';
 import { BridgeError, optBoolean, optNumber, optString, requireString, resolveProjectForEngine, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import type { Premise } from './core/prepare';
-import { callName, carried, endingsOffered, exitsFrom, peopleAt, placeById, thingsAt } from './core/state';
+import { callName, carried, detailsOf, endingsOffered, exitsFrom, peopleAt, placeById, thingsAt } from './core/state';
 import { clock, pick } from './core/text';
 import { PlayError } from './core/turn';
 import { act, beginGame, gamesChanged, premisesFor, settled, startGame, take, usePlay } from './runner';
@@ -96,7 +96,7 @@ async function view(gameId: string, count: number, author: boolean) {
   const s = page.state, place = placeById(a, s, s.place), proof = (fact: string) => a.clues.filter((clue) => clue.fact === fact && clue.id in s.clues).map((clue) => clue.shows);
   return {
     gameId, title: game.title, status: s.over ? 'over' : 'playing', you: `${a.hero.name}. ${a.hero.who}`, wants: a.hero.wants, time: clock(s.at, lang), deadline: `${clock(a.end, lang)}: ${a.deadline}`,
-    place: { name: place?.name, look: place?.look, details: [...(place?.details ?? []), ...(s.added.details[s.place] ?? [])] },
+    place: { name: place?.name, look: place?.look, details: detailsOf(a, s) },
     people: peopleAt(a, s, s.place).map((person) => ({ name: callName(a, s, person.id), ...(s.people[person.id].alive ? {} : { dead: true }), ...(s.people[person.id].marks.length ? { marks: s.people[person.id].marks } : {}) })),
     ways: exitsFrom(a, s, s.place).map((exit) => ({ to: exit.name, minutes: exit.minutes, ...(exit.closed ? { closed: true } : {}) })),
     things: thingsAt(a, s, s.place).map((thing) => thing.name), carries: carried(a, s).map((thing) => thing.name), ...(s.marks.length ? { marks: s.marks } : {}),

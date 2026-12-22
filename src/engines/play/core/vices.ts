@@ -17,10 +17,13 @@ const COMMON = new Set('que los las una unos con por para del como pero sin sobr
 const PLAIN = new Set('hacia durante contra mediante dentro fuera encima debajo detras delante arriba abajo cerca lejos luego antes despues siempre nunca todavia ahora entonces alguien nadie mismo misma mitad parte lado nombre vuelta ninguna ninguno ningun primera primero ultima ultimo segunda segundo inside outside above below behind front again still never always before after somebody nobody nothing something someone anyone where there their would could should other another first last second half part side'.split(' '));
 const VERB = { es: /(?:ó|aba|aban|ía|ían|aron|ieron|ado|ido|ando|iendo|arse|irse|erse)$/u, en: /(?:ed|ing)$/u };
 
+/** What is in the place where they are has to be called something. */
+const room = (a: Adventure, here: string | undefined): string[] => { const place = a.places.find((row) => row.id === here); return place ? [place.look, ...place.details, ...place.exits.map((exit) => exit.name)] : []; };
+
 /** What the last pages have leaned on too much: repeated images, and the vices they fell into. */
-export function spent(a: Adventure, pages: readonly Page[]): string[] {
+export function spent(a: Adventure, pages: readonly Page[], here = pages.at(-1)?.state.place): string[] {
   const recent = pages.slice(-5);
-  const names = new Set([a.hero.name, ...a.people.map((row) => row.name), ...a.places.map((row) => row.name), ...a.things.map((row) => row.name), ...(recent.at(-1)?.state.added.things ?? []).map((row) => row.name), ...(recent.at(-1)?.state.added.people ?? []).map((row) => row.name)].flatMap((name) => fold(name).split(' ')));
+  const names = new Set([a.hero.name, ...a.people.map((row) => row.name), ...a.places.map((row) => row.name), ...a.things.map((row) => row.name), ...(recent.at(-1)?.state.added.things ?? []).map((row) => row.name), ...(recent.at(-1)?.state.added.people ?? []).map((row) => row.name), ...room(a, here)].flatMap((name) => fold(name).split(' ')));
   const seenIn = new Map<string, number>();
   // What people say is theirs: a character who always gives thanks has to be able to go on doing it.
   const told = (page: Page) => page.text.split(/\n+/).filter((row) => !/^\s*[—–―«"“-]/.test(row)).join(' ');

@@ -4,7 +4,7 @@ El motor `play` convierte el mundo de un proyecto en una partida: eres uno de su
 
 ## Empezar
 
-Elige quién eres, tras qué capítulo empieza, cuánto dura y, si quieres, qué te apetece. La app lee el Códex, los capítulos hasta ese momento, la línea temporal, las relaciones, las creencias y las reglas del mundo, y propone tres comienzos. Al elegir uno prepara la partida: reparto con lo que cada uno sabe, calla y piensa hacer esa noche; lugares, salidas y cosas; pistas de cada secreto; peligros con su reloj; y finales. Después comprueba que se pueda llegar a ellos y remienda lo que no encaja.
+Elige quién eres, tras qué capítulo empieza, cuánto dura y, si quieres, qué te apetece. La app lee el Códex entero (también los campos que hayas inventado tú), los capítulos hasta ese momento, la línea temporal, las relaciones, las creencias y las reglas del mundo, y propone tres comienzos. Tus ideas sueltas, notas y semillas no se toman por hechos, pero pueden acabar siendo lo que se averigua. Al elegir uno prepara la partida: reparto con lo que cada uno sabe, calla y piensa hacer esa noche; lugares, salidas y cosas; pistas de cada secreto; peligros con su reloj; y finales. Después comprueba que se pueda llegar a ellos y remienda lo que no encaja.
 
 Lo que la novela cuenta después de ese momento no se da por hecho: al acabar se ve dónde se separó la partida.
 
@@ -13,10 +13,10 @@ Lo que la novela cuenta después de ese momento no se da por hecho: al acabar se
 La página se lee como un libro, con el narrador y el tiempo verbal de la novela. En el margen quedan lo que pediste, los dados y cómo salió.
 
 - Escribe lo que hace tu personaje, o elige una de las tres propuestas (teclas 1 a 3). `Intro` lo hace, `Esc` para, `↑` recupera lo último escrito, `RePág` y `AvPág` mueven la hoja sin dejar de escribir.
-- Cuando la historia puede acabar ya, sale una línea más con lo que la cerraría. Si no la eliges, sigue. Un mal final sí puede caerte encima, y a la hora señalada acaba siempre.
+- Cuando la historia puede acabar ya, pasado el primer tramo, sale una línea más con lo que la cerraría. Si no la eliges, sigue; si lo haces antes con tus palabras, también vale. Un mal final sí puede caerte encima, y a la hora señalada acaba siempre.
 - Lo que escribes es un intento. Nadie lleva una pistola porque lo digas, las reglas del mundo no se saltan y una puerta sin llave está cerrada.
 - Si algo es incierto se tiran dos dados con lo que ayuda y lo que estorba. Con 10 o más sale; de 7 a 9 sale y cuesta algo; con 6 o menos no sale y pasa otra cosa. Lo que pasaría en cada caso se decide antes de tirar.
-- El tiempo corre. Los demás siguen sus planes donde estén, se cruzan contigo o no, y cambian de idea si algo se los estropea. Los peligros avanzan.
+- El tiempo corre. Los demás siguen sus planes donde estén, se cruzan contigo o no, y cambian de idea si algo se los estropea. Al entrar en un sitio se nota lo que pasaba allí hace un momento. Los peligros avanzan.
 - Un secreto sale si encuentras sus pistas o si quien lo sabe tiene motivos para contarlo. Lo que te cuentan puede ser mentira: el cuaderno separa lo averiguado de lo que te han dicho.
 - **Camino** guarda todas las páginas. Volver a una abre otra rama y no borra nada.
 - **Oculto** enseña los planes, los secretos y lo que pasa fuera de escena.

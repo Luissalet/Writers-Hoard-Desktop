@@ -37,6 +37,11 @@ export function personState(person: Person): PersonState {
 // ---------------------------------------------------------------------------
 
 export const allPlaces = (a: Adventure, s: State): Place[] => [...a.places, ...s.added.places];
+/** What is in sight in a place, as things stand now. */
+export const detailsOf = (a: Adventure, s: State, id: string | null = s.place): string[] => {
+  const gone = s.added.gone?.[id ?? ''] ?? [];
+  return [...(placeById(a, s, id)?.details ?? []), ...(s.added.details[id ?? ''] ?? [])].filter((text) => !gone.includes(text));
+};
 export const allPeople = (a: Adventure, s: State): Person[] => [...a.people, ...s.added.people];
 export const allThings = (a: Adventure, s: State): Thing[] => [...a.things, ...s.added.things];
 export const placeById = (a: Adventure, s: State, id: string | null): Place | undefined => allPlaces(a, s).find((place) => place.id === id);
@@ -289,7 +294,7 @@ export function advance(a: Adventure, s: State, minutes: number, lang = a.style.
     for (const effect of step.then) apply(a, s, effect);
     const others = witness(a, s, step.where, step.does, [person.id]);
     mine.seen = [...mine.seen, { at: s.at, text: step.does }].slice(-24);
-    s.log.push({ at: s.at, place: step.where, who: [person.id, ...others], text: step.does, seen: seenByHero, page: s.page, kind: 'plan' });
+    s.log.push({ at: s.at, place: step.where, who: [person.id, ...others], text: step.does, seen: seenByHero, ...(step.secret ? { secret: true } : {}), page: s.page, kind: 'plan' });
     if (seenByHero) out.noticed.push(step.does);
     else if (step.sign) out.noticed.push(step.sign);
   }
@@ -302,6 +307,14 @@ export function advance(a: Adventure, s: State, minutes: number, lang = a.style.
   }
   out.noticed.push(...settleThreats(a, s));
   return out;
+}
+
+/** What those who are here were doing a moment before the hero came in, and shows. Told once. */
+export function traces(s: State): string[] {
+  const rows = s.log.filter((row) => row.kind === 'plan' && !row.seen && !row.secret && row.place === s.place && row.at >= s.at - 30 && s.people[row.who[0]]?.alive && s.people[row.who[0]].place === s.place);
+  const last = [...new Map(rows.map((row) => [row.who[0], row])).values()].slice(-2);
+  for (const row of last) row.seen = true;
+  return last.map((row) => row.text);
 }
 
 /** The sign of a threat that has grown since it was last told, and what happens when one fills up. */
@@ -341,15 +354,28 @@ export function happened(s: State, happening: Omit<Happening, 'at' | 'page'>): v
 }
 
 const holds = (a: Adventure, s: State, ending: Ending): boolean => ending.when.length > 0 && ending.when.every((condition) => check(a, s, condition));
-const waits = (ending: Ending): boolean => ending.kind !== 'bad' && Boolean(ending.last);
+const taken = (ending: Ending): string => `last:${ending.id}`;
+const waits = (s: State, ending: Ending): boolean => ending.kind !== 'bad' && Boolean(ending.last) && !s.flags.includes(taken(ending));
 /** Endings within reach: everything they ask for holds, and what is left is one last thing that only the player decides. */
-export const endingsOpen = (a: Adventure, s: State): Ending[] => (s.over ? [] : a.endings.filter((ending) => waits(ending) && holds(a, s, ending)));
+export const endingsOpen = (a: Adventure, s: State): Ending[] => (s.over ? [] : a.endings.filter((ending) => waits(s, ending) && holds(a, s, ending)));
+/** One step short of that, and what is missing is only what somebody thinks or knows: the last thing can be done already, and may be what brings it about. */
+export const endingsNear = (a: Adventure, s: State): Ending[] => (s.over ? [] : a.endings.filter((ending) => {
+  const missing = ending.when.filter((condition) => !check(a, s, condition));
+  return waits(s, ending) && missing.length === 1 && (missing[0].is === 'trust' || missing[0].is === 'knows');
+}));
+/** The last thing is done. It ends here if everything else holds; if not, it will as soon as it does. */
+export function takeLast(a: Adventure, s: State, id: string | undefined): Ending | undefined {
+  const ending = a.endings.find((row) => row.id === id);
+  if (!ending || holds(a, s, ending)) return ending;
+  s.flags = [...s.flags, taken(ending)];
+  return undefined;
+}
 /** Which of them are said aloud: a good part of the game is over by then. Whoever does it sooner, unasked, ends it all the same. */
 export const endingsOffered = (a: Adventure, s: State): Ending[] => (s.page >= Math.ceil(a.pages * 0.4) ? endingsOpen(a, s) : []);
 
 /** The ending the world is already in, if any. At the deadline there is always one. */
 export function endingNow(a: Adventure, s: State): State['over'] | undefined {
-  const met = a.endings.find((ending) => (!waits(ending) || s.at >= a.end) && holds(a, s, ending));
+  const met = a.endings.find((ending) => (!waits(s, ending) || s.at >= a.end) && holds(a, s, ending));
   if (met) return { ending: met.id, title: met.title, kind: met.kind, at: s.at };
   if (s.at < a.end) return undefined;
   const closest = [...a.endings].filter((ending) => ending.kind !== 'good')

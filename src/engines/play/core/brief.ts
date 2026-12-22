@@ -7,7 +7,7 @@
 // knows; the one who writes sees only what the hero can perceive. Keeping them
 // apart is what makes a secret a secret: a model cannot leak what it was never
 // told.
-import { allPlaces, callName, carried, endingsOpen, exitsFrom, ground, HERO, peopleAt, personById, placeById, thingById, thingsAt } from './state';
+import { allPlaces, callName, carried, detailsOf, endingsNear, endingsOpen, exitsFrom, ground, HERO, peopleAt, personById, placeById, thingById, thingsAt } from './state';
 import { clip, clock, tail } from './text';
 import type { Adventure, Lang, Person, State } from './types';
 
@@ -44,7 +44,7 @@ export function judgeBrief(a: Adventure, s: State, last: string, input: string):
   const out: string[] = [];
   out.push(`${L.time}: ${clock(s.at, lang)} (${span(Math.max(0, a.end - s.at), lang)}: ${a.deadline})`);
   out.push(`${L.here}: [${place?.id}] ${place?.name}. ${place?.look ?? ''}`);
-  const details = [...(place?.details ?? []), ...(s.added.details[s.place] ?? [])];
+  const details = detailsOf(a, s);
   if (details.length) out.push(`${L.details}: ${details.join('; ')}`);
   out.push(`${L.exits}: ${exitsFrom(a, s, s.place, true).map((exit) => `[${exit.to}] ${exit.name} (${exit.minutes} ${L.min}${exit.closed ? `, ${L.closed}${exit.locked?.key ? `; ${L.opensWith} [${exit.locked.key}]` : ''}${exit.locked?.how ? `; ${L.otherwise}: ${exit.locked.how}` : ''}` : ''}${exit.unseen ? `, ${L.hidden}` : ''}${peopleAt(a, s, exit.to).length ? `; ${L.there}: ${peopleAt(a, s, exit.to).map((person) => person.name).join(', ')}` : ''})`).join(' · ') || '—'}`);
   const near = new Set([s.place, ...(place?.exits ?? []).map((exit) => exit.to)]);
@@ -71,7 +71,7 @@ export function judgeBrief(a: Adventure, s: State, last: string, input: string):
   if (a.laws.length) out.push(`${L.laws}:\n${a.laws.map((law) => `  [${law.id}] ${law.text}`).join('\n')}`);
   const tried = s.tried.filter((row) => row.startsWith(`${s.place}|`)).map((row) => row.split('|').slice(1, 4).filter(Boolean).join(' '));
   if (tried.length) out.push(`${L.tried}: ${tried.join(' / ')}`);
-  const open = endingsOpen(a, s);
+  const open = [...endingsOpen(a, s), ...endingsNear(a, s)];
   if (open.length) out.push(`${L.canEnd}: ${open.map((row) => `[${row.id}] ${row.last}`).join(' · ')}`);
   out.push(`${L.last}: «${tail(last, 700)}»`);
   out.push(`\n${L.writes} (${a.hero.name}): «${input.trim()}»`);
