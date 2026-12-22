@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n/useTranslation';
 import { db } from '@/db';
 import { clock } from '../core/text';
 import type { Act } from '../core/types';
-import { act as playAct, beginGame, beginIfNew, clearError, finish, gamesChanged, stop, usePlay } from '../runner';
+import { act as playAct, beginGame, beginIfNew, clearError, finish, forgetAhead, gamesChanged, stop, thinkAhead, usePlay } from '../runner';
 import { turnTo } from '../store';
 import type { PlayPage } from '../types';
 import { useAloud } from '../aloud';
@@ -51,6 +51,11 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
     if (!game.head) void beginIfNew(game.id).catch(() => undefined);
     else if (page && !noting && !page.choices.length && !page.last) void finish(game.id, page);
   }, [game, page, running, noting, error]);
+
+  // While the page is read, what each choice would mean is thought out.
+  const adventureNow = game?.adventure;
+  useEffect(() => { if (adventureNow && page && !running && !noting && page.choices.length) thinkAhead(gameId, adventureNow, page); }, [gameId, adventureNow, page, running, noting]);
+  useEffect(() => () => forgetAhead(gameId), [gameId]);
 
   // The page being written starts near the top and stays put: one reads downwards while it grows.
   const writing = Boolean(running);

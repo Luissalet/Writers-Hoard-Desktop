@@ -10,8 +10,8 @@ import { create } from 'zustand';
 import { generateId } from '@/utils/idGenerator';
 import { db } from '@/db';
 import { prepareAdventure, proposePremises, type PrepareStep, type Premise, type Wishes } from './core/prepare';
-import { finishPage, openGame, playTurn, PlayError, type Played, type Stage } from './core/turn';
-import type { Act, Llm } from './core/types';
+import { finishPage, openGame, playTurn, PlayError, readAttempt, type Played, type Stage } from './core/turn';
+import type { Act, Adventure, Llm, Reading } from './core/types';
 import { appLlm } from './llm';
 import { addPage, finishRow, gamePages, getGame, trailTo } from './store';
 import { takeToNovel, type Taken, type TakeStep, type TakeWishes } from './take';
@@ -122,12 +122,36 @@ export async function beginIfNew(gameId: string): Promise<void> {
   try { const game = await getGame(gameId); if (game && !game.head) await beginGame(gameId); } finally { starting.delete(gameId); }
 }
 
+/** What each of the ways on offered would mean, thought out while the page is being read: choosing one does not wait for it. */
+const ahead = new Map<string, { page: string; control: AbortController; begun: Set<string>; readings: Map<string, Promise<Reading>> }>();
+export function forgetAhead(gameId: string): void { ahead.get(gameId)?.control.abort(); ahead.delete(gameId); }
+export function thinkAhead(gameId: string, adventure: Adventure, page: PlayPage): void {
+  if (page.state.over || ahead.get(gameId)?.page === page.id || stops.has(gameId)) return;
+  forgetAhead(gameId);
+  const control = new AbortController(), readings = new Map<string, Promise<Reading>>(), begun = new Set<string>();
+  ahead.set(gameId, { page: page.id, control, begun, readings });
+  // One after another: whoever is playing may be about to write something else.
+  let before: Promise<unknown> = Promise.resolve();
+  for (const choice of page.choices) {
+    const reading = before.then(() => { if (control.signal.aborted) throw new PlayError('stopped', 'stopped'); begun.add(choice); return readAttempt(adventure, page, choice, model, control.signal); });
+    before = reading.catch(() => undefined);
+    readings.set(choice, reading);
+  }
+}
+
 export async function act(gameId: string, input: string): Promise<PlayPage> {
   await settled(gameId);
   const [game, pages] = await Promise.all([getGame(gameId), gamePages(gameId)]);
   const trail = trailTo(pages, game?.head ?? null), page = trail[trail.length - 1];
   if (!game || !page) throw new Error('This game has not begun.');
-  return run(gameId, input, (signal, hooks) => playTurn(game.adventure, page, trail.slice(0, -1), input, model, hooks, signal));
+  // One that has not been begun would wait for the others: it is asked now instead.
+  const thought = ahead.get(gameId), ready = thought?.page === page.id && thought.begun.has(input.trim()) ? thought.readings.get(input.trim()) : undefined;
+  if (!ready) forgetAhead(gameId);
+  return run(gameId, input, async (signal, hooks) => {
+    // The one chosen goes on; those behind it are not needed any more.
+    if (ready) { const stop = () => forgetAhead(gameId); signal.addEventListener('abort', stop, { once: true }); void ready.then(stop, stop); }
+    return playTurn(game.adventure, page, trail.slice(0, -1), input, model, hooks, signal, ready);
+  });
 }
 
 /** Choices or epilogue for a page that was left without them. */

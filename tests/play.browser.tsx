@@ -43,7 +43,8 @@ export async function testPlay(): Promise<string[]> {
   useLocaleStore.setState({ locale: 'es' });
   await db.delete(); await db.open();
   const ids = await seedValdehoz();
-  usePlayModel(standIn());
+  const asked = standIn();
+  usePlayModel(asked);
   root = createRoot($('#root')!);
   await act(async () => { root!.render(<MemoryRouter initialEntries={[`/project/${PLAY_PROJECT}/play?hero=${ids['Nieves Cobo']}&after=chapter-3`]}><div style={{ position: 'fixed', inset: 0 }}><PlayEngine projectId={PLAY_PROJECT} /></div></MemoryRouter>); await pause(80); });
 
@@ -64,8 +65,12 @@ export async function testPlay(): Promise<string[]> {
   await write('Voy a casa de Práxedes');
   await ready(3);
   assert($('.wp-place')?.textContent === 'La casa de Práxedes' && $('.wp-side')?.textContent?.includes('Práxedes Olmo'), 'the side follows where the lead is');
+  // The choices on offer are thought out while the page is read.
+  await until(() => { const now = asked.asked.map((row) => row.user); return trail().then((pages) => pages.at(-1)!.choices.every((choice) => now.some((user) => user.endsWith(`«${choice}»`)))); }, 'what each choice would mean is thought out beforehand');
+  const before = asked.asked.filter((row) => row.name === 'play_read').length;
   await write('', '2');
   await ready(4);
+  assert(asked.asked.filter((row) => row.name === 'play_read').length - before <= 3, 'and it is not thought out again when it is chosen');
   assert((await trail())[3].input === (await trail())[2].choices[1], 'a number takes that choice');
   out.push('Words and numbers play; what is not there is refused at the margin');
 

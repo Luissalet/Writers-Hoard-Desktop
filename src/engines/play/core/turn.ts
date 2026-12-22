@@ -20,7 +20,7 @@ import { advance, allPeople, allThings, apply, callName, carried, cloneState, en
 import { clip, clock, fold, overlap, pick, takeSentences } from './text';
 import { spent } from './vices';
 import { judgeSystem, mindSystem, noteSystem, pageSystem, planSystem } from './voices';
-import type { Act, Adventure, Llm, Page, Person, Reaction, State, Step } from './types';
+import type { Act, Adventure, Llm, Page, Person, Reaction, Reading, State, Step } from './types';
 
 export type Stage = 'reading' | 'people' | 'writing' | 'noting';
 export interface TurnHooks {
@@ -164,13 +164,13 @@ export async function openGame(a: Adventure, seed: number, llm: Llm, hooks: Turn
   return { page, noted: note(a, page, llm, hooks, [], signal) };
 }
 
-/** One turn. `trail` is the game up to `page`, oldest first. */
-export async function playTurn(a: Adventure, page: Page, trail: readonly Page[], input: string, llm: Llm, hooks: TurnHooks = {}, signal?: AbortSignal): Promise<Played> {
+/** One turn. `trail` is the game up to `page`, oldest first. `ready` is what the attempt means, when somebody thought of it before it was made. */
+export async function playTurn(a: Adventure, page: Page, trail: readonly Page[], input: string, llm: Llm, hooks: TurnHooks = {}, signal?: AbortSignal, ready?: Promise<Reading>): Promise<Played> {
   if (page.state.over) throw new PlayError('over', 'This game has already ended.');
   if (!input.trim()) throw new PlayError('empty', 'Nothing was written.');
   const started = Date.now(), T = SAY[a.style.lang], lang = a.style.lang;
   hooks.stage?.('reading');
-  const reading = await readAttempt(a, page, input, llm, signal);
+  const reading = await ready?.catch(() => null) ?? await readAttempt(a, page, input, llm, signal);
   const s = cloneState(page.state);
   s.page = page.n + 1;
   const before = { place: s.place, clues: Object.keys(s.clues).length, known: Object.keys(s.known).length, trust: JSON.stringify(Object.values(s.people).map((row) => row.trust)), things: JSON.stringify(s.things) };
