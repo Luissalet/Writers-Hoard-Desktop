@@ -15,6 +15,12 @@
 .wh-chapter-page{flex:1;display:grid;grid-template-columns:minmax(0,1fr);position:relative}
 .wh-chapter-main[data-margin] .wh-chapter-page{grid-template-columns:minmax(0,1fr) 236px}
 
+/* With room to spare the sheet stays in the middle and the notes come beside it. */
+.wh-chapter-main[data-roomy][data-margin] .wh-chapter-page{grid-template-columns:minmax(0,1fr)}
+.wh-chapter-main[data-roomy][data-margin] .wh-surface-page[data-editor-layout=flow]>.wh-paper{margin-inline:auto}
+.wh-chapter-main[data-roomy] .wh-margin{position:absolute;top:0;left:calc(50% + 376px);width:236px}
+.wh-chapter-main[data-roomy][data-margin] .wh-editor-chrome{margin-right:0}
+
 /* The editor's tools: one row, and the drawers open under it. */
 .wh-editor-chrome{display:flex;flex-wrap:wrap;align-items:center;gap:1px;padding:4px 8px;border-bottom:1px solid var(--hoard-linea);background:var(--color-deep);font-family:var(--hoard-sans)}
 .wh-editor-chrome>details{display:contents}
@@ -94,6 +100,8 @@
 .wh-proposal-sheet.wh-order{border-left:0}.wh-proposal-sheet.wh-order>*{flex:1;min-width:0}
 .wh-proposal-sheet p{flex:1;min-width:0}.wh-proposal-sheet .wh-note-actions{margin:0;flex:none}
 
+.wh-ref-launch{bottom:1px;right:10px;height:24px;color:var(--hoard-tinta-2)}
+.wh-chapter[data-focus-mode] .wh-ref-launch{right:132px;opacity:.75}.wh-chapter[data-focus-mode] .wh-ref-launch:is(:hover,:focus-visible){opacity:1}
 .wh-chapter-status{position:sticky;bottom:0;z-index:9;display:flex;align-items:center;gap:16px;min-height:26px;padding:0 14px;font-size:var(--hoard-f0);color:var(--hoard-tinta-2);background:var(--color-deep);border-top:1px solid var(--hoard-linea)}
 
 /* The card, the critique, the notes and the reference, beside the page. */

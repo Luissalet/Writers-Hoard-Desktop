@@ -638,9 +638,10 @@ export default function ReferencePanel({
         title={`${t('writings.reference.toggle')} (Ctrl+Alt+R)`}
         data-testid="reference-toggle"
         data-mode="floating"
-        className={`${positioning} pointer-events-auto bottom-4 ${anchor === 'left' ? 'left-4' : 'right-4'} z-30 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3 py-2 text-sm font-semibold text-text-primary shadow-lg backdrop-blur transition hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/50`}
+        className={`${positioning} wh-ref-launch pointer-events-auto z-30 h-btn h-btn-0 h-btn-s`}
+        data-anchor={anchor}
       >
-        <BookOpen size={15} aria-hidden="true" className="text-accent-gold" />
+        <BookOpen size={14} aria-hidden="true" />
         {t('writings.reference.title')}
       </button>
     );

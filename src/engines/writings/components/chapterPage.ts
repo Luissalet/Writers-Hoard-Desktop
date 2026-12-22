@@ -46,6 +46,8 @@ export function useMarginFits(root: RefObject<HTMLElement | null>, main: RefObje
     if (!element) return;
     const measure = () => {
       setFits(element.clientWidth >= (sheets ? 1040 : 820));
+      // Room for the sheet in the middle and the notes beside it: then nothing moves when they come.
+      element.toggleAttribute('data-roomy', !sheets && element.clientWidth >= 1224);
       // The panel beside the page fills what is left under the window's own bars.
       const scroller = root.current?.closest<HTMLElement>('.wh-pane-scroll');
       if (scroller) root.current!.style.setProperty('--wh-above', `${Math.round(scroller.getBoundingClientRect().top + window.innerHeight - scroller.getBoundingClientRect().bottom) + 45}px`);
