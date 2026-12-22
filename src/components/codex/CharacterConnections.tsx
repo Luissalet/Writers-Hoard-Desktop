@@ -137,7 +137,7 @@ export default function CharacterConnections({
                 key={appearance.writingId}
                 type="button"
                 className="wh-card-link"
-                data-hoard-thing={`writer://chapter/${appearance.writingId}`}
+                data-hoard-thing={`hoard://writer/writing/${encodeURIComponent(appearance.writingId)}`} data-hoard-type="document/docx" data-hoard-title={appearance.title}
                 onClick={() => openWriting(appearance.writingId)}
                 title={appearance.title}
               >
