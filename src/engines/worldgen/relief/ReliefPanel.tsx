@@ -123,7 +123,7 @@ function Editor({ scope, row, saved, check, onSaved, onRemoved }: { scope: World
     setWorking(true);
     try {
       const model = !saved || dirty ? await save() : saved;
-      if (model) { setMaking(await makeRelief(model.id, model.title)); setHubOff(false); }
+      if (model) { setMaking(await makeRelief(model.id, model.title)); setHubOff(false); setNote(''); }
     } catch (error) { if (error instanceof ReliefError && error.message === 'hub') setHubOff(true); else setNote(error instanceof Error ? `${copy.makeFailed}: ${error.message}` : copy.makeFailed); }
     finally { setWorking(false); }
   }
