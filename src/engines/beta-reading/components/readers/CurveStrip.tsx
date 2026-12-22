@@ -36,12 +36,14 @@ export default function CurveStrip({ view, measures, readerId, at, selected, cha
   const value = (curve: SceneCurve, measure: Measure): number | null => { const point = curve[measure]; return point ? (readerId ? point.by[readerId] ?? null : point.mean) : null; };
   const chapters = useMemo(() => curves.filter((curve, i) => i === 0 || curves[i - 1].writingId !== curve.writingId), [curves]);
   const hovered = curves.find(({ sceneId }) => sceneId === over), hoveredScene = hovered && book.scenes[hovered.order];
-  // Several findings of a scene sit side by side on the track.
-  const marks = useMemo(() => {
-    const by = new Map<string, Finding[]>();
-    for (const finding of view.findings) by.set(finding.place.sceneId, [...(by.get(finding.place.sceneId) ?? []), finding]);
-    return [...by.values()];
-  }, [view.findings]);
+  // One beside another on the track; when a long book has more than fit, the ones that matter most stay.
+  const marks: Array<{ finding: Finding; cx: number }> = [];
+  for (const finding of [...view.findings].sort((a, b) => Number(b.id === selected) - Number(a.id === selected))) {
+    const curve = curves[finding.place.order], reach = Math.max(13, x(curve.start + curve.words) - x(curve.start)) / 2;
+    const cx = [0, 13, -13, 26, -26, 39, -39].filter((by) => Math.abs(by) <= reach).map((by) => middle(curve) + by).find((at_) => marks.every((mark) => Math.abs(mark.cx - at_) >= 12.5));
+    if (cx !== undefined) marks.push({ finding, cx });
+  }
+  const each = [1, 2, 5, 10, 20, 50].find((step) => (step * span) / Math.max(1, chapters.length) >= 22) ?? 100, crowded = span / Math.max(1, curves.length) < 14;
   const lines = measures.map((measure) => {
     // A gap where nobody has read yet.
     const runs: Array<Array<readonly [number, number]>> = [[]];
@@ -59,13 +61,13 @@ export default function CurveStrip({ view, measures, readerId, at, selected, cha
       <path d={`M${LEFT} ${y(0.5)}H${width - RIGHT}`} stroke="var(--rd-linea)" />
       {chapters.map((curve, i) => {
         const from = x(curve.start), to = x(chapters[i + 1]?.start ?? total), label = book.scenes[curve.order].chapter;
-        return <g key={curve.sceneId}>{i > 0 && <path d={`M${from} ${TOP - 4}V${CHAPTERS - 8}`} stroke="var(--rd-linea)" />}{to - from > 16 && <text x={(from + to) / 2} y={CHAPTERS} textAnchor="middle">{label ?? ''}</text>}</g>;
+        return <g key={curve.sceneId}>{i > 0 && (each === 1 || i % each === 0) && <path d={`M${from} ${TOP - 4}V${CHAPTERS - 8}`} stroke="var(--rd-linea)" />}{(each === 1 ? to - from > 16 : i === 0 || (label ?? i + 1) % each === 0) && <text x={(from + to) / 2} y={CHAPTERS} textAnchor="middle">{label ?? ''}</text>}</g>;
       })}
       {band && <path d={band} fill="var(--rd-tinta)" opacity={0.07} data-look="data" />}
       {here && <rect x={x(here.start)} y={TOP - 6} width={Math.max(2, x(here.start + here.words) - x(here.start))} height={FLOOR - TOP + 12} fill="var(--rd-elegido)" />}
       {lines.map(({ measure, runs }) => runs.map((run, i) => <path key={`${measure}${i}`} d={smooth(run)} fill="none" stroke={measure === 'interest' ? 'var(--rd-tinta)' : 'var(--rd-sigue)'} strokeWidth={1.8} strokeLinecap="round" data-look="data" />))}
       {readerId && lines.slice(0, 1).map(({ measure }) => <path key="all" d={smooth(read.map((curve) => [middle(curve), y(curve[measure]!.mean)]))} fill="none" stroke="var(--rd-tinta-3)" strokeWidth={1} strokeDasharray="3 3" />)}
-      {lines.map(({ measure }) => curves.map((curve) => { const v = value(curve, measure); return v === null ? null : <circle key={`${measure}${curve.sceneId}`} cx={middle(curve)} cy={y(v)} r={curve.sceneId === over || curve.sceneId === at ? 3.4 : 2.2} fill={curve.old ? 'var(--rd-base)' : measure === 'interest' ? 'var(--rd-tinta)' : 'var(--rd-sigue)'} stroke={measure === 'interest' ? 'var(--rd-tinta)' : 'var(--rd-sigue)'} data-look="data" />; }))}
+      {lines.map(({ measure }) => curves.map((curve) => { const v = value(curve, measure); return v === null || (crowded && curve.sceneId !== over && curve.sceneId !== at && !curve.old) ? null : <circle key={`${measure}${curve.sceneId}`} cx={middle(curve)} cy={y(v)} r={curve.sceneId === over || curve.sceneId === at ? 3.4 : 2.2} fill={curve.old ? 'var(--rd-base)' : measure === 'interest' ? 'var(--rd-tinta)' : 'var(--rd-sigue)'} stroke={measure === 'interest' ? 'var(--rd-tinta)' : 'var(--rd-sigue)'} data-look="data" />; }))}
       {changes.flatMap((change) => measures.map((measure) => {
         const curve = curves[change.order], mine = readerId ? change.readers.filter((row) => row.readerId === readerId) : change.readers;
         if (!curve || !mine.length) return null;
@@ -74,10 +76,7 @@ export default function CurveStrip({ view, measures, readerId, at, selected, cha
       }))}
       {curves.map((curve) => <rect key={curve.sceneId} className="rd-hit" x={x(curve.start)} y={0} width={Math.max(2, x(curve.start + curve.words) - x(curve.start))} height={FLOOR + 4} data-scene-hit={curve.sceneId}
         onPointerEnter={() => setOver(curve.sceneId)} onPointerLeave={() => setOver(null)} onClick={() => onScene(curve.sceneId)} />)}
-      {marks.map((group) => { const curve = curves[group[0].place.order]; const step = Math.min(13, Math.max(5, (x(curve.start + curve.words) - x(curve.start)) / group.length)); return group.map((finding, i) => {
-        const cx = middle(curve) + (i - (group.length - 1) / 2) * step;
-        return <g key={finding.id} role="button" tabIndex={-1} aria-label={words.find(finding, (id) => view.readers.find((reader) => reader.id === id)?.name ?? '')} onClick={() => onFinding(finding)}><title>{`${words.kinds[finding.kind]}: ${words.find(finding, (id) => view.readers.find((reader) => reader.id === id)?.name ?? '')}`}</title><rect x={cx - 6.5} y={TRACK - 7} width={13} height={14} fill="transparent" /><Glyph kind={finding.kind} x={cx} y={TRACK} on={selected === finding.id} /></g>;
-      }); })}
+      {marks.map(({ finding, cx }) => <g key={finding.id} role="button" tabIndex={-1} aria-label={words.find(finding, (id) => view.readers.find((reader) => reader.id === id)?.name ?? '')} onClick={() => onFinding(finding)}><title>{`${words.kinds[finding.kind]}: ${words.find(finding, (id) => view.readers.find((reader) => reader.id === id)?.name ?? '')}`}</title><rect x={cx - 6.5} y={TRACK - 7} width={13} height={14} fill="transparent" /><Glyph kind={finding.kind} x={cx} y={TRACK} on={selected === finding.id} /></g>)}
     </svg>}
     {hovered && hoveredScene && <div className="rd-curve-tip" style={middle(hovered) > width / 2 ? { right: width - middle(hovered) + 12 } : { left: middle(hovered) + 12 }}>
       <b>{words.scene(hoveredScene.title || words.untitled, hoveredScene.n)}</b>

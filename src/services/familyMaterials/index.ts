@@ -131,7 +131,7 @@ export async function readingCards(only?: string): Promise<Card[]> {
     const project = books.get(row.projectId), read = row.read!;
     if (!project) return [];
     const book = project.manuscriptCatalog?.entries?.find(entry => entry.id === row.manuscriptId)?.title || project.title;
-    return [{ kind: 'reading' as const, id: `${row.projectId}:${row.manuscriptId}`, title: `Lectura beta de ${book}`, updated: read.at, created: read.at, projectId: row.projectId, revision: contentStamp(read.at, read.readers, read.scenes, row.dismissed), summary: `${read.readers === 1 ? '1 lector' : `${read.readers} lectores`} · ${read.scenes === 1 ? '1 escena' : `${read.scenes} escenas`}` }];
+    return [{ kind: 'reading' as const, id: `${row.projectId}:${row.manuscriptId}`, title: `Lectura beta de «${book}»`, updated: read.at, created: read.at, projectId: row.projectId, revision: contentStamp(read.at, read.readers, read.scenes, row.dismissed), summary: `${read.readers === 1 ? '1 lector' : `${read.readers} lectores`} · ${read.scenes === 1 ? '1 escena' : `${read.scenes} escenas`}` }];
   });
 }
 /** Worlds and their printed models bring the map engine's own types with them: loaded when asked for. */

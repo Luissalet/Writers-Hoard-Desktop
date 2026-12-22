@@ -26,7 +26,7 @@ export default function GroupTab({ view, busy, onAgain }: { view: ReadersView; b
     <div>
       {view.readers.map((row) => { const left = view.left[row.id], scene = left ? view.book.scenes.find(({ id }) => id === left) : undefined; return <button key={row.id} type="button" className="rd-row" data-testid="readers-row" data-resting={row.resting || undefined} aria-current={reader?.id === row.id || undefined} onClick={() => setPicked(row.id)}>
         <b>{row.name}</b><OwnLine view={view} readerId={row.id} />
-        <span>{row.about}</span>
+        <span data-look="content">{row.about}</span>
         <small>{line(row)}</small>
         {(scene || progress(row.id)?.outdated) && <small style={{ gridColumn: '1 / -1' }}>{[scene && say.leaves(scene.title || words.untitled), progress(row.id)?.outdated && say.outdated].filter(Boolean).join('. ')}</small>}
       </button>; })}

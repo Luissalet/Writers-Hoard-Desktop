@@ -58,6 +58,8 @@ select.rd-field { padding-right: 4px; }
 .rd-item q, .rd-item span { display: block; color: var(--rd-tinta-2); font-size: 12.5px; line-height: 18px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rd-item q { font-family: var(--rd-serif); quotes: "«" "»"; }
 .rd-more { padding: 2px 12px 10px 14px; background: var(--rd-elegido); border-left: 2px solid var(--rd-acento); }
+.rd-held { white-space: nowrap; }
+.rd-more b { font-weight: 600; }
 .rd-more ul { margin: 0 0 6px; padding: 0; list-style: none; }
 .rd-more li button { display: block; width: 100%; padding: 4px 0; border: 0; background: none; text-align: left; font-size: 12.5px; line-height: 18px; color: var(--rd-tinta-2); }
 .rd-more li button:hover { color: var(--rd-tinta); }

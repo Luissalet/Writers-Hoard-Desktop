@@ -21,7 +21,7 @@ const es = {
   unread: { title: 'Aún no han empezado', body: (names: string) => `${names} esperan la primera página.` },
   chapter: (n: number | null) => (n === null ? '' : `Capítulo ${n}`), scene: (title: string, n: number) => (n ? `${title}, escena ${n + 1}` : title),
   kinds: { lost: 'Se pierden', twist: 'Lo ven venir', open: 'Sin cerrar', mixed: 'Los confunden', left: 'Lo dejarían', forgot: 'No caen', skipped: 'Pasan por encima', split: 'No están de acuerdo', distrust: 'No se fían' } as Record<FindingKind, string>,
-  changed: 'Lo que has cambiado', away: (n: number) => (n === 1 ? '1 guardada' : `${n} guardadas`), onPurpose: 'Está así a propósito', bringBack: 'Volver a sacar', undo: 'Deshacer', putAway: 'Guardada', nothing: 'Nada que señalar todavía.',
+  changed: 'Lo que has cambiado', away: (n: number) => (n === 1 ? '1 guardada' : `${n} guardadas`), onPurpose: 'Está así a propósito', bringBack: 'Volver a sacar', undo: 'Deshacer', putAway: 'Guardada', nothing: 'Nada que señalar todavía.', more: (n: number) => (n === 1 ? 'Y 1 más' : `Y ${n} más`),
   find(f: Finding, name: (id: string) => string): string {
     const who = y(f.readers.map(name)), n = f.readers.length, all = n + f.others.length;
     switch (f.kind) {
@@ -72,7 +72,7 @@ const en: typeof es = {
   unread: { title: 'They haven\'t started yet', body: (names) => `${names} are waiting for the first page.` },
   chapter: (n) => (n === null ? '' : `Chapter ${n}`), scene: (title, n) => (n ? `${title}, scene ${n + 1}` : title),
   kinds: { lost: 'Lost', twist: 'Saw it coming', open: 'Never paid', mixed: 'Mixed up', left: 'Would put it down', forgot: 'Can\'t place', skipped: 'Skimmed', split: 'Don\'t agree', distrust: 'Don\'t trust' },
-  changed: 'What you changed', away: (n) => `${n} put away`, onPurpose: 'It\'s meant to be so', bringBack: 'Bring back', undo: 'Undo', putAway: 'Put away', nothing: 'Nothing to point out yet.',
+  changed: 'What you changed', away: (n) => `${n} put away`, onPurpose: 'It\'s meant to be so', bringBack: 'Bring back', undo: 'Undo', putAway: 'Put away', nothing: 'Nothing to point out yet.', more: (n) => `${n} more`,
   find(f, name) {
     const who = e(f.readers.map(name)), n = f.readers.length, all = n + f.others.length;
     switch (f.kind) {

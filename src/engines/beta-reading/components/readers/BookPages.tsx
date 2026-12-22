@@ -12,6 +12,9 @@ export interface PagesHandle { go: (place: Pick<Place, 'sceneId' | 'paragraph'>,
 const GAP = 7, PULSE = 40;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** A dash never parts from the word it opens or closes. */
+const held = (text: string) => (text.includes('—') ? text.split(/(\S*—\S*)/).map((part, i) => (i % 2 ? <span key={i} className="rd-held">{part}</span> : part)) : text);
+
 /** The notes a finding hangs from. */
 function voicesIn(finding: Finding | null): ((note: MarginNote) => boolean) | null {
   if (!finding) return null;
@@ -128,7 +131,7 @@ const Scene = memo(function Scene({ view, order, words, readerId, lit, focus, fi
         const passed = finding?.kind === 'skipped' && index >= finding.place.paragraph && index <= (finding.to ?? finding.place.paragraph);
         return <p key={index} data-p={index} data-slid={over * 2 > entries.length || passed || undefined} data-passed={passed || undefined} title={over ? words.slidBy(over, entries.length) : undefined}>
           {piecesOf(text.normalize('NFC'), mine, italics[index]).map((piece, i) => {
-            const body = piece.italic ? <em>{piece.text}</em> : piece.text;
+            const text = held(piece.text), body = piece.italic ? <em>{text}</em> : text;
             if (!piece.notes.length) return <span key={i}>{body}</span>;
             const active = mine.some((note) => piece.notes.includes(note.id) && on(note)) || (finding?.place.paragraph === index && !!finding.place.quote && finding.place.quote.includes(piece.text.trim()));
             return <span key={i} className="rd-mark" data-kind={piece.kind} data-on={active || undefined} data-notes={piece.notes.join(' ')} onClick={() => onMark(piece.notes)}>{body}</span>;

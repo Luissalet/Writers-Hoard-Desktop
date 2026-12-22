@@ -86,7 +86,7 @@ export async function testReaderTools(): Promise<string[]> {
     passed.push('after a rewrite only that scene is read again, and what stopped happening is told');
 
     const [thing] = await familyThings({ kinds: ['reading'], id: `${P}:main` });
-    assert(thing?.title === 'Lectura beta de Valdehielo' && thing.summary === '5 lectores · 11 escenas' && thing.project?.title === 'Valdehielo', JSON.stringify(thing));
+    assert(thing?.title === 'Lectura beta de «Valdehielo»' && thing.summary === '5 lectores · 11 escenas' && thing.project?.title === 'Valdehielo', JSON.stringify(thing));
     assert((await familyThings({ kinds: ['project'], id: P })).length === 1 && (await familyThings({ kinds: ['reading'] })).some(({ id }) => id === thing.id), 'listed beside the books');
     const seen = await familyPreview('reading', thing.id), text = (await familyMaterial('reading', thing.id, 'text/markdown'))?.text ?? '';
     assert(seen?.blocks.length === 1 && text.includes('## Sin cerrar') && text.includes('maleta azul') && text.includes('**Julián**'), text.slice(0, 400));
