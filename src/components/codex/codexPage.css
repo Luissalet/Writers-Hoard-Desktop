@@ -39,10 +39,3 @@ section:first-child>.wh-codex-kind{padding-top:4px}
   .wh-codex>.wh-codex-card{display:block}.wh-card-back{display:none!important}
 }
 @container wh-pane (max-width:560px){.wh-card-head{flex-wrap:wrap;padding:14px 14px 0;gap:10px}.wh-card-body{padding:14px 14px 40px}.wh-card-acts{order:-1;margin-left:auto}.wh-card-back{order:-2}.wh-card-fields>div{grid-template-columns:minmax(0,1fr);gap:0}.wh-codex-row{height:44px}}
-
-/* A menu that hangs from its button. */
-.wh-menu{position:relative}
-.wh-menu>summary{list-style:none}.wh-menu>summary::-webkit-details-marker{display:none}
-.wh-menu>summary[data-on]{color:var(--hoard-acento-tinta)}.wh-menu[open]>summary{background:var(--hoard-elegido);color:var(--hoard-tinta)}
-.wh-menu-body{position:absolute;z-index:30;top:calc(100% + 4px);right:0;min-width:216px;max-height:min(70vh,560px);overflow:auto;padding:4px;display:grid;border-radius:var(--hoard-r3);background:var(--hoard-alza);box-shadow:var(--hoard-s3)}
-.wh-menu-body .h-btn{justify-content:flex-start;width:100%}

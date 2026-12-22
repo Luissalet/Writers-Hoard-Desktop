@@ -124,7 +124,7 @@ export default function SegmentCard({
           {formatTimecodeRange(segment.startTime, segment.endTime) && (
             <div className="flex items-center gap-2">
               <div className="flex-1 h-1 bg-deep rounded-full overflow-hidden border border-border/50">
-                <div className="h-full bg-gradient-to-r from-accent-gold/50 to-accent-gold w-1/3"></div>
+                <div className="h-full bg-accent-gold w-1/3"></div>
               </div>
               <p className="text-xs text-neutral-400">{formatTimecodeRange(segment.startTime, segment.endTime)}</p>
             </div>

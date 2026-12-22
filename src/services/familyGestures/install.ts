@@ -5,7 +5,7 @@
 export interface FamilyThing { uri: string; app: string; kind: string; id: string; title?: string; type?: string; el?: Element }
 type Label = string | { es: string; en: string };
 export interface FamilyAction { id: string; title: Label; icon?: string; keys?: string; keywords?: string; when?: (things: FamilyThing[]) => boolean; run: (things: FamilyThing[]) => unknown }
-export interface FamilyRow { title: string; detail?: string; group?: Label; icon?: string; keys?: string; after?: string; keywords?: string; always?: boolean; weight?: number; run: () => unknown }
+export interface FamilyRow { id?: string; title: Label; detail?: string; group?: Label; icon?: string; keys?: string; after?: string; keywords?: string; always?: boolean; quiet?: boolean; weight?: number; run: () => unknown; alt?: { title: Label; run: () => unknown } }
 export interface FamilyGestures {
   selection?: () => Array<string | Partial<FamilyThing>>;
   actions?: FamilyAction[] | ((things: FamilyThing[]) => FamilyAction[]);

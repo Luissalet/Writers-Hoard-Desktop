@@ -267,7 +267,7 @@ function Overview({
         <ProjectHomeTools key={projectId} projectId={projectId} data={data} onReview={onOpenHealth} onContinue={onManageEngines} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section className="rounded-xl border border-border bg-surface">
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <h3 className="font-serif font-semibold text-text-primary">{t('projectCockpit.overview.recent')}</h3>

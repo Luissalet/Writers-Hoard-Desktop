@@ -84,6 +84,7 @@ import ProposalMargin, { FieldProposal, ProposalBar, ProposalSheet } from '@/com
 import { useReview } from '@/components/editor/proposals/useReview';
 import { useWritingPlace } from '../useWritingPlace';
 import { useMarginOrders } from '@/components/editor/orders/useMarginOrders';
+import { onChapterIntent, takeChapterIntent } from '@/services/familyGestures/chapterIntent';
 import { registerLiveTitle } from '../proposals/liveChapters';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
@@ -707,6 +708,15 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   useWritingPlace(openWriting && !scope.eraId ? openWriting.id : undefined, editedTitle, liveEditor);
   const orders = useMarginOrders({ projectId, writingId: openWriting && !scope.eraId ? openWriting.id : undefined, editor: liveEditor, surface: reviewSurfaceRef, review });
   const marginFits = useMarginFits(chapterRootRef, chapterMainRef, openWriting?.id, readingPrefs.layout === 'page');
+  // What a list or Ctrl K asked for this chapter, once its editor is there.
+  const startOrder = orders.start;
+  useEffect(() => {
+    const id = openWriting?.id;
+    if (!id || !liveEditor) return;
+    const take = () => { const what = takeChapterIntent(id); if (what === 'focus') setFocusMode(true); else if (what === 'order') startOrder(true); };
+    const timer = window.setTimeout(take, 60), off = onChapterIntent(take);
+    return () => { window.clearTimeout(timer); off(); };
+  }, [openWriting?.id, liveEditor, startOrder]);
   const focusSession = useFocusPage({ active: focusMode, editor: liveEditor, root: chapterRootRef, prefs: focusPrefs, words: countWords(editedContent) });
   const setReadingPrefs = useAppStore((s) => s.setReading);
   const pageCount = usePageCount(liveEditor);

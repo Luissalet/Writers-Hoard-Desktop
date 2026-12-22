@@ -9,15 +9,12 @@ interface EmptyStateProps {
 
 export default function EmptyState({ icon, title, message, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="mb-4 opacity-40">{icon}</div>
-      <h3 className="font-serif font-bold text-accent-gold mb-2">{title}</h3>
-      <p className="text-text-muted mb-6 max-w-sm">{message}</p>
+    <div className="wh-nothing">
+      <span aria-hidden="true">{icon}</span>
+      <h3>{title}</h3>
+      <p>{message}</p>
       {action && (
-        <button
-          onClick={action.onClick}
-          className="px-6 py-2.5 bg-accent-gold text-deep font-semibold rounded-lg hover:bg-accent-amber transition"
-        >
+        <button type="button" onClick={action.onClick} className="h-btn">
           {action.label}
         </button>
       )}

@@ -1032,3 +1032,22 @@ input, textarea { caret-color: var(--color-accent-gold); }
 .tiptap-editor[data-editor-layout='page'] .wh-page-head {
   background: var(--wh-paper);
 }
+
+/* A menu that hangs from its button. */
+.wh-menu{position:relative}
+.wh-menu>summary{list-style:none}.wh-menu>summary::-webkit-details-marker{display:none}
+.wh-menu>summary[data-on]{color:var(--hoard-acento-tinta)}.wh-menu[open]>summary{background:var(--hoard-elegido);color:var(--hoard-tinta)}
+.wh-menu-body{position:absolute;z-index:30;top:calc(100% + 4px);right:0;min-width:216px;max-height:min(70vh,560px);overflow:auto;padding:4px;display:grid;border-radius:var(--hoard-r3);background:var(--hoard-alza);box-shadow:var(--hoard-s3)}
+.wh-menu-body .h-btn{justify-content:flex-start;width:100%}
+.wh-menu-line{display:flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;color:var(--hoard-tinta-2)}
+
+/* Screens not rebuilt yet keep the family's shapes all the same: no pills, no shouted labels, no letters under 12 px. */
+:is(button,span,a,label,select,summary,p,div)[class*="px-"].rounded-full{border-radius:var(--hoard-r1)}
+.text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[11px\]{font-size:var(--hoard-f1);line-height:1.4}
+/* Their headings are ink, and their main button is the family's key. */
+:is(h1,h2,h3,h4).text-accent-gold,:is(h1,h2,h3,h4).text-accent-gold>svg,:is(h1,h2,h3,h4)>svg.text-accent-gold{color:var(--hoard-tinta)}
+button.bg-accent-gold.text-deep{background:radial-gradient(120% 130% at 50% 0,#ffe2a0,transparent 62%),var(--hoard-acento);color:var(--hoard-sobre-acento);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.5),var(--hoard-luz)}
+button.bg-accent-gold.text-deep:hover{background-color:var(--hoard-acento-alto)}button.bg-accent-gold.text-deep:active{background:var(--hoard-acento-bajo);box-shadow:inset 0 1px 3px rgba(0,0,0,.42)}
+button.bg-accent-gold.text-deep:disabled{background:none;color:var(--hoard-tinta-off);box-shadow:0 0 0 1px var(--hoard-linea);opacity:1}
+.wh-nothing{display:grid;justify-items:center;gap:4px;padding:64px 16px;text-align:center;color:var(--hoard-tinta-3)}
+.wh-nothing>span svg{width:22px;height:22px;stroke-width:1.6}.wh-nothing h3{margin-top:6px;font-weight:600;color:var(--hoard-tinta)}.wh-nothing p{max-width:44ch}.wh-nothing .h-btn{margin-top:12px}

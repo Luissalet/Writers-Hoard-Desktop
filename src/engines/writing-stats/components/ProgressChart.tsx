@@ -63,8 +63,8 @@ export default function ProgressChart({ stats, dailyGoal }: ProgressChartProps) 
                   <div
                     className={`w-full rounded-t-md transition-[height,background-color] ${
                       isGoalMet
-                        ? 'bg-gradient-to-t from-accent-gold to-accent-gold/80'
-                        : 'bg-gradient-to-t from-accent-plum to-accent-plum-light'
+                        ? 'bg-accent-gold'
+                        : 'bg-text-dim'
                     }`}
                     style={{ height: `${barHeight}px` }}
                   />

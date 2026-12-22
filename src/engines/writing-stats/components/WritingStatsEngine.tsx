@@ -91,7 +91,7 @@ export default function WritingStatsEngine({ projectId }: EngineComponentProps) 
 
         <div className="space-y-3">
           {/* Word Count Hero */}
-          <div className="bg-gradient-to-br from-accent-gold/10 to-accent-gold/5 border-2 border-accent-gold/30 rounded-lg p-6 text-center">
+          <div className="border border-border rounded-lg p-6 text-center">
             <div className="text-sm font-medium text-text-muted mb-1">{t('stats.wordsWrittenToday')}</div>
             <div className="text-5xl font-bold text-accent-gold">{stats.todayWords}</div>
             {dailyGoalTarget > 0 && (

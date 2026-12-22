@@ -1,3 +1,4 @@
+import './notes.css';
 import { useEraNavigate } from '@/services/worldEras/navigation';
 import { useMemo, useState } from 'react';
 import { Search, StickyNote, X } from 'lucide-react';
@@ -9,7 +10,7 @@ import { useTranslation } from '@/i18n/useTranslation';
 import { useProjects } from '@/hooks/useProjects';
 import { notifyNotesChanged, useNotes } from '../hooks';
 import { makeNote, moveNote } from '../operations';
-import { GLOBAL_NOTES_SCOPE, NOTE_KINDS, NOTE_KIND_META, type Note, type NoteKind } from '../types';
+import { GLOBAL_NOTES_SCOPE, NOTE_KINDS, type Note, type NoteKind } from '../types';
 import NoteCard from './NoteCard';
 import NoteComposer, { type NoteDraft } from './NoteComposer';
 import ReadErrorNotice from '@/components/common/ReadErrorNotice';
@@ -110,10 +111,10 @@ export default function NotesEngine({ projectId }: EngineComponentProps) {
   if (loading && notes.length === 0) return <EngineSpinner />;
   if (error && !hasLoaded) return <ReadErrorNotice onRetry={refresh} retrying={refetching} />;
 
-  const tabs = isInbox ? null : <div role="tablist" aria-label={locale === 'es' ? 'Vista' : 'View'} className="flex gap-1 border-b border-border px-4 py-2">
-    <button type="button" role="tab" aria-selected={tab === 'notes'} data-testid="notes-tab-notes" onClick={() => setTab('notes')} className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'notes' ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-surface'}`}>{locale === 'es' ? 'Notas' : 'Notes'}</button>
-    <button type="button" role="tab" aria-selected={tab === 'todo'} data-testid="notes-tab-todo" onClick={() => setTab('todo')} className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'todo' ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-surface'}`}>{locale === 'es' ? 'Tareas' : 'To-do'}{openTodos ? <span className="ml-1.5 rounded-full bg-accent-gold/20 px-1.5 text-xs" data-testid="notes-todo-count">{openTodos}</span> : null}</button>
-    <button type="button" role="tab" aria-selected={tab === 'kanban'} data-testid="notes-tab-kanban" onClick={() => setTab('kanban')} className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'kanban' ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-surface'}`}>{locale === 'es' ? 'Tableros' : 'Boards'}</button>
+  const tabs = isInbox ? null : <div role="tablist" aria-label={locale === 'es' ? 'Vista' : 'View'} className="h-tabs px-4">
+    <button type="button" role="tab" aria-selected={tab === 'notes'} data-testid="notes-tab-notes" onClick={() => setTab('notes')} >{locale === 'es' ? 'Notas' : 'Notes'}</button>
+    <button type="button" role="tab" aria-selected={tab === 'todo'} data-testid="notes-tab-todo" onClick={() => setTab('todo')} >{locale === 'es' ? 'Tareas' : 'To-do'}{openTodos ? <small className="ml-1.5" data-testid="notes-todo-count">{openTodos}</small> : null}</button>
+    <button type="button" role="tab" aria-selected={tab === 'kanban'} data-testid="notes-tab-kanban" onClick={() => setTab('kanban')} >{locale === 'es' ? 'Tableros' : 'Boards'}</button>
   </div>;
   const openLink = (link: { kind: 'writing' | 'codex'; id: string }) => navigate(link.kind === 'writing' ? `/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(link.id)}` : `/project/${encodeURIComponent(projectId)}/codex?entry=${encodeURIComponent(link.id)}`);
   if (tab === 'kanban' && !isInbox) return <div className="flex h-full flex-col overflow-y-auto bg-deep">{tabs}<KanbanPanel projectId={projectId} locale={locale === 'en' ? 'en' : 'es'} onOpenLink={openLink} /></div>;
@@ -123,41 +124,34 @@ export default function NotesEngine({ projectId }: EngineComponentProps) {
     <div className="flex flex-col h-full bg-deep">
       {tabs}
       {error && <ReadErrorNotice onRetry={refresh} retrying={refetching} />}
-      <div className="p-4 pb-0">
+      <div className="wh-notes-top">
         <NoteComposer key={`${projectId}:${scope.eraId ?? ''}`} projectId={projectId} eraId={scope.eraId} onSubmit={handleCreate} tagSuggestions={allTags} />
       </div>
 
       {/* Filters */}
-      <div className="px-4 py-3 flex items-center gap-3 flex-wrap">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="wh-notes-find">
+        <div className="h-tabs">
           {(['all', ...NOTE_KINDS] as KindFilter[]).map((k) => {
             const active = kindFilter === k;
-            const meta = k === 'all' ? null : NOTE_KIND_META[k];
-            const Icon = meta?.icon;
             return (
               <button
                 key={k}
                 onClick={() => setKindFilter(k)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
-                  active
-                    ? 'border-accent-gold text-accent-gold bg-accent-gold/10'
-                    : 'border-border text-text-muted hover:text-text-primary hover:bg-elevated'
-                }`}
+                aria-pressed={active}
               >
-                {Icon && <Icon size={13} style={{ color: meta?.color }} />}
                 {k === 'all' ? t('common.all') : t(`notes.kind.${k}`)}
-                <span className="text-text-dim">{kindCounts[k] ?? 0}</span>
+                {!!kindCounts[k] && <small>{kindCounts[k]}</small>}
               </button>
             );
           })}
         </div>
-        <div className="relative flex-1 min-w-[12rem]">
+        <div className="relative ml-auto w-full max-w-xs">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-dim" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('notes.search')}
-            className="w-full pl-8 pr-8 py-1.5 bg-elevated border border-border rounded-lg text-sm text-text-primary placeholder:text-text-dim outline-none focus:border-accent-gold transition"
+            className="h-campo w-full pl-8 pr-8"
           />
           {query && (
             <button
@@ -173,17 +167,17 @@ export default function NotesEngine({ projectId }: EngineComponentProps) {
       </div>
 
       {/* Board */}
-      <div className="flex-1 overflow-y-auto px-4 pb-4">
+      <div className="flex-1 overflow-y-auto">
         {visible.length === 0 ? (
           <EmptyState
-            icon={<StickyNote size={40} />}
+            icon={<StickyNote size={24} />}
             title={query || kindFilter !== 'all' ? t('notes.noResults') : t('notes.empty.title')}
             message={
               query || kindFilter !== 'all' ? t('notes.adjustSearch') : t('notes.empty.message')
             }
           />
         ) : (
-          <div className="columns-1 md:columns-2 xl:columns-3 gap-3">
+          <div className="wh-notes-list">
             {visible.map((note: Note) => (
               <NoteCard
                 key={note.id}

@@ -1,0 +1,14 @@
+/* Notes: written at the top, read in one column under it. */
+.wh-notes-top,.wh-notes-find,.wh-notes-list{width:100%;max-width:880px;margin:0 auto;padding-inline:28px}
+.wh-notes-top{padding-top:20px}
+.wh-note-new{width:100%;height:auto;min-height:62px;padding:9px 11px;resize:none;font:400 15.5px/25px var(--hoard-serif);field-sizing:content;max-height:40vh}
+.wh-notes-find{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:18px;border-bottom:1px solid var(--hoard-linea-suave)}
+.wh-notes-find .h-tabs{border:0}.wh-notes-find .h-tabs small{margin-left:5px;color:var(--hoard-tinta-3)}
+.wh-notes-list{padding-bottom:32px}
+.wh-notecard{border-bottom:1px solid var(--hoard-linea-suave);outline-offset:-2px}
+.wh-notecard-in{padding:13px 10px 15px}.wh-notecard:hover{background:var(--hoard-pasar)}
+.wh-notecard-kind{display:flex;align-items:center;gap:6px;color:var(--hoard-tinta-3);font-size:var(--hoard-f1)}
+.wh-notecard-text{max-width:66ch;font:400 15.5px/25px var(--hoard-serif);color:var(--hoard-tinta);white-space:pre-wrap;overflow-wrap:anywhere}.wh-notecard-text[data-kind=quote]{font-style:italic}
+.wh-notecard-tag{padding:1px 6px;margin-left:-6px;border-radius:var(--hoard-r1);color:var(--hoard-tinta-3);font-size:var(--hoard-f1)}.wh-notecard-tag:hover{background:var(--hoard-pasar);color:var(--hoard-tinta)}
+@media (hover:none){.wh-notecard .opacity-0{opacity:1}}
+@media (max-width:640px){.wh-notes-top,.wh-notes-find,.wh-notes-list{padding-inline:14px}.wh-notes-find .ml-auto{max-width:none}}

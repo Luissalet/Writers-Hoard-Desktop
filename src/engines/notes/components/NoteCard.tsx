@@ -55,8 +55,7 @@ export default function NoteCard({
   useLayoutEffect(() => { if (!editing && note.richHtml && noteImageLayoutCss(note.richHtml) && richRead.current) ensureNoteImageLayout(richRead.current.ownerDocument); }, [editing, note.richHtml]);
   useLayoutEffect(() => { if (!editing && richRead.current) return hydrateCodexLinkImages(richRead.current, note.projectId, scope.eraId); }, [editing, note.richHtml, note.projectId, scope.eraId]);
 
-  const { icon: KindIcon, color: kindColor } = NOTE_KIND_META[note.kind];
-  const accent = note.color ?? kindColor;
+  const { icon: KindIcon,  } = NOTE_KIND_META[note.kind];
 
   if (deepLinkToken !== appliedDeepLink) {
     setAppliedDeepLink(deepLinkToken);
@@ -119,16 +118,19 @@ export default function NoteCard({
   return (
     <div
       data-note-id={note.id}
-      className="break-inside-avoid mb-3 rounded-xl border bg-surface hover:border-accent-gold/40 transition group relative"
-      style={{ borderColor: `${accent}40`, boxShadow: `inset 3px 0 0 0 ${accent}` }}
+      data-hoard-thing={`hoard://writer/note/${encodeURIComponent(note.id)}`}
+      data-hoard-type="text"
+      data-hoard-title={note.title || note.text.slice(0, 80)}
+      tabIndex={-1}
+      className="wh-notecard group relative"
+      style={note.color ? { boxShadow: `inset 3px 0 0 0 ${note.color}` } : undefined}
     >
-      <div className="p-3.5" inert={saving}>
+      <div className="wh-notecard-in" inert={saving}>
         {saveFailed && <p role="alert" className="mb-2 text-sm text-danger">{t('notes.saveFailed')}</p>}
         {/* Header: kind + actions */}
         <div className="flex items-start justify-between gap-2 mb-2">
           <span
-            className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide font-semibold"
-            style={{ color: accent }}
+            className="wh-notecard-kind"
           >
             <KindIcon size={13} />
             {t(`notes.kind.${note.kind}`)}
@@ -270,7 +272,7 @@ export default function NoteCard({
             <div className="flex items-center gap-2">
               <button
                 onClick={commit}
-                className="px-3 py-1 bg-accent-gold text-deep text-xs font-semibold rounded-lg hover:bg-accent-amber transition"
+                className="h-btn h-btn-1 h-btn-s"
               >
                 {t('common.save')}
               </button>
@@ -292,9 +294,7 @@ export default function NoteCard({
             {note.cover && <img src={note.cover} alt="" className="mb-2 max-h-40 w-full rounded-lg object-cover" data-testid="note-cover-image" />}
             {note.title && <p className="mb-1 text-base font-semibold text-text-primary" data-testid="note-title-shown">{note.title}</p>}
             {note.richHtml!==undefined?<div ref={richRead} className="tiptap-editor prose prose-sm max-w-none break-words text-text-primary" data-note-rich-read dangerouslySetInnerHTML={richReadHtml}/>:<p
-              className={`text-sm text-text-primary whitespace-pre-wrap leading-relaxed ${
-                note.kind === 'quote' ? 'font-serif italic' : ''
-              }`}
+              className="wh-notecard-text" data-kind={note.kind}
             >
               {note.text}
             </p>}
@@ -306,7 +306,7 @@ export default function NoteCard({
         )}
         {!editing && (note.title || note.cover) && <p className="mt-1 text-[11px] text-text-dim" data-testid="note-word-count">{(() => { const words = note.text.trim().split(/\s+/).filter(Boolean).length; return es ? `${words} palabra${words === 1 ? '' : 's'}` : `${words} word${words === 1 ? '' : 's'}`; })()}</p>}
 
-        {onDevelop && !editing && <button type="button" onClick={() => onDevelop(note)} className="mt-3 flex items-center gap-1.5 py-1 text-sm text-accent-gold hover:underline"><ArrowUpRight size={14} aria-hidden="true" />{t('notes.developIdea')}</button>}
+        {onDevelop && !editing && <button type="button" onClick={() => onDevelop(note)} className="h-btn h-btn-0 h-btn-s -ml-2 mt-2"><ArrowUpRight size={14} aria-hidden="true" />{t('notes.developIdea')}</button>}
 
         {note.tags.length > 0 && (
           <div className="flex items-center gap-1 flex-wrap mt-2.5">
@@ -314,7 +314,7 @@ export default function NoteCard({
               <button
                 key={tag}
                 onClick={() => onTagClick?.(tag)}
-                className="px-2 py-0.5 rounded-full bg-accent-plum-light/12 text-accent-plum-light text-[11px] hover:bg-accent-plum-light/25 transition"
+                className="wh-notecard-tag"
               >
                 #{tag}
               </button>

@@ -115,27 +115,23 @@ export default function NoteComposer({
       className={
         bare
           ? 'space-y-2'
-          : 'bg-surface border border-border rounded-xl p-3 space-y-2 shadow-sm'
+          : 'space-y-2'
       }
     >
       {/* Kind chips */}
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="h-seg" role="group">
         {NOTE_KINDS.map((k) => {
-          const { icon: Icon, color } = NOTE_KIND_META[k];
+          const { icon: Icon } = NOTE_KIND_META[k];
           const active = kind === k;
           return (
             <button
               key={k}
               type="button"
               onClick={() => pickKind(k)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
-                active
-                  ? 'border-transparent text-deep font-semibold'
-                  : 'border-border text-text-muted hover:text-text-primary hover:bg-elevated'
-              }`}
-              style={active ? { backgroundColor: color } : undefined}
+              aria-pressed={active}
+              className="flex items-center gap-1.5"
             >
-              <Icon size={13} />
+              <Icon size={13} aria-hidden="true" />
               {t(`notes.kind.${k}`)}
             </button>
           );
@@ -152,7 +148,7 @@ export default function NoteComposer({
         aria-label={t('notes.placeholder')}
         rows={bare ? 3 : 2}
         placeholder={kind === 'quote' ? t('notes.quotePlaceholder') : t('notes.placeholder')}
-        className="w-full px-3 py-2 bg-elevated border border-border rounded-lg text-sm text-text-primary placeholder:text-text-dim outline-none focus:border-accent-gold transition resize-none"
+        className="h-campo wh-note-new"
       />}
 
       {saveError && <p role="alert" className="text-sm text-red-400">{t('notes.saveFailed')}</p>}
@@ -163,14 +159,14 @@ export default function NoteComposer({
             value={source}
             onChange={(e) => setSource(e.target.value)}
             placeholder={t('notes.sourcePlaceholder')}
-            className="w-full px-3 py-1.5 bg-elevated border border-border rounded-lg text-sm text-text-primary placeholder:text-text-dim outline-none focus:border-accent-gold transition"
+            className="h-campo w-full"
           />
           <div className="flex items-center gap-1.5 flex-wrap">
             <TagIcon size={13} className="text-text-dim" />
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-plum-light/15 text-accent-plum-light text-xs"
+                className="h-ins flex items-center gap-1"
               >
                 #{tag}
                 <button type="button" onClick={() => setTags(tags.filter((x) => x !== tag))} title={t('common.remove')} aria-label={t('common.remove')}>
@@ -201,7 +197,7 @@ export default function NoteComposer({
                   key={tg}
                   type="button"
                   onClick={() => addTag(tg)}
-                  className="px-2 py-0.5 rounded-full border border-border text-xs text-text-dim hover:text-text-primary hover:bg-elevated transition"
+                  className="wh-notecard-tag"
                 >
                   #{tg}
                 </button>
@@ -215,7 +211,7 @@ export default function NoteComposer({
         <button
           type="button"
           onClick={() => setShowDetails((v) => !v)}
-          className="text-xs text-text-dim hover:text-text-primary transition"
+          className="h-btn h-btn-0 h-btn-s -ml-2"
         >
           {showDetails ? t('common.less') : t('notes.addDetails')}
         </button>
@@ -225,7 +221,7 @@ export default function NoteComposer({
             type="button"
             onClick={() => void submit()}
             disabled={saving || !hasNoteContent(text,richHtml)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-accent-gold text-deep font-semibold text-sm rounded-lg hover:bg-accent-amber transition disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-btn h-btn-1"
           >
             {saving ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />} {t(saving ? 'common.saving' : 'notes.save')}
           </button>

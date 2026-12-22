@@ -5,6 +5,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import WindowTitleBar from './WindowTitleBar';
 import GlobalSearch from '../common/GlobalSearch';
+import FamilyPalette from '../family/FamilyPalette';
 import ShortcutsPanel from '../common/ShortcutsPanel';
 import FamilyOpenReceiver from '../family/FamilyOpenReceiver';
 import FamilyMemorySearch from '../family/FamilyMemorySearch';
@@ -106,6 +107,7 @@ export default function MainLayout() {
       {/* The family: a URI the hub asks this window to show, and the search of
           the family's memory, reachable from every view by key and button. */}
       <FamilyOpenReceiver />
+      <FamilyPalette />
       <FamilyMemorySearch />
       {/* Guided tours: spotlight, list and the one-time offer. */}
       <TourHost />

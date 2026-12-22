@@ -27,6 +27,8 @@ export default function TopBar({ title, subtitle }: TopBarProps) {
   const slot = useTitleBarSlot();
   const { t, locale } = useTranslation();
   const { setSearchOpen, sidebarHidden: tucked, toggleSidebarHidden: tuck, sidebarOver, setSidebarOver } = useAppStore();
+  // One palette for everything where the shared one is loaded; the app's own search otherwise.
+  const openPalette = () => { const shared = window.hoardGestures?.palette; if (shared) shared({ things: [] }); else setSearchOpen(true); };
   const narrow = useNarrow(), sidebarHidden = narrow ? !sidebarOver : tucked;
   const toggleSidebarHidden = () => { if (narrow) setSidebarOver(!sidebarOver); else tuck(); };
   const [showSettings, setShowSettings] = useState(false);
@@ -68,7 +70,7 @@ export default function TopBar({ title, subtitle }: TopBarProps) {
       </button>
       <button
         type="button"
-        onClick={() => setSearchOpen(true)}
+        onClick={() => openPalette()}
         data-tour="topbar-search"
         aria-label={`${t('topbar.search')} (${commandShortcut})`}
         title={`${t('topbar.search')} (${commandShortcut})`}
