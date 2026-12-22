@@ -166,11 +166,5 @@ const es: Record<string, string> = {
   'play.error.failed': 'Algo se ha roto al escribir la página. La partida sigue en la anterior.',
   'play.error.settings': 'Ajustes de IA',
   'play.error.retry': 'Repetir',
-  'shortcuts.scope.play': 'Juega tu novela',
-  'shortcuts.scope.play.where': 'Con una partida abierta.',
-  'shortcuts.play.choose': 'Elegir una de las tres propuestas, con la línea vacía',
-  'shortcuts.play.recall': 'Recuperar lo último que escribiste',
-  'shortcuts.play.read': 'Mover la hoja sin salir de la línea',
-  'shortcuts.play.stop': 'Parar la página que se está escribiendo',
 };
 export default es;
