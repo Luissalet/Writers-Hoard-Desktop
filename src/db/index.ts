@@ -77,7 +77,7 @@ import { migrateLegacyBoards } from './legacyBoardMigration';
 import { migrateGenealogyLinkV36toV37 } from '@/engines/genealogy/genealogyStore';
 
 /** Single source of truth for migration and compatibility tests. */
-export const CURRENT_DB_VERSION = 48;
+export const CURRENT_DB_VERSION = 49;
 
 export class WritersHoardDB extends Dexie {
   localToolPackages!: Table<import('@/engines/local/runtimeTypes').LocalRuntimePackageRow>;
@@ -175,6 +175,8 @@ export class WritersHoardDB extends Dexie {
   genealogyLinks!: Table<GenealogyLinkRow>;
   localToolAssetFiles!: Table<LocalAssetFile>;
   localMediaAssets!: Table<LocalMediaAsset>;
+  translations!: Table<import('@/services/translation/types').Translation>;
+  translatedChapters!: Table<import('@/services/translation/types').TranslatedChapter>;
 
   constructor() {
     super('WritersHoardDB');
@@ -1071,6 +1073,11 @@ export class WritersHoardDB extends Dexie {
       betaReadings: 'id, projectId, readerId, writingId, [projectId+manuscriptId]',
       betaTalks: 'id, projectId, readerId, [projectId+manuscriptId]',
       betaReadingStates: 'id, projectId, [projectId+manuscriptId]',
+    });
+    // The book in other languages: its letter and words in one row, each chapter's sentences in another.
+    this.version(49).stores({
+      translations: 'id, projectId, updatedAt',
+      translatedChapters: 'id, projectId, writingId, translationId, [translationId+updatedAt]',
     });
 
     installDocumentHistory(this);

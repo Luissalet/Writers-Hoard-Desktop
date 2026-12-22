@@ -59,6 +59,8 @@ const refs:Record<string,Record<string,string>>={
   rehearsalBeats:{rehearsalId:'rehearsals',parent:'rehearsalBeats',keep:'rehearsalBeats'},
   betaReadings:{readerId:'betaReaders',writingId:'writings',before:'betaReadings'},betaTalks:{readerId:'betaReaders',writingId:'writings','quotes.*.writingId':'writings'},
   localMediaAssets:{'linkedEntryIds.*':'codexEntries'},genealogyLinks:{from:'codexEntries',to:'codexEntries',linkId:'genealogy-link'},
+  translations:{'skip.*':'writings','terms.*.codexId':'codexEntries','charter.voices.*.characterId':'codexEntries','charter.address.*.from':'codexEntries','charter.address.*.to':'codexEntries','charter.address.*.stages.*.writingId':'writings'},
+  translatedChapters:{translationId:'translations',writingId:'writings'},
 };
 const richFields:Record<string,string[]>={codexEntries:['content'],writings:['content'],writingSnapshots:['content'],boardNodes:['richContent'],diaryEntries:['content'],biographyFacts:['content'],snapshots:['htmlContent']};
 const object=(value:unknown):value is Row=>!!value&&typeof value==='object'&&!Array.isArray(value)&&!(value instanceof Blob);
@@ -181,6 +183,8 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(table==='inquiryClaims')for(const field of ['subject','object'])if(object(value[field])&&value[field].kind==='codex')value[field].id=remap(String(value[field].id),'codex');
     if(table==='inquiryRatings')value.id=`${value.hypothesisId}|${value.claimId}`;
     if(table==='genealogyLinks')value.id=genealogyLinkKey(targetProjectId,String(value.linkId));
+    if(table==='translations')at(value,['charter','address','*'],item=>object(item)?{...item,id:`${String(item.from)}>${String(item.to)}`}:item);
+    if(table==='translatedChapters')value.id=`${String(value.translationId)}:${String(value.writingId)}`;
     if(table==='referencePins'){value.scopeId=String(input.scopeId).startsWith('book:')?entity('writings',String(input.scopeId)):remap(String(input.scopeId),'wr');value.id=value.scopeId;at(value,['entryIds','*'],id=>remap(String(id),'codex'));}
     if(table==='betaPackages')at(value,['chapters','*'],item=>object(item)?{...item,chapterId:remap(String(item.chapterId),'wr')}:item);
     if(table==='betaResponses')for(const key of ['reactions','chapterHashes'])value[key]=mapKeys(input[key],'wr');

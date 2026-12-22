@@ -171,7 +171,7 @@ export async function completeOnRoute(
   systemPrompt: string,
   userMessage: string,
   maxTokens = 1024,
-  options: { releaseAfter?: boolean } = {},
+  options: { releaseAfter?: boolean; temperature?: number } = {},
 ): Promise<string> {
   const api = aiApi();
   if (!api) throw new LocalAiError(t('ai.localNotReady'));
@@ -186,6 +186,7 @@ export async function completeOnRoute(
       maxTokens,
       contextTokens: DEFAULT_CONTEXT_TOKENS,
       ...(options.releaseAfter ? { releaseAfter: true } : {}),
+      ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
     });
   let res = await completeWith(route);
   if ((!res.ok || res.content == null) && res.code && UNAVAILABLE_CODES.has(res.code)) {

@@ -69,6 +69,7 @@ const ENGINE_TABLES: Readonly<Record<string, readonly string[]>> = {
   gallery: ['imageCollections', 'inspirationImages'],
   'image-studio': ['visualRefs', 'imageRecipes', 'inspirationImages'],
   'beta-reading': ['betaPackages', 'betaResponses', 'betaComments', 'betaReaders', 'betaReadings', 'betaTalks', 'betaReadingStates'],
+  translation: ['translations', 'translatedChapters'],
   inquiry: ['inquiryCases', 'inquiryClaims', 'inquiryHypotheses', 'inquiryRatings', 'enrichmentRuns'],
   links: ['snapshots'],
   maps: ['worldMaps', 'mapPins'],
@@ -399,6 +400,11 @@ const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
   ],
   betaTalks: [
     { label: 'readerId', values: one('readerId'), targets: fixed('betaReaders'), contained: true },
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+  ],
+  // A chapter that was deleted keeps its translation until the author restores or removes it.
+  translatedChapters: [
+    { label: 'translationId', values: one('translationId'), targets: fixed('translations'), contained: true },
     { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
   ],
   enrichmentRuns: [

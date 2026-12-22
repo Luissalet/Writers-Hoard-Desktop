@@ -17,6 +17,7 @@ export const DUPLICATE_PROJECT_TABLES = [
   'visualRefs','imageRecipes','projectReferenceLinks','judgeRuns','judgeFindings','creativeBranches','creativeBranchDeltas','branchPromotionReceipts',
   'narrativeMoments','storyClaims','sharedEntityBindings','inquiryCases','inquiryClaims','inquiryHypotheses','inquiryRatings','enrichmentRuns',
   'betaPackages','betaResponses','betaComments','betaReaders','betaReadings','betaTalks','betaReadingStates','referencePins','rehearsals','rehearsalBeats','genealogyLinks','localMediaAssets','localToolAssetFiles',
+  'translations','translatedChapters',
 ] as const;
 export const DUPLICATE_CHILD_TABLES = { annotationReferences:['annotations','annotationId'], sceneCasts:['scenes','sceneId'], storyboardConnectors:['storyboards','storyboardId'] } as const;
 export const DUPLICATE_SHARED_TABLES = ['tags','referenceDocuments','referenceSections','referenceLenses'] as const;
