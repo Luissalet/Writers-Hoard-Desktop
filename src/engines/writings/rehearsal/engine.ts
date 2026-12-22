@@ -6,7 +6,7 @@ import { byName, declines, listOf, onlySpeech, readObject, readReaction, textOf,
 import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, reviewMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
 import { askAgain, mustRepeat, readTurn, trim } from './reader';
 import { theirs } from './likeness';
-import { around, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
+import { bell, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
 import { stageAt, turnsOf } from './tree';
 import { splitParagraph } from '../voice/dialogue';
 import type { Beat, Lang, Returned, Role, Setup } from './types';
@@ -60,13 +60,14 @@ function keepsStill(path: readonly Beat[], card: Card | undefined, random: Rando
 const TRIES = 2;
 const HOT = 0.95;
 
-/** How long a line may run this time: drawn from how this character talks, shorter as things heat up. */
+/**
+ * Words for a turn: as many as one of their own replies in the book. Without enough of them, as people talk in novels, where half
+ * the replies are under a dozen words, one in ten goes past thirty, and four short ones in a row are rare.
+ */
 export function lengthFor(role: Pick<Role, 'speech'>, tension: number, random: Random): number {
-  const mean = role.speech.mean ?? 7, spread = role.speech.spread ?? Math.max(2, mean * 0.5), roll = random();
-  const count = roll < 0.58 ? 1 : roll < 0.87 ? 2 : 3;
-  let words = 0;
-  for (let k = 0; k < count; k++) words += Math.max(1, around(mean, spread, random));
-  return Math.max(2, Math.min(48, Math.round(words * (1.15 - 0.035 * tension)) + 1));
+  const { replies = [], mean = 7 } = role.speech;
+  const drawn = replies.length >= 8 ? pickOne(replies, random) : 11 * Math.sqrt(Math.min(20, Math.max(3, mean)) / 8) * Math.exp(0.85 * bell(random));
+  return Math.max(2, Math.min(60, Math.round(drawn * (1.12 - 0.03 * tension))));
 }
 
 interface Answer { role: Role; messages: Message[]; raw: string; reaction: Reaction; card?: Card; limit: number; still?: boolean }
@@ -224,8 +225,8 @@ const asBeat = ({ role, reaction: { says, does } }: Answer): Beat => ({ id: '', 
 /** How good a draft is: what the reader has against it, and how much it sounds like whoever says it. */
 function worthOf(setup: Setup, path: readonly Beat[], { role, reaction, card, limit }: Answer, order: TurnOrder, craft: Craft): { worth: number; clean: boolean } {
   const reading = readTurn(reaction, { setup, path, roleId: role.id, kept: reaction.kept, limit, card: card?.id, banned: craft.banned, tried: order.tried });
-  const empty = !reaction.says && !reaction.does ? 3 : !reaction.says && !card?.silent ? 1 : 0;
-  return { worth: 1.6 * theirs(setup, path, role.id, reaction.says) - reading.score - empty + craft.random() * 0.4, clean: !mustRepeat(reading, 0) && !empty };
+  const empty = !reaction.says && !reaction.does ? 3 : !reaction.says && !card?.silent ? 1 : 0, curt = reaction.says && limit >= 14 && !card?.max && wordsIn(reaction.says).length < limit * 0.35 ? 0.8 : 0;
+  return { worth: 1.6 * theirs(setup, path, role.id, reaction.says) - reading.score - empty - curt + craft.random() * 0.4, clean: !mustRepeat(reading, 0) && !empty };
 }
 
 /** Between the best draft and the other good ones, the one that sounds true. What cannot be read leaves things as they were. */

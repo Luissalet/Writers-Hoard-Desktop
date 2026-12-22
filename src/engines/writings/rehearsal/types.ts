@@ -29,6 +29,8 @@ export interface Speech {
   /** Words per sentence, and the spread. */
   mean?: number;
   spread?: number;
+  /** Words in each of their replies in the book, some dozens of them: how long they go on when they talk. */
+  replies?: number[];
   address?: 'tú' | 'usted' | 'vos';
   /** What they tend to say. */
   habits: string[];

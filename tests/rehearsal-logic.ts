@@ -3,7 +3,7 @@
 // scripted actor that misbehaves on purpose.
 import assert from 'node:assert/strict';
 import { DECK } from '../src/engines/writings/rehearsal/cards';
-import { cutPoint, direct, likely, otherWays, play, playTurn, readOpening, withoutMinds, type Ask, type Craft } from '../src/engines/writings/rehearsal/engine';
+import { cutPoint, direct, lengthFor, likely, otherWays, play, playTurn, readOpening, withoutMinds, type Ask, type Craft } from '../src/engines/writings/rehearsal/engine';
 import { theirs } from '../src/engines/writings/rehearsal/likeness';
 import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/measure';
 import { habitsOf, narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
@@ -82,6 +82,10 @@ export function testStock(): string {
   for (const said of back) assert.ok(vicesIn(said, 'says', 'es').some(({ weight }) => weight >= 2), `«${said}» goes through`);
   for (const said of fine) assert.ok(!vicesIn(said, 'says', 'es').some(({ weight }) => weight >= 2), `«${said}» is what people say`);
   for (const said of ['The keys always lie.', 'Nice try.', 'I need your help.', 'I did it for us.']) assert.ok(vicesIn(said, 'says', 'en').some(({ weight }) => weight >= 2) || said.startsWith('The keys'), said);
+  // How long they talk: like people in novels, or like themselves when the book has enough of them.
+  const dice = randomFrom(11), drawn = (speech: object) => Array.from({ length: 800 }, () => lengthFor({ speech } as never, 3, dice)).sort((a, b) => a - b), usual = drawn({}), own = drawn({ replies: [3, 3, 4, 2, 3, 5, 4, 3, 40] });
+  assert.ok(usual[400] >= 7 && usual[400] <= 14 && usual[720] >= 22 && usual[720] <= 40, `half under a dozen words, one in ten past thirty (${usual[400]}, ${usual[720]})`);
+  assert.ok(own[400] <= 5 && own[799] >= 36, 'and somebody curt is curt until one day they are not');
   // A line that only hands the last one back is nobody's either; an answer that takes up a word of it is.
   const hears = (heard: string, says: string) => { const s = setup(); return readTurn({ says, does: '' }, { setup: s, path: [{ id: 'x', parent: null, at: 0, kind: 'turn', role: 'm', says: heard }], roleId: 'j' }).faults.some(({ id }) => id === 'mirror'); };
   for (const [heard, says] of [['Podrías haber llamado.', 'Podrías haber contestado.'], ['No todo es dinero.', 'Para ti, no.'], ['¿Cuánto llevas ahí sentado?', 'El suficiente.'], ['Ya veo.', 'No, no lo ves.'], ['Antes hablábamos.', 'Antes hacíamos muchas cosas.'], ['Llegas tarde.', 'Llego cuando puedo.']]) assert.ok(hears(heard, says), `«${heard}» «${says}»`);

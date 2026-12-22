@@ -21,6 +21,8 @@ export interface TakeFigures {
   answered: number | null;
   /** Longest run of lines going back and forth without a break. */
   pingPong: number;
+  /** Longest run of lines of six words or fewer. In novels four together are rare. */
+  clipped: number;
   /** Words per line, each character's median. */
   lengths: Record<string, number>;
   /** How often a reader without tags names who speaks, and what guessing would give. */
@@ -62,7 +64,7 @@ const YESNO = /^(?:si|no|claro|que va|para nada|nada|porque|pues (?:si|no|porque
 
 export function figuresOf(setup: Setup, path: readonly Beat[]): TakeFigures {
   const turns = turnsOf(path), said = turns.filter((beat) => beat.says);
-  let questions = 0, answered = 0, run = 0, pingPong = 0, repeated = 0;
+  let questions = 0, answered = 0, run = 0, pingPong = 0, brief = 0, clipped = 0, repeated = 0;
   const seen = new Set<string>();
   turns.forEach((beat, k) => {
     const next = turns[k + 1];
@@ -73,6 +75,8 @@ export function figuresOf(setup: Setup, path: readonly Beat[]): TakeFigures {
     const previous = turns[k - 1];
     run = beat.says && previous?.says && previous.role !== beat.role && previous.unsaid === undefined ? run + 1 : beat.says ? 1 : 0;
     pingPong = Math.max(pingPong, run);
+    brief = beat.says && wordsIn(beat.says).length <= 6 ? brief + 1 : 0;
+    clipped = Math.max(clipped, brief);
     const mine = grams(wordsIn(beat.says ?? ''), 4).filter((gram) => meaning(gram).length);
     if (mine.some((gram) => seen.has(gram))) repeated++;
     for (const gram of mine) seen.add(gram);
@@ -84,7 +88,7 @@ export function figuresOf(setup: Setup, path: readonly Beat[]): TakeFigures {
   });
   return {
     turns: turns.length, words: said.reduce((sum, beat) => sum + wordsIn(beat.says!).length, 0), silent: share(turns.length - said.length, turns.length), moving: share(turns.filter((beat) => beat.does).length, turns.length), cutIns: turns.filter((beat) => beat.unsaid !== undefined).length,
-    answered: questions ? share(answered, questions) : null, pingPong,
+    answered: questions ? share(answered, questions) : null, pingPong, clipped,
     lengths: Object.fromEntries(setup.roles.map((role) => [role.id, median(said.filter((beat) => beat.role === role.id).map((beat) => wordsIn(beat.says!).length))])),
     blind: blindTest(setup, said.map((beat) => ({ id: beat.id, role: beat.role!, text: beat.says! }))),
     leaks, repeated: share(repeated, said.length), returned: turns.reduce((sum, beat) => sum + (beat.returned?.length ?? 0), 0),

@@ -150,7 +150,7 @@ export function actorMessages(setup: Setup, path: readonly Beat[], roleId: strin
     card ? `${es ? 'Esta vez' : 'This time'}: ${card.say[lang]}` : '',
     order.still ? es ? `No te mueves. ${LABEL.es.does}: ${LABEL.es.none}.` : `You do not move. ${LABEL.en.does}: ${LABEL.en.none}.` : '',
     order.speak && !card?.silent ? es ? 'Di algo.' : 'Say something.' : '',
-    order.limit && !card?.silent ? es ? `Como mucho, ${order.limit} palabras.` : `${order.limit} words at most.` : '',
+    order.limit && !card?.silent ? order.limit >= 14 && !card?.max ? es ? `Esta vez hablas seguido: unas ${order.limit} palabras, de una sola cosa.` : `This time you talk on: about ${order.limit} words, on one thing only.` : es ? `Como mucho, ${order.limit} palabras.` : `${order.limit} words at most.` : '',
   ].filter(Boolean).join('\n');
   heard.push(`\n[${es ? 'Ahora tú.' : 'Your turn.'}${tail ? ` ${tail}` : ''}]`);
   flush();

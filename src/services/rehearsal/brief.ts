@@ -181,6 +181,7 @@ export function dossierOf(source: BriefSource, card: CodexEntry, cast: readonly 
   const speech: Speech = {
     description: entry.voice?.description || view.speech, samples: speechSamples(lines, profile), ...(exchange.length ? { exchange } : {}),
     ...(profile && lines.length >= 3 ? { mean: profile.sentenceMean, spread: profile.sentenceSd } : {}),
+    ...(lines.length >= 8 ? { replies: Array.from({ length: Math.min(40, lines.length) }, (_, k, step = Math.max(1, lines.length / 40)) => wordsIn(lines[Math.floor(k * step)].text).length).filter(Boolean) } : {}),
     ...(lang === 'es' && profile && ['tu', 'usted', 'vos'].includes(String(profile.addressForm)) ? { address: String(profile.addressForm) === 'tu' ? 'tú' as const : String(profile.addressForm) as 'usted' | 'vos' } : {}),
     habits: (profile?.catchphrases ?? []).filter(({ count, phrase }) => count >= 3 && phrase.split(' ').length <= 5 && !source.codex.some((row) => row.type === 'character' && isCalled(wordsIn(phrase), row))).slice(0, 4).map(({ phrase }) => phrase),
   };

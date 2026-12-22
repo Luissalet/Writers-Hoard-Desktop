@@ -71,8 +71,5 @@ export function hash(text: string): number {
   return h >>> 0;
 }
 export const pickOne = <T>(list: readonly T[], random: Random): T => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
-/** A draw around `mean` with that spread, never negative. */
-export function around(mean: number, spread: number, random: Random): number {
-  const z = Math.sqrt(-2 * Math.log(1 - random() * 0.999999)) * Math.cos(2 * Math.PI * random());
-  return Math.max(0, mean + z * spread);
-}
+/** A draw off the bell curve, around 0. */
+export const bell = (random: Random): number => Math.sqrt(-2 * Math.log(1 - random() * 0.999999)) * Math.cos(2 * Math.PI * random());

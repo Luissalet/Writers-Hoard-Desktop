@@ -24,6 +24,8 @@ export interface Mood {
   sinceSilence: number;
   /** Turns since anybody spoke at length. */
   sinceLong: number;
+  /** How many of the last lines in a row were six words or fewer. */
+  clipped: number;
   /** How many lines in a row have answered the one before. */
   answering: number;
   /** The last thing heard was a question to them. */
@@ -47,9 +49,9 @@ export const DECK: readonly Card[] = [
     say: { es: 'No contestes a lo último. Habla de algo práctico que tienes delante, como si no lo hubieras oído.', en: 'Do not answer that. Talk about something practical in front of you, as if you had not heard.' } },
   { id: 'halfway', name: { es: 'a medias', en: 'halfway' }, weight: (m) => 0.5 + 0.08 * m.tension,
     say: { es: 'Empieza a decirlo y déjalo a medias, sin puntos suspensivos: la frase se queda donde se queda.', en: 'Start to say it and stop halfway, no ellipsis: the sentence stays where it stays.' } },
-  { id: 'few', max: 3, name: { es: 'tres palabras', en: 'three words' }, weight: (m) => 0.7 + (m.mean < 6 ? 0.8 : 0) + 0.06 * m.tension,
+  { id: 'few', max: 3, name: { es: 'tres palabras', en: 'three words' }, weight: (m) => m.clipped > 2 ? 0 : 0.7 + (m.mean < 6 ? 0.8 : 0) + 0.06 * m.tension,
     say: { es: 'Tres palabras como mucho.', en: 'Three words at most.' } },
-  { id: 'ramble', max: 55, name: { es: 'se enreda', en: 'rambles' }, weight: (m) => m.sinceLong < 5 || m.mean < 5 ? 0 : 0.5 + 0.1 * Math.min(8, m.sinceLong - 5),
+  { id: 'ramble', max: 55, name: { es: 'se enreda', en: 'rambles' }, weight: (m) => (m.clipped < 4 && m.sinceLong < 5) || m.mean < 5 ? 0 : 0.5 + 0.1 * Math.min(8, Math.max(0, m.sinceLong - 5)) + 0.5 * Math.max(0, m.clipped - 3),
     say: { es: 'Habla de más: tres o cuatro frases, y te enredas en un detalle que no hacía falta contar.', en: 'Talk too much: three or four sentences, and get tangled in a detail nobody needed.' } },
   { id: 'odd', max: 12, name: { es: 'pregunta rara', en: 'odd question' }, weight: (m) => m.asked ? 0.7 : 0.4,
     say: { es: 'Pregunta algo concreto que nadie espera, de una cosa pequeña.', en: 'Ask something concrete nobody expects, about something small.' } },
@@ -88,11 +90,12 @@ export function moodOf(role: Role, path: readonly Beat[], tension: number): Mood
   const since = (test: (beat: Beat) => boolean) => { for (let k = turns.length - 1, n = 0; k >= 0; k--, n++) if (test(turns[k])) return n; return turns.length + 2; };
   const own = turns.filter((beat) => beat.role === role.id), last = turns.at(-1);
   const moves = own.slice(-3).map((beat) => beat.inner?.move?.toLowerCase()).filter(Boolean);
-  let answering = 0;
+  let answering = 0, clipped = 0;
+  for (let k = turns.length - 1; k >= 0 && turns[k].says && turns[k].says!.split(/\s+/).length <= 6; k--) clipped++;
   for (let k = turns.length - 1; k > 0 && turns[k].says && turns[k - 1].says && turns[k].role !== turns[k - 1].role && !['aside', 'quiet', 'old', 'odd', 'mishear'].includes(turns[k].card ?? ''); k--) answering++;
   const did = own.at(-1)?.does ?? '';
   return {
-    tension, sinceSilence: since((beat) => !beat.says), sinceLong: since((beat) => (beat.says?.split(/\s+/).length ?? 0) > 28), answering,
+    tension, clipped, sinceSilence: since((beat) => !beat.says), sinceLong: since((beat) => (beat.says?.split(/\s+/).length ?? 0) > 28), answering,
     asked: Boolean(last?.says && last.role !== role.id && QUESTION.test(last.says)), stuck: moves.length >= 2 && new Set(moves.slice(-2)).size === 1,
     mean: role.speech.mean ?? 7, turns: turns.length, busy: /\p{L}/u.test(did), past: role.memory.length > 0, last: own.slice(-4).flatMap((beat) => beat.card ? [beat.card] : []),
   };
