@@ -69,7 +69,7 @@ async function run(gameId: string, input: string | null, work: (signal: AbortSig
     notes.set(gameId, tail);
     return row;
   } catch (error) {
-    if (!(error instanceof PlayError && error.code === 'stopped')) set((state) => ({ errors: { ...state.errors, [gameId]: playErrorCode(error) } }));
+    if (!control.signal.aborted) set((state) => ({ errors: { ...state.errors, [gameId]: playErrorCode(error) } }));
     throw error;
   } finally {
     stops.delete(gameId);
@@ -152,7 +152,7 @@ export async function take(gameId: string, pageIds: readonly string[] | null, wi
   const change = (part: Partial<PlayState['taking'][string]>) => set((state) => (state.taking[gameId] ? { taking: { ...state.taking, [gameId]: { ...state.taking[gameId], ...part } } } : state));
   try { return await takeToNovel(gameId, pageIds, wishes, model, { step: (step) => change({ step }), text: (text) => change({ text }), signal: control.signal }); }
   catch (error) {
-    if (!(error instanceof PlayError && error.code === 'stopped')) set((state) => ({ errors: { ...state.errors, [key]: error instanceof PlayError && error.message === 'nothing' ? 'nothing' : playErrorCode(error) } }));
+    if (!control.signal.aborted) set((state) => ({ errors: { ...state.errors, [key]: error instanceof PlayError && error.message === 'nothing' ? 'nothing' : playErrorCode(error) } }));
     throw error;
   } finally { takes.delete(gameId); set((state) => ({ taking: without(state.taking, gameId) })); touch(); }
 }

@@ -9,7 +9,9 @@ import PlayEngine from '@/engines/play/components/PlayEngine';
 import { isWriting, settled, usePlay, usePlayModel } from '@/engines/play/runner';
 import { gamePages, trailTo } from '@/engines/play/store';
 import { runBridgeTool } from '@/services/aiBridge/dispatch';
+import { setFamilyTransport } from '@/services/familyBridge/client';
 import { familyMaterial } from '@/services/familyMaterials/material';
+import { linesSaid } from '@/engines/play/aloud';
 import { useLocaleStore } from '@/stores/localeStore';
 import { standIn } from './fixtures/play/standIn';
 import { PLAY_PROJECT, seedValdehoz } from './fixtures/play/valdehozSeed';
@@ -67,6 +69,24 @@ export async function testPlay(): Promise<string[]> {
   assert((await trail())[3].input === (await trail())[2].choices[1], 'a number takes that choice');
   out.push('Words and numbers play; what is not there is refused at the margin');
 
+  // Read aloud: a voice for the narrator and another for whoever the game knows is speaking.
+  const spoken: Array<{ text: string; voice: string }> = [];
+  setFamilyTransport(async ({ app, tool, args = {} }) => {
+    assert(app === 'boltagon', `only the voice app is asked: ${app}`);
+    if (tool === 'reading_voices') return { ok: true, result: { voices: [{ id: 'narra' }, { id: 'vieja' }], engines: [{ id: 'cpu', available: true, reason: null }], formats: ['mp3'] } };
+    if (tool === 'reading_cast_suggest') return { ok: true, result: { narrator: 'narra', cast: (args.characters as Array<{ id: string }>).map((row) => ({ id: row.id, voice: 'vieja', kept: false, reasons: {} })) } };
+    if (tool === 'reading_prepare') { const lines = args.lines as Array<{ text: string; voice: string }>; spoken.push(...lines); return { ok: true, result: { lines: lines.map((_line, index) => ({ index, key: String(index), state: 'ready', clip: `clip-${index}` })) } }; }
+    return { ok: true, result: {} };
+  });
+  const third = (await trail())[2];
+  assert(third.act?.reactions[0]?.says && linesSaid(await game(), third)[0]?.speakerId === ids['Práxedes Olmo'], 'the game knows who says the line');
+  await press('Leer en voz alta, cada uno con su voz');
+  await until(() => spoken.length > 0, 'the page is sent to be spoken');
+  assert(spoken.some((line) => line.voice === 'narra'), 'the narrator has a voice');
+  await press('Leer en voz alta, cada uno con su voz');
+  setFamilyTransport(null);
+  out.push('A page is read aloud, each line by whoever says it');
+
   await press('Camino');
   const first = [...document.querySelectorAll<HTMLButtonElement>('.wp-path .h-fila')][1];
   await act(async () => { first.click(); await pause(80); });
@@ -90,11 +110,10 @@ export async function testPlay(): Promise<string[]> {
   await until(() => $('.wp-take .wp-paper'), 'the pages chosen, on paper');
   await press('Proponer');
   // Without the desktop shell nothing can wait: it is done at once.
-  await until(async () => (await db.writings.where('projectId').equals(PLAY_PROJECT).count()) === 4, 'a chapter of its own');
+  await until(async () => (await trail()).some((page) => page.taken), 'everything is in its place');
   const chapter = (await db.writings.where('projectId').equals(PLAY_PROJECT).toArray()).find((item) => item.title === 'La silla caliente');
   const praxedes = await db.codexEntries.get(ids['Práxedes Olmo']), idea = (await db.notes.toArray()).find((item) => item.kind === 'idea');
   assert(chapter?.content.includes('siete rayas') && praxedes?.content.includes('botas de hombre') && idea, 'the scene, the card and the idea are in the book');
-  assert((await trail()).some((page) => page.taken), 'the pages remember it');
   out.push('What was played goes back to the novel');
 
   const text = await familyMaterial('play', row.id, 'text/markdown');

@@ -57,6 +57,7 @@ const en: Record<string, string> = {
   'play.do': 'Do it',
   'play.stop': 'Stop',
   'play.back': 'One page back',
+  'play.aloud': 'Read aloud, each one with their voice',
   'play.stage.reading': 'What could happen',
   'play.stage.people': 'What each one does',
   'play.stage.writing': 'Writing',

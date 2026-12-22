@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/common/toast';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -8,6 +9,7 @@ import type { Act } from '../core/types';
 import { act as playAct, beginGame, beginIfNew, clearError, finish, gamesChanged, stop, usePlay } from '../runner';
 import { turnTo } from '../store';
 import type { PlayPage } from '../types';
+import { useAloud } from '../aloud';
 import Behind from './Behind';
 import { fill } from './copy';
 import Dice from './Dice';
@@ -40,6 +42,8 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
   const lang = game?.adventure.style.lang ?? 'es';
   const over = page?.state.over;
 
+  // While a page is being written nobody reads the one before over it.
+  const aloud = useAloud(game, running ? null : page, (closed, message) => toast.error(closed ? t('reading.closed') : message));
   useEffect(() => { if (missing) onClose(); }, [missing, onClose]);
   // A prepared game begins by itself; a page left without its choices gets them.
   useEffect(() => {
@@ -98,6 +102,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
       <b className="wp-title">{game.title}</b>
       {state && <span className="wp-time"><b>{clock(state.at, lang)}</b><span className="h-prog h-neutro" style={{ ['--v' as string]: gone }} aria-hidden="true" /><span className="wp-deadline">{over ? over.title : fill(t('play.deadline'), { time: clock(adventure.end, lang), deadline: adventure.deadline })}</span></span>}
       <span className="h-crece" />
+      <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={aloud.on} aria-busy={aloud.waiting || undefined} title={t('play.aloud')} aria-label={t('play.aloud')} disabled={!page} onClick={aloud.toggle}><Volume2 size={15} aria-hidden="true" /></button>
       <button type="button" className="h-btn h-btn-0 wp-before" disabled={!page?.parent || writing} onClick={() => { const before = trail[trail.length - 2]; if (before) void back(before); }}>{t('play.back')}</button>
       <button type="button" className="h-btn wp-roomy" disabled={!page} onClick={() => setTakingOut(true)}>{t('play.take')}</button>
       <button type="button" className="h-btn wp-narrow" aria-pressed={aside} onClick={() => setAside((value) => !value)}>{t(aside ? 'play.tab.page' : `play.tab.${tab}`)}</button>
@@ -106,7 +111,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
       <div className="h-rueda wp-scroll" ref={scroll}>
         <article className="wp-sheet" data-look="content" lang={lang}>
           <div className="wp-row wp-head"><div className="wp-margin" /><h1>{game.title}</h1></div>
-          {trail.map((row, index) => <PageRow key={row.id} page={row} current={!running && index === trail.length - 1} onKeep={() => void keep(row)} onReturn={index < trail.length - 1 && !writing ? () => void back(row) : undefined} onNotes={() => { setTab('notes'); setAside(true); }} />)}
+          {trail.map((row, index) => <PageRow key={row.id} page={row} sounding={aloud.at?.page === row.id ? aloud.at.paragraph : undefined} current={!running && index === trail.length - 1} onKeep={() => void keep(row)} onReturn={index < trail.length - 1 && !writing ? () => void back(row) : undefined} onNotes={() => { setTab('notes'); setAside(true); }} />)}
           {running && <div className="wp-row" data-current="" aria-live="polite">
             <div className="wp-margin">{running.input && <p className="wp-order">{running.input}</p>}{running.act && <Dice act={running.act} />}</div>
             <div className="wp-text">{running.text ? <Prose text={running.text} /> : <p className="wp-waiting"><span className="h-carga">{t(`play.stage.${running.stage}`)}</span></p>}</div>
@@ -147,7 +152,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
   </div>;
 }
 
-function PageRow({ page, current, onKeep, onReturn, onNotes }: { page: PlayPage; current: boolean; onKeep: () => void; onReturn?: () => void; onNotes: () => void }) {
+function PageRow({ page, sounding, current, onKeep, onReturn, onNotes }: { page: PlayPage; sounding?: number; current: boolean; onKeep: () => void; onReturn?: () => void; onNotes: () => void }) {
   const { t } = useTranslation();
   const noted = page.act ? noteCount(page.act) : 0;
   return <section className="wp-row" data-current={current ? '' : undefined} data-kept={page.kept !== undefined || undefined}>
@@ -157,7 +162,7 @@ function PageRow({ page, current, onKeep, onReturn, onNotes }: { page: PlayPage;
       {noted > 0 && <button type="button" className="wp-noted" onClick={onNotes}>{t('play.margin.note')}</button>}
       <div className="wp-tools"><button type="button" aria-pressed={page.kept !== undefined} onClick={onKeep}>{t(page.kept === undefined ? 'play.keep' : 'play.kept')}</button>{onReturn && <button type="button" onClick={onReturn}>{t('play.returnHere')}</button>}</div>
     </div>
-    <div className="wp-text"><Prose text={page.text} /></div>
+    <div className="wp-text"><Prose text={page.text} sounding={sounding} /></div>
   </section>;
 }
 const noteCount = (act: Act) => act.found.length + act.learnt.length + act.reactions.filter((row) => row.claims).length;

@@ -19,6 +19,7 @@ La página se lee como un libro, con el narrador y el tiempo verbal de la novela
 - Un secreto sale si encuentras sus pistas o si quien lo sabe tiene motivos para contarlo. Lo que te cuentan puede ser mentira: el cuaderno separa lo averiguado de lo que te han dicho.
 - **Camino** guarda todas las páginas. Volver a una abre otra rama y no borra nada.
 - **Oculto** enseña los planes, los secretos y lo que pasa fuera de escena.
+- El altavoz lee cada página en voz alta con la voz de lectura de cada ficha y la del narrador, y sigue con las que vengan.
 
 ## Llevar a la novela
 

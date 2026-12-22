@@ -55,11 +55,14 @@ div:has(> .wp) { padding: 0 !important; overflow: hidden; container: wp / inline
 /* The sheet runs unbroken down the middle; each page of the game is a stretch of it, with its margin outside the paper. */
 .wp-scroll { position: relative; padding: 20px 0 0; }
 .wp-sheet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr); }
+/* Room for the newest page to start at the top, however short it is: the eye always goes back to the same place. */
+.wp-scroll::after { content: ""; display: block; height: max(0px, calc(100dvh - 470px)); }
 .wp-row { display: contents; }
 .wp-row > .wp-margin { grid-column: 1; justify-self: end; width: min(190px, 100%); padding: 9px 18px 0 12px; color: var(--hoard-tinta-2); font: 400 var(--hoard-f1, 12.5px)/18px var(--hoard-sans, sans-serif); }
 .wp-row > .wp-text, .wp-head > h1 { grid-column: 2; background: var(--hoard-papel-2, #e2e0d9); color: var(--hoard-papel-tinta, #232321); padding: 8px 56px 6px; }
 .wp-text { font: 400 17px/29px var(--hoard-serif, Georgia, serif); text-wrap: pretty; hyphens: auto; overflow-wrap: break-word; }
 .wp-text p + p { text-indent: 1.4em; }
+.wp-text p[data-sounding] { background: color-mix(in srgb, var(--hoard-acento, #edb74c) 22%, transparent); }
 .wp-head > h1 { padding-top: 46px; padding-bottom: 18px; border-radius: 2px 2px 0 0; font: 500 21px/28px var(--hoard-serif, Georgia, serif); }
 .wp-tail > .wp-text { min-height: 72px; border-radius: 0 0 2px 2px; margin-bottom: 28px; }
 .wp-order { color: var(--hoard-tinta); overflow-wrap: anywhere; }
@@ -139,7 +142,7 @@ div:has(> .wp) { padding: 0 !important; overflow: hidden; container: wp / inline
 .wp-map g[role="button"] { cursor: pointer; }
 .wp-map g[data-visited] circle:not(.wp-map-hit) { fill: var(--hoard-tinta-3); }
 .wp-map g[data-here] circle:not(.wp-map-hit) { fill: var(--hoard-acento); stroke: none; }
-.wp-map text { fill: var(--hoard-tinta-2); font-size: 11px; }
+.wp-map text { fill: var(--hoard-tinta-2); font-size: 11px; paint-order: stroke; stroke: var(--hoard-alza); stroke-width: 4px; stroke-linejoin: round; }
 .wp-map g[data-here] text { fill: var(--hoard-tinta); font-weight: 600; }
 .wp-map g[role="button"]:is(:hover, :focus-visible) text { fill: var(--hoard-tinta); text-decoration: underline; }
 

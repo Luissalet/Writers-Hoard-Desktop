@@ -1,4 +1,4 @@
-/** A page of a novel: paragraphs, set as in a book. */
-export function Prose({ text }: { text: string }) {
-  return <>{text.split(/\n+/).filter(Boolean).map((line, index) => <p key={index}>{line}</p>)}</>;
+/** A page of a novel: paragraphs, set as in a book. `sounding` is the one being read aloud. */
+export function Prose({ text, sounding }: { text: string; sounding?: number }) {
+  return <>{text.split(/\n+/).filter(Boolean).map((line, index) => <p key={index} data-sounding={index === sounding || undefined}>{line}</p>)}</>;
 }
