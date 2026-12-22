@@ -23,7 +23,8 @@ export const ALLOWED_CALLS: Readonly<Record<string, readonly string[]>> = {
   scheherazade: ['world_export', 'world_import'],
   // Read only: a dossier report whose claims and quotes Writer files as cited research evidence.
   coase: ['coase_report'],
-  mopple: ['mopple_reading_lists'],
+  // `embed_texts`: the family's text encoder, for finding a passage by its sense.
+  mopple: ['mopple_reading_lists', 'embed_texts'],
   // Read only: a chart or table with its provenance, filed as a cited data table.
   nightingale: ['data_handoff'],
   // Figures received and renditions sent travel through the shared project's files. The bytes of a download come back

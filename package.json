@@ -28,6 +28,7 @@
     "commons:check": "node scripts/sync-hoard-commons.mjs --check",
     "test:worlddates": "node scripts/run-world-calendar-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/world-dates-writings.browser.tsx testWorldDatesWritings 250000",
     "test:family-open": "node scripts/run-family-open-tests.mjs && electron scripts/run-family-open-bridge-tests.cjs && electron scripts/run-focused-browser-tests.cjs tests/family-open-ui.browser.tsx testFamilyOpenUi 120000",
+    "test:cuts": "node scripts/run-cuts-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/cuts.browser.tsx testCutsBrowser 300000",
     "test:family-materials": "electron scripts/run-focused-browser-tests.cjs tests/family-materials.browser.ts testFamilyMaterials 120000 && electron scripts/run-focused-browser-tests.cjs tests/chapter-text.browser.ts testChapterText 120000",
     "test:chapter-proposals": "electron scripts/run-focused-browser-tests.cjs tests/chapter-proposals.browser.ts testChapterProposals 120000 && electron scripts/run-focused-browser-tests.cjs tests/agent-record.browser.ts testAgentRecord 120000",
     "test:document-rename": "electron scripts/run-focused-browser-tests.cjs tests/document-rename.browser.tsx testDocumentRenameRow 120000 && electron scripts/run-focused-browser-tests.cjs tests/document-rename.browser.tsx testDocumentRenameBridge 120000",
