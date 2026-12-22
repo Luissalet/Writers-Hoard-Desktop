@@ -1318,6 +1318,18 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     setPressLinkSeen(linkedPress);
     if (linkedPress) setPressAt({});
   }
+  // And the drawer of what was taken out of the chapters.
+  const linkedDrawer = useDeepLinkParam('drawer');
+  const [drawerLinkSeen, setDrawerLinkSeen] = useState<string | null>(null);
+  if (linkedDrawer !== drawerLinkSeen) {
+    setDrawerLinkSeen(linkedDrawer);
+    if (linkedDrawer) setShowCuts(true);
+  }
+  const closeCuts = () => {
+    setShowCuts(false);
+    if (linkedDrawer) navigate(`/project/${encodeURIComponent(projectId)}/writings`, { replace: true });
+    void onRefresh?.();
+  };
   const closePress = () => {
     setPressAt(null);
     if (linkedPress) navigate(`/project/${encodeURIComponent(projectId)}/writings`, { replace: true });
@@ -2448,7 +2460,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     );
   }
 
-  if (showCuts) return <Suspense fallback={null}><CutsDrawer projectId={projectId} onClose={() => { setShowCuts(false); void onRefresh?.(); }} onOpen={(id) => { setShowCuts(false); void onRefresh?.(); void handleBookOpenChapter(id); }} /></Suspense>;
+  if (showCuts) return <Suspense fallback={null}><CutsDrawer projectId={projectId} onClose={closeCuts} onOpen={(id) => { closeCuts(); void handleBookOpenChapter(id); }} /></Suspense>;
 
   // ---- Reading View ----
   // A full return rather than an overlay on top of the list: the list behind it
