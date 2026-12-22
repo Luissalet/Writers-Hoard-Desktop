@@ -36,6 +36,10 @@ export function runReadingLogicTests(): string[] {
     const two: VoiceCharacter[] = [{ id: 'ann', name: 'Ann', aliases: [], gender: 'feminine' }, { id: 'tom', name: 'Tom Reed', aliases: [], gender: 'masculine' }];
     assert.deepEqual(who(p('Ann shut the door behind Tom.', '“I never touched it,” said Ann.', '“Then who did?”', '“Ask your brother.', '“And ask him today.”', 'The sign read “Closed”.', '“Tom, wait,” she said.', '“No.”'), two),
       ['ann', 'tom', 'ann', 'ann', 'ann', 'tom']);
+    const harbour: VoiceCharacter[] = [{ id: 'reed', name: 'Captain Oswald Reed', aliases: [], gender: 'masculine' }, { id: 'nora', name: 'Nora Finch', aliases: [], gender: 'feminine' }];
+    assert.deepEqual(who(p('Nora came in with the rain. Reed was already by the stove, near the reed baskets.', '“You’re late,” he said.', '“The tide was late,” said Nora.', '“Sit down, then. Tea?”', '“Please, Captain Reed.”', '“Milk?” asked Captain Reed.'), harbour), ['reed', 'nora', 'reed', 'nora', 'reed']);
+    assert.deepEqual(who(p('Irene miró la luna llena.', '—Señora Vidal, abra —dijo la inspectora Salas.', '—Ya voy —contestó doña Remedios.'),
+      [{ id: 'irene', name: 'Irene Salas', aliases: [] }, { id: 'gaspar', name: 'Gaspar Luna', aliases: [] }, { id: 'remedios', name: 'Remedios Vidal', aliases: [] }]), ['irene', 'remedios']);
     assert.deepEqual(who(p('Teo miró a Irene.', '«Esta señora no me gusta —pensó—. Huele a lluvia.»')), ['teo']);
     assert.deepEqual(who(p('—Buenos días —dijo el cartero.', '—Pase usted —respondió Marta.', '—Gracias.')), ['!el cartero', '!Marta', '-']);
     assert.deepEqual(who(p('El cartel decía «Cerrado» y debajo «por defunción».')), []);
@@ -53,6 +57,7 @@ export function runReadingLogicTests(): string[] {
     assert.deepEqual(who(p('Irene dejó la carta en la mesa. Gaspar decía: «No la he escrito yo».')), ['gaspar']);
     assert.deepEqual(who(p('Gaspar llegó primero. Irene llegó después, sin linterna.', '—¿Por qué no la enciende?', '—Porque nos ven —dijo ella.')), ['gaspar', 'irene']);
     assert.deepEqual(who(p('—Se la llevó el agua —dijo Remedios.', 'Gaspar dejó de remover el café. Irene lo oyó.', '—¿Qué agua? —dijo ella.')), ['remedios', 'irene']);
+    assert.deepEqual(who(p('Irene bajó al muelle con el alcalde. Teo los seguía a diez pasos.', '—¿Dónde estaba usted?')), ['?teo']);
     const [line] = extractDialogue([source(p('—Siéntese, por favor —dijo Gaspar—. ¿Ha comido?'))], cast);
     assert.equal(line.text, 'Siéntese, por favor. ¿Ha comido?');
     assert.deepEqual([
@@ -99,6 +104,14 @@ export function runReadingLogicTests(): string[] {
     return { writingId, chapter: number, title: writingId, paragraphs: readChapter({ ...read, writingId, chapter: number, title: writingId }, cast), breaks: read.breaks, ...extra };
   };
   const cards = Object.fromEntries(readingCards.map((c) => [c.id, `${Object.values(c.fields).join(' ')} ${htmlToText(c.content)}`]));
+
+  {
+    const people: VoiceCharacter[] = [{ id: 'poppy', name: 'Poppy', aliases: [], gender: 'feminine' }, { id: 'nora', name: 'Nora Finch', aliases: [], gender: 'feminine' }, { id: 'reed', name: 'Captain Oswald Reed', aliases: [], gender: 'masculine' }];
+    const read = readManuscriptText(`${p('Poppy pushed the brass key into the sugar jar.', '“Nobody will look there,” she whispered.')}<hr>${p('Nora came in with the rain. Reed was drying his cap.', '“Do you want tea?” he said.', '“If you want the key,” said Nora, “it’s in the sugar jar.”')}`);
+    const book = readKnowledge({ chapters: [{ writingId: 'e', chapter: 1, title: 'e', paragraphs: readChapter({ ...read, writingId: 'e', chapter: 1, title: 'e' }, people), breaks: read.breaks }], characters: people, locale: 'en' });
+    assert.deepEqual(book.findings.map((f) => [f.characterId, f.certain, [...f.words].sort()]), [['nora', true, ['jar', 'key', 'sugar']]]);
+    done.push('short English words give a secret away too');
+  }
 
   {
     const book = readKnowledge({ chapters: [chapter(readingHtml, 'w', 1)], characters: cast, cards });

@@ -94,6 +94,7 @@ export function foldText(text: string): string {
 const GENDER_VALUES: Partial<Record<string, VoiceGender>> = {
   femenino: 'feminine', mujer: 'feminine', female: 'feminine', feminine: 'feminine', woman: 'feminine',
   masculino: 'masculine', hombre: 'masculine', male: 'masculine', masculine: 'masculine', man: 'masculine',
+  nina: 'feminine', chica: 'feminine', hembra: 'feminine', girl: 'feminine', lady: 'feminine', nino: 'masculine', chico: 'masculine', varon: 'masculine', boy: 'masculine',
   'no binario': 'neutral', 'no binaria': 'neutral', nonbinary: 'neutral', 'non-binary': 'neutral',
 };
 
@@ -297,37 +298,57 @@ export function splitParagraph(paragraph: string): { speech: string[]; narration
 interface NameIndex {
   characterId: string;
   folded: string;
+  /** One word of the name: it only counts with its capital letter. */
+  proper?: boolean;
   search: RegExp;
   before: RegExp;
   after: RegExp;
 }
 
+const TITLES = new Set('don dona senor senora senorita doctor doctora dr dra capitan capitana sargento teniente coronel general comisario comisaria inspector inspectora agente profesor profesora padre madre fray sor hermano hermana tio tia rey reina principe princesa conde condesa duque duquesa san santa el la los las captain sergeant lieutenant colonel detective officer professor father mother brother sister uncle aunt king queen prince princess lord lady sir mr mrs ms miss mister the'.split(' '));
+const PARTICLES = new Set('del las los von van der den dos das and'.split(' '));
+const TITLED = `(?:(?:${[...TITLES].filter((title) => title.length > 3 || /^(don|sor|sir|mr|mrs|ms|dr|dra)$/.test(title)).join('|')})\\.?\\s+)?`;
+
 export function nameIndex(characters: readonly VoiceCharacter[]): NameIndex[] {
-  const names: Pick<NameIndex, 'characterId' | 'folded'>[] = [];
-  const firstWords = new Map<string, string[]>();
+  const names: Pick<NameIndex, 'characterId' | 'folded' | 'proper'>[] = [];
+  const single = new Map<string, string[]>();
   for (const c of characters) {
     for (const name of [c.name, ...c.aliases]) {
       const folded = foldText(name.trim());
       if (folded.length >= 2) names.push({ characterId: c.id, folded });
     }
-    const first = foldText(c.name.trim().split(/\s+/)[0] ?? '');
-    if (first.length >= 3) firstWords.set(first, [...(firstWords.get(first) ?? []), c.id]);
+    const words = (foldText(c.name).match(/[\p{L}\p{N}'’-]+/gu) ?? []).filter((word, n, all) => !(TITLES.has(word) && n < all.length - 1));
+    for (const word of new Set(words)) if (word.length >= 3 && !PARTICLES.has(word)) single.set(word, [...(single.get(word) ?? []), c.id]);
   }
-  // A first name counts when only one character has it.
-  for (const [folded, ids] of firstWords) if (ids.length === 1 && !names.some((n) => n.folded === folded)) names.push({ characterId: ids[0], folded });
-  return names.sort((a, b) => b.folded.length - a.folded.length).map(({ characterId, folded }) => {
+  // A first name or a surname counts when only one character has it, and only with its capital: «Luna» is not «la luna».
+  for (const [folded, ids] of single) if (ids.length === 1 && !names.some((n) => n.folded === folded)) names.push({ characterId: ids[0], folded, proper: true });
+  return names.sort((a, b) => b.folded.length - a.folded.length).map(({ characterId, folded, proper }) => {
     const name = escapeRegExp(folded);
     const start = '(^|[^\\p{L}\\p{N}])', end = '(?=$|[^\\p{L}\\p{N}])';
-    return { characterId, folded, search: new RegExp(start + name + end, 'u'),
+    return { characterId, folded, ...(proper ? { proper } : {}), search: new RegExp(start + name + end, 'u'),
       before: new RegExp(start + name + '$', 'u'), after: new RegExp('^' + name + end, 'u') };
   });
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const lowercased = new WeakMap<readonly NameIndex[], RegExp | null>();
+/** The text as `foldText` leaves it, letter for letter, without the everyday words that are somebody's surname. */
+export function foldNames(text: string, names: readonly NameIndex[]): string {
+  let words = lowercased.get(names);
+  if (words === undefined) {
+    const proper = names.filter((name) => name.proper).map(({ folded }) => escapeRegExp(folded));
+    words = proper.length ? new RegExp(`(^|[^\\p{L}\\p{N}])(${proper.join('|')})(?=$|[^\\p{L}\\p{N}])`, 'gu') : null;
+    lowercased.set(names, words);
+  }
+  const original = text.normalize('NFC'), folded = foldText(original);
+  if (!words || original.length !== folded.length) return folded;
+  return folded.replace(words, (match: string, lead: string, word: string, at: number) => (/\p{Lu}/u.test(original[at + lead.length]) ? match : lead + '·'.repeat(word.length)));
+}
+
 /** Characters named in a text, in the order they first appear. */
 export function namedIn(text: string, names: readonly NameIndex[]): string[] {
-  const folded = foldText(text);
+  const folded = foldNames(text, names);
   const hits: Array<{ id: string; at: number }> = [];
   for (const { characterId, search } of names) {
     const match = search.exec(folded);
@@ -339,10 +360,10 @@ export function namedIn(text: string, names: readonly NameIndex[]): string[] {
 
 /** Characters a line calls by name: «Teo, ven aquí», «Pasa, abuela». They are listening, not speaking. */
 export function calledIn(speech: string, names: readonly NameIndex[]): string[] {
-  const folded = foldText(speech);
+  const folded = foldNames(speech, names);
   const called = new Set<string>();
   for (const { characterId, folded: name } of names) {
-    const n = escapeRegExp(name);
+    const n = `${TITLED}${escapeRegExp(name)}`;
     if (new RegExp(`(^|[.!?…¿¡]\\s*|^(?:oye|mira|eh|hey|oh|ay)\\s*,?\\s*)${n}\\s*[,.!?…]|,\\s*${n}\\s*(?=[,.!?…]|$)|^[¿¡]*${n}[!?]*$`, 'u').test(folded)) called.add(characterId);
   }
   return [...called];
@@ -370,8 +391,10 @@ function tagSubjects(asides: readonly string[], names: readonly NameIndex[], cha
       pronouns.add(pronoun === 'elle' ? 'neutral' : ['ella', 'she'].includes(pronoun) ? 'feminine' : 'masculine');
       return;
     }
-    const folded = foldText(text);
-    const matches = names.filter((name) => name[side].test(folded));
+    const folded = foldNames(text, names);
+    // «dijo la inspectora Salas», «said Captain Reed».
+    const bare = side === 'after' ? folded.replace(new RegExp(`^(?:(?:el|la|the)\\s+\\p{L}+\\s+|${TITLED})`, 'u'), '') : folded;
+    const direct = names.filter((name) => name[side].test(folded)), matches = direct.length ? direct : names.filter((name) => name[side].test(bare));
     for (const match of matches) if (match.folded.length === matches[0].folded.length) speakers.add(match.characterId);
     if (matches.length) return;
     const described = side === 'after' ? /^(?:el|la|un|una|the|a)\s+(\p{L}+)(?:\s+(\p{L}+))?/u.exec(folded)
@@ -450,6 +473,8 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
   let previousNarration: string[] | null = null;
   // «Ana miró a Pablo.» before an untagged line: whoever opens the last sentence.
   let previousSubject: string | null = null;
+  // «Irene bajó. Teo los seguía.»: with two people doing things, the last one is no more than a guess.
+  let severalActed = false;
   let previousOpen = false;
   // Who has been around lately, for guesses only.
   const around = new Map<string, number>();
@@ -466,10 +491,11 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
       if (!/[\p{L}\p{N}]/u.test(paragraph)) around.clear();
       run = [];
       previousNarration = namedIn(paragraph, names);
-      const lastSentence = foldText(paragraph.trim().split(/(?<=[.!?…])\s+/).at(-1) ?? '');
+      const lastSentence = foldNames(paragraph.trim().split(/(?<=[.!?…])\s+/).at(-1) ?? '', names);
       // «Ana y Pablo callaban» is about both.
       const subject = names.find(({ after }) => after.test(lastSentence));
       previousSubject = subject && !/^\s*(?:,|y |e |and )/.test(lastSentence.slice(subject.folded.length)) ? subject.characterId : null;
+      severalActed = new Set(foldNames(paragraph, names).trim().split(/(?<=[.!?…])\s+/).flatMap((sentence) => names.find(({ after }) => after.test(sentence))?.characterId ?? [])).size > 1;
       for (const id of previousNarration) around.set(id, index);
       previousOpen = false;
       const span = trimSpan(paragraph, 'narration', 0, paragraph.length);
@@ -495,7 +521,7 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
     const italic = said.every((span) => inItalics(index, span));
     // «Irene probó la puerta. Fría, pensó.»: whoever the paragraph opens with.
     const opener = tagged.verb && !tagged.speakers.length && !tagged.pronouns.length && !tagged.firstPerson && !tagged.stranger
-      ? foldText(paragraph.slice(0, said[0].start)).trim().split(/(?<=[.!?…])\s+/).map((sentence) => names.find(({ after }) => after.test(sentence))?.characterId).filter(Boolean).at(-1) : undefined;
+      ? foldNames(paragraph.slice(0, said[0].start), names).trim().split(/(?<=[.!?…])\s+/).map((sentence) => names.find(({ after }) => after.test(sentence))?.characterId).filter(Boolean).at(-1) : undefined;
     if (mark?.speakerId) settle(mark.speakerId, mark.by, mark.by === 'author' ? 1 : mark.confidence ?? 0.7);
     else if (italic && italicVoice && !tagged.verb) {
       if (italicVoice.id) settle(italicVoice.id, 'continued', 0.7);
@@ -522,7 +548,10 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
     } else if (tagged.stranger) line.unknownName = tagged.stranger;
     else if (!tagged.speakers.length && !tagged.pronouns.length && !tagged.firstPerson) {
       if (!run.length && previousNarration?.length === 1 && !called.includes(previousNarration[0])) settle(previousNarration[0], 'beat', 0.72);
-      else if (!run.length && previousNarration && previousSubject && !called.includes(previousSubject)) settle(previousSubject, 'beat', 0.62);
+      else if (!run.length && previousNarration && previousSubject && !called.includes(previousSubject)) {
+        if (severalActed) line.guess = { id: previousSubject, confidence: 0.5 };
+        else settle(previousSubject, 'beat', 0.62);
+      }
       else if (a && b && a !== b && !called.includes(a)) settle(a, 'turn', 0.75);
       else if (answering && answering !== last?.speakerId && !called.includes(answering)) settle(answering, 'reply', last?.speakerId ? 0.68 : SURE);
       else if (line.thought && source.narratorId) settle(source.narratorId, 'narrator', 0.8);
@@ -538,11 +567,14 @@ export function readChapter(source: VoiceSource, characters: readonly VoiceChara
       }
     } else if (tagged.speakers.length > 1) line.guess = { id: tagged.speakers[0], confidence: 0.45 };
     // Two lines in a row are two people: a weak reading of the one before gives way.
-    if (last && line.speakerId && last.speakerId === line.speakerId && line.confidence >= 0.75 && last.confidence < 0.75 && !split.continued && line.attribution !== 'continued' && last.attribution !== 'model') {
+    if (last && line.speakerId && (last.speakerId ?? line.speakerId) === line.speakerId && line.confidence >= 0.75 && last.confidence < 0.75 && !last.unknownName && !split.continued && line.attribution !== 'continued' && last.attribution !== 'model') {
       const others = [...around.keys()].filter((id) => id !== line.speakerId && !calledIn(last.text, names).includes(id));
-      last.speakerId = null; last.attribution = null; last.confidence = 0;
-      if (others.length === 1) { last.speakerId = others[0]; last.attribution = 'turn'; last.confidence = 0.66; }
-      else if (others.length) last.guess = { id: others.at(-1)!, confidence: 0.45 };
+      if (others.length === 1) { last.speakerId = others[0]; last.attribution = 'turn'; last.confidence = 0.66; delete last.guess; }
+      else if ((last.speakerId ?? last.guess?.id) === line.speakerId) {
+        last.speakerId = null; last.attribution = null; last.confidence = 0;
+        if (others.length) last.guess = { id: others.at(-1)!, confidence: 0.45 };
+        else delete last.guess;
+      }
     }
     if (italic && tagged.verb && !line.thought) italicVoice = line.speakerId ? { id: line.speakerId } : line.unknownName ? { id: null, name: line.unknownName } : null;
     if (line.speakerId) around.set(line.speakerId, index);

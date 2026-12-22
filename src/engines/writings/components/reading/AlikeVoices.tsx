@@ -2,7 +2,7 @@ import { useTranslation } from '@/i18n/useTranslation';
 import type { DialogueAnchor } from '@/engines/writings/voice/dialogue';
 import type { PairTrait, VoicePair } from '@/engines/writings/voice/similarity';
 import type { VoiceReport } from '@/services/voice/report';
-import { fill, smallButton } from './copy';
+import { fill, quoted, smallButton } from './copy';
 
 const SHOWN = 6;
 
@@ -15,7 +15,7 @@ export default function AlikeVoices({ report, onOpenLine }: { report: VoiceRepor
   const value = (trait: PairTrait, side: 'a' | 'b') => {
     const raw = trait[side];
     if (trait.key === 'address') return raw === '' ? '—' : raw === 'mixed' ? t('alike.mixed') : t(`charVoice.address.${raw}`);
-    if (trait.key === 'catchphrases') return raw === '' ? '—' : `«${raw}»`;
+    if (trait.key === 'catchphrases') return raw === '' ? '—' : quoted(String(raw), locale);
     return typeof raw === 'number' ? raw.toLocaleString(locale) : raw;
   };
   const pairView = (pair: VoicePair) => (

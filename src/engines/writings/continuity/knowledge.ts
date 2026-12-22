@@ -3,7 +3,7 @@
 // they were not, and that nobody has told them on the page, is reported with the
 // passage that shows it. The state ledger is the other half: what the author wrote
 // there counts as known, and clearing a report writes it there.
-import { foldText, nameIndex, SURE, type DialogueAnchor, type DialogueLine, type ReadParagraph, type VoiceCharacter } from '../voice/dialogue';
+import { foldNames, foldText, nameIndex, SURE, type DialogueAnchor, type DialogueLine, type ReadParagraph, type VoiceCharacter } from '../voice/dialogue';
 import { sentencesOf } from '../voice/script';
 import type { PlacedLine, Presence } from './ledger';
 
@@ -67,6 +67,9 @@ const PLAIN = new Set((
   'dia dias noche noches manana tarde hora horas minuto minutos momento rato ano anos semana mes casa puerta mesa mano manos ojos ojo cara cabeza voz hombre mujer nino nina senor senora gente persona personas vida mundo tiempo lugar sitio verdad nombre gracias favor claro bueno buena buenos buenas malo mala grande pequeno viejo vieja nuevo nueva mejor peor ultimo ultima primera primero madre padre hijo hija hermano hermana abuela abuelo mama papa agua calle pueblo ' +
   'look looked see seen saw hear heard knew known asked answer told talk talked feel felt leave left bring brought give gave find found keep kept put let old new good bad little big long first last next right left day night morning evening hour house door table hand hands eyes face head voice man woman boy girl people life world place name mother father son daughter brother sister water street town please sorry sure maybe'
 ).split(' '));
+// Short English words count as long ones do («key», «jar»), except the ones everybody says all day.
+const PLAIN_SHORT = ('add age ago air arm art ask ate bad bag bed big bit boy cup cut dad day die dog dry due ear eat egg end eye far fat few fit fly fun guy hat hit hot ice ill job joy lay leg let lie lip lit lot low mad man men met mix mom mum nod odd oil old own pay per put ran raw red run sad sat saw say sea see set she sir sit six sky son sun ten tea tie tin toe top try use war wet win won aye hey oh ah nor via').split(' ');
+for (const word of PLAIN_SHORT) PLAIN.add(word);
 const MENTAL = /(^|\P{L})(record|pens|imagin|sonab|sono con|echaba? de menos|extran|escribi|telefone|esper|busc|nombr|menciono|hablab?[ao]? de|remember|thought (?:of|about)|dream|wrote|missed|mention|waited for)/u;
 const COPULA = new Set('era eran habia habian tenia tenian solia seria habria vivia llevaba parecia sabia queria debia is was were had would used seemed lived knew wanted'.split(' '));
 const PRETERITE = new Set((
@@ -83,13 +86,13 @@ export function stemWord(word: string): string {
   return s.length < 3 ? word.slice(0, 6) : s.slice(0, 9);
 }
 
-interface Lexicon { key: string; names: ReturnType<typeof nameIndex>; entities: Array<{ id: string; search: RegExp }> }
+interface Lexicon { key: string; english: boolean; names: ReturnType<typeof nameIndex>; entities: Array<{ id: string; search: RegExp }> }
 
 /** The terms of a text: `@id` a character, `#id` a thing or place with a card, a stem for the rest; with the word as written. */
 function termsOf(text: string, lexicon: Lexicon): Map<string, string> {
   const out = new Map<string, string>();
   const original = text.normalize('NFC');
-  const folded = foldText(original);
+  const folded = foldNames(original, lexicon.names);
   for (const { characterId, search } of lexicon.names) {
     const match = search.exec(folded);
     if (match) out.set(`@${characterId}`, match[0].slice(match[1].length));
@@ -100,7 +103,7 @@ function termsOf(text: string, lexicon: Lexicon): Map<string, string> {
   }
   for (const match of original.matchAll(/\p{L}{3,}/gu)) {
     const word = foldText(match[0]);
-    if (STOP.has(word) || (word.length < 4 && !/^\p{Lu}/u.test(match[0]))) continue;
+    if (STOP.has(word) || (word.length < 4 && !lexicon.english && !/^\p{Lu}/u.test(match[0]))) continue;
     if (lexicon.names.some(({ folded: name }) => name.split(' ').includes(word))) continue;
     const key = PLAIN.has(word) ? `~${stemWord(word)}` : stemWord(word);
     if (!out.has(key)) out.set(key, match[0]);
@@ -136,7 +139,7 @@ function hash(text: string): string {
 /** Characters who are there in a sentence of narration, as opposed to talked or thought about. */
 function actingIn(sentence: string, lexicon: Lexicon): Array<{ id: string; exits: boolean; enters: boolean }> {
   const original = sentence.normalize('NFC');
-  const folded = foldText(original);
+  const folded = foldNames(original, lexicon.names);
   const out: Array<{ id: string; exits: boolean; enters: boolean }> = [];
   for (const { characterId, search } of lexicon.names) {
     const match = search.exec(folded);
@@ -194,6 +197,7 @@ const COMMONPLACE = 3;
 export function readKnowledge(input: KnowledgeInput): KnowledgeBook {
   const locale = input.locale ?? 'es';
   const lexicon: Lexicon = {
+    english: locale === 'en',
     key: JSON.stringify([locale, input.characters.map((c) => [c.id, c.name, c.aliases]), input.entities]),
     names: nameIndex(input.characters),
     entities: (input.entities ?? []).flatMap(({ id, names }) => names.map(foldText).filter((n) => n.length >= 3)
