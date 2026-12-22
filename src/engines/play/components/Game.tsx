@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/common/toast';
 import { useTranslation } from '@/i18n/useTranslation';
 import { db } from '@/db';
+import { endingsOpen } from '../core/state';
 import { clock } from '../core/text';
 import type { Act } from '../core/types';
 import { act as playAct, beginGame, beginIfNew, clearError, finish, forgetAhead, gamesChanged, stop, thinkAhead, usePlay } from '../runner';
@@ -97,13 +98,15 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
   const put = (text: string) => { setDraft(text); setAside(false); requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(text.length, text.length); }); };
 
   const choices = !running && page && !over ? page.choices : [];
+  // The story never ends by itself while there is something to decide: what would close it is one more way on.
+  const closing = !running && page && adventureNow ? endingsOpen(adventureNow, page.state)[0]?.last : undefined;
   // The same keys whether one is writing or has clicked on the page to read it.
   const whole = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       const at = event.target as HTMLElement, box = scroll.current, here = whole.current;
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || !here || !(at.contains(here) || here.contains(at))) return;
-      const choice = /^[1-3]$/.test(event.key) && !draft ? choices[Number(event.key) - 1] : undefined;
+      const choice = /^[1-4]$/.test(event.key) && !draft ? [...choices, ...(closing ? [closing] : [])][Number(event.key) - 1] : undefined;
       if (choice) submit(choice);
       else if (event.key === 'Escape' && running) stop(gameId);
       else if ((event.key === 'PageDown' || event.key === 'PageUp') && box) box.scrollBy({ top: (event.key === 'PageDown' ? 0.85 : -0.85) * box.clientHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -149,6 +152,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
         {over && !running ? <div className="wp-over"><b className="h-crece">{t('play.over')}: {over.title}</b><button type="button" className="h-btn" onClick={() => { setTab('path'); setAside(true); }}>{t('play.over.retry')}</button><button type="button" className="h-btn" title={t('play.againNote')} onClick={() => void beginGame(game.id).catch(() => undefined)}>{t('play.again')}</button><button type="button" className="h-btn h-btn-1" onClick={() => setTakingOut(true)}>{t('play.take')}</button></div>
           : <>
             <div className="wp-choices">{choices.map((choice, index) => <button key={choice} type="button" className="h-fila" onClick={() => submit(choice)}><kbd className="h-tecl">{index + 1}</kbd><span className="h-crece">{choice}</span></button>)}
+              {closing && <button type="button" className="h-fila" onClick={() => submit(closing)}><kbd className="h-tecl">{choices.length + 1}</kbd><span className="h-crece">{closing}</span><small>{t('play.closing')}</small></button>}
               {!running && page && !choices.length && noting && <span className="h-carga">{t('play.stage.noting')}</span>}</div>
             <form className="wp-line" onSubmit={(event) => { event.preventDefault(); submit(draft); }}>
               <textarea ref={field} className="h-campo" rows={1} value={draft} disabled={!page} aria-label={you ? t('play.askYou') : fill(t('play.ask'), { name })} placeholder={you ? t('play.askYou') : fill(t('play.ask'), { name })}

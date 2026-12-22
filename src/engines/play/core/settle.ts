@@ -8,7 +8,7 @@
 // then are the dice rolled, and the effects of the result put into the world.
 import { roll } from './dice';
 import { cluesHere } from './brief';
-import { apply, arrive, callName, carried, exitsFrom, findClue, ground, HERO, peopleAt, placeById, route, thingById, thingsAt } from './state';
+import { apply, arrive, callName, carried, endingsOpen, exitsFrom, findClue, ground, HERO, peopleAt, placeById, route, thingById, thingsAt } from './state';
 import { parseEffects } from './effects';
 import { SAY } from './say';
 import { fold, pick } from './text';
@@ -46,7 +46,7 @@ export function readingFrom(a: Adventure, s: State, raw: unknown, input: string)
     trait: trait(row.trait, true), against: trait(row.against, false),
     minutes: Math.max(0, Math.min(240, Math.round(Number(row.minutes) || 5))),
     finds: (Array.isArray(row.finds) ? row.finds : []).filter((id): id is string => typeof id === 'string' && near.has(id)).slice(0, 2),
-    win, price: consequence(row.price), miss: consequence(row.miss),
+    win, price: consequence(row.price), miss: consequence(row.miss), ends: pick(endingsOpen(a, s), row.ends)?.id,
   };
 }
 
@@ -63,6 +63,12 @@ export function plainWalk(a: Adventure, s: State, input: string): Reading | null
   if (!way || way.blocked || way.opens.length || way.minutes > 12 || peopleAt(a, s, s.place).some((person) => s.people[person.id].trust <= -2)) return null;
   const nothing: Consequence = { text: '', then: [] };
   return { kind: 'go', aim: input.trim(), seen: SAY[a.style.lang].goes(a.hero.name, placeById(a, s, to[0])!.name, 0), quiet: false, to: to[0], who: [], hard: 0, minutes: way.minutes, finds: [], win: nothing, price: nothing, miss: nothing };
+}
+
+/** The last step of an ending within reach, taken in its own words. */
+export function lastStep(a: Adventure, s: State, input: string): Reading | null {
+  const ending = endingsOpen(a, s).find((row) => fold(row.last!) === fold(input)), nothing: Consequence = { text: '', then: [] };
+  return ending ? { kind: 'other', aim: input.trim(), seen: SAY[a.style.lang].does(a.hero.name, ending.last!), quiet: false, who: [], hard: 0, minutes: 5, finds: [], win: nothing, price: nothing, miss: nothing, ends: ending.id } : null;
 }
 
 export interface Settled {
@@ -135,7 +141,7 @@ export function settle(a: Adventure, s: State, r: Reading): Settled {
   out.outcome = outcome;
   const worked = outcome !== 'miss';
   out.unseen = r.quiet && outcome === 'win';
-  out.events.push(r.seen);
+  out.events.push(worked ? r.seen : T.tries(r.seen));
   if (r.assumes) out.events.push(T.assumes(r.assumes.replace(/[.\s]+$/, '')));
 
   if (worked) {
@@ -160,7 +166,7 @@ export function settle(a: Adventure, s: State, r: Reading): Settled {
       if (!clue || !settled.length) continue;
       if ('thing' in clue.at) apply(a, s, { do: 'show', thing: clue.at.thing });
       out.found.push(id);
-      out.events.push(T.sees(clue.shows));
+      out.events.push(T.sees(clue.shows, 'place' in clue.at ? undefined : 'person' in clue.at ? callName(a, s, clue.at.person) : thingById(a, s, clue.at.thing)?.name));
       if (clue.fact in s.known && !out.learnt.includes(clue.fact) && s.known[clue.fact].at === s.at) out.learnt.push(clue.fact);
     }
     if (r.kind === 'take' && r.on && thingById(a, s, r.on) && !('hero' in s.things[r.on].at)) apply(a, s, { do: 'give', thing: r.on, to: HERO });

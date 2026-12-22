@@ -4,7 +4,7 @@ import { audit } from '@/engines/play/core/audit';
 import { odds, roll } from '@/engines/play/core/dice';
 import { parseEffect } from '@/engines/play/core/effects';
 import { prepareAdventure, proposePremises } from '@/engines/play/core/prepare';
-import { advance, apply, carried, cloneState, endingNow, exitsFrom, freshState, HERO, peopleAt, route } from '@/engines/play/core/state';
+import { advance, apply, carried, cloneState, endingNow, endingsOpen, exitsFrom, freshState, HERO, peopleAt, route } from '@/engines/play/core/state';
 import { plainWalk } from '@/engines/play/core/settle';
 import { takeSentences } from '@/engines/play/core/text';
 import { openGame, playTurn, PlayError } from '@/engines/play/core/turn';
@@ -193,4 +193,15 @@ export async function* runPlayLogicTests(): AsyncGenerator<string> {
   assert(['Voy a la plaza y me escondo', 'Voy al molino', 'Corro a la plaza gritando', 'Voy al bar', 'Voy a la escuela'].every((text) => plainWalk(a, start.state, text) === null), 'anything more than that is judged');
   assert(plainWalk(a, walked.page.state, 'Vuelvo a la escuela')?.to === 'p1' && plainWalk(a, walked.page.state, 'Go back to the school') === null, 'and back, by its own name');
   yield 'a walk by open ways waits for nobody';
+
+  // -------------------------------------------------------------------------
+  const last = 'Tocar la campana delante de todos', open: Adventure = { ...a, endings: [{ id: 'e9', title: 'La campana', kind: 'good', when: [{ is: 'at', who: HERO, place: 'p2' }], sense: 'Se enteran.', last }, ...a.endings.filter((row) => row.kind === 'bad')] };
+  const square = await playTurn(open, start, [], 'Voy a la plaza', standIn());
+  assert(!square.page.state.over && endingsOpen(open, square.page.state)[0]?.last === last && !endingsOpen(open, start.state).length, 'an ending within reach waits for the player');
+  const closed = standIn(), rung = await playTurn(open, square.page, [start], last, closed);
+  assert(rung.page.state.over?.ending === 'e9' && !closed.asked.some((call) => call.name === 'play_read') && closed.asked.some((call) => /ÚLTIMA PÁGINA/.test(call.user)), 'and comes when they take the last step');
+  const told = await playTurn(open, square.page, [start], 'Toco la campana y que lo oigan todos', standIn({ change: (name, answer) => (name === 'play_read' ? { ...answer as object, kind: 'other', ends: 'e9', hard: 0 } : answer) }));
+  assert(told.page.state.over?.ending === 'e9', 'in their own words too');
+  assert(!(await playTurn(open, square.page, [start], 'Miro alrededor', standIn({ change: (name, answer) => (name === 'play_read' ? { ...answer as object, ends: 'e2' } : answer) }))).page.state.over, 'nothing else ends it');
+  yield 'nobody ends the story for whoever is playing it';
 }

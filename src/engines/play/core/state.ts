@@ -8,7 +8,7 @@
 // no sense here (a door that does not exist, a dead man walking) is dropped and
 // reported, never guessed.
 import { fold } from './text';
-import type { Adventure, Condition, Effect, Exit, Happening, Person, PersonState, Place, State, Step, Thing, Where } from './types';
+import type { Adventure, Condition, Effect, Exit, Happening, Person, PersonState, Place, State, Step, Thing, Where, Ending } from './types';
 
 export const HERO = 'hero';
 const TRUST_MAX = 3;
@@ -340,9 +340,14 @@ export function happened(s: State, happening: Omit<Happening, 'at' | 'page'>): v
   s.log.push({ ...happening, at: s.at, page: s.page });
 }
 
+const holds = (a: Adventure, s: State, ending: Ending): boolean => ending.when.length > 0 && ending.when.every((condition) => check(a, s, condition));
+const waits = (ending: Ending): boolean => ending.kind !== 'bad' && Boolean(ending.last);
+/** Endings within reach: everything they ask for holds, and what is left is one last thing that only the player decides. */
+export const endingsOpen = (a: Adventure, s: State): Ending[] => (s.over ? [] : a.endings.filter((ending) => waits(ending) && holds(a, s, ending)));
+
 /** The ending the world is already in, if any. At the deadline there is always one. */
 export function endingNow(a: Adventure, s: State): State['over'] | undefined {
-  const met = a.endings.find((ending) => ending.when.length > 0 && ending.when.every((condition) => check(a, s, condition)));
+  const met = a.endings.find((ending) => (!waits(ending) || s.at >= a.end) && holds(a, s, ending));
   if (met) return { ending: met.id, title: met.title, kind: met.kind, at: s.at };
   if (s.at < a.end) return undefined;
   const closest = [...a.endings].filter((ending) => ending.kind !== 'good')

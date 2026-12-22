@@ -13,10 +13,10 @@ export const READ = object('play_read', {
   kind: { type: 'string', enum: ['go', 'look', 'search', 'talk', 'take', 'give', 'use', 'force', 'sneak', 'wait', 'other'] },
   aim: text, seen: text, quiet: { type: 'boolean' }, to: maybe, who: list(text), on: maybe, using: maybe, says: maybe, assumes: maybe, law: maybe,
   hard: { type: 'integer', minimum: 0, maximum: 3 }, trait: maybe, against: maybe, minutes: { type: 'integer', minimum: 0, maximum: 240 }, finds: list(text),
-  win: object('', { text, then: list(text) }), price: consequence, miss: consequence,
+  win: object('', { text, then: list(text) }), price: consequence, miss: consequence, ends: maybe,
 });
 export const MIND = object('play_mind', {
-  does: text, says: text, why: text, claims: maybe, tells: maybe, lies: { type: 'boolean' }, trust: { type: 'integer', minimum: -1, maximum: 1 }, goes: maybe, rethink: { type: 'boolean' },
+  does: text, says: text, why: text, claims: maybe, tells: maybe, lies: { type: 'boolean' }, trust: { type: 'integer', minimum: -1, maximum: 1 }, goes: maybe, takes: maybe, gives: maybe, rethink: { type: 'boolean' },
 });
 export const NOTE = object('play_note', {
   things: list(object('', { name: text, carried: { type: 'boolean' } })), details: list(text), people: list(object('', { name: text, look: text })), choices: list(text),
@@ -50,7 +50,7 @@ export const PLANS = object('play_plans', {
 export const WEB = object('play_web', {
   clues: list(object('', { fact: text, at: text, how: text, shows: text, weight: { type: 'integer', minimum: 1, maximum: 3 } })),
   threats: list(object('', { name: text, size: { type: 'integer', minimum: 3, maximum: 6 }, every: { type: 'integer', minimum: 0, maximum: 480 }, signs: list(text), full: text, then: list(text) })),
-  endings: list(object('', { title: text, kind: { type: 'string', enum: ['good', 'mixed', 'bad'] }, when: list(text), sense: text })),
+  endings: list(object('', { title: text, kind: { type: 'string', enum: ['good', 'mixed', 'bad'] }, when: list(text), sense: text, last: maybe })),
   laws: list(text),
 });
 export const TAKE = object('play_take', {

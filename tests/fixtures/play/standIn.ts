@@ -100,7 +100,7 @@ function read(user: string): Row {
 }
 
 /** Whether what happens is what a scripted attempt was about. */
-const tells = (user: string, read: Row): boolean => user.includes(String(read.seen)) || (read.kind === 'go' && read.to === 'p5' && /va hasta La casa de Práxedes/.test(user));
+const tells = (user: string, read: Row): boolean => user.includes(String(read.seen)) || (read.kind === 'go' && read.to === 'p5' && /va hasta la casa de Práxedes/i.test(user));
 
 function mind(system: string, user: string, count: number): Row {
   const name = /^(?:Eres|You are) ([^.\n]+)/.exec(system)?.[1] ?? '';
@@ -120,7 +120,7 @@ function page(user: string): string {
   return events.map((event) => {
     const said = /^([^:]+): (.*?)(?: Dice: «([^»]+)»| No dice nada\.)?$/.exec(event);
     if (said) return `${said[2]}${said[3] ? `\n\n—${said[3]}` : ''}`;
-    return event.replace(/^Ve esto, y nada más que esto: /, '').replace(/^Nieves hace esto: /, '').replace(/^Nieves Cobo dice: «(.+)»$/, '—$1');
+    return event.replace(/^Ve esto(?: en [^:]+)?, y nada más que esto: /, '').replace(/^Nieves hace esto: /, '').replace(/^Nieves Cobo dice: «(.+)»$/, '—$1');
   }).filter(Boolean).join('\n\n') || 'No pasó nada que pudiera contarse.';
 }
 

@@ -120,6 +120,7 @@ const es: Record<string, string> = {
   'play.returnHere': 'Volver aquí',
   'play.returned': 'De vuelta en la página {n}',
 
+  'play.closing': 'Acaba la partida',
   'play.over': 'Fin',
   'play.over.after': 'Qué fue de cada uno',
   'play.over.unseen': 'Mientras tanto',

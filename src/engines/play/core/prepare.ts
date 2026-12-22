@@ -13,7 +13,7 @@ import { digestText, type WorldDigest } from './digest';
 import { parseEffects } from './effects';
 import { CAST, PLACES, PLANS, PREMISES, WEB } from './schemas';
 import { freshState } from './state';
-import { clip, clock, fold, pick } from './text';
+import { clip, clock, fold, neat, overlap, pick } from './text';
 import { PlayError } from './turn';
 import type { Adventure, Clue, Fact, Lang, Llm, Person, Place, Style, Thing, Threat, Where } from './types';
 
@@ -118,15 +118,15 @@ const WEB_ASK: Record<Lang, string> = {
   es: `Preparas una partida para jugar dentro de una novela. Tienes el reparto, los hechos, los lugares y las cosas. Escribe cómo se averigua, qué aprieta y cómo puede acabar.
 
 - "clues": para cada hecho secreto, tres pistas en sitios distintos: un lugar, una cosa y una persona si se puede. "at": id del lugar, de la cosa o de la persona. "how": qué hay que hacer para notarla, concreto («pasar el dedo por el lomo del libro», «preguntarle por la fecha del entierro»). "shows": lo que se percibe, como prueba y nunca como conclusión. "weight": 3 si lo demuestra sola, 2 si apunta, 1 si solo da que pensar; entre las de un hecho suman 4 o más.
-- "threats": una o dos cosas que empeoran solas. "size": de 3 a 6. "every": minutos entre un segmento y otro, o 0 si solo avanza cuando algo la empuja. "signs": qué se nota en cada segmento menos el último, en orden. "full": qué ocurre al llenarse; nunca la muerte del protagonista. "then": sus efectos. Se llaman m1, m2, por orden.
-- "endings": de cuatro a seis. Dos buenos y muy distintos entre sí (en uno no se puede tener lo del otro), uno o dos a medias, uno malo. "when": condiciones que se cumplen todas a la vez; ninguno se cumple al empezar y los buenos piden dos o tres cosas que cuesten. "sense": qué significa acabar así, en una o dos frases.
+- "threats": una o dos cosas que empeoran solas. "size": de 3 a 6. "every": minutos entre un segmento y otro, o 0 si solo avanza cuando algo la empuja. "signs": qué se nota en cada segmento menos el último, en orden, y desde cualquier lugar de los que hay (un ruido, una luz, algo que cambia de hora): no sabes dónde estará el protagonista. "full": qué ocurre al llenarse; nunca la muerte del protagonista. "then": sus efectos. Se llaman m1, m2, por orden.
+- "endings": de cuatro a seis. Dos buenos y muy distintos entre sí (en uno no se puede tener lo del otro), uno o dos a medias, uno malo. "when": condiciones que se cumplen todas a la vez; ninguno se cumple al empezar y los buenos piden dos o tres cosas que cuesten. "sense": qué significa acabar así, en una o dos frases. "last": lo último que hace el protagonista para acabar así, en infinitivo y concreto («Enseñar la carta en mitad de la misa»), porque quien juega decide si lo hace; null si el final le cae encima, como el malo.
 - "laws": de dos a cuatro cosas que no pueden pasar en este mundo y que alguien podría intentar; salen de sus reglas o de su época.
 `,
   en: `You prepare a game to be played inside a novel. You have the cast, the facts, the places and the things. Write how it is found out, what presses and how it may end.
 
 - "clues": for each secret fact, three clues in different spots: a place, a thing and a person if possible. "at": id of the place, thing or person. "how": what has to be done to notice it, concretely ("run a finger along the spine of the book", "ask her the date of the burial"). "shows": what is perceived, as evidence and never as a conclusion. "weight": 3 if it proves it alone, 2 if it points, 1 if it only makes one wonder; those of a fact add up to 4 or more.
-- "threats": one or two things that get worse by themselves. "size": 3 to 6. "every": minutes between one segment and the next, or 0 if it only advances when something pushes it. "signs": what is noticed at each segment but the last, in order. "full": what happens when it fills up; never the lead's death. "then": its effects. They are called m1, m2, in order.
-- "endings": four to six. Two good ones, very different from each other (in one you cannot have what the other gives), one or two mixed, one bad. "when": conditions that all hold at once; none holds at the start and the good ones ask for two or three things that cost something. "sense": what ending like this means, in a sentence or two.
+- "threats": one or two things that get worse by themselves. "size": 3 to 6. "every": minutes between one segment and the next, or 0 if it only advances when something pushes it. "signs": what is noticed at each segment but the last, in order, and from any of the places (a noise, a light, something that comes at the wrong time): you do not know where the lead will be. "full": what happens when it fills up; never the lead's death. "then": its effects. They are called m1, m2, in order.
+- "endings": four to six. Two good ones, very different from each other (in one you cannot have what the other gives), one or two mixed, one bad. "when": conditions that all hold at once; none holds at the start and the good ones ask for two or three things that cost something. "sense": what ending like this means, in a sentence or two. "last": the last thing the lead does to end it so, concrete and starting with a verb ("Read the letter out in the middle of mass"), because the player decides whether to do it; null if the ending falls on them, like the bad one.
 - "laws": two to four things that cannot happen in this world and that somebody might try; they come from its rules or its time.
 `,
 };
@@ -137,12 +137,13 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const strings = (value: unknown, max = 8): string[] => list(value).map((item) => text(item, 300)).filter(Boolean).slice(0, max);
 const whole = (value: unknown, low: number, high: number, fallback: number) => { const n = Math.round(Number(value)); return Number.isFinite(n) ? Math.max(low, Math.min(high, n)) : fallback; };
 
-async function ask(llm: Llm, call: Parameters<Llm['json']>[0], signal: AbortSignal | undefined, usable: (answer: Record<string, unknown>) => boolean): Promise<Record<string, unknown>> {
+async function ask(llm: Llm, asked: Parameters<Llm['json']>[0], signal: AbortSignal | undefined, usable: (answer: Record<string, unknown>) => boolean): Promise<Record<string, unknown>> {
+  const call = neat(asked);
   let failure: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (signal?.aborted) throw new PlayError('stopped', 'stopped');
     try { const answer = row(await llm.json(attempt ? { ...call, temperature: Math.min(1, (call.temperature ?? 0.7) + 0.1 * attempt) } : call, signal)); if (usable(answer)) return answer; }
-    catch (error) { failure = error; if (signal?.aborted) throw new PlayError('stopped', 'stopped'); }
+    catch (error) { failure = error; if (signal?.aborted) throw new PlayError('stopped', 'stopped'); if (error instanceof PlayError && error.message === 'no-model') throw error; }
   }
   throw new PlayError('model', failure instanceof Error ? failure.message : `No usable answer for ${call.name}.`);
 }
@@ -322,9 +323,9 @@ export function layWeb(a: Adventure, raw: Record<string, unknown>, d?: WorldDige
   });
   a.endings = list(raw.endings).slice(0, 7).flatMap((value, index) => {
     const item = row(value), title = text(item.title, 100), kind = item.kind === 'good' || item.kind === 'bad' ? item.kind : 'mixed';
-    return title ? [{ id: `e${index + 1}`, title, kind, when: strings(item.when, 6).flatMap((line) => parseCondition(a, line) ?? []), sense: text(item.sense, 400) }] : [];
+    return title ? [{ id: `e${index + 1}`, title, kind, when: strings(item.when, 6).flatMap((line) => parseCondition(a, line) ?? []), sense: text(item.sense, 400), ...(kind !== 'bad' && text(item.last) ? { last: text(item.last, 120).replace(/[.\s]+$/, '') } : {}) }] : [];
   });
   const laws = strings(raw.laws, 5);
   const known = a.laws.map((law) => law.text);
-  a.laws = [...a.laws, ...laws.filter((line) => !known.some((text) => fold(text) === fold(line))).map((line, index) => ({ id: `l${a.laws.length + index + 1}`, text: line, ...(d ? {} : {}) }))].slice(0, 6);
+  a.laws = [...a.laws, ...laws.filter((line) => !known.some((text) => Math.max(overlap(line, text), overlap(text, line)) > 0.55)).map((line, index) => ({ id: `l${a.laws.length + index + 1}`, text: line, ...(d ? {} : {}) }))].slice(0, 6);
 }

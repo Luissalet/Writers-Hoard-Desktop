@@ -105,12 +105,12 @@ export function audit(input: Adventure): Audited {
     const already = ending.when.length > 0 && ending.when.every((condition) => check(a, start, condition));
     if (already) {
       // True from the start: it can only be about how the night ends.
-      ending.when.push({ is: 'time', from: a.end });
+      ending.when.push({ is: 'time', from: ending.last ? Math.round(a.start + length * 0.4) : a.end });
       mended.push(`${ending.id} waits for the end`);
     }
     // Setting foot somewhere is no ending while the night is young.
     else if (ending.when.length && ending.when.filter((condition) => !check(a, start, condition)).every((condition) => condition.is === 'at')) {
-      ending.when.push({ is: 'time', from: Math.round(a.start + length * 0.6) });
+      ending.when.push({ is: 'time', from: Math.round(a.start + length * (ending.last ? 0.3 : 0.6)) });
       mended.push(`${ending.id} waits until late`);
     }
     // A good ending has to be earned.

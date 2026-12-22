@@ -1,6 +1,6 @@
 // A Writer world at one moment of its story, as whoever prepares a game reads
 // it. Built by world.ts from the project; here it only becomes text.
-import { clip } from './text';
+import { clip, tail } from './text';
 import type { Lang, Style } from './types';
 
 export interface DigestPerson {
@@ -75,6 +75,6 @@ export function digestText(d: WorldDigest, budget = 26000, focus: string[] = [])
     ...d.chapters.filter((row) => !row.before).slice(0, 8).map((row) => `[${row.id}] ${row.n}. ${row.title}: ${clip(row.gist, 240)}`),
     ...d.events.filter((row) => !row.before).slice(0, 10).map((row) => `- ${clip(row.text, 160)}`),
   ]);
-  if (d.recent) section(es ? 'JUSTO ANTES DE ESTE MOMENTO' : 'JUST BEFORE THIS MOMENT', [`«${clip(d.recent.slice(-1800), 1800)}»`]);
+  if (d.recent) section(es ? 'JUSTO ANTES DE ESTE MOMENTO' : 'JUST BEFORE THIS MOMENT', [`«${tail(d.recent, 1800)}»`]);
   return out.join('\n');
 }

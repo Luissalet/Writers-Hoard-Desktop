@@ -11,13 +11,13 @@
 //
 // A page is only returned whole. If anything fails or is stopped on the way,
 // the game stays on the page before.
-import { mindBrief, nameOf, pageBrief, judgeBrief } from './brief';
+import { held, mindBrief, nameOf, pageBrief, judgeBrief } from './brief';
 import { READ, MIND, NOTE, PLAN, LAST } from './schemas';
 import { parseEffects } from './effects';
 import { SAY } from './say';
-import { plainWalk, readingFrom, settle, type Settled } from './settle';
-import { advance, allPeople, allThings, apply, callName, carried, cloneState, endingNow, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, thingsAt, witness } from './state';
-import { clip, clock, fold, overlap, pick, takeSentences } from './text';
+import { lastStep, plainWalk, readingFrom, settle, type Settled } from './settle';
+import { advance, allPeople, allThings, apply, callName, carried, cloneState, endingNow, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, thingById, thingsAt, witness } from './state';
+import { clip, clock, fold, neat, overlap, pick, takeSentences } from './text';
 import { spent } from './vices';
 import { judgeSystem, mindSystem, noteSystem, pageSystem, planSystem } from './voices';
 import type { Act, Adventure, Llm, Page, Person, Reaction, Reading, State, Step } from './types';
@@ -48,22 +48,23 @@ const asRow = (value: unknown): Record<string, unknown> => (value && typeof valu
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 /** One question with a shape, asked twice at most. */
-export async function ask(llm: Llm, call: Parameters<Llm['json']>[0], signal?: AbortSignal): Promise<Record<string, unknown>> {
+export async function ask(llm: Llm, asked: Parameters<Llm['json']>[0], signal?: AbortSignal): Promise<Record<string, unknown>> {
+  const call = neat(asked);
   let failure: unknown;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (signal?.aborted) throw new PlayError('stopped', 'stopped');
     try {
       const answer = asRow(await llm.json(attempt ? { ...call, temperature: Math.min(1, (call.temperature ?? 0.4) + 0.2) } : call, signal));
       if (Object.keys(answer).length) return answer;
-    } catch (error) { failure = error; if (signal?.aborted) throw new PlayError('stopped', 'stopped'); }
+    } catch (error) { failure = error; if (signal?.aborted) throw new PlayError('stopped', 'stopped'); if (error instanceof PlayError && error.message === 'no-model') throw error; }
   }
   throw failure instanceof PlayError ? failure : new PlayError('model', failure instanceof Error ? failure.message : 'The model gave no usable answer.');
 }
 
 /** What the player's line means here. One question, before any roll. */
 export async function readAttempt(a: Adventure, page: Page, input: string, llm: Llm, signal?: AbortSignal): Promise<Reading> {
-  const walk = plainWalk(a, page.state, input);
-  if (walk) return walk;
+  const plain = lastStep(a, page.state, input) ?? plainWalk(a, page.state, input);
+  if (plain) return plain;
   const raw = await ask(llm, { name: 'play_read', system: judgeSystem(a.style.lang), user: judgeBrief(a, page.state, page.text, input), schema: READ, maxTokens: 1000, temperature: 0.2 }, signal);
   return readingFrom(a, page.state, raw, input);
 }
@@ -78,15 +79,16 @@ function answering(a: Adventure, s: State, who: string[], result: Settled, idle:
   return [...here].sort((x, y) => Math.abs(s.people[y.id].trust) + y.hides.length - Math.abs(s.people[x.id].trust) - x.hides.length).slice(0, 1);
 }
 
-async function answer(a: Adventure, s: State, person: Person, events: string[], said: string | undefined, verdict: string, llm: Llm, signal?: AbortSignal): Promise<Reaction | null> {
+async function answer(a: Adventure, s: State, person: Person, events: string[], said: string | undefined, verdict: string, reach: readonly string[], llm: Llm, signal?: AbortSignal): Promise<Reaction | null> {
   try {
-    const raw = await ask(llm, { name: 'play_mind', system: mindSystem(a, s, person), user: mindBrief(a, s, person, [], events, said, verdict), schema: MIND, maxTokens: 400, temperature: 0.8 }, signal);
+    const raw = await ask(llm, { name: 'play_mind', system: mindSystem(a, s, person), user: mindBrief(a, s, person, [], events, said, verdict, reach), schema: MIND, maxTokens: 400, temperature: 0.8 }, signal);
     const does = asText(raw.does, 220), says = asText(raw.says, 420).replace(/^[—–\-«"“\s]+|[»"”\s]+$/g, '');
     if (!does && !says) return null;
     const knows = s.people[person.id].knows;
     const tells = typeof raw.tells === 'string' && knows.includes(raw.tells) ? raw.tells : undefined;
     const goes = pick([...a.places, ...s.added.places], raw.goes)?.id;
-    return { who: person.id, does, says, why: asText(raw.why, 240), tells, claims: asText(raw.claims, 200) || undefined, lies: raw.lies === true, goes: goes && goes !== s.place ? goes : undefined, trust: Math.max(-1, Math.min(1, Math.round(Number(raw.trust) || 0))), rethink: raw.rethink === true };
+    const among = (ids: readonly string[], value: unknown) => pick(ids.flatMap((id) => thingById(a, s, id) ?? []), value)?.id;
+    return { who: person.id, does, says, why: asText(raw.why, 240), tells, claims: asText(raw.claims, 200) || undefined, lies: raw.lies === true, goes: goes && goes !== s.place ? goes : undefined, takes: among(reach, raw.takes), gives: among(held(s, person.id), raw.gives), trust: Math.max(-1, Math.min(1, Math.round(Number(raw.trust) || 0))), rethink: raw.rethink === true };
   } catch (error) { if (signal?.aborted) throw error; return null; }
 }
 
@@ -124,7 +126,7 @@ const META = /(?:^|\s)(?:¿?qué (?:haces|harás|decides|quieres hacer)|what do 
 async function write(a: Adventure, brief: string, words: [number, number] | null, llm: Llm, hooks: TurnHooks, signal?: AbortSignal): Promise<string> {
   let shown = '', buffer = '';
   const add = (sentence: string) => { if (META.test(sentence)) return; shown += sentence; hooks.text?.(shown.trimStart()); };
-  const full = await llm.prose({ name: 'play_page', system: pageSystem(a), user: words ? `${brief}\n${SAY[a.style.lang].length(words[0], words[1])}` : brief, maxTokens: 900, temperature: 0.85 }, (piece) => {
+  const full = await llm.prose({ ...neat({ system: pageSystem(a), user: words ? `${brief}\n${SAY[a.style.lang].length(words[0], words[1])}` : brief }), name: 'play_page', maxTokens: 900, temperature: 0.85 }, (piece) => {
     buffer += piece;
     const { whole, rest } = takeSentences(buffer);
     buffer = rest;
@@ -159,7 +161,7 @@ export async function openGame(a: Adventure, seed: number, llm: Llm, hooks: Turn
   hooks.stage?.('writing');
   const place = placeById(a, s, s.place);
   const here = peopleAt(a, s, s.place).filter((person) => s.people[person.id].alive);
-  const events = [`${a.hero.name}: ${a.hero.who} ${a.hero.wants}`, `${clock(s.at, a.style.lang)}. ${a.deadline} (${clock(a.end, a.style.lang)}).`, ...here.map((person) => `${callName(a, s, person.id)}: ${clip(person.look, 120)}`)];
+  const events = [T.begins(a.hero.name, a.hero.who, a.hero.wants), T.hour(clock(s.at, a.style.lang), a.deadline, clock(a.end, a.style.lang)), ...here.map((person) => `${callName(a, s, person.id)}: ${clip(person.look, 120)}`)];
   const text = await write(a, `${T.open(a.premise)}\n\n${pageBrief(a, s, { events, before: '', arriving: Boolean(place), spent: [] })}`, null, llm, hooks, signal);
   mentions(a, s, text);
   const page: Page = { id: newId(), parent: null, n: 1, input: null, act: null, text, choices: [], state: s, at: Date.now(), ms: Date.now() - started };
@@ -178,7 +180,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const before = { place: s.place, clues: Object.keys(s.clues).length, known: Object.keys(s.known).length, trust: JSON.stringify(Object.values(s.people).map((row) => row.trust)), things: JSON.stringify(s.things) };
   const result = settle(a, s, reading);
   const events = [...result.events];
-  if (!result.unseen) witness(a, s, s.place, [reading.seen, reading.says ? T.says(a.hero.name, reading.says) : ''].filter(Boolean).join(' '));
+  if (!result.unseen) witness(a, s, s.place, [result.outcome === 'miss' ? T.tries(reading.seen) : reading.seen, reading.says ? T.says(a.hero.name, reading.says) : ''].filter(Boolean).join(' '));
   s.log.push({ at: s.at, place: s.place, who: [HERO, ...peopleAt(a, s, s.place).map((person) => person.id)], text: result.events.slice(0, 3).join(' '), seen: true, page: s.page, kind: 'hero' });
 
   // Walking takes its time before arriving; the rest, while it is done.
@@ -214,22 +216,26 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   }
 
   hooks.stage?.('people');
+  const around = peopleAt(a, s, s.place).filter((person) => s.people[person.id].alive);
   const people = answering(a, s, result.outcome === 'refused' && result.why !== 'assumes' && result.why !== 'law' ? [] : reading.who, result, ['look', 'wait', 'other'].includes(reading.kind) && reading.hard === 0);
   const hero = a.hero.name;
-  const seen = [...result.events.filter((event) => !event.startsWith(T.sees('').slice(0, 12))), ...noticed];
+  const seen = [...result.events.filter((event) => !event.startsWith(lang === 'en' ? 'They see this' : 'Ve esto')), ...noticed];
+  // What lies here in sight, and what the lead is holding out.
+  const reach = [...thingsAt(a, s, s.place).filter((thing) => !thing.fixed && !s.things[thing.id].hidden).map((thing) => thing.id), ...[reading.using, reading.on].filter((id): id is string => id !== undefined && id in s.things && 'hero' in s.things[id].at)];
   const answers = await Promise.all(people.map((person) => {
     const aimed = reading.who.includes(person.id) && reading.hard > 0;
     const verdict = !aimed ? '' : [
       result.outcome === 'win' ? T.won(hero, reading.win.text) : result.outcome === 'price' ? T.paid(hero, reading.win.text, reading.price.text) : result.outcome === 'miss' ? T.lost(hero, reading.miss.text) : '',
       ...result.learnt.filter((id) => s.people[person.id].knows.includes(id)).map((id) => T.tell(id, a.facts.find((fact) => fact.id === id)!.text)),
     ].filter(Boolean).join('\n');
-    return answer(a, s, person, seen, reading.says, verdict, llm, signal);
+    return answer(a, s, person, seen, reading.says, verdict, reach, llm, signal);
   }));
   const reactions = answers.filter((row): row is Reaction => row !== null);
   for (const reaction of reactions) {
     const now = s.people[reaction.who], name = callName(a, s, reaction.who);
     events.push(T.reacts(name, reaction.does, reaction.says));
-    if (reaction.trust) apply(a, s, { do: 'trust', who: reaction.who, by: reaction.trust });
+    // What the attempt did to them and what they make of it are the same step, not two.
+    if (reaction.trust && Math.sign(now.trust - (page.state.people[reaction.who]?.trust ?? now.trust)) !== Math.sign(reaction.trust)) apply(a, s, { do: 'trust', who: reaction.who, by: reaction.trust });
     if (reaction.tells) {
       if (apply(a, s, { do: 'learn', who: HERO, fact: reaction.tells })) result.learnt.push(reaction.tells);
       for (const other of peopleAt(a, s, s.place)) if (other.id !== reaction.who) apply(a, s, { do: 'learn', who: other.id, fact: reaction.tells });
@@ -237,6 +243,9 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     if (reaction.claims) s.said = [...s.said, { at: s.at, page: s.page, who: reaction.who, text: reaction.claims, ...(reaction.lies ? { lie: true } : {}) }].slice(-60);
     witness(a, s, s.place, T.reacts(name, reaction.does, reaction.says), [reaction.who]);
     now.seen = [...now.seen, { at: s.at, text: T.reacts(name, reaction.does, reaction.says) }].slice(-24);
+    // Nobody parts with a thing when they have just refused, nor to somebody they do not know well.
+    if (reaction.gives && (now.trust >= 1 || ((result.outcome === 'win' || result.outcome === 'price') && reading.who.includes(reaction.who))) && apply(a, s, { do: 'give', thing: reaction.gives, to: HERO })) events.push(T.hands(name, nameOf(a, s, reaction.gives), a.hero.name));
+    if (reaction.takes && !('person' in s.things[reaction.takes].at) && apply(a, s, { do: 'give', thing: reaction.takes, to: reaction.who })) events.push(T.picks(name, nameOf(a, s, reaction.takes)));
     if (reaction.goes) { apply(a, s, { do: 'move', who: reaction.who, to: reaction.goes }); events.push(s.visited.includes(reaction.goes) ? T.leavesFor(name, nameOf(a, s, reaction.goes)) : T.leaves(name)); }
     if (reaction.rethink) lost.add(reaction.who);
   }
@@ -250,7 +259,8 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const act: Act = { reading, outcome: result.outcome, ...(result.why ? { why: result.why } : {}), ...(result.roll ? { roll: result.roll } : {}), minutes: s.at - page.state.at, events, reactions, found: result.found, learnt: [...new Set(result.learnt)] };
   // Two pages without news: somebody with something at stake comes looking, instead of the player having to guess.
   if (s.still >= 2) { const nudge = stir(a, s); if (nudge) { events.push(nudge); s.still = 0; } }
-  s.over = endingNow(a, s);
+  const chosen = result.outcome === 'miss' || result.outcome === 'refused' ? undefined : a.endings.find((row) => row.id === reading.ends);
+  s.over = chosen ? { ending: chosen.id, title: chosen.title, kind: chosen.kind, at: s.at } : endingNow(a, s);
   hooks.act?.(act);
 
   hooks.stage?.('writing');
@@ -258,8 +268,8 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const sentences = events.length;
   const size: [number, number] = reading.kind === 'talk' ? [45 + sentences * 12, 85 + sentences * 22] : [50 + sentences * 12, 90 + sentences * 24];
   if (moved && !page.state.visited.includes(s.place)) { size[0] += 25; size[1] += 45; }
-  const brief = pageBrief(a, s, { events, before: page.text, arriving: moved && !page.state.visited.includes(s.place), spent: spent(a, [...trail, page]) });
-  const text = await write(a, s.over ? `${brief}\n\n${T.last(ending?.sense || a.deadline)}` : brief, s.over ? null : [Math.min(size[0], 130), Math.min(size[1], 210)], llm, hooks, signal);
+  const brief = pageBrief(a, s, { events, before: page.text, arriving: moved && !page.state.visited.includes(s.place), spent: spent(a, [...trail, page]), gone: around.filter((person) => s.people[person.id].place !== s.place) });
+  const text = await write(a, s.over ? `${brief}\n\n${T.last(ending?.sense || a.deadline)}` : brief, s.over ? null : [Math.min(size[0], 130), Math.min(size[1], 210 + Math.max(0, sentences - 6) * 15)], llm, hooks, signal);
   mentions(a, s, text);
   const next: Page = { id: newId(), parent: page.id, n: page.n + 1, input: input.trim(), act, text, choices: [], state: s, at: Date.now(), ms: Date.now() - started };
   return { page: next, noted: s.over ? epilogue(a, next, llm, hooks, signal) : note(a, next, llm, hooks, [...lost], signal) };
@@ -332,9 +342,9 @@ async function epilogue(a: Adventure, page: Page, llm: Llm, hooks: TurnHooks, si
     `${s.over?.title}. ${a.endings.find((row) => row.id === s.over?.ending)?.sense ?? ''}`,
     allPeople(a, s).filter((person) => !person.id.startsWith('x')).map((person) => { const now = s.people[person.id]; return `${person.name}: ${now.alive ? nameOf(a, s, now.place ?? '') : lang === 'en' ? 'dead' : 'ha muerto'}. ${person.wants}`; }).join('\n'),
     s.log.map((row) => `${clock(row.at, lang)} ${row.text}`).slice(-40).join('\n'),
-    `${lang === 'en' ? 'THE NOVEL' : 'LA NOVELA'}:\n${a.canon.map((row) => `- ${row.text}`).join('\n')}`,
-    page.text,
-  ].join('\n\n');
+    a.canon.length ? `${lang === 'en' ? 'WHAT THE NOVEL TELLS' : 'LO QUE CUENTA LA NOVELA'}:\n${a.canon.map((row) => `- ${row.text}`).join('\n')}` : '',
+    `${lang === 'en' ? 'LAST PAGE' : 'ÚLTIMA PÁGINA'}:\n${page.text}`,
+  ].filter(Boolean).join('\n\n');
   const system = lang === 'en'
     ? 'A played story has just ended. "after": what became of each person who mattered, one concrete sentence each (an image or a fact from days or years later, never a judgement), five at most, the lead first. "apart": where this game parted from what the novel tells: "novel" what the novel says, "here" what happened instead; only real differences, four at most, empty if none.'
     : 'Acaba de terminar una historia jugada. "after": qué fue de cada persona que importó, una frase concreta por cada una (una imagen o un hecho de días o años después, nunca un juicio), cinco como mucho y primero quien la protagoniza. "apart": dónde se separó esta partida de lo que cuenta la novela: "novel" lo que dice la novela, "here" lo que pasó en su lugar; solo diferencias de verdad, cuatro como mucho, vacío si no hay.';

@@ -24,9 +24,10 @@ CÓMO SE ARBITRA
 - Las tres son hechos que se podrían ver, una frase cada una, sin ambiente. No cuentan lo que está escondido: para eso está "finds". Con "hard" 0, "price" y "miss" van a null.
 - "finds": ids de las pistas que descubriría si le sale, solo si lo que hace es de verdad lo que hace falta para verlas. Mirar una habitación no enseña lo que hay dentro de un mueble.
 - Un objeto corriente que por fuerza habría ahí (una cuerda en un cobertizo) se encuentra con el efecto new. Llaves, armas, dinero, papeles y pruebas, no: esos están donde están.
-- "aim": lo que pretende, para ti. "seen": lo que vería u oiría cualquiera que estuviese delante, en una frase con el nombre del personaje y sin la intención. "quiet": true si procura que nadie se entere.
+- "aim": lo que pretende, para ti. "seen": el gesto, como lo vería cualquiera que estuviese delante: una frase con el nombre del personaje, sin la intención y sin decir si le sale («tira del cajón», no «abre el cajón»). "quiet": true si procura que nadie se entere.
 - "says": solo si escribe palabras que su personaje dice en voz alta; cópialas. "minutes": lo que se tarda de verdad. "trait" y "against": el rasgo que ayuda y el que estorba aquí, si los hay.
 - Ir a un sitio es "kind" "go", con el lugar en "to", aunque esté lejos.
+- "ends": el id que haya en LA HISTORIA PUEDE ACABAR YA, solo si el intento es justo eso. Si no, null.
 
 EFECTOS ("then"): una cadena cada uno, solo los que hagan falta, con los ids entre corchetes
 move QUIÉN LUGAR | give COSA QUIÉN | drop COSA | break COSA | trust PERSONA +1 | harm QUIÉN "marca breve" | heal QUIÉN | learn QUIÉN HECHO | show COSA | open LUGAR LUGAR | close LUGAR LUGAR | tick AMENAZA +1 | new hero "objeto corriente"
@@ -46,9 +47,10 @@ HOW TO REFEREE
 - All three are facts that could be seen, one sentence each, no atmosphere. They do not tell what is hidden: that is what "finds" is for. With "hard" 0, "price" and "miss" are null.
 - "finds": ids of the clues they would discover if it works, only if what they do is really what it takes to see them. Looking around a room does not show what is inside a drawer.
 - An ordinary object that was bound to be there (a rope in a shed) is found with the effect new. Not keys, weapons, money, papers or evidence: those are where they are.
-- "aim": what they are after, for you. "seen": what anybody standing there would see or hear, in one sentence with the character's name and without the intention. "quiet": true if they try not to be noticed.
+- "aim": what they are after, for you. "seen": the gesture, as anybody standing there would see it: one sentence with the character's name, without the intention and without saying whether it works ("pulls at the drawer", not "opens the drawer"). "quiet": true if they try not to be noticed.
 - "says": only if they write words their character speaks aloud; copy them. "minutes": what it really takes. "trait" and "against": the trait that helps and the one that hinders here, if any.
 - Going somewhere is "kind" "go", with the place in "to", even if it is far.
+- "ends": the id given in THE STORY CAN END NOW, only if the attempt is exactly that. Otherwise null.
 
 EFFECTS ("then"): one string each, only the ones needed, with the ids in brackets
 move WHO PLACE | give THING WHO | drop THING | break THING | trust PERSON +1 | harm WHO "short mark" | heal WHO | learn WHO FACT | show THING | open PLACE PLACE | close PLACE PLACE | tick THREAT +1 | new hero "ordinary object"
@@ -77,7 +79,7 @@ Answer with what you do and say at this moment.
 - Speak like yourself and briefly: one or two sentences. You may say nothing, answer something else, ask, interrupt, turn your back, leave.
 - Do not explain what you feel. Do not sum up. Do not agree just to be agreeable.
 - If what you keep quiet comes up, cover it your way: a lie, a dodge, anger, another question.
-- "does": what can be seen of you, in one short sentence in the third person, no feelings named. "says": your exact words, or empty. "why": your real reason, in half a sentence. "claims": what you give to understand as true, for a notebook ("He says the mill has been shut since the flood"), or null. "tells": id of the fact you let out, or null. "lies": whether what you claim is false. "trust": -1, 0 or 1, how this moment changes how you see ${a.hero.name}. "goes": id of the place you leave for, or null. "rethink": true only if what you have just seen ruins what you had planned.`;
+- "does": what can be seen of you, in one short sentence in the third person, no feelings named. "says": your exact words, or empty. "why": your real reason, in half a sentence. "claims": what you give to understand as true, for a notebook ("He says the mill has been shut since the flood"), or null. "tells": id of the fact you let out, or null. "lies": whether what you claim is false. "trust": -1, 0 or 1, how this moment changes how you see ${a.hero.name}. "goes": id of the place you leave for, or null. "takes": id of something within reach that you pick up or keep, or null. "gives": id of something you carry that you hand over now, or null: nobody gives away what matters to them for nothing. "rethink": true only if what you have just seen ruins what you had planned.`;
   return `Eres ${person.name}. No narras ni ayudas a que la historia avance: haces lo que haría esta persona ahora mismo, con lo que sabe.
 ${person.who}
 Cómo hablas: ${person.voice || 'llano'}
@@ -92,7 +94,7 @@ Contesta con lo que haces y dices en este momento.
 - Habla como tú y corto: una o dos frases. Puedes no decir nada, contestar a otra cosa, preguntar, cortar, dar la espalda, irte.
 - No expliques lo que sientes. No resumas. No des la razón por ser amable.
 - Si sale lo que callas, lo tapas a tu manera: una mentira, una evasiva, un enfado, otra pregunta.
-- "does": lo que se te ve hacer, en una frase corta en tercera persona, sin nombrar sentimientos. "says": tus palabras exactas, o vacío. "why": tu motivo de verdad, en media frase. "claims": lo que das a entender como cierto, para un cuaderno («Dice que el molino lleva cerrado desde la riada»), o null. "tells": id del hecho que sueltas, o null. "lies": si lo que das a entender es falso. "trust": -1, 0 o 1, cómo cambia este momento lo que piensas de ${a.hero.name}. "goes": id del lugar al que te vas, o null. "rethink": true solo si lo que acabas de ver echa por tierra lo que tenías pensado.`;
+- "does": lo que se te ve hacer, en una frase corta en tercera persona, sin nombrar sentimientos. "says": tus palabras exactas, o vacío. "why": tu motivo de verdad, en media frase. "claims": lo que das a entender como cierto, para un cuaderno («Dice que el molino lleva cerrado desde la riada»), o null. "tells": id del hecho que sueltas, o null. "lies": si lo que das a entender es falso. "trust": -1, 0 o 1, cómo cambia este momento lo que piensas de ${a.hero.name}. "goes": id del lugar al que te vas, o null. "takes": id de algo que tienes a mano y coges o te quedas, o null. "gives": id de algo que llevas y le das ahora, o null: nadie regala lo que le importa. "rethink": true solo si lo que acabas de ver echa por tierra lo que tenías pensado.`;
 }
 /** How a person stands with the lead, said to that person, from -3 to 3. */
 const STANDING: Record<Lang, string[]> = {

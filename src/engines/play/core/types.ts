@@ -194,6 +194,8 @@ export interface Ending {
   when: Condition[];
   /** What it means, for the last page. */
   sense: string;
+  /** What the lead does to end it so. With this, the world only makes it possible: whoever plays decides. */
+  last?: string;
 }
 
 /** Something the novel tells that happens after this point: playing may part from it. */
@@ -329,6 +331,8 @@ export interface Reading {
   win: Consequence;
   price: Consequence;
   miss: Consequence;
+  /** The ending this attempt is the last step of. */
+  ends?: string;
 }
 export interface Consequence { text: string; then: Effect[] }
 
@@ -354,6 +358,9 @@ export interface Reaction {
   claims?: string;
   lies?: boolean;
   goes?: string;
+  /** A thing in sight they pick up, or one of theirs they hand to the lead. */
+  takes?: string;
+  gives?: string;
   trust?: number;
   /** What they have just seen makes their plan useless. */
   rethink?: boolean;

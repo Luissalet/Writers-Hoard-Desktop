@@ -53,6 +53,20 @@ export function takeSentences(buffer: string): { whole: string[]; rest: string }
   return { whole, rest: buffer.slice(from) };
 }
 
+/** What is asked is put together from pieces that may bring their own full stop. */
+export function neat<T extends { system: string; user: string }>(call: T): T {
+  const once = (value: string) => value.replace(/(?<!\.)\.\.(?!\.)/g, '.');
+  return { ...call, system: once(call.system), user: once(call.user) };
+}
+
+/** The end of a text, from where a sentence begins if one does near by, and never from the middle of a word. */
+export function tail(value: string, max: number): string {
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(-max), sentence = cut.search(/[.!?…»]\s+(?=[—«¿¡"“]*\p{Lu})/u);
+  return sentence >= 0 && sentence < max * 0.4 ? cut.slice(sentence + 1).trim() : cut.slice(cut.indexOf(' ') + 1);
+}
+
 export function clip(value: string, max: number): string {
   const text = value.replace(/\s+/g, ' ').trim();
   if (text.length <= max) return text;

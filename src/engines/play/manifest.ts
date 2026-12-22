@@ -37,7 +37,7 @@ export const PLAY_TOOLS: BridgeTool[] = [
   },
   {
     name: 'wh_play_act',
-    description: 'Do something in a game: write what the character tries, in free words or as one of the choices.\nIt is an attempt, not a fact: the world has rules, dice decide what is uncertain, and what is not there cannot be used. Answers with the new page, how it turned out and what the player can see.',
+    description: 'Do something in a game: write what the character tries, in free words or as one of the choices.\nIt is an attempt, not a fact: the world has rules, dice decide what is uncertain, and what is not there cannot be used. Answers with the new page, how it turned out and what the player can see.\ncouldEnd, when it comes, is what would end the story now: it only ends if that is done.',
     writes: true, timeoutMs: 300_000,
     schema: { type: 'object', properties: { gameId: GAME, does: s('What the character tries ("search the desk while she makes coffee").') }, required: ['gameId', 'does'], additionalProperties: false },
   },

@@ -120,6 +120,7 @@ const en: Record<string, string> = {
   'play.returnHere': 'Return here',
   'play.returned': 'Back on page {n}',
 
+  'play.closing': 'Ends the game',
   'play.over': 'The end',
   'play.over.after': 'What became of them',
   'play.over.unseen': 'Meanwhile',
