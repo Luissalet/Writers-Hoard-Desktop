@@ -203,7 +203,7 @@ export async function testCodexEntryExportBuiltinPresentation(){
   const stored={...f.card,templateId:undefined,propertyDefinitions:undefined,fields:{aliases:'["Torre QA1496","El puerto"]',notableFeatures:'Harbour walls',population:'0',flag:'false',customCamelKey:'Own value'}};
   await db.codexEntries.put(stored);const errors:string[]=[];
   for(const locale of ['en','es']as const){
-   const artifact=await prepareCodexEntryExport({projectId:f.id,entryId:f.card.id,locale}),doc=new DOMParser().parseFromString(artifact.prepared.html,'text/html'),text=await(await codexEntryMarkdown(artifact)).blob.text(),body=text.slice(text.indexOf('\n---\n')+5),label=locale==='en'?'Notable Features':'Características Notables';
+   const artifact=await prepareCodexEntryExport({projectId:f.id,entryId:f.card.id,locale}),doc=new DOMParser().parseFromString(artifact.prepared.html,'text/html'),text=await(await codexEntryMarkdown(artifact)).blob.text(),body=text.slice(text.indexOf('\n---\n')+5),label=locale==='en'?'Notable Features':'Características notables';
    const row=[...doc.querySelectorAll('dt')].find(dt=>dt.textContent===label);
    if(row?.nextElementSibling?.textContent!=='Harbour walls')errors.push(locale+': builtin field label is not human/localized');
    if(!doc.body.textContent?.includes('Torre QA1496 · El puerto')||doc.body.textContent?.includes('["Torre QA1496"'))errors.push(locale+': aliases expose JSON storage');
