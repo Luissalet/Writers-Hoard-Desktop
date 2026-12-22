@@ -20,6 +20,7 @@ export default function ReadingRoom({ view, readerId, measures, narrow, run, lin
   const [head, setHead] = useState<{ readerId: string; sceneId: string; toAsk?: boolean } | null>(null), [away, setAway] = useState<Finding | null>(null), [ve, setVe] = useState<'pages' | 'list'>('pages');
   const finding = useMemo(() => [...view.findings, ...view.away].find(({ id }) => id === selected) ?? null, [view, selected]);
   const go = useCallback((place: Pick<Place, 'sceneId' | 'paragraph'>) => { setVe('pages'); requestAnimationFrame(() => pages.current?.go(place)); }, []);
+  const toScene = useCallback((sceneId: string) => go({ sceneId, paragraph: view.book.scenes.find(({ id }) => id === sceneId)!.paragraphs[0].index }), [go, view]);
   const select = useCallback((next: Finding | null) => { setSelected(next?.id ?? null); setFocus(NONE); if (next) go(next.place); }, [go]);
   const note = useCallback((row: MarginNote, sceneId: string) => { setFocus(new Set([row.id])); setSelected(null); setHead({ readerId: row.readerId, sceneId }); }, []);
   const mark = useCallback((ids: string[]) => { setFocus(new Set(ids)); setSelected(null); }, []);
@@ -30,7 +31,7 @@ export default function ReadingRoom({ view, readerId, measures, narrow, run, lin
   // The link may also be to somebody: what they had in mind there, and a place to ask them.
   const who = asked && place0 ? `${asked} ${place0}` : '', [met, setMet] = useState('');
   if (who !== met) { setMet(who); if (who) setHead({ readerId: asked!, sceneId: place0, toAsk: true }); }
-  const dismiss = (row: Finding, why: string | null) => { void dismissFinding(view, row.id, why); setSelected(null); setAway(why === null ? null : row); };
+  const dismiss = useCallback((row: Finding, why: string | null) => { void dismissFinding(view, row.id, why); setSelected(null); setAway(why === null ? null : row); }, [view]);
   useEffect(() => { if (!away) return; const id = window.setTimeout(() => setAway(null), 8_000); return () => window.clearTimeout(id); }, [away]);
   // J and K go through what happened; Escape lets go.
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function ReadingRoom({ view, readerId, measures, narrow, run, lin
   const some = view.group.some(({ steps }) => steps.some(({ entry }) => entry));
   if (!some && !reading) return <div className="rd-empty" data-testid="readers-unread"><b>{words.unread.title}</b><p>{words.unread.body(words.and(view.group.map(({ reader }) => reader.name)))}</p></div>;
   return <>
-    <CurveStrip view={view} measures={measures} readerId={readerId} at={at} selected={selected} changes={view.changes} onScene={(sceneId) => go({ sceneId, paragraph: view.book.scenes.find(({ id }) => id === sceneId)!.paragraphs[0].index })} onFinding={select} />
+    <CurveStrip view={view} measures={measures} readerId={readerId} at={at} selected={selected} changes={view.changes} onScene={toScene} onFinding={select} />
     {narrow && <div className="rd-bar" style={{ minHeight: 40 }}><button type="button" className="rd-btn" data-plain aria-pressed={ve === 'list'} onClick={() => { setVe(ve === 'list' ? 'pages' : 'list'); setHead(null); }}>{ve === 'list' ? words.pages : `${words.findings} ${view.findings.length || ''}`}</button></div>}
     <div className="rd-body" data-ve={head ? 'head' : ve}>
       {head ? <ReaderHead key={`${head.readerId}${head.sceneId}`} view={view} {...head} onClose={() => { setHead(null); setFocus(NONE); }} onPlace={place} /> : <FindingList view={view} selected={selected} onSelect={select} onPlace={place} onDismiss={dismiss} />}

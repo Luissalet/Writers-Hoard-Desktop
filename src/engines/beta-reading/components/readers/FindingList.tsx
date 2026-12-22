@@ -1,5 +1,5 @@
 // What happened to them, by kind. Each line opens the words it hangs from.
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { SceneChange } from '@/services/readers/compare';
 import { FINDING_KINDS, type Finding, type Place, type Voice } from '@/services/readers/findings';
 import type { ReadersView } from '@/services/readers/store';
@@ -10,7 +10,7 @@ const FIRST = 7;
 /** The same words from the same reader, in another scene, are not said twice. */
 const said = (voices: readonly Voice[]) => voices.filter((voice, i) => voices.findIndex((other) => other.readerId === voice.readerId && other.text === voice.text) === i);
 
-export default function FindingList({ view, selected, onSelect, onPlace, onDismiss }: {
+export default memo(function FindingList({ view, selected, onSelect, onPlace, onDismiss }: {
   view: ReadersView; selected: string | null; onSelect: (finding: Finding | null) => void; onPlace: (place: Place) => void; onDismiss: (finding: Finding, note: string | null) => void;
 }) {
   const words = useRoomWords(), [away, setAway] = useState(false), [whole, setWhole] = useState<ReadonlySet<string>>(new Set());
@@ -43,7 +43,7 @@ export default function FindingList({ view, selected, onSelect, onPlace, onDismi
     {!by.length && !view.changes.length && <p className="rd-quiet" style={{ padding: 12 }}>{words.nothing}</p>}
     {view.away.length > 0 && <div><h3><button type="button" className="rd-btn" data-plain data-small aria-expanded={away} onClick={() => setAway((open) => !open)}>{words.away(view.away.length)}</button></h3>{away && <ul className="rd-plain">{view.away.map((finding) => item(finding, true))}</ul>}</div>}
   </nav>;
-}
+});
 
 function Changed({ view, change, onPlace }: { view: ReadersView; change: SceneChange; onPlace: (place: Place) => void }) {
   const words = useRoomWords(), scene = view.book.scenes[change.order];
