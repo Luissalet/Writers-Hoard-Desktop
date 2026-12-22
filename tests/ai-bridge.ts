@@ -74,6 +74,8 @@ function testManifestHandlerParity(): void {
     'wh_table_remove_column', 'wh_codex_option_list_delete', 'wh_wiki_profile_delete', 'wh_workspace_theme_delete',
     // A line of a character's state ledger, inside their Codex card; undone like any other card edit.
     'wh_state_ledger_remove',
+    // An invented reader with their notes, and a relief model kept on its world row. Each leaves its receipt: wh_undo puts them back whole.
+    'wh_beta_reader_remove', 'wh_remove_relief_model',
     // A cartographer plate kept on its world row; wh_undo puts it back.
     'wh_remove_in_world_map',
   ]);
