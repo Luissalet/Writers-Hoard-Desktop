@@ -20,6 +20,7 @@ import Path from './Path';
 import { Prose } from './Prose';
 import Take from './Take';
 import { useGame } from './useGame';
+import { useGamePlace } from './useGamePlace';
 
 type Tab = 'now' | 'notes' | 'path' | 'behind';
 const TABS: Tab[] = ['now', 'notes', 'path', 'behind'];
@@ -42,6 +43,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
   const lang = game?.adventure.style.lang ?? 'es';
   const over = page?.state.over;
 
+  useGamePlace(game, page);
   // While a page is being written nobody reads the one before over it.
   const aloud = useAloud(game, running ? null : page, (closed, message) => toast.error(closed ? t('reading.closed') : message));
   useEffect(() => { if (missing) onClose(); }, [missing, onClose]);

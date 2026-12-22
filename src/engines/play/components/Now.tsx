@@ -10,9 +10,10 @@ export default function Now({ game, page, busy, onGo, onSay }: { game: PlayGame;
   const { t } = useTranslation();
   const a = game.adventure, s = page.state;
   const place = placeById(a, s, s.place), people = peopleAt(a, s, s.place), things = thingsAt(a, s, s.place), bag = carried(a, s), ways = exitsFrom(a, s, s.place);
-  const avatars = useAvatars(people.flatMap((person) => (person.card ? [person.card] : [])));
+  const avatars = useAvatars([place, ...people].flatMap((row) => (row?.card ? [row.card] : [])));
   const extra = s.added.details[s.place] ?? [];
   return <>
+    {place?.card && avatars[place.card] && <img className="wp-view" src={avatars[place.card]} alt="" />}
     <h2 className="wp-place">{place?.name}</h2>
     {place?.look && <p className="wp-look">{place.look}</p>}
     <section><h3>{t('play.now.people')}</h3>
