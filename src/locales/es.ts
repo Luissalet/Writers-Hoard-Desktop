@@ -6299,6 +6299,8 @@ const es = {
   'sourceGrading.deleteBlocked': 'No se eliminó: hay afirmaciones de Investigación apoyadas en esta fuente. Retírala en su lugar.',
   'engines.inquiry.name': 'Investigación',
   'engines.inquiry.description': 'Afirmaciones respaldadas por fuentes valoradas, qué era cierto y cuándo, e hipótesis en competencia',
+  'engines.translation.name': 'Traducción',
+  'engines.translation.description': 'El libro en otra lengua, frase con frase junto al original',
   'engines.beta-reading.name': 'Lectura beta',
   'engines.beta-reading.description': 'Lectores que leen el libro en orden sin saber el final, y capítulos para enviar a personas cuyos comentarios vuelven a su sitio en el texto',
   'annotations.chipLabel.inquiry': 'Investigación',

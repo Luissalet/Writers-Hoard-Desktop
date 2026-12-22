@@ -6299,6 +6299,8 @@ const en = {
   'sourceGrading.deleteBlocked': 'Not deleted: investigation claims rest on this source. Retract it instead.',
   'engines.inquiry.name': 'Investigation',
   'engines.inquiry.description': 'Claims backed by graded sources, what was true when, and competing hypotheses',
+  'engines.translation.name': 'Translation',
+  'engines.translation.description': 'The book in another language, sentence by sentence beside the original',
   'engines.beta-reading.name': 'Beta reading',
   'engines.beta-reading.description': 'Readers who go through the book in order without knowing the end, and chapters sent to people whose comments come back anchored to the text',
   'annotations.chipLabel.inquiry': 'Investigation',
