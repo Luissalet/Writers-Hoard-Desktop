@@ -80,6 +80,7 @@ import './homePage.css';
 import '@/components/codex/codexPage.css';
 import ProposalMargin, { FieldProposal, ProposalBar, ProposalSheet } from '@/components/editor/proposals/ProposalMargin';
 import { useReview } from '@/components/editor/proposals/useReview';
+import { useWritingPlace } from '../useWritingPlace';
 import { useMarginOrders } from '@/components/editor/orders/useMarginOrders';
 import { registerLiveTitle } from '../proposals/liveChapters';
 import TagInput from '@/components/common/TagInput';
@@ -697,6 +698,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // Changes an agent proposes for the open chapter. An era's own version of a
   // chapter shares its id with the base one, and proposals are about the base.
   const review = useReview(openWriting && !scope.eraId ? `hoard://writer/writing/${encodeURIComponent(openWriting.id)}` : undefined, liveEditor, reviewSurfaceRef);
+  // Where the chapter is left, for the day it is opened again.
+  useWritingPlace(openWriting && !scope.eraId ? openWriting.id : undefined, editedTitle, liveEditor);
   const orders = useMarginOrders({ projectId, writingId: openWriting && !scope.eraId ? openWriting.id : undefined, editor: liveEditor, surface: reviewSurfaceRef, review });
   const marginFits = useMarginFits(chapterRootRef, chapterMainRef, openWriting?.id, readingPrefs.layout === 'page');
   const focusSession = useFocusPage({ active: focusMode, editor: liveEditor, root: chapterRootRef, prefs: focusPrefs, words: countWords(editedContent) });

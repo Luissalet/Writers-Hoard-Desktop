@@ -90,8 +90,10 @@ await Promise.all([
     outfile: 'dist-electron/aibridge/mcpStdio.cjs',
   }),
 ]);
+// What the window's own address serves is read next to the bundle at run time: every shared file goes there, as its manifest lists them.
+const COMMONS = path.join(ROOT, 'electron/vendor/hoard-commons');
+const { files: shared } = JSON.parse(await readFile(path.join(COMMONS, 'manifest.json'), 'utf8'));
 await mkdir(path.join(ROOT, 'dist-electron/fonts'), { recursive: true });
-await Promise.all(['family-materials.json', 'proposal-tools.json', 'proposals.js', 'gestures.js', 'motion.js', 'hoard-theme.css', 'fonts/radio-canada.woff2', 'fonts/literata.woff2', 'fonts/literata-italic.woff2']
-  .map(file => copyFile(path.join(ROOT, 'electron/vendor/hoard-commons', file), path.join(ROOT, 'dist-electron', file))));
+await Promise.all(Object.keys(shared).map(file => copyFile(path.join(COMMONS, file), path.join(ROOT, 'dist-electron', file))));
 
 console.log('[electron] bundled main.cjs + preload.cjs + forge/*.cjs + aibridge/mcpStdio.cjs + wikiHosting/writer-wiki-host.cjs → dist-electron/');

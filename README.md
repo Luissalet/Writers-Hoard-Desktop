@@ -18,6 +18,7 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 - Production dossiers for a character, scene or place in a chapter, including scene time, visual style, approved references and details to preserve. Send a dossier as a studio draft or read it through MCP.
 - Rich document editor: styles, fonts, colours, tables, footnotes, page breaks, a "/" menu with 26 blocks (callouts, read-aloud boxes, messages, letters, game-prep blocks), chapters with kickers and header images, several manuscripts per world.
 - Native document engine (Rust) for DOCX, PDF and other formats, a Changes panel with anchored proposals, named editorial styles, headers and footers, local Spanish spelling and optional grammar (LanguageTool, needs Java 17+), and a document check against documentation rules.
+- Where you were: opening a chapter untouched for days puts the cursor back in its place, and a notice says the last sentence you wrote, what was left half done and what was open beside it (with the family Hub running).
 - Suggested continuation (ghost text): off by default, local models only, Tab to accept.
 - Notes with to-do lists and kanban boards, outlines, diary, storyboards, a video planner, beta-reading and a POV audit.
 - Continuity: every character's journeys checked against the chapters' world dates with the route engine (impossible legs marked on the map, earliest valid date offered), and a chapter-by-chapter state ledger of where each character is, what they know and carry, their condition and whether they live, with contradiction checks.
