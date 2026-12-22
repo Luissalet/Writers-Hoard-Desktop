@@ -103,7 +103,7 @@ export const WRITER_ITEMS: Readonly<Record<string, WriterItemPlace>> = {
 };
 
 /** The engines a project address can name with `engine/<name>`. */
-const PROJECT_ENGINES: ReadonlySet<string> = new Set(Object.values(WRITER_ITEMS).map((item) => item.engine));
+const PROJECT_ENGINES: ReadonlySet<string> = new Set([...Object.values(WRITER_ITEMS).map((item) => item.engine), 'beta-reading', 'character-arc', 'compendium', 'genealogy', 'pov-audit', 'radar', 'writing-stats']);
 
 const ITEM_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,160}$/;
 
