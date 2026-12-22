@@ -12,7 +12,7 @@ Lo que la novela cuenta después de ese momento no se da por hecho: al acabar se
 
 La página se lee como un libro, con el narrador y el tiempo verbal de la novela. En el margen quedan lo que pediste, los dados y cómo salió.
 
-- Escribe lo que hace tu personaje, o elige una de las tres propuestas (teclas 1 a 3). `Intro` lo hace, `Esc` para, `↑` recupera lo último escrito.
+- Escribe lo que hace tu personaje, o elige una de las tres propuestas (teclas 1 a 3). `Intro` lo hace, `Esc` para, `↑` recupera lo último escrito, `RePág` y `AvPág` mueven la hoja sin dejar de escribir.
 - Lo que escribes es un intento. Nadie lleva una pistola porque lo digas, las reglas del mundo no se saltan y una puerta sin llave está cerrada.
 - Si algo es incierto se tiran dos dados con lo que ayuda y lo que estorba. Con 10 o más sale; de 7 a 9 sale y cuesta algo; con 6 o menos no sale y pasa otra cosa. Lo que pasaría en cada caso se decide antes de tirar.
 - El tiempo corre. Los demás siguen sus planes donde estén, se cruzan contigo o no, y cambian de idea si algo se los estropea. Los peligros avanzan.

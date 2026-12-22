@@ -335,6 +335,8 @@ button:disabled { cursor: not-allowed; }
   outline: 2px solid var(--color-accent-gold);
   outline-offset: 3px;
 }
+/* The page takes the focus so that the keyboard goes on from it: it is not a control to point at. */
+main[tabindex="-1"]:focus-visible { outline: none; }
 ::selection { background: color-mix(in srgb, var(--hoard-acento) 34%, transparent); color: inherit; }
 input, textarea { caret-color: var(--color-accent-gold); }
 

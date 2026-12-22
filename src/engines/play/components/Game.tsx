@@ -94,14 +94,31 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
   const keep = async (row: PlayPage) => { await db.playPages.update(row.id, { kept: row.kept === undefined ? '' : undefined }); gamesChanged(); };
   const put = (text: string) => { setDraft(text); setAside(false); requestAnimationFrame(() => { field.current?.focus(); field.current?.setSelectionRange(text.length, text.length); }); };
 
+  const choices = !running && page && !over ? page.choices : [];
+  // The same keys whether one is writing or has clicked on the page to read it.
+  const whole = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      const at = event.target as HTMLElement, box = scroll.current, here = whole.current;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || !here || !(at.contains(here) || here.contains(at))) return;
+      const choice = /^[1-3]$/.test(event.key) && !draft ? choices[Number(event.key) - 1] : undefined;
+      if (choice) submit(choice);
+      else if (event.key === 'Escape' && running) stop(gameId);
+      else if ((event.key === 'PageDown' || event.key === 'PageUp') && box) box.scrollBy({ top: (event.key === 'PageDown' ? 0.85 : -0.85) * box.clientHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  });
+
   if (!game) return <div className="wp" aria-busy="true" />;
   if (takingOut && trail.length) return <Take game={game} trail={trail} onClose={() => setTakingOut(false)} />;
   const { adventure } = game, state = page?.state;
   const you = adventure.style.person === 'second', name = adventure.hero.name.split(' ')[0];
   const gone = state ? Math.min(1, (state.at - adventure.start) / Math.max(1, adventure.end - adventure.start)) : 0;
-  const choices = !running && page && !over ? page.choices : [];
 
-  return <div className="wp wp-game" data-aside={aside || undefined}>
+  return <div className="wp wp-game" ref={whole} data-aside={aside || undefined}>
     <div className="h-herr wp-bar">
       <button type="button" className="h-btn h-btn-0" onClick={onClose}>{t('play.games')}</button>
       <b className="wp-title">{game.title}</b>
@@ -136,9 +153,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(draft); }
-                  else if (!draft && /^[1-3]$/.test(event.key) && choices[Number(event.key) - 1]) { event.preventDefault(); submit(choices[Number(event.key) - 1]); }
                   else if (!draft && event.key === 'ArrowUp' && page?.input) { event.preventDefault(); put(page.input); }
-                  else if (event.key === 'Escape' && running) stop(gameId);
                 }} />
               {running ? <button type="button" className="h-btn" onClick={() => stop(gameId)}>{t('play.stop')}</button> : <button type="submit" className="h-btn h-btn-1" disabled={!draft.trim() || !page}>{t('play.do')}</button>}
             </form>

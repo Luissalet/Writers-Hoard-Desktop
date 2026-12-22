@@ -166,5 +166,11 @@ const en: Record<string, string> = {
   'play.error.failed': 'Something broke while writing the page. The game is still on the one before.',
   'play.error.settings': 'AI settings',
   'play.error.retry': 'Try again',
+  'shortcuts.scope.play': 'Play your novel',
+  'shortcuts.scope.play.where': 'With a game open.',
+  'shortcuts.play.choose': 'Take one of the three ways on, with the line empty',
+  'shortcuts.play.recall': 'Bring back the last thing you wrote',
+  'shortcuts.play.read': 'Move the page without leaving the line',
+  'shortcuts.play.stop': 'Stop the page being written',
 };
 export default en;
