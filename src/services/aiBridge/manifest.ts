@@ -102,6 +102,7 @@ import { CODEX_FOLDER_IMPORT_TOOLS } from './tools/codexFolderImport';
 import { BIBLE_TOOLS } from './manifestBible';
 import { WORLD_MARKDOWN_TOOLS } from './manifestWorldMarkdown';
 import { BETA_TOOLS } from './manifestBeta';
+import { TRANSLATION_TOOLS } from '@/services/translation/bridgeManifest';
 import { REFERENCE_TOOLS } from './manifestReference';
 import { COVERAGE_TOOLS } from './manifestCoverage';
 import { DOCUMENT_TOOLS } from './manifestDocuments';
@@ -134,7 +135,7 @@ export const BRIDGE_ENGINE_IDS = [
   'dialog-scene', 'character-arc', 'relationships', 'seeds', 'biography',
   'board', 'gallery', 'maps', 'storyboard', 'video-planner', 'annotations',
   'pov-audit', 'writing-stats', 'image-studio', 'worldgen', 'real-atlas', 'inquiry',
-  'beta-reading',
+  'beta-reading', 'translation',
   'genealogy',
   'fiction',
   'dictionary', 'model-viewer', 'tables', 'media', 'character-sheets', 'archive', 'radar',
@@ -1608,6 +1609,7 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...grouped('core', RECEIVE_TOOLS),
   // Beta reading (packages out, reader responses in): manifestBeta.ts.
   ...grouped('writing', inEngine('beta-reading', BETA_TOOLS)),
+  ...grouped('writing', inEngine('translation', TRANSLATION_TOOLS)),
   ...grouped('analysis', inEngine('annotations', ANNOTATION_TOOLS)),
   // STATS_TOOLS straddles two engines and names them itself.
   ...grouped('analysis', STATS_TOOLS),

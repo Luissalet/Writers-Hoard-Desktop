@@ -17,9 +17,11 @@ import { readAliases } from '@/services/codexReference/aliases';
 import { stripHtml } from '@/utils/text';
 import { familyStages, type TraitCard } from '@/services/cardTraits/family';
 import { sharedTraitContext } from '@/services/cardTraits/store';
+import { languageName } from '@/services/translation/languages';
+import type { Translation } from '@/services/translation/types';
 import { getCodexTypeLabel, STATUS_LABEL } from './labels';
 
-export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map';
+export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'translation';
 export interface ThingRow {
   kind: ThingKind; id: string; title: string; updated: number; created: number; revision: string; summary: string;
   project: { uri: string; title: string } | null; formats?: string[]; matched?: boolean;
@@ -28,7 +30,7 @@ export interface ThingRow {
 }
 export interface ThingQuery { text?: string; since?: number | null; limit?: number; kinds?: string[] | null; id?: string | null }
 
-export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'project'];
+export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'project', 'translation'];
 
 /** 64 bits of a text, as hex. Not for secrets: it only says whether two contents are the same. */
 export function contentStamp(...parts: unknown[]): string {
@@ -100,6 +102,20 @@ function mapCard(row: WorldMap): Card {
   };
 }
 
+/** The book in another language, once it has a chapter. Its chapters are told from the index: no text is read. */
+async function translationCards(rows: readonly Translation[]): Promise<Card[]> {
+  const books = new Map((await db.projects.bulkGet([...new Set(rows.map(row => row.projectId))])).flatMap(row => row ? [[row.id, row.title] as const] : []));
+  return (await Promise.all(rows.map(async (row): Promise<Card[]> => {
+    const dates = (await db.translatedChapters.where('[translationId+updatedAt]').between([row.id, 0], [row.id, Infinity]).keys() as unknown as Array<[string, number]>).map(key => key[1]);
+    if (!dates.length || !books.has(row.projectId)) return [];
+    const language = languageName(row.target, 'es');
+    return [{
+      kind: 'translation', id: row.id, title: row.title || `${books.get(row.projectId)!} (${row.target})`, updated: Math.max(row.updatedAt, ...dates), created: row.createdAt, projectId: row.projectId, revision: contentStamp(row.title, row.updatedAt, dates),
+      summary: `Traducción al ${language}, ${dates.length} ${dates.length === 1 ? 'capítulo' : 'capítulos'}`,
+    }];
+  }))).flat();
+}
+
 interface Source { table: 'writings' | 'codexEntries' | 'notes'; kind: ThingKind; card: (row: never) => Card }
 const INDEXED: Source[] = [
   { table: 'writings', kind: 'writing', card: writingCard as Source['card'] },
@@ -152,7 +168,8 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
   let found: Card[] = [];
   if (query.id) {
     const id = query.id;
-    const [writing, entry, note, map, project] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id)]);
+    const [writing, entry, note, map, project, translation] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id), db.translations.get(id)]);
+    if (translation) found.push(...await translationCards([translation]));
     if (writing) found.push(writingCard(writing));
     if (entry) found.push(codexCard(entry));
     if (note) found.push(noteCard(note));
@@ -167,6 +184,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
       ...INDEXED.filter(source => source.kind === 'codex' ? ['character', 'place', 'codex'].some(wants) : wants(source.kind)).map(source => recent(source, since, each, wants)),
       wants('map') ? db.worldMaps.toCollection().primaryKeys().then(async ids => (await db.worldMaps.bulkGet(ids as string[])).filter((row): row is WorldMap => !!row).map(row => cached('map', row.id, row.updatedAt, () => mapCard(row)))) : [],
       wants('project') ? refreshWritings().then(() => db.projects.toArray()).then(rows => Promise.all(rows.map(projectCard))) : [],
+      wants('translation') ? db.translations.toArray().then(translationCards) : [],
     ]);
     found = parts.flat();
     if (since) found = found.filter(card => card.updated >= since);

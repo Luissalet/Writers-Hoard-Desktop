@@ -60,6 +60,14 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
     const out = await publication(document, type);
     return out && { ...out, title: project.title, revision: contentStamp(project.title, project.author ?? '', rows.map(row => [row.id, writingRevision(row)])) };
   }
+  if (kind === 'translation') {
+    if (!await db.translations.get(id)) return null;
+    const [{ loadBook }, { composeEdition }] = await Promise.all([import('@/services/translation/store'), import('@/services/translation/edition')]);
+    const book = await loadBook(id), made = composeEdition(book);
+    if (!made.chapters) return null;
+    const out = await publication(made.document, type);
+    return out && { ...out, title: book.translation.title || book.project.title };
+  }
   if (kind === 'character' || kind === 'place' || kind === 'codex') {
     const entry = await db.codexEntries.get(id);
     if (!entry) return null;

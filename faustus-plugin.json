@@ -26,7 +26,8 @@
     "cited-drafts",
     "chapter-delivery",
     "cast-reading",
-    "character-knowledge"
+    "character-knowledge",
+    "book-translation"
   ],
   "placeholders": [
     "WRITER_DIR",
@@ -101,12 +102,14 @@
         {"kind": "codex", "type": "text", "label": {"es": "Ficha del Códex", "en": "Codex card"}, "formats": ["text/markdown", "data/json", "image/png"]},
         {"kind": "note", "type": "text", "label": {"es": "Nota", "en": "Note"}, "formats": ["text/markdown", "text/plain"]},
         {"kind": "map", "type": "image", "label": {"es": "Mapa", "en": "Map"}, "formats": ["image/png"]},
-        {"kind": "project", "type": "document", "label": {"es": "Libro", "en": "Book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]}
+        {"kind": "project", "type": "document", "label": {"es": "Libro", "en": "Book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]},
+        {"kind": "translation", "type": "document", "label": {"es": "Libro traducido", "en": "Translated book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]}
       ],
       "accepts": [
         {"id": "chapter", "type": ["text/markdown", "text/plain"], "into": "project", "tool": "wh_create_writing", "args": {"projectId": "$into", "title": "$title", "content": "$text"}, "gives": {"kind": "writing", "id": "id"}, "does": {"es": "Crea un capítulo del libro con el texto", "en": "Creates a chapter of the book with the text"}, "time": "seconds"},
         {"id": "append", "type": ["text/markdown", "text/plain"], "into": "writing", "tool": "wh_append_writing", "args": {"id": "$into", "content": "$text"}, "does": {"es": "Añade el texto al final del capítulo", "en": "Adds the text to the end of the chapter"}, "time": "seconds"},
         {"id": "note", "type": ["text/markdown", "text/plain"], "tool": "wh_create_note", "args": {"inbox": true, "title": "$title?", "text": "$text", "source": "$uri?"}, "gives": {"kind": "note", "id": "id"}, "does": {"es": "Guarda el texto como nota", "en": "Keeps the text as a note"}, "time": "seconds"},
+        {"id": "translate", "type": ["text/markdown", "text/plain"], "tool": "wh_translate_text", "args": {"text": "$text", "title": "$title?"}, "asks": [{"arg": "target", "label": {"es": "Idioma: en-US, fr, de, pt-BR…", "en": "Language: en-US, fr, de, pt-BR…"}, "required": true}], "gives": {"type": "text/markdown", "text": "text", "title": "title"}, "does": {"es": "Traduce el texto a otra lengua en tres pasadas", "en": "Translates the text into another language in three passes"}, "time": "minutes", "needs": ["model"], "quality": "guess"},
         {"id": "document", "type": ["document/docx", "document/epub", "document/pdf"], "into": "project", "tool": "wh_receive_document", "args": {"projectId": "$into", "path": "$path", "name": "$name?"}, "gives": {"kind": "writing", "id": "id"}, "does": {"es": "Importa el documento como capítulos nuevos", "en": "Imports the document as new chapters"}, "time": "seconds", "quality": "good"},
         {"id": "portrait", "type": ["image/png", "image/jpeg", "image/webp"], "into": "character", "tool": "wh_receive_image", "args": {"entryId": "$into", "path": "$path", "name": "$title?", "portrait": true}, "does": {"es": "Pone la imagen de retrato del personaje", "en": "Makes the picture the character’s portrait"}, "time": "seconds"},
         {"id": "place-picture", "type": ["image/png", "image/jpeg", "image/webp"], "into": "place", "tool": "wh_receive_image", "args": {"entryId": "$into", "path": "$path", "name": "$title?", "portrait": true}, "does": {"es": "Pone la imagen en la ficha del lugar", "en": "Puts the picture on the place’s card"}, "time": "seconds"},
@@ -168,7 +171,8 @@
       {"uri": "hoard://writer/biography/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/seed/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/citation/{id}", "path": "/#/open?uri={uri}"},
-      {"uri": "hoard://writer/rehearsal/{id}", "path": "/#/open?uri={uri}"}
+      {"uri": "hoard://writer/rehearsal/{id}", "path": "/#/open?uri={uri}"},
+      {"uri": "hoard://writer/translation/{id}", "path": "/#/open?uri={uri}"}
     ],
     "copilot": {
       "contract_version": "1.0",

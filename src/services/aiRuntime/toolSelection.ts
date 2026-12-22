@@ -54,6 +54,7 @@ const ENGINE_KEYWORDS: Record<string, string[]> = {
   inquiry: ['investigacion', 'investigation', 'afirmacion', 'claim', 'hipotesis', 'hypothes', 'corrobor', 'fiabilidad', 'reliab', 'credibil', 'retract', 'wikidata', 'enriquec', 'enrich', 'contradic', 'informe', 'report', 'verific', 'fuente', 'source', 'grade', 'gradu', 'competing hypotheses', 'biblioteca', 'library'],
   'beta-reading': ['lector beta', 'lectura beta', 'beta reader', 'beta reading', 'beta-reading', 'paquete beta', 'beta package', 'respuesta del lector', 'reader response', 'comentarios de lectores', 'reader comments'],
   storyboard: ['storyboard', 'guion grafico', 'panel', 'plano', 'shot', 'vineta'],
+  translation: ['traduc', 'otro idioma', 'otra lengua', 'al ingles', 'al frances', 'al aleman', 'translat', 'into english', 'into french', 'bilingu'],
   'video-planner': ['video', 'segmento', 'segment', 'teleprompter', 'plan de video', 'youtube', 'podcast', 'grabar', 'record'],
   annotations: ['anotacion', 'annotation', 'nota al margen', 'margin', 'comentario', 'comment', 'marca', 'highlight', 'resalt'],
   'pov-audit': ['pov', 'punto de vista', 'point of view', 'tiempo en pantalla', 'screen time', 'auditor', 'audit', 'equilibrio', 'balance'],

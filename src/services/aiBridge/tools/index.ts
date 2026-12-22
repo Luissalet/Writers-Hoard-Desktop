@@ -11,6 +11,7 @@ import {PROJECT_DUPLICATE_HANDLERS} from '@/services/projectDuplicate/bridge';
 import {WRITING_TOOL_DOCK_HANDLERS} from '@/engines/writings/toolDock/bridge';
 import { CONTINUITY_HANDLERS } from '@/services/continuity/bridge';
 import { REHEARSAL_HANDLERS } from '@/services/rehearsal/bridge';
+import { TRANSLATION_HANDLERS } from '@/services/translation/bridge';
 import { WORLD_HISTORY_HANDLERS } from '@/engines/worldgen/history/bridge';
 import {readLibraryCreationContext} from '@/components/project/workspace/library/createCodex';
 import { WORLD_GRAPH_QUERY_HANDLERS } from '@/engines/codex/worldGraph/bridge';
@@ -415,6 +416,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...WRITING_TOOL_DOCK_HANDLERS,
   ...CONTINUITY_HANDLERS,
   ...REHEARSAL_HANDLERS,
+  ...TRANSLATION_HANDLERS,
   ...WORLD_HISTORY_HANDLERS,
   ...WORLD_GRAPH_QUERY_HANDLERS,
   ...ENTITY_DETECTION_HANDLERS,

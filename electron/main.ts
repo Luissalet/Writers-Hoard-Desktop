@@ -1497,6 +1497,25 @@ function registerIpc(): void {
     },
   );
 
+  // A translated edition the renderer encoded for an agent, which needs a file
+  // and not its bytes. Same rule: main owns the folder and the final name.
+  ipcMain.handle('export:writeEdition', async (event, bytes: Uint8Array, suggestedName: string): Promise<SaveResult> => {
+    assertIpcSender(event, 'export:writeEdition');
+    try {
+      if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 256 * 1024 * 1024) return { ok: false, error: 'invalid edition' };
+      const plain = path.basename(String(suggestedName ?? '')), extension = /\.(epub|docx|pdf|html|md)$/i.exec(plain)?.[1].toLowerCase();
+      if (!extension) return { ok: false, error: 'invalid edition' };
+      const stem = plain.slice(0, -extension.length - 1).replace(/[^\p{L}\p{N} _.,()'-]+/gu, '_').trim().slice(0, 120) || 'translation';
+      const dir = path.join(app.getPath('userData'), 'exports', 'translations');
+      await fs.mkdir(dir, { recursive: true });
+      const target = path.join(dir, `${stem}.${extension}`);
+      await fs.writeFile(target, bytes);
+      return { ok: true, filePath: target };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
   // Automatic backup: take the archive the renderer built out of its own
   // database and give it a home under userData. Every decision that could hurt
   // — the folder, the final name, the atomicity, which older copies go — is

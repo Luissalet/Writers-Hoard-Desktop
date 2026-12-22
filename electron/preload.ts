@@ -452,6 +452,9 @@ const api = {
     /** Beta reading: write a package page under <userData>/exports/beta-reading; main picks the path. */
     writeBetaPackage: (html: string, suggestedName: string): Promise<SaveResult> =>
       ipcRenderer.invoke('export:writeBetaPackage', html, suggestedName),
+    /** A translated edition an agent asked for: kept under <userData>/exports/translations; main picks the path. */
+    writeEdition: (bytes: Uint8Array, suggestedName: string): Promise<SaveResult> =>
+      ipcRenderer.invoke('export:writeEdition', bytes, suggestedName),
   },
 
   // Automatic backup — the one door that writes the renderer's own bytes to

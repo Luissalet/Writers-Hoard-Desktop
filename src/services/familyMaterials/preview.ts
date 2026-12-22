@@ -63,6 +63,19 @@ export async function familyPreview(kind: string, id: string): Promise<{ title: 
     const pins = await db.mapPins.where('mapId').equals(id).toArray();
     return { title: map.title, blocks: [picture(map.backgroundImage, map.title), facts([[both('Ancho', 'Width'), map.widthKm ? `${map.widthKm.toLocaleString('es-ES')} km` : undefined], [both('Lugares', 'Places'), pins.map(pin => pin.name).filter(Boolean).slice(0, 12).join(', ')]])].filter((block): block is PreviewBlock => !!block) };
   }
+  if (kind === 'translation') {
+    if (!await db.translations.get(id)) return null;
+    const [{ loadBook }, { renderChapter }, { progressOf, sumProgress }, { languageName }] = await Promise.all([import('@/services/translation/store'), import('@/services/translation/edition'), import('@/services/translation/book'), import('@/services/translation/languages')]);
+    const book = await loadBook(id), begun = book.chapters.filter(chapter => chapter.cells.some(cell => cell.segment?.target)), all = sumProgress(book.chapters.map(chapter => progressOf(chapter.cells)));
+    const first = begun[0] && renderChapter(book, begun[0]);
+    return {
+      title: book.translation.title || book.project.title,
+      blocks: [
+        first ? text(`## ${first.title}\n\n${htmlToMarkdown(first.html).trim()}`) : null,
+        facts([[both('Lengua', 'Language'), languageName(book.translation.target, 'es')], [both('Original', 'Original'), book.project.title], [both('Capítulos', 'Chapters'), `${begun.length} de ${book.chapters.length}`], [both('Frases', 'Sentences'), `${(all.total - all.empty).toLocaleString('es-ES')} de ${all.total.toLocaleString('es-ES')}`], [both('Por decidir', 'To decide'), all.offers + all.doubts + all.stale || undefined]]),
+      ].filter((block): block is PreviewBlock => !!block),
+    };
+  }
   if (kind === 'project') {
     const project = await db.projects.get(id);
     if (!project) return null;

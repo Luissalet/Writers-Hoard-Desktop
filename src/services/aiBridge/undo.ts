@@ -83,6 +83,10 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
 
   if(entry.tool==='wh_writing_manuscript_set'&&typeof entry.projectId==='string'&&entry.before&&typeof entry.before==='object'&&'__manuscript' in entry.before){await undoManuscript(entry.projectId,(entry.before as {__manuscript:ManuscriptReceipt}).__manuscript);return{undone:true,kind:'update',entityId:String(entry.entityId??''),what:'manuscript change'};}
   if(typeof entry.projectId==='string'&&entry.before&&typeof entry.before==='object'&&typeof (entry.before as Record<string,unknown>).__bannerReceipt==='string'){await undoBannerChange({projectId:entry.projectId,eraId:typeof entry.eraId==='string'?entry.eraId:undefined},String((entry.before as Record<string,unknown>).__bannerReceipt));return{undone:true,kind:'update',entityId:String(entry.entityId??''),what:'banner change'};}
+  if (entry.table === 'translations' && entry.before && typeof entry.before === 'object') {
+    const { undoTranslationAudit } = await import('@/services/translation/bridge');
+    if (await undoTranslationAudit(entry.before as Record<string, unknown>)) return { undone: true, kind: 'update', entityId: String(entry.entityId ?? ''), what: 'translation change' };
+  }
   const kind = String(entry.kind ?? '');
   const entityId = typeof entry.entityId === 'string' ? entry.entityId : '';
   if (entry.tool === 'wh_wiki_host_publish' || entry.tool === 'wh_wiki_host_withdraw' ||

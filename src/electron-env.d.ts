@@ -403,6 +403,7 @@ export interface ElectronAPI {
   exporter: {
     scriptToPdf: (html: string, suggestedName: string) => Promise<SaveResult>;
     writeBetaPackage: (html: string, suggestedName: string) => Promise<SaveResult>;
+    writeEdition?: (bytes: Uint8Array, suggestedName: string) => Promise<SaveResult>;
   };
 
   /**

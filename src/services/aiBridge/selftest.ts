@@ -98,7 +98,7 @@ const ALL_ENGINES = [
   'writings', 'codex', 'timeline', 'outline', 'notes', 'diary', 'seeds',
   'relationships', 'character-arc', 'biography', 'dialog-scene', 'board',
   'gallery', 'maps', 'storyboard', 'video-planner', 'scrapper', 'annotations',
-  'pov-audit', 'writing-stats', 'worldgen', 'real-atlas', 'inquiry', 'beta-reading',
+  'pov-audit', 'writing-stats', 'worldgen', 'real-atlas', 'inquiry', 'beta-reading', 'translation',
 ];
 
 async function createScratchProject(engines: readonly string[] = ALL_ENGINES): Promise<string> {
