@@ -22,6 +22,7 @@ import { WIKI_PROFILE_TOOLS } from '@/services/wikiProfiles/bridgeManifest';
 import { CODEX_REVEAL_TOOLS } from '@/engines/codex/revealBridgeManifest';
 import { ENTITY_DETECTION_TOOLS } from '@/services/entityDetection/bridgeManifest';
 import { PARALLEL_DRAFT_TOOLS } from '@/engines/writings/parallelDraftManifest';
+import { CUTS_TOOLS } from '@/services/cuts/bridgeManifest';
 import { CODEX_OPTION_LIST_TOOLS } from '@/engines/codex/optionListBridgeManifest';
 // ============================================================================
 // AI bridge — tool manifest (pure data, no DOM, no Dexie)
@@ -1622,6 +1623,7 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...RELATION_TREE_ACTION_TOOLS,
   ...ENTITY_DETECTION_TOOLS,
   ...PARALLEL_DRAFT_TOOLS,
+  ...grouped('writing', inEngine('writings', CUTS_TOOLS)),
   ...grouped('visual', inEngine('gallery', GALLERY_TOOLS)),
   ...grouped('visual', inEngine('image-studio', IMAGE_STUDIO_TOOLS)),
   ...grouped('visual', inEngine('maps', inEra(MAP_TOOLS))),

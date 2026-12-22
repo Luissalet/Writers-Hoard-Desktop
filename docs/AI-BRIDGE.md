@@ -77,7 +77,7 @@ Las condiciones de `wh_table_query` añaden `notContains`, `startsWith`, `endsWi
 
 Actualización1095: el catálogo de código contiene931herramientas. `wh_local_tool_document_query` consulta los documentos efectivos de un proyecto/era por campos y referencias declarados por su herramienta; comparte el evaluador del SDK y distingue tipos, valores ausentes y coincidencias dentro de arrays. No indexa campos no declarados. Una versión compilada sin índice no reutiliza el de una versión anterior; guardar con ella retira el descriptor portable. Si sólo falta el código fuente, el último descriptor guardado continúa disponible. Las herramientas existentes de estado/Deshacer/Rehacer y fichas conservan sus contratos. Véanse [SDK local](local-tool-sdk.md) y evidencias y límites. Los recuentos históricos de abajo describen sus entregas respectivas.
 
-El catálogo actual tiene 1143 herramientas `wh_*` (las cuenta `testAiBridgeContracts` en `tests/ai-bridge.ts`); las cifras que aparecen en los apartados de cada entrega son las de su momento.
+El catálogo actual tiene 1178 herramientas `wh_*` (las cuenta `testAiBridgeContracts` en `tests/ai-bridge.ts`); las cifras que aparecen en los apartados de cada entrega son las de su momento.
 
 Writers Hoard expone un puerto en `127.0.0.1` para que un modelo de IA que
 corre fuera de la app (Odysseus, Claude Desktop, OpenCode, Cowork…) pueda
@@ -3163,3 +3163,19 @@ Hechos fijados: `{"id":"p1","kind":"realm-exists","polity":"realm:2","year":740}
 ```json
 {"worldId":"w1","seed":"cronica","centuries":8,"aggression":0.6,"endYear":1200,"pins":[{"id":"p2","kind":"city-falls","place":"s:17","year":812}]}
 ```
+
+## El cajón y los borradores de una escena
+
+Detalle y límites en [CUTS.md](CUTS.md). Todas llevan `projectId`.
+
+- `wh_cuts_list` (lectura): lo que se ha quitado de los capítulos. `q` busca por palabras y, si responde el codificador de la familia, por sentido.
+  Filtros: `writingId`, `person`, `place`, `tone`, `manner`, `kind`, `by` (`author`, `agent`), `starred`, `returned`, `since`, `until`, `limit`.
+- `wh_cuts_get` (lectura, `id`): el pasaje entero, con lo de antes, lo de después y lo que ocupó su sitio.
+- `wh_cuts_update` (escritura, `wh_undo`): `star`, `note`, `drop`.
+- `wh_cuts_bring_back` (escritura): devuelve el pasaje a su capítulo, o a otro (`writingId`, `near`), en un borrador paralelo.
+- `wh_cuts_begin` (escritura, `wh_undo`): una idea nueva con los pasajes de `ids`.
+- `wh_cuts_collect` (escritura): reúne lo quitado antes de que existiera el cajón, desde el historial, las versiones y los capítulos borrados. Sin `confirm` solo dice cuánto hay.
+- `wh_scene_drafts` (lectura): los borradores de una escena en los que cambió algo que importa.
+- `wh_scene_draft_get` (lectura): la escena en un borrador; con `against`, los cambios entre dos, cada uno con su id.
+- `wh_sentence_history` (lectura): las redacciones anteriores de una frase, con fecha.
+- `wh_scene_mix` (escritura): el arranque de un borrador con el final de otro (`from`) o cambio a cambio (`keep`), en un borrador paralelo.

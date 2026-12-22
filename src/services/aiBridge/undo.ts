@@ -223,6 +223,12 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     return { undone: true, kind, entityId, entityIds: listed, what: summary };
   }
 
+  if (entry.tool === 'wh_cuts_update' && entry.before && typeof entry.before === 'object') {
+    const { undoCutChange } = await import('@/services/cuts/bridge');
+    if (!await undoCutChange(entry.before as Record<string, unknown>)) throw new BridgeError('cannot-undo', 'That entry does not say how the passage was.');
+    return { undone: true, kind, entityId, what: summary };
+  }
+
   if (['wh_parallel_draft_create', 'wh_parallel_draft_save', 'wh_parallel_draft_history_restore'].includes(String(entry.tool)) && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object') {
     const { undoParallelDraftChange } = await import('@/engines/writings/parallelDraftUndo');
     const id = await undoParallelDraftChange(entry.projectId, typeof entry.eraId === 'string' ? entry.eraId : undefined, entry.before as Record<string, unknown>);

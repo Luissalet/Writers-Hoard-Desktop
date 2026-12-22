@@ -387,6 +387,15 @@ Para jugar con el autor o probar una situación de su mundo: `wh_play_openings` 
 
 Cómo se guardan y se comparten las tablas, los mapas, las hojas finitas, el sonido y el texto rico de las herramientas propias está en [docs/LOCAL-TOOLS-INTERNALS.md](docs/LOCAL-TOOLS-INTERNALS.md). Para escribir una herramienta nueva, [docs/local-tool-sdk.md](docs/local-tool-sdk.md).
 
+## El cajón: lo que se quita de los capítulos
+
+Todo lo que se corta de un capítulo queda guardado sin pedirlo, con su sitio, su fecha, quién lo quitó y lo que tenía alrededor. En **Escritos → Cajón** se hojea por personaje, lugar, tono, forma o capítulo, se busca, se marca y se anota; un pasaje vuelve al capítulo en un borrador paralelo o empieza una idea nueva. **Buscar en lo de antes** recorre el historial y las versiones que Writer ya guardaba.
+
+- Leer: `wh_cuts_list`, `wh_cuts_get`, `wh_scene_drafts`, `wh_scene_draft_get`, `wh_sentence_history`.
+- Escribir: `wh_cuts_update` y `wh_cuts_begin` (se deshacen), `wh_cuts_bring_back` y `wh_scene_mix` (dejan un borrador paralelo; el capítulo no cambia), `wh_cuts_collect` (sin `confirm` solo cuenta).
+- Los borradores de una escena, su comparación, la mezcla de dos y la historia de una frase se usan por ahora desde estas herramientas; no tienen pantalla.
+- Cómo funciona y pruebas: [docs/CUTS.md](docs/CUTS.md).
+
 ## Skills for the agents that connect
 
 This app carries procedures from the skill library of the family's workspace for the agents that connect to it: writer: `manuscript-continuity-edit`, `writing-plans`, `notes-from-templates`; borges: `read-later-digest`, `deep-research`, `web-to-clean-markdown`, `notes-from-templates`; gutenberg: `hallmark-page-design`, `web-accessibility-design`, `docs-release-review`; scheherazade: `manuscript-continuity-edit`, `game-design-document`. They are named in what an agent reads on connecting, read with `skills_list` and `skill_read`, searched and assigned with `skills_library` and `skills_assign`, and offered as prompts. The person chooses them on the skills page (`/api/agent/skills/page`) or in the hub's Skills tab; the `skills` block of `faustus-plugin.json` holds what the app asks for by default. Over MCP stdio the adapter (`electron/aibridge/skills.ts`, used by `mcpStdio.ts`, also for `--publishing-module` and the story/core connections) reads the copy the hub keeps in `<data>/skills/` (`WH_SKILLS_DIR`, which the manifests set to `{DATA_DIR}/skills`; without it `backups/skills` beside the token folder), adds `skills_list` and `skill_read` to the tools, names the skills at the end of the instructions and offers them as `skill-<slug>` prompts; with no copy or `HOARD_SKILLS=0` nothing changes. The manifests launch the adapter built in this repository (`node electron/build.mjs`), not the one inside the installed app.

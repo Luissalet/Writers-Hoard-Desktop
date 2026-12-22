@@ -20,6 +20,7 @@ import { WIKI_PROFILE_HANDLERS } from '@/services/wikiProfiles/bridge';
 import { CODEX_REVEAL_HANDLERS } from '@/engines/codex/revealBridge';
 import { ENTITY_DETECTION_HANDLERS } from '@/services/entityDetection/bridge';
 import { PARALLEL_DRAFT_HANDLERS } from '@/engines/writings/parallelDraftBridge';
+import { CUTS_HANDLERS } from '@/services/cuts/bridge';
 import { CODEX_OPTION_LIST_HANDLERS } from '@/engines/codex/optionListBridge';
 // ============================================================================
 // AI bridge — name → handler table
@@ -430,6 +431,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...WORLD_GRAPH_QUERY_HANDLERS,
   ...ENTITY_DETECTION_HANDLERS,
   ...PARALLEL_DRAFT_HANDLERS,
+  ...CUTS_HANDLERS,
   ...FICTION_HANDLERS,
   ...PUBLISHING_HANDLERS,
   ...DOCUMENT_HANDLERS,

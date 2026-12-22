@@ -22,6 +22,10 @@ const WORDS: Record<string, readonly [string, string]> = {
   wh_create_beat: ['Punto nuevo del esquema', 'New beat in the outline'],
   wh_create_diary_entry: ['Página de diario', 'Diary entry'],
   wh_add_biography_fact: ['Hecho de una vida', 'Fact of a life'],
+  wh_cuts_update: ['Marca o nota en el cajón', 'Mark or note in the drawer'],
+  wh_cuts_bring_back: ['Vuelve algo que se quitó', 'Something cut comes back'],
+  wh_cuts_begin: ['Idea nueva con lo que se quitó', 'New idea from what was cut'],
+  wh_scene_mix: ['Mezcla de dos borradores de una escena', 'Two drafts of a scene mixed'],
 };
 const NOTES: Record<string, readonly [string, string]> = { idea: ['Idea', 'Idea'], quote: ['Cita', 'Quote'], word: ['Palabra', 'Word'] };
 
