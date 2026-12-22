@@ -14,6 +14,7 @@ const suites = [
   ['drift-logic.ts', 'runDriftLogicTests'],
   ['reading-logic.ts', 'runReadingLogicTests'],
   ['traits-logic.ts', 'runTraitsLogicTests'],
+  ['things-logic.ts', 'runThingsLogicTests'],
 ];
 
 await fs.mkdir(cacheDirectory, { recursive: true });

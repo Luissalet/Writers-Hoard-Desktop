@@ -36,10 +36,10 @@ Without writingId it is how the story starts: a field of the card. part: ${TRAIT
   },
   {
     name: 'wh_trait_findings',
-    description: `What the manuscript says about the characters that their cards do not: a haircut, a lost finger, a birthday, a new scar, eyes of another colour.
+    description: `What the manuscript says about the characters, places and objects that their cards do not: a haircut, a lost finger, a birthday, a new scar, a lighthouse that burned down, a ship that sank.
 Found by reading the text, without a model; with model: true and a writingId, the model of the app also reads that chapter for what the rules miss (by: model). kind: changed (something happened to them), missing (the card says nothing of it), differs (the card says another thing, in known). Settle each with wh_trait_finding_decide.`,
     writes: false,
-    schema: { type: 'object', properties: { projectId: PROJECT_ID, eraId: ERA, entryId: s('Only this character.'), writingId: s('Only this chapter.'), model: b('Also ask the model of the app, for one chapter.'), dismissed: b('Also the ones the author said no to.') }, additionalProperties: false },
+    schema: { type: 'object', properties: { projectId: PROJECT_ID, eraId: ERA, entryId: s('Only this card.'), writingId: s('Only this chapter.'), model: b('Also ask the model of the app, for one chapter.'), dismissed: b('Also the ones the author said no to.') }, additionalProperties: false },
   },
   {
     name: 'wh_trait_finding_decide',

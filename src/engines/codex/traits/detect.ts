@@ -64,7 +64,7 @@ for (const group of ['verde green esmeralda', 'azul blue celeste turquesa zarco'
   const [first, ...rest] = group.split(' ');
   for (const word of [first, ...rest]) COLOR[word] = first;
 }
-const COLORS = Object.keys(COLOR).map(word => word.endsWith('o') ? `${word.slice(0, -1)}[oa]s?` : `${word}(?:e?s)?`).join('|');
+export const COLORS = Object.keys(COLOR).map(word => word.endsWith('o') ? `${word.slice(0, -1)}[oa]s?` : `${word}(?:e?s)?`).join('|');
 const colorOf = (word: string): string | undefined => { const folded = fold(word); return COLOR[folded] ?? COLOR[folded.replace(/e?s$/, '')] ?? COLOR[folded.replace(/as?$/, 'o')] ?? COLOR[folded.replace(/s$/, '')]; };
 const colorsIn = (text: string) => new Set((fold(text).match(/\p{L}+/gu) ?? []).map(colorOf).filter((color): color is string => !!color));
 const trim = (text: string) => text.replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ');
@@ -194,12 +194,12 @@ const RULES: Rule[] = [
   { re: new RegExp(`\\b(his|her|my|your|with|the)\\s+(?:(?:big|wide|pale|dark|light|bright)\\s+)?(${COLORS})\\s+(eyes|hair)\\b`, 'u'), read: (m) => ({ part: 'look', es: m[3] === 'eyes' ? 'Ojos' : 'Pelo', en: m[3] === 'eyes' ? 'Eyes' : 'Hair', value: m[2], kind: 'missing', person: PRONOUN[m[1]] ?? 3, gender: m[1] === 'her' ? 'feminine' : m[1] === 'his' ? 'masculine' : undefined }) },
 ];
 
-const UNREAL = /\b(?:son(?:o|aba|ando)|imagin\p{L}*|como si|ojala|quiza|quizas|tal vez|acaso|si\s+(?:se|le|me|te)\s+\p{L}+(?:ara|iera|ase|iese)|habria|podria|deberia|dreamt|dreamed|imagin\p{L}*|as if|maybe|perhaps|would have)\b/u;
-const DENIED = /\b(?:no|nunca|jamas|ni|sin|casi|tampoco|never|not|almost|without|nor)(?:\s+(?:se|le|me|te|lo|la|los|las|habia|ha|had|has|his|her))*\s*$/u;
-const BEFORE = /\b(?:de (?:nin[oa]|pequen[oa]|joven|chic[oa])|cuando era|en su juventud|en su infancia|(?:hacia|desde hacia|hace) (?:\p{L}+ )?anos|anos (?:atras|antes)|desde siempre|as a (?:child|boy|girl)|years (?:ago|before|earlier)|when (?:he|she) was)\b/u;
+export const UNREAL = /\b(?:son(?:o|aba|ando)|imagin\p{L}*|como si|ojala|quiza|quizas|tal vez|acaso|si\s+(?:se|le|me|te)\s+\p{L}+(?:ara|iera|ase|iese)|habria|podria|deberia|dreamt|dreamed|imagin\p{L}*|as if|maybe|perhaps|would have)\b/u;
+export const DENIED = /\b(?:no|nunca|jamas|nadie|ni|sin|casi|tampoco|never|not|nobody|almost|without|nor)(?:\s+(?:se|le|me|te|lo|la|los|las|habia|ha|had|has|his|her))*\s*$/u;
+export const BEFORE = /\b(?:de (?:nin[oa]|pequen[oa]|joven|chic[oa])|cuando era|en su juventud|en su infancia|(?:hacia|desde hacia|hace) (?:\p{L}+ )?anos|anos (?:atras|antes)|desde siempre|as a (?:child|boy|girl)|years (?:ago|before|earlier)|when (?:he|she) was)\b/u;
 
 /** Words that say something, cut to their stem: enough to see that two descriptions talk of the same. */
-const stems = (text: string) => new Set((fold(text).match(/\p{L}{3,}|\d+/gu) ?? []).filter(word => !/^(?:con|los|las|una|unos|unas|del|por|que|sus|muy|mas|the|and|his|her|with|ano|anos|years?|old)$/.test(word)).map(word => /^\d/.test(word) ? word : word.replace(/(?:os|as|es|o|a|e|s)$/, '').slice(0, 6)));
+export const stems = (text: string) => new Set((fold(text).match(/\p{L}{3,}|\d+/gu) ?? []).filter(word => !/^(?:con|los|las|una|unos|unas|del|por|que|sus|muy|mas|the|and|his|her|with|ano|anos|years?|old)$/.test(word)).map(word => /^\d/.test(word) ? word : word.replace(/(?:os|as|es|o|a|e|s)$/, '').slice(0, 6)));
 
 /** What a finding is called: the part, the trait and what it says, in any order of words. */
 export const findingKey = (part: TraitPart, trait: string, value: string) => `${part}:${fold(trait)}:${[...stems(value)].sort().join('-') || 'none'}`;

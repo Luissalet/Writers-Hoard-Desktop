@@ -3033,7 +3033,7 @@ Las que escriben se deshacen con su recibo.
 - `wh_trait_set`: `entryId`, `trait` y `value`. Sin `writingId` cambia cómo empieza (el campo de la ficha); con él, vale desde ese capítulo.
   Un `value` vacío dice que ya no lo tiene. `part` hace falta si el nombre del rasgo no la deja clara; `quote` guarda la frase que lo cuenta.
 - `wh_trait_remove`: `entryId` y `changeId`.
-- `wh_trait_findings` (lectura): lo que el texto dice y la ficha no recoge, con `quote`, `writingId`, `paragraph` y `known` (lo que pone la ficha).
+- `wh_trait_findings` (lectura): lo que el texto dice de un personaje, un lugar o un objeto y su ficha no recoge, con `quote`, `writingId`, `paragraph` y `known` (lo que pone la ficha).
   `entryId` o `writingId` lo limitan; `dismissed: true` trae también lo descartado. Con `writingId` y `model: true` lee además ese capítulo el
   modelo de la app, que ve lo que las reglas no: sus filas llevan `by: "model"` y solo se admiten si la frase está en el párrafo que dicen.
 - `wh_trait_finding_decide`: `findingId` y `keep`; `value` si se quiere con otras palabras.

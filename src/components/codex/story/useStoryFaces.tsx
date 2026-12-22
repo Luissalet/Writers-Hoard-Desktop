@@ -14,7 +14,7 @@ export function useStoryFaces(projectId: string, entry: CodexEntry | null | unde
   const { locale } = useTranslation();
   const has = !!entry && ['character', 'location', 'item'].includes(entry.type);
   const context = useTraitContext({ projectId, eraId });
-  const findings = useFindings({ projectId, eraId }, { entryId: entry?.type === 'character' ? entry.id : '-' }, entry?.updatedAt);
+  const findings = useFindings({ projectId, eraId }, { entryId: has ? entry.id : '-' }, entry?.updatedAt);
   const world = useWorld(has && !eraId ? `hoard://writer/${codexKind(entry)}/${encodeURIComponent(entry.id)}` : null, entry?.updatedAt);
   if (!has || !context) return [];
   return [

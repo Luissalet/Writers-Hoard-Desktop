@@ -139,6 +139,9 @@ export function runTraitsLogicTests(): string[] {
     const cardAt = (id: string) => traitsAt(CARDS[id as keyof typeof CARDS], null, { moments: MOMENTS });
     const found = checkRows(rows, { writingId: 'c4', paragraphs, characters: CAST, cardAt });
     assert.deepEqual(found.map(row => [row.characterId, row.trait, row.value, row.paragraph, row.quote, row.by]), [['nerea', 'Dedos', 'le faltan dos', 0, 'con dos dedos menos', 'model']]);
+    const things = [{ id: 'faro', kind: 'place' as const, name: 'Faro de Punta Negra', aliases: [] }], place = readChapter({ writingId: 'c4', chapter: 4, title: '', text: 'Del faro solo salía humo.' }, CAST);
+    const smoke = { id: 'faro', part: 'look', trait: 'estado', value: 'quemado', p: 0, quote: 'solo salía humo' };
+    assert.deepEqual(checkRows([smoke, { ...smoke, part: 'temper' }], { writingId: 'c4', paragraphs: place, characters: CAST, things, cardAt: () => [] }).map(row => [row.characterId, row.trait, row.value]), [['faro', 'Estado', 'quemado']]);
     assert.deepEqual(checkRows('nothing', { writingId: 'c4', paragraphs, characters: CAST, cardAt }), []);
   });
   return passed;

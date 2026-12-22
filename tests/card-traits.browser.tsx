@@ -193,5 +193,20 @@ export async function testCardTraits(): Promise<void> {
   const withBeard = await card('teo');
   await updateCodexEntry('teo', { fields: { ...withBeard.fields, physicalDescription: 'Bajo y lampiño.' } }); await rememberOwnResults({ projectId: P }, withBeard, await card('teo'));
   equal((await card('teo')).traits?.portrait?.used.look?.Barba, 'de una semana', 'and remembers what it showed when the card is rewritten');
+
+  // A place: it burns, it is rebuilt, and remembering the fire later is not news
+  await db.codexEntries.put({ ...(await card('teo')), id: 'faro', type: 'location', title: 'Faro de Punta Negra', fields: { notable: 'Torre blanca' }, traits: undefined, avatar: undefined });
+  await db.writings.update('t2', { content: `${TEXTS[1]}<p>El Faro de Punta Negra había ardido aquella noche.</p>` });
+  const burned = (await run('wh_trait_findings', { entryId: 'faro' })).findings as typeof found;
+  equal(burned.map(row => [row.trait, row.value, row.writingId]), [['Estado', 'quemado', 't2']], 'the lighthouse burned down');
+  await run('wh_trait_finding_decide', { findingId: burned[0].id, keep: true });
+  await db.writings.update('t4', { content: `${TEXTS[3]}<p>Habían reconstruido el Faro de Punta Negra.</p>` });
+  const rebuilt = (await run('wh_trait_findings', { entryId: 'faro' })).findings as typeof found;
+  equal(rebuilt.map(row => [row.value, row.writingId]), [['reconstruido', 't4']], 'and was rebuilt');
+  await run('wh_trait_finding_decide', { findingId: rebuilt[0].id, keep: true });
+  await db.writings.update('t5', { content: `${TEXTS[4]}<p>Nadie hablaba ya de la noche en que el Faro de Punta Negra había ardido.</p>` });
+  equal((await run('wh_trait_findings', { entryId: 'faro' })).findings, [], 'a memory of the fire is not another fire');
+  forgetTraitContexts();
+  equal((await familyThings({ kinds: ['place'], id: 'faro' }))[0].traits?.stages.slice(1).map(stage => [stage.at, stage.set.look]), [['t2', { Estado: 'quemado' }], ['t4', { Estado: 'reconstruido' }]], 'the other apps read it by moments');
   await act(async () => { root.unmount(); }); host.remove(); setWorldTransport(null); setWorldPictures(null);
 }

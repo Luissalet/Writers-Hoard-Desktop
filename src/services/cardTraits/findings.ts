@@ -1,10 +1,13 @@
-// What the manuscript says of the characters that their cards do not, over the whole book.
+// What the manuscript says of the characters, the places and the objects that their cards do not, over the whole book.
 import { db } from '@/db';
 import { notifyDataChanged } from '@/engines/_shared/dataChanged';
 import { covered, findTraitChanges, type TraitFinding } from '@/engines/codex/traits/detect';
+import { fold } from '@/engines/codex/traits/lexicon';
 import { cardLanguage, traitsAt } from '@/engines/codex/traits/model';
+import { findThingChanges, type StoryThing } from '@/engines/codex/traits/things';
 import { nameIndex, readChapter, type ReadParagraph } from '@/engines/writings/voice/dialogue';
 import { contentStamp } from '@/services/aiBridge/undoStamp';
+import { readAliases } from '@/services/codexReference/aliases';
 import { voiceCharacters, voiceSource } from '@/services/voice/report';
 import { listEraRows } from '@/services/worldEras/store';
 import type { CodexEntry, Writing } from '@/types';
@@ -28,7 +31,8 @@ async function readBook(scope: TraitScope, options: { writingId?: string }) {
   ]);
   const context = await traitContextFrom(writings, scope);
   const characters = voiceCharacters(codex), cards = new Map(codex.map(entry => [entry.id, entry]));
-  const cast = contentStamp(characters);
+  const things = codex.filter(entry => entry.type === 'location' || entry.type === 'item').map((entry): StoryThing => ({ id: entry.id, kind: entry.type === 'location' ? 'place' : 'object', name: entry.title, aliases: readAliases(entry.fields ?? {}) }));
+  const cast = contentStamp([characters, things]);
   const sources = writings.filter(row => row.status !== 'idea').map(row => voiceSource(row, project?.readingCast?.narratorId));
   const order = new Map(context.moments.map(row => [row.writingId, row.order]));
   sources.sort((a, b) => (order.get(a.writingId) ?? 1e9) - (order.get(b.writingId) ?? 1e9));
@@ -50,29 +54,37 @@ async function readBook(scope: TraitScope, options: { writingId?: string }) {
     if (!rows) { const entry = cards.get(id); rows = entry ? traitsAt(entry, point, context) : []; known.set(key, rows); }
     return rows;
   };
-  return { chapters, characters, cards, context, cardAt };
+  return { chapters, characters, things, cards, context, cardAt, order };
 }
 
 export async function traitFindings(scope: TraitScope, options: { entryId?: string; writingId?: string } = {}): Promise<FindingsReport> {
-  const { chapters, characters, cards, context, cardAt } = await readBook(scope, options);
-  const byRule = findTraitChanges({ chapters, characters, languageOf: id => cards.has(id) ? cardLanguage(cards.get(id)!) : 'es', cardAt });
+  const { chapters, characters, things, cards, context, cardAt, order } = await readBook(scope, options);
+  const languageOf = (id: string) => cards.has(id) ? cardLanguage(cards.get(id)!) : 'es', wanted = options.entryId ? cards.get(options.entryId)?.type ?? null : undefined;
+  const byRule = [
+    ...(wanted === undefined || wanted === 'character' ? findTraitChanges({ chapters, characters, languageOf, cardAt }) : []),
+    ...(wanted === undefined || wanted === 'location' || wanted === 'item' ? findThingChanges({ chapters, things, languageOf, cardAt }) : []),
+  ];
   const seen = new Set(byRule.map(row => row.id)), said = new Set(byRule.map(row => `${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`));
   const byModel = chapters.flatMap(chapter => told.get(chapter.writingId)?.key === chapter.key ? told.get(chapter.writingId)!.rows : [])
     .filter(row => !seen.has(row.id) && !said.has(`${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`) && !covered(cardAt(row.characterId, row), { part: row.part, es: row.trait, en: row.trait, value: row.value }).covered);
-  const all = [...byRule, ...byModel].filter(row => !options.entryId || row.characterId === options.entryId);
+  // «Había ardido», told again chapters after the card took it: a memory, not news.
+  const recalled = (row: TraitFinding) => /\b(?:habia|habian|had)\b/.test(fold(row.quote)) && (cards.get(row.characterId)?.traits?.changes ?? []).some(change => change.part === row.part && fold(change.trait) === fold(row.trait) && (order.get(change.writingId) ?? 1e9) <= (order.get(row.writingId) ?? 0)
+    && (change.value && row.value ? covered([change], { part: row.part, es: row.trait, en: row.trait, value: row.value }).covered : !change.value && !row.value));
+  const all = [...byRule, ...byModel].filter(row => (!options.entryId || row.characterId === options.entryId) && !recalled(row))
+    .sort((a, b) => (order.get(a.writingId) ?? 1e9) - (order.get(b.writingId) ?? 1e9) || a.paragraph - b.paragraph || a.column - b.column);
   const no = (row: TraitFinding) => row.key in (cards.get(row.characterId)?.traits?.dismissed ?? {});
   return {
     findings: all.filter(row => !no(row)), dismissed: all.filter(no),
-    chapters: Object.fromEntries(context.moments.map(row => [row.writingId, { chapter: row.chapter, title: row.title }])), names: Object.fromEntries(characters.map(row => [row.id, row.name])),
+    chapters: Object.fromEntries(context.moments.map(row => [row.writingId, { chapter: row.chapter, title: row.title }])), names: Object.fromEntries([...characters, ...things].map(row => [row.id, row.name])),
   };
 }
 
 /** The model reads one chapter for what the rules miss. What it proposes joins the rest until the text or the cast change. */
 export async function askTraits(scope: TraitScope, writingId: string): Promise<number> {
-  const { chapters, characters, cardAt } = await readBook(scope, { writingId }), chapter = chapters[0];
+  const { chapters, characters, things, cardAt } = await readBook(scope, { writingId }), chapter = chapters[0];
   if (!chapter) return 0;
   const { askChapter } = await import('./modelPass');
-  const rows = await askChapter({ writingId, paragraphs: chapter.paragraphs, characters, cardAt: id => cardAt(id, { writingId }) });
+  const rows = await askChapter({ writingId, paragraphs: chapter.paragraphs, characters, things, cardAt: id => cardAt(id, { writingId }) });
   told.set(writingId, { key: chapter.key, rows });
   notifyDataChanged({ source: 'other', projectId: scope.projectId, table: 'codexEntries' });
   return (await traitFindings(scope, { writingId })).findings.filter(row => row.by === 'model').length;

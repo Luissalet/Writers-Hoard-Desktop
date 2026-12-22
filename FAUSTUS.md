@@ -149,7 +149,8 @@ Herramientas: `wh_reading_script`, `wh_reading_set_speaker`, `wh_reading_cast`, 
 La ficha del Codex tiene dos caras más. «En la historia» enseña los rasgos por partes (aspecto, ropa, edad, voz, carácter, papel…)
 en el capítulo que se elija, y cuándo cambia cada uno. Un cambio vale desde su capítulo, o desde su párrafo; antes sigue lo anterior.
 
-- Lo que el texto dice y la ficha no recoge sale con su frase («en la ceja izquierda tenía ahora una cicatriz»): se pone en la ficha o se descarta.
+- Lo que el texto dice y la ficha no recoge sale con su frase («en la ceja izquierda tenía ahora una cicatriz», «el faro había ardido»), también en
+  lugares y objetos: se pone en la ficha o se descarta.
   También en Continuidad, pestaña «Rasgos», para todo el libro; ahí «Leerlo con el modelo» repasa un capítulo en busca de lo que las reglas no ven.
 - «En las demás apps» reúne lo que existe de esa ficha: el retrato y la voz de lectura de aquí, y lo que han hecho las demás apps. Cada cosa dice de
   qué momento es, si vale y, si no, qué rasgo ha cambiado y desde cuándo. Se rehace una o todas; lo nuevo llega al lado y se elige con cuál quedarse.

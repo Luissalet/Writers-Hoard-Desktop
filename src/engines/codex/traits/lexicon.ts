@@ -15,7 +15,7 @@ const FIELD_PARTS: Array<[TraitPart, RegExp]> = [
 const PLACE_PARTS: Array<[TraitPart, RegExp]> = [
   ['mood', /^(climate|clima|mood|ambiente|atmosphere|atmosfera|population|poblacion|inhabitants|habitantes|olor|smell|sonido|sound)/],
   ['layout', /^(region|geography|geografia|layout|distribucion|plano|territory|territorio|size|tamano|superficie)/],
-  ['look', /^(notable|rasgos|appearance|aspect|look|descripcion|architecture|arquitectura|material|color)/],
+  ['look', /^(estado$|state$|condition|condicion|notable|rasgos|appearance|aspect|look|descripcion|architecture|arquitectura|material|color)/],
 ];
 const ITEM_PARTS: Array<[TraitPart, RegExp]> = [
   ['look', /^(type|tipo|material|appearance|aspect|look|color|size|tamano|peso|weight|forma|estado|condition|propert|propiedad)/],
