@@ -36,11 +36,12 @@ export function actorFile(setup: Setup, roleId: string): string {
   const memories = role.memory.map(({ text, how, by, where }) => `${where ? `(${where}) ` : ''}${text.trim()}${how === 'told' && by ? ` [${HOW.told[lang]} ${by}]` : how === 'said' ? ` [${HOW.said[lang]}]` : ''}`);
   const company = setup.roles.filter(({ id }) => id !== roleId).map((other) => `${other.name}. ${dot(role.regards[other.id] ?? '')}`.trim());
   const samples = role.speech.samples.map((line) => `— ${line}`).join('\n');
+  const talk = (role.speech.exchange ?? []).map(({ by, text }) => `${by === undefined ? lang === 'es' ? 'Tú' : 'You' : by || (lang === 'es' ? 'Otra persona' : 'Somebody')}: «${text}»`).join('\n');
   const corrected = (role.speech.corrected ?? []).slice(-6).map(({ from, to }) => lang === 'es' ? `- Así no: «${from}». Así: «${to}».` : `- Not like this: “${from}”. Like this: “${to}”.`).join('\n');
   if (lang === 'es') return join(
     `Eres ${role.name}. No actúas ni cuentas una historia: estás ahí, ahora, y no sabes cómo acaba esto.`,
     part('QUIÉN ERES', role.self),
-    part('CÓMO HABLAS', join(speechNotes(role, lang), samples && `Cosas que has dicho otros días:\n${samples}`, corrected)),
+    part('CÓMO HABLAS', join(speechNotes(role, lang), samples && `Cosas que has dicho otros días:\n${samples}`, talk && `Un rato tuyo de otro día, tal como fue:\n${talk}`, (samples || talk) && 'Así hablas y así contestas. Esas frases ya están dichas: no las repitas.', corrected)),
     part('LO QUE HAS VIVIDO', memories.length ? `Es todo lo que sabes. Lo que no esté aquí ni lo veas ahora, no lo sabes; si alguien lo da por sabido, te extraña.\n${list(memories)}` : ''),
     part('QUIÉN HAY', list(company)),
     part('DÓNDE ESTÁS', `${dot(setup.place)}${setup.things.length ? ` Hay: ${setup.things.join(', ')}.` : ''}`),
@@ -66,7 +67,7 @@ ${L.says}: lo que dices, palabra por palabra, sin acotaciones. Si te callas, «$
   return join(
     `You are ${role.name}. You are not acting or telling a story: you are there, now, and you do not know how this ends.`,
     part('WHO YOU ARE', role.self),
-    part('HOW YOU SPEAK', join(speechNotes(role, lang), samples && `Things you have said on other days:\n${samples}`, corrected)),
+    part('HOW YOU SPEAK', join(speechNotes(role, lang), samples && `Things you have said on other days:\n${samples}`, talk && `A moment of yours from another day, just as it was:\n${talk}`, (samples || talk) && 'That is how you talk and how you answer. Those lines have been said: do not say them again.', corrected)),
     part('WHAT YOU HAVE LIVED', memories.length ? `This is all you know. What is not here and you do not see now, you do not know; if somebody takes it for granted, it puzzles you.\n${list(memories)}` : ''),
     part('WHO IS HERE', list(company)),
     part('WHERE YOU ARE', `${dot(setup.place)}${setup.things.length ? ` There is: ${setup.things.join(', ')}.` : ''}`),

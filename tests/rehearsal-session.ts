@@ -17,9 +17,9 @@ import type { Beat, Setup } from '../src/engines/writings/rehearsal/types';
 import { deed } from '../src/engines/writings/rehearsal/wall';
 import { SCENES, type Scene } from './fixtures/rehearsalScenes';
 
-export interface SessionOptions { url: string; model: string; out: string; scenes?: string[]; takes: number; turns?: number; pages: boolean; baseline: boolean; /** Ways of each turn tried at once, and whether an ear chooses between them. */ drafts?: number; pick?: boolean; /** Ways of working to hold against each other. */ variants?: string[]; ask?: Ask }
+export interface SessionOptions { url: string; model: string; out: string; scenes?: string[]; takes: number; turns?: number; pages: boolean; baseline: boolean; /** Ways of each turn tried at once, and whether an ear chooses between them. */ drafts?: number; pick?: boolean; /** Leave out the talk from the book. */ mute?: boolean; /** Ways of working to hold against each other. */ variants?: string[]; ask?: Ask }
 
-export const VARIANTS: Record<string, { drafts: number; pick: boolean }> = { one: { drafts: 1, pick: false }, few: { drafts: 2, pick: false }, ear: { drafts: 2, pick: true }, many: { drafts: 3, pick: true } };
+export const VARIANTS: Record<string, { drafts: number; pick: boolean; mute?: boolean }> = { mute: { drafts: 2, pick: true, mute: true }, one: { drafts: 1, pick: false }, few: { drafts: 2, pick: false }, ear: { drafts: 2, pick: true }, many: { drafts: 3, pick: true } };
 interface Tally { calls: number; seconds: number; prompt: number; completion: number; failed: number }
 
 function overHttp({ url, model }: SessionOptions, tally: Tally): Ask {
@@ -102,7 +102,8 @@ function transcript(setup: Setup, beats: readonly Beat[], inner: boolean): strin
 
 export interface TakeReport { scene: string; take: number; figures: TakeFigures; blindByModel: number | null; seconds: number; faults: Record<string, number>; cut?: string; worst: string[]; tally: Tally }
 
-async function oneTake(scene: Scene, setup: Setup, take: number, options: SessionOptions): Promise<{ report: TakeReport; beats: Beat[]; text: string; heard: string }> {
+async function oneTake(scene: Scene, given: Setup, take: number, options: SessionOptions): Promise<{ report: TakeReport; beats: Beat[]; text: string; heard: string }> {
+  const setup: Setup = options.mute ? { ...given, roles: given.roles.map((role) => ({ ...role, speech: { ...role.speech, exchange: undefined } })) } : given;
   const tally: Tally = { calls: 0, seconds: 0, prompt: 0, completion: 0, failed: 0 }, ask = options.ask ?? overHttp(options, tally), beats: Beat[] = [], faults: Record<string, number> = {}, started = Date.now();
   let n = 0, leaks = 0;
   const craft: Craft = { ask, drafts: options.drafts, pick: options.pick, random: randomFrom(hash(`${setup.seed}:${take}`)), id: () => `${scene.id}-${take}-${++n}`, leaked: () => { leaks++; }, watch: (event) => { if (event.type === 'returned') for (const id of event.faults) faults[id] = (faults[id] ?? 0) + 1; } };

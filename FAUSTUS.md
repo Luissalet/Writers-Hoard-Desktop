@@ -165,7 +165,7 @@ Herramientas: `wh_traits`, `wh_trait_set`, `wh_trait_remove`, `wh_trait_findings
 El botón de las máscaras, en la barra del capítulo, abre un ensayo desde el cursor. En «Ficha del capítulo» está la lista de los que hay.
 
 - Al empezar se elige quién está, qué quiere y qué calla cada uno, dónde y qué hay a mano. «Proponer» da tres parejas de querer y callar por personaje.
-- Cada personaje es una llamada aparte con su ficha, lo que ha vivido hasta esa página, sus frases del libro y lo que ha visto y oído en la sala. Nada de lo que otro quiere, calla o piensa entra en ella.
+- Cada personaje es una llamada aparte con su ficha, lo que ha vivido hasta esa página, sus frases y una conversación suya del libro, y lo que ha visto y oído en la sala. Nada de lo que otro quiere, calla o piensa entra en ella.
 - «Seguir», «Pausa» y «Un turno». El director lleva el ritmo y corta; se puede seguir después del corte.
 - Al pulsar un turno: qué ha notado y qué se guarda, «No lo diría así», «Otras maneras», «Otra vez», «Editar», «Está mintiendo», «Volver aquí» y «Dejar fuera».
 - Abajo: pasa algo (y quién lo nota), al oído de un personaje, quiere otra cosa, entra, sale.

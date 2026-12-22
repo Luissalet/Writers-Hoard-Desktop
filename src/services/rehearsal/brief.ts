@@ -119,6 +119,24 @@ export function speechSamples(lines: readonly DialogueLine[], profile: Pick<Voic
   return out.sort((a, b) => a.index - b.index).map(({ text }) => text);
 }
 
+const TALK = { lines: 10, words: 170 };
+/** The stretch of the book that best shows how somebody answers: enough lines of theirs, with whoever is in this scene if there is one, the latest first. */
+export function talkOf(lines: readonly DialogueLine[], own: string, present: ReadonlySet<string>, nameOf: (id: string) => string | undefined): NonNullable<Speech['exchange']> {
+  const runs: DialogueLine[][] = [];
+  for (const line of lines) { const run = runs.at(-1), last = run?.at(-1); if (run && last && last.writingId === line.writingId && line.paragraph - last.paragraph <= 2) run.push(line); else runs.push([line]); }
+  let best: DialogueLine[] = [], most = 0;
+  runs.forEach((run, at) => run.forEach((_, from) => {
+    const cut: DialogueLine[] = [];
+    let words = 0;
+    for (const line of run.slice(from, from + TALK.lines)) { words += wordsIn(line.text).length; if (words > TALK.words) break; cut.push(line); }
+    const theirs = cut.filter(({ speakerId }) => speakerId === own).length;
+    if (theirs < 2 || cut.length < 4 || theirs === cut.length || cut.filter(({ speakerId }) => speakerId).length < cut.length * 0.7) return;
+    const score = theirs + cut.length / 2 + (cut.some(({ speakerId }) => speakerId && speakerId !== own && present.has(speakerId)) ? 2 : 0) + at / runs.length;
+    if (score > most) { most = score; best = cut; }
+  }));
+  return best.map(({ speakerId, text }) => speakerId === own ? { text: text.trim() } : { by: (speakerId && nameOf(speakerId)) || '', text: text.trim() });
+}
+
 const before = (source: BriefSource, at: Spot & { writingId: string }, row: { writingId?: string; paragraph: number }): boolean => {
   if (!row.writingId) return false;
   if (row.writingId === at.writingId) return row.paragraph <= at.paragraph;
@@ -134,8 +152,11 @@ export function dossierOf(source: BriefSource, card: CodexEntry, cast: readonly 
   const later = (sentence: string) => { if (!source.guard || !source.order.has(at.writingId)) return false; try { return source.guard.leaks(sentence, { writingId: at.writingId, paragraph: at.paragraph }).some(({ kind, certain }) => kind === 'phrase' && certain); } catch { return false; } };
   const entry = cardAt(card, { writingId: at.writingId, paragraph: at.paragraph }, source.traits), view = ownView(entry, later), profile = source.voice.profiles.find(({ characterId }) => characterId === entry.id);
   const lines = source.voice.lines.filter((line) => line.speakerId === entry.id && !line.thought && line.confidence >= 0.6 && before(source, at, line));
+  const heard = source.voice.lines.filter((line) => !line.thought && before(source, at, line) && !opening.includes(line.quote.slice(0, 60)))
+    .sort((a, b) => (source.order.get(a.writingId!) ?? 0) - (source.order.get(b.writingId!) ?? 0) || a.paragraph - b.paragraph);
+  const exchange = talkOf(heard, entry.id, new Set(cast.map(({ id }) => id)), (id) => source.codex.find((row) => row.id === id)?.title);
   const speech: Speech = {
-    description: entry.voice?.description || view.speech, samples: speechSamples(lines, profile),
+    description: entry.voice?.description || view.speech, samples: speechSamples(lines, profile), ...(exchange.length ? { exchange } : {}),
     ...(profile && lines.length >= 3 ? { mean: profile.sentenceMean, spread: profile.sentenceSd } : {}),
     ...(lang === 'es' && profile && ['tu', 'usted', 'vos'].includes(String(profile.addressForm)) ? { address: String(profile.addressForm) === 'tu' ? 'tú' as const : String(profile.addressForm) as 'usted' | 'vos' } : {}),
     habits: (profile?.catchphrases ?? []).filter(({ count, phrase }) => count >= 3 && phrase.split(' ').length <= 5).slice(0, 4).map(({ phrase }) => phrase),

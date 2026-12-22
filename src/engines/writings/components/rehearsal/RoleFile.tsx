@@ -26,6 +26,7 @@ export default function RoleFile({ open, roleId, held, copy, act, onClose }: { o
       <section>
         <h3>{copy.samples}</h3>
         {role.speech.samples.length ? <ul>{role.speech.samples.map((line, index) => <li key={`${index}:${line}`}><span data-look="content">{line}</span><Out copy={copy} onClick={() => speech({ samples: role.speech.samples.filter((_, at) => at !== index) })} /></li>)}</ul> : <p>{copy.noSamples}</p>}
+        {role.speech.exchange?.length ? <details><summary>{copy.exchange}</summary><ul>{role.speech.exchange.map(({ by, text: said }, index) => <li key={index}><span data-look="content"><i>{by ?? role.name}</i> —{said}</span></li>)}</ul><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => speech({ exchange: undefined })}>{copy.remove2}</button></details> : null}
         {!role.speech.samples.length && <button type="button" className="h-btn h-btn-s" disabled={live.phase !== 'idle'} onClick={() => act(async () => setIdeas(await session.voices(roleId)))}>{live.phase === 'preparing' ? <span className="h-carga">{copy.findVoice}</span> : copy.findVoice}</button>}
         {ideas.map((idea) => <div key={idea.name} className="wh-reh-idea"><b>{idea.name}</b><p>{idea.how}</p>{idea.lines.slice(0, 3).map((line) => <p key={line} data-look="content">—{line}</p>)}<button type="button" className="h-btn h-btn-s" onClick={() => { speech({ description: idea.how, samples: idea.lines }); setIdeas([]); }}>{copy.useVoice}</button></div>)}
       </section>

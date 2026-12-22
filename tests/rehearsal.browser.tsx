@@ -100,6 +100,7 @@ export async function testRehearsal(): Promise<string[]> {
   assert(julio.self.includes('Barba: de tres días') && julio.self.includes('Técnico de ascensores') && !julio.self.includes('en el paro'), 'the card is the one of this page: what changed before is in it, what changes later is not');
   assert(marta.memory.some(({ text }) => /Cuatro mil/.test(text)) && !julio.memory.some(({ text }) => /Cuatro mil|cifra en el sobre/.test(text)), 'each one remembers what they were there for');
   equal([marta.speech.samples.includes('Son tres —dijo—. No dos.') || marta.speech.samples.some((line) => /Son tres/.test(line)), julio.speech.samples.some((line) => /Orense/.test(line))], [true, true], 'they speak as in the book');
+  assert(julio.speech.exchange?.some(({ by, text }) => by === 'Teo' && /Y Ana/.test(text)) && actors.calls.some(({ who, text }) => who === 'Julio' && text.includes('Teo: «¿Y Ana?»')) && !actors.calls.some(({ who, text }) => who === 'Marta' && text.includes('Teo: «')), 'how he answers is shown to him with a talk of his own from the book');
   const figures = figuresOf(scene.rehearsal.setup, scene.path);
   equal(figures.leaks, [], 'nobody knows too much');
   assert($('.wh-reh-cut') && button('Contarla'), 'the cut is on the page');

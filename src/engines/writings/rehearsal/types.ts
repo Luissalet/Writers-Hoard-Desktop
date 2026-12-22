@@ -22,6 +22,8 @@ export interface Speech {
   description: string;
   /** Lines of theirs from the manuscript, none after the page where the scene starts. */
   samples: string[];
+  /** A stretch of the book in which they talk with somebody, for how they answer. Theirs have no name. */
+  exchange?: Array<{ by?: string; text: string }>;
   /** Words per sentence, and the spread. */
   mean?: number;
   spread?: number;

@@ -14,7 +14,7 @@ const FIRST = [
 ];
 const SECOND = [
   'El lunes Julio arregló el montacargas del mercado y se quedó a desayunar.', '—Yo es que a mí me lo explicó el de Orense, que de eso sabe un rato, aunque luego no te creas que lo monta bien —dijo Julio.', 'Teo le puso otro café sin preguntar.', '—¿Y Ana? —dijo Teo.',
-  '—Ana bien, bien, con lo suyo, que ya sabes tú cómo se pone en cuanto llega el frío —dijo Julio.', 'Tenía la maleta detrás de la barra.', '***',
+  '—Ana bien, bien, con lo suyo, que ya sabes tú cómo se pone en cuanto llega el frío —dijo Julio.', '—¿Y el jueves te quedas? —dijo Teo.', '—El jueves está muy lejos, Teo, que hoy es lunes y ya veremos —dijo Julio.', 'Tenía la maleta detrás de la barra.', '***',
   'Marta entró en la cocina sin encender la luz. Julio estaba sentado a oscuras, con el abrigo puesto.', '—¿Has cenado? —preguntó Marta.', 'Había una maleta junto a la silla. Julio empujó la maleta con el pie hasta dejarla debajo de la mesa. Marta pensó en los cuatro mil euros y no dijo nada.',
 ];
 

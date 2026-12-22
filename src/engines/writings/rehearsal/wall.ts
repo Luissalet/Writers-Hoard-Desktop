@@ -76,7 +76,7 @@ export function seenBy(setup: Setup, path: readonly Beat[], roleId: string): See
 
 /** What a character has in their head: their file, and what they have taken in. */
 export function openTo(setup: Setup, path: readonly Beat[], role: Role): string[] {
-  const own = [role.name, role.self, role.speech.description, ...role.speech.samples, ...(role.speech.corrected ?? []).flatMap(({ from, to }) => [from, to]), ...role.speech.habits, ...role.memory.map(({ text }) => text), ...Object.values(role.regards), role.wants, role.hides, role.saw, role.at ?? '',
+  const own = [role.name, role.self, role.speech.description, ...role.speech.samples, ...(role.speech.exchange ?? []).map(({ text }) => text), ...(role.speech.corrected ?? []).flatMap(({ from, to }) => [from, to]), ...role.speech.habits, ...role.memory.map(({ text }) => text), ...Object.values(role.regards), role.wants, role.hides, role.saw, role.at ?? '',
     setup.place, ...setup.things, ...setup.roles.map(({ name }) => name)];
   for (const { beat, own: mine, text } of seenBy(setup, path, role.id)) {
     if (!mine) { own.push(text); continue; }

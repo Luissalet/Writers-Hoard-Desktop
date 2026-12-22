@@ -97,6 +97,10 @@ export function readTurn(turn: { says: string; does: string }, context: ReadCont
       if (run) add('again', 'says', run, 2);
       else if (stems.length >= 3 && own.slice(-6).some((beat) => jaccard(stems, meaning(beat.says!)) >= 0.6)) add('again', 'says', first, 2);
     }
+    // The lines from the book are there to sound like, not to be said again.
+    const habits = role.speech.habits.map(fold), book = new Set([...role.speech.samples, ...(role.speech.exchange ?? []).map(({ text }) => text)].flatMap((text) => grams(wordsIn(text), 4)));
+    const quoted = grams(words, 4).find((gram) => book.has(gram) && meaning(gram).length && !habits.some((habit) => habit.includes(gram)));
+    if (quoted && !faults.some(({ id }) => id === 'again')) add('again', 'says', quoted, 2);
     for (const tried of context.tried ?? []) {
       const theirs = wordsIn(tried), alike = meaning(tried);
       if ((words.length >= 2 && words.join(' ') === theirs.join(' ')) || (stems.length >= 2 && jaccard(stems, alike) >= 0.5) || grams(words, 5).some((gram) => grams(theirs, 5).includes(gram))) { add('taken', 'says', first, 2); break; }
