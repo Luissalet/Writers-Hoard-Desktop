@@ -8,6 +8,8 @@ import { db } from '@/db';
 import PlayEngine from '@/engines/play/components/PlayEngine';
 import { isWriting, settled, usePlay, usePlayModel } from '@/engines/play/runner';
 import { gamePages, trailTo } from '@/engines/play/store';
+import { readWorld } from '@/engines/play/world';
+import { learnVoice } from '@/services/prose/voice';
 import { runBridgeTool } from '@/services/aiBridge/dispatch';
 import { setFamilyTransport } from '@/services/familyBridge/client';
 import { familyMaterial } from '@/services/familyMaterials/material';
@@ -36,9 +38,25 @@ const game = async () => (await db.playGames.where('projectId').equals(PLAY_PROJ
 const trail = async () => { const row = await game(); return trailTo(await gamePages(row.id), row.head); };
 const ready = async (page: number) => until(async () => { const pages = await trail(); return pages.length === page && !isWriting((await game()).id) && !usePlay.getState().noting[(await game()).id]; }, `page ${page}`);
 
+/** The world as it is by a chapter: what the story has changed of a card, and the voice its author has had worked out. */
+export async function testPlayWorld(): Promise<string[]> {
+  await db.delete(); await db.open();
+  const ids = await seedValdehoz(), id = ids['Práxedes Olmo'];
+  const plain = await readWorld(PLAY_PROJECT);
+  await db.codexEntries.update(id, { traits: { changes: [{ id: 'limp', part: 'look', trait: 'Cojera', value: 'de la pierna izquierda', writingId: 'chapter-2', createdAt: 1 }] } });
+  const look = async (moment?: string | null) => (await readWorld(PLAY_PROJECT, moment)).people.find((row) => row.id === id)!.look ?? '';
+  assert(!(await look('chapter-1')).includes('ojera') && !(await look(null)).includes('ojera'), 'nobody limps before the chapter that tells it');
+  assert((await look('chapter-2')).includes('ojera') && (await look()).includes('ojera'), 'and from then on they do');
+  assert((await look()).length > 30, 'the rest of the card is still there');
+  await learnVoice(PLAY_PROJECT, ['chapter-1', 'chapter-2', 'chapter-3'], 'Valdehoz');
+  const voiced = await readWorld(PLAY_PROJECT);
+  assert(voiced.style.notes !== plain.style.notes && voiced.style.notes.length > 80 && voiced.style.sample === plain.style.sample, 'the voice worked out is the one told to the narrator');
+  return [`The world is read as it is by each chapter`, `The author's own voice: ${voiced.style.notes.slice(0, 160)}`];
+}
+
 let root: Root | null = null;
 export async function testPlay(): Promise<string[]> {
-  const out: string[] = [];
+  const out = await testPlayWorld();
   document.documentElement.lang = 'es'; document.documentElement.dataset.hoardApp = 'writer'; document.body.classList.add('h');
   useLocaleStore.setState({ locale: 'es' });
   await db.delete(); await db.open();

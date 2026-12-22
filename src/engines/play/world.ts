@@ -7,12 +7,17 @@
 // seen and been told by then, the rules, the dates, the author's own prose.
 import { db } from '@/db';
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
+import { traitsAt, type TraitContext } from '@/engines/codex/traits/model';
+import { START, type TraitPart } from '@/engines/codex/traits/types';
 import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
+import { phrase } from '@/services/cardTraits/family';
+import { traitContextFrom } from '@/services/cardTraits/store';
 import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import { characterKnowledge, buildKnowledgeReport, type KnowledgeReport } from '@/services/continuity/knowledgeReport';
 import { stateAt } from '@/engines/writings/continuity/ledger';
 import { codexGist } from '@/services/familyMaterials';
 import { fieldLabel } from '@/services/familyMaterials/labels';
+import { voiceBrief } from '@/services/prose/voice';
 import { languageOf } from '@/services/reading/chapter';
 import { buildVoiceReport, type VoiceReport } from '@/services/voice/report';
 import type { StoryBeliefClaim, StoryWorldRuleClaim } from '@/services/storyState/types';
@@ -54,10 +59,18 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
   const all = chapters.map((row) => texts.get(row.id)!).join('\n\n');
   const lang: Lang = languageOf(all || `${project.description} ${codex.slice(0, 12).map((entry) => codexGist(entry)).join(' ')}`, useLocaleStore.getState().locale === 'en' ? 'en' : 'es');
   const until = moment === undefined ? chapters.length : moment === null ? 0 : chapters.findIndex((row) => row.id === moment) + 1;
-  const [voices, knowledge] = await Promise.all([
+  const [voices, knowledge, story, habits] = await Promise.all([
     buildVoiceReport(projectId).catch((): VoiceReport | null => null),
     until ? buildKnowledgeReport(projectId).catch((): KnowledgeReport | null => null) : null,
+    traitContextFrom(chapters, { projectId }).catch((): TraitContext | null => null),
+    voiceBrief(projectId, '', { examples: 0, max: 1600 }).catch(() => ''),
   ]);
+  // How a card is by then, where the story has changed it since the card was written.
+  const at = moment === undefined ? null : { writingId: moment ?? START };
+  const changedBy = (entry: CodexEntry, ...parts: TraitPart[]): string => {
+    const rows = story && entry.traits ? traitsAt(entry, at, { ...story, lang }).filter((row) => parts.includes(row.part)) : [];
+    return rows.some((row) => row.change) ? phrase(rows, parts) : '';
+  };
 
   // Who matters: named often, and most of all around this moment.
   const folded = chapters.map((row) => fold(texts.get(row.id)!));
@@ -84,12 +97,12 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
     const mine = beliefs.filter((claim) => claim.actor.entityId === entry.id);
     return {
       id: entry.id, name: entry.title, gist: [codexGist(entry), clip(htmlToText(entry.content), 500)].filter(Boolean).join(' '),
-      look: pick(entry, LOOK) || undefined, temper: pick(entry, NATURE) || undefined, speech: entry.voice?.description || pick(entry, SPEECH) || undefined,
+      look: changedBy(entry, 'look', 'clothes', 'age') || pick(entry, LOOK) || undefined, temper: changedBy(entry, 'temper', 'role') || pick(entry, NATURE) || undefined, speech: changedBy(entry, 'voice') || entry.voice?.description || pick(entry, SPEECH) || undefined,
       lines: (voices?.lines ?? []).filter((line) => line.speakerId === entry.id && line.text.length > 12 && line.text.length < 200).slice(0, 8).map((line) => line.text),
       relations, place: state?.location?.label, carries: state?.carries.map((item) => item.item ?? ids.get(item.itemId ?? '')?.title ?? '').filter(Boolean),
       knows: [...new Set([...(state?.knows.map((fact) => fact.fact ?? '') ?? []), ...mine.filter((claim) => claim.mode !== 'keeps-secret').map((claim) => claim.proposition), ...knows])].filter(Boolean),
       secrets: [pick(entry, SECRET), ...mine.filter((claim) => claim.mode === 'keeps-secret').map((claim) => claim.proposition)].filter(Boolean),
-      condition: state?.condition?.text, dead: state ? !state.alive : false, weight: weightOf(entry) + relations.length,
+      condition: [state?.condition?.text, changedBy(entry, 'mood', 'other')].filter(Boolean).join('; ') || undefined, dead: state ? !state.alive : false, weight: weightOf(entry) + relations.length,
     };
   });
   const card = (entry: CodexEntry): DigestCard => ({ id: entry.id, name: entry.title, kind: entry.type, gist: [codexGist(entry), clip(htmlToText(entry.content), 300)].filter(Boolean).join(' ') || Object.entries(entry.fields ?? {}).slice(0, 4).map(([key, value]) => `${fieldLabel(key)[lang]}: ${value}`).join('. '), weight: weightOf(entry) });
@@ -107,9 +120,15 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
     chapters: chapters.map((row, index) => ({ id: row.id, n: row.chapter ?? index + 1, title: row.title, gist: row.synopsis?.trim() || excerpt(texts.get(row.id)!), before: index < until })),
     ...(moment === undefined ? {} : { moment: { id: moment, label: last ? `${lang === 'en' ? 'right after' : 'justo después de'} «${last.title}»` : lang === 'en' ? 'before the first chapter' : 'antes del primer capítulo' } }),
     recent: last ? texts.get(last.id)!.slice(-2200) : '',
-    style: styleOf(all, lang, last ? texts.get(last.id)! : all),
+    style: inVoice(styleOf(all, lang, last ? texts.get(last.id)! : all), habits),
   };
 }
+
+/** The author's own voice, when they have had it worked out, says more than the measures taken here. */
+const inVoice = (style: Style, habits: string): Style => {
+  const rows = habits.split('\n').filter((row) => row.startsWith('- ')).map((row) => row.slice(2).trim());
+  return rows.length ? { ...style, notes: rows.join(' ') } : style;
+};
 
 /** A dated event is behind us unless a later chapter is the one that tells it. */
 function happenedBefore(title: string, description: string, chapters: readonly Writing[], texts: ReadonlyMap<string, string>, until: number): boolean {
