@@ -15,7 +15,7 @@ import '@/engines/writings';
 import { runBridgeTool } from '@/services/aiBridge/dispatch';
 import { undoAuditEntry } from '@/services/aiBridge/undo';
 import { duplicateProject, previewProjectDuplicate } from '@/services/projectDuplicate/service';
-import { setRehearsalModel } from '@/services/rehearsal/model';
+import { RehearsalModelError, setRehearsalModel } from '@/services/rehearsal/model';
 import { sessionFor } from '@/services/rehearsal/session';
 import { beatsOf, getRehearsal, listRehearsals, readTake, removeRehearsal, restoreRehearsal } from '@/services/rehearsal/store';
 import { useLocaleStore } from '@/stores/localeStore';
@@ -200,6 +200,23 @@ export async function testRehearsal(): Promise<string[]> {
   assert(!(await listRehearsals(SCENE_PROJECT)).length && !(await db.rehearsalBeats.count()), 'gone, beats and all');
   await restoreRehearsal(bundle);
   assert((await listRehearsals(SCENE_PROJECT)).length === 1 && (await beatsOf(scene.rehearsal.id)).length === bundle.beats.length, 'and back');
+
+  // With nobody to play it, it is set up and begun by hand; the opening is read whenever there is somebody.
+  await removeRehearsal(scene.rehearsal.id);
+  let asleep = true;
+  setRehearsalModel(async () => ({ ask: async (...call) => { if (asleep) throw new RehearsalModelError('unavailable', 'nobody'); return actors.ask(...call); }, name: 'actores de mentira' }));
+  await show({ writingId: 'wr-2', id: 'new' });
+  await until(() => $('.wh-reh-form'), 'the form');
+  await press('Empezar');
+  await until(() => $('.h-aviso')?.innerText.includes('El modelo no contesta'), 'it says so');
+  scene = await current();
+  assert(!scene.rehearsal.setup.read && scene.rehearsal.setup.roles.every(({ name, saw }) => saw && (name === 'Marta' || !saw.includes('cuatro mil'))), 'nobody is told what somebody else thought');
+  await sessionFor(scene.rehearsal.id).interject({ kind: 'turn', role: 'marta', says: 'Firma aquí.', does: '' });
+  asleep = false;
+  await act(async () => { await sessionFor(scene.rehearsal.id).play({ turns: 2 }); });
+  scene = await current();
+  assert(scene.rehearsal.setup.read && scene.rehearsal.setup.place && scene.rehearsal.setup.things.length > 5 && turnsOf(scene.path).length === 3 && turnsOf(scene.path)[0].says === 'Firma aquí.', 'read on the first turn there is somebody for');
+  out.push('nobody to play it: it is kept, written by hand, and read when there is');
   await act(async () => { root?.unmount(); });
   setRehearsalModel(null);
   return out;

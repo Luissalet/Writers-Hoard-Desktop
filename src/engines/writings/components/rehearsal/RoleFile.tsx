@@ -11,7 +11,7 @@ import type { OpenRehearsal } from './useRehearsal';
 export default function RoleFile({ open, roleId, held, copy, act, onClose }: { open: OpenRehearsal; roleId: string; /** Sentences of the card this character is not told. */ held: readonly string[]; copy: RehearsalCopy; act: (work: () => Promise<unknown>) => void; onClose: () => void }) {
   const { rehearsal, live, session } = open, role = rehearsal.setup.roles.find(({ id }) => id === roleId), [ideas, setIdeas] = useState<VoiceIdea[]>([]), [fact, setFact] = useState('');
   if (!role) return null;
-  const change = (patch: Partial<Role>) => void editRehearsal(rehearsal.id, (row) => ({ setup: { ...row.setup, roles: row.setup.roles.map((other) => other.id === roleId ? { ...other, ...patch } : other) } }));
+  const change = (patch: Partial<Role>) => void editRehearsal(rehearsal.id, (row) => ({ setup: { ...row.setup, ...(patch.saw !== undefined ? { read: true } : {}), roles: row.setup.roles.map((other) => other.id === roleId ? { ...other, ...patch } : other) } }));
   const speech = (patch: Partial<Role['speech']>) => change({ speech: { ...role.speech, ...patch } });
   const how = (row: Memory) => [row.where, row.how === 'told' && row.by ? copy.told(row.by) : row.how === 'said' ? copy.saidIt : ''].filter(Boolean).join(', ');
   const text = (label: string, value: string, save: (value: string) => void, rows = 3) => (

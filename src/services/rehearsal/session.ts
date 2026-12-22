@@ -86,6 +86,8 @@ export class RehearsalSession {
   /** Go on with the scene until the director cuts, the turns run out or somebody stops it. */
   async play({ turns, order }: PlayOptions = {}): Promise<void> {
     await this.run('playing', async (craft, signal) => {
+      await this.readFirst(craft);
+      if (signal.aborted) return;
       const read = await readTake(this.id), { beats } = read;
       let { rehearsal, path } = read, hold = 0;
       // Going on after a cut is going on from the last turn played: that cut stays as a branch of its own.
@@ -159,6 +161,7 @@ export class RehearsalSession {
     const { beats } = await readTake(this.id), beat = beats.find(({ id }) => id === beatIdToRedo);
     if (!beat?.role || beat.kind !== 'turn') return;
     await this.run('ways', async (craft) => {
+      await this.readFirst(craft);
       const rehearsal = await getRehearsal(this.id), setup = setupOf(rehearsal), before = pathTo(beats, beat.parent), used = siblings(beats, beat);
       const made = await redo(setup, before, beat, used, order, craft(`${setup.seed}:${beat.parent}:${used.length}:again`));
       const first = { ...made, ...(order.note ? { asked: order.note } : {}) };
@@ -172,6 +175,7 @@ export class RehearsalSession {
     const { beats } = await readTake(this.id), beat = beats.find(({ id }) => id === beatIdToTry), out: string[] = [];
     if (!beat?.role || beat.kind !== 'turn') return out;
     await this.run('ways', async (craft) => {
+      await this.readFirst(craft);
       const rehearsal = await getRehearsal(this.id), setup = setupOf(rehearsal), before = pathTo(beats, beat.parent), used = siblings(beats, beat);
       // The ways that were left unplayed when the turn was made come first: they are there already.
       const kept = (beat.spare ?? []).filter((row) => used.every((other) => alike(other, { ...beat, ...row }) < 0.5)).slice(0, count)
@@ -198,11 +202,15 @@ export class RehearsalSession {
   }
 
   /** From the opening: where they are, what is within reach, and what each one has seen of it. */
-  async prepare(): Promise<void> {
-    await this.run('preparing', async (craft) => {
-      const { setup } = await getRehearsal(this.id), notes = await readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'));
-      await editRehearsal(this.id, (row) => ({ setup: withNotes(row.setup, notes) }));
-    });
+  private async readFirst(craft: (salt: string) => Craft): Promise<void> {
+    const { rehearsal: { setup }, path } = await readTake(this.id);
+    // Once, whenever there is a model for it: a scene set up without one is read when it is first played.
+    if (setup.read || path.some(({ model }) => model) || (setup.place && setup.things.length && setup.roles.every(({ at }) => at))) return;
+    const { phase } = this.live;
+    this.set({ phase: 'preparing' });
+    const notes = await readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'));
+    await editRehearsal(this.id, (row) => ({ setup: { ...withNotes(row.setup, notes), read: true } }));
+    this.set({ phase });
   }
   async wants(): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
     let out: Record<string, Array<{ wants: string; hides: string }>> = {};
@@ -269,7 +277,7 @@ export function setupOf(rehearsal: Rehearsal): Setup {
 const stopped = (signal: AbortSignal): Promise<void> => new Promise((resolve) => { if (signal.aborted) resolve(); else signal.addEventListener('abort', () => resolve(), { once: true }); });
 /** What was read in the opening, beside what the author had already said about it, which stays. */
 export const withNotes = (setup: Setup, notes: OpeningNotes | null): Setup => !notes ? setup : {
-  ...setup, place: setup.place || notes.place, things: setup.things.length ? setup.things : notes.things,
+  ...setup, read: true, place: setup.place || notes.place, things: setup.things.length ? setup.things : notes.things,
   roles: setup.roles.map((role) => { const seen = notes.roles[role.id]; return seen ? { ...role, ...(role.away || seen.away ? { away: true } : {}), ...(role.at || seen.at ? { at: role.at || seen.at } : {}), saw: seen.saw || role.saw } : role; }),
 };
 export interface Ideas { wants: Record<string, Array<{ wants: string; hides: string }>>; notes: OpeningNotes | null }

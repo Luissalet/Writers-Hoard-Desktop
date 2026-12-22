@@ -73,8 +73,7 @@ function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onC
   useEffect(() => {
     if (!begin || begun.current || !open || open.path.length) return;
     begun.current = true;
-    const session = sessionFor(id), { place, things } = open.rehearsal.setup;
-    act(async () => { if (!place || !things.length || open.rehearsal.setup.roles.some(({ at }) => !at)) await session.prepare(); await session.play(); });
+    act(() => sessionFor(id).play());
   }, [begin, id, open, act]);
   useEffect(() => () => { void sessionFor(id).stop(); }, [id]);
 

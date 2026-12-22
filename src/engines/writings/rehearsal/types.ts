@@ -76,6 +76,8 @@ export interface Setup {
   seed: number;
   /** Turns after which the director looks for the way out. */
   length: number;
+  /** The opening has been read for what each one saw of it, and what is in the room. */
+  read?: boolean;
 }
 
 export type BeatKind = 'turn' | 'event' | 'note' | 'goal' | 'enter' | 'exit' | 'cut';

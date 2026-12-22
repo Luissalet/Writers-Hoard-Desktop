@@ -163,7 +163,7 @@ Herramientas: `wh_traits`, `wh_trait_set`, `wh_trait_remove`, `wh_trait_findings
 
 ## Ensayo de escena
 
-El botón de las máscaras, en la barra del capítulo, abre un ensayo desde el cursor. En «Ficha del capítulo» está la lista de los que hay.
+En el capítulo, «Más» › «Ensayar la escena» abre un ensayo desde el cursor; «Ensayar desde aquí» y la lista de los que hay están en «Capítulo», a la derecha.
 
 - Al empezar se elige quién está, qué quiere y qué calla cada uno, dónde y qué hay a mano. «Proponer» da tres parejas de querer y callar por personaje.
 - Cada personaje es una llamada aparte con su ficha, lo que ha vivido hasta esa página, sus frases y una conversación suya del libro, y lo que ha visto y oído en la sala. Nada de lo que otro quiere, calla o piensa entra en ella.

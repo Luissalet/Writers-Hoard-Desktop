@@ -123,7 +123,6 @@ export const REHEARSAL_HANDLERS = {
       const now = await readTake(rehearsal.id);
       return audited(before, before.path, { id: rehearsal.id, played: 0, doNotStand: turnsOf(now.path).filter(({ remark }) => remark).map((beat) => turnRow(now, beat, false)) }, 'read the scene whole');
     }
-    if (!before.path.length && (!rehearsal.setup.place || !rehearsal.setup.things.length)) await asBridge(session.prepare());
     await asBridge(session.play({ turns: optNumber(args, 'turns') ?? (role ? 1 : undefined), ...(role || note ? { order: { ...(role ? { roleId: role.id } : {}), ...(note ? { note } : {}) } } : {}) }));
     const { now, fresh } = await playedSince(rehearsal.id, before), cut = now.path.at(-1)?.kind === 'cut';
     return audited(before, [], { id: rehearsal.id, played: turnsOf(fresh).length, turns: fresh.map((beat) => turnRow(now, beat, false)), cut }, `played ${turnsOf(fresh).length} turns`);
