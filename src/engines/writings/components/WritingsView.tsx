@@ -55,6 +55,7 @@ import {
   Moon,
   PanelRightClose,
   PanelRightOpen,
+  TextSearch,
 } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -86,6 +87,10 @@ import { useReview } from '@/components/editor/proposals/useReview';
 import { useWritingPlace } from '../useWritingPlace';
 import { useMarginOrders } from '@/components/editor/orders/useMarginOrders';
 import { onChapterIntent, takeChapterIntent } from '@/services/familyGestures/chapterIntent';
+import { useProse } from '@/components/editor/prose/useProse';
+import { ProseBar, ProseSheet } from '@/components/editor/prose/ProseNotes';
+import { PROSE_COPY } from '@/components/editor/prose/copy';
+import AuthorVoicePanel from './voice/AuthorVoicePanel';
 import { liveChapter, registerLiveTitle } from '../proposals/liveChapters';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
@@ -736,6 +741,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
 
   const { accessToken } = useGoogleStore();
   const { project:worldProject } = useProject(projectId);
+  // Going over the prose, when the author asks. The project row only keeps what they said of the marks.
+  const prose = useProse({ project: worldProject, writingId: openWriting && !scope.eraId ? openWriting.id : undefined, editor: liveEditor, surface: reviewSurfaceRef, resting: review.waiting > 0, canRewrite: orders.available, locale: locale === 'es' ? 'es' : 'en' });
   const project=useMemo(()=>{if(!worldProject)return undefined;try{return manuscriptProject(worldProject,writingScope,scope.eraId);}catch{return undefined;}},[worldProject,writingScope,scope.eraId]);
   const worldCalendar = useWorldCalendar(projectId)?.calendar ?? null;
   const homeSummary=useMemo(()=>worldProject&&project?manuscriptSummary(worldProject,worldWritings,manuscriptId):undefined,[worldProject,project,worldWritings,manuscriptId]);
@@ -2643,6 +2650,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         <button type="button" onClick={() => setReadingCastFor((current) => (current === openWriting.id ? null : openWriting.id))} aria-pressed={readingCastFor === openWriting.id} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={t('readAloud.integration.chapter')} aria-label={t('readAloud.integration.chapter')}>
           <Volume2 size={15} aria-hidden="true" />
         </button>
+        {!scope.eraId && <button type="button" onClick={prose.toggle} aria-pressed={prose.on} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={PROSE_COPY[es ? 'es' : 'en'].name} aria-label={PROSE_COPY[es ? 'es' : 'en'].name}>
+          <TextSearch size={15} aria-hidden="true" />
+        </button>}
         {/* The whole book as one document, with this chapter among the rest. */}
         <button type="button" onClick={() => void handleOpenBookFromEditor()} className="h-btn h-btn-0 h-btn-i" title={t('writings.book.hint')} aria-label={t('writings.book.hint')}>
           <BookOpenText size={15} aria-hidden="true" />
@@ -2752,7 +2762,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       ...(docked ? [['lookup', es ? 'Consulta' : 'Look up'] as [InspectorTab, string]] : []),
     ];
     const inspectorTab = !docked && inspector.tab === 'lookup' ? 'chapter' : inspector.tab;
-    const marginBusy = orders.items.length > 0 || !!orders.draft;
+    const marginBusy = orders.items.length > 0 || !!orders.draft || prose.marks.length > 0;
 
     return (
       <div ref={chapterRootRef} className={`wh-chapter${focusMode ? ' fixed inset-0 z-40 overflow-y-auto' : ''}`} data-focus-mode={focusMode || undefined} data-wh-paper={paper} data-inspector={inspectorShown || undefined} data-reviewing={review.waiting > 0 || undefined} data-dim={focusMode ? focusPrefs.dim : undefined} data-typewriter={(focusMode && focusPrefs.typewriter) || undefined}>
@@ -2765,6 +2775,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         <div key="chapter-body" className="wh-chapter-body">
           <div className="wh-chapter-main" ref={chapterMainRef} data-margin={((review.placed.length > 0 || marginBusy) && marginFits) || undefined}>
             <ProposalBar review={review} locale={es ? 'es' : 'en'} />
+            {prose.on && !review.waiting && <ProseBar prose={prose} locale={es ? 'es' : 'en'} />}
             {/* Two live versions of this chapter, and a question about them.
 
                 A BANNER, and deliberately not a modal. The writer is mid-sentence:
@@ -2854,8 +2865,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 footnoteStyle={footnoteStyle}
                 ghostText={ghostText}
               />
-              {(review.waiting > 0 || marginBusy) && marginFits && <ProposalMargin editor={liveEditor} review={review} orders={orders} projectId={projectId} surface={reviewSurfaceRef} locale={es ? 'es' : 'en'} />}
+              {(review.waiting > 0 || marginBusy) && marginFits && <ProposalMargin editor={liveEditor} review={review} orders={orders} prose={prose} projectId={projectId} surface={reviewSurfaceRef} locale={es ? 'es' : 'en'} />}
             </div>
+            {prose.active && !review.waiting && !marginFits && <ProseSheet prose={prose} locale={es ? 'es' : 'en'} />}
             {(review.waiting > 0 || marginBusy) && !marginFits && <ProposalSheet review={review} orders={orders} projectId={projectId} locale={es ? 'es' : 'en'} />}
             {/* The reading follows the text above it, in focus mode too. */}
             {readingCastFor === openWriting.id && (
@@ -2929,6 +2941,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 onOpenPassage={handleJudgeNavigate}
                 cursorParagraph={cursorParagraph}
               />
+              <AuthorVoicePanel project={worldProject} writings={writings} writingId={openWriting.id} content={editedContent} hidden={!inspectorShown || inspectorTab !== 'review'} locale={es ? 'es' : 'en'} />
               <VoicePanel
                 key={`voice-${openWriting.id}`}
                 projectId={projectId}

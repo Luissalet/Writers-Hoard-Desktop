@@ -58,6 +58,7 @@ import { MODEL_READER_WIKI_TOOLS } from '@/engines/model-viewer/wikiManifest';
 import { TIMELINE_BATCH_TOOLS } from '@/engines/timeline/batchManifest';
 import { ANNOTATION_THREAD_TOOLS } from '@/engines/annotations/bridgeManifest';
 import { MARGIN_ORDER_TOOLS } from '@/services/marginOrders/bridgeManifest';
+import { PROSE_TOOLS } from '@/services/prose/bridgeManifest';
 import { DOCUMENT_IMAGE_TOOLS } from '@/services/documentImage/bridgeManifest';
 import { PREP_BLOCK_TOOLS } from '@/engines/prepBlocks/bridgeManifest';
 import { TABLE_TOOLS } from '@/engines/tables/bridgeManifest';
@@ -1574,6 +1575,7 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...grouped('story', inEngine('timeline', TIMELINE_BANNER_TOOLS)),
   ...ANNOTATION_THREAD_TOOLS,
   ...MARGIN_ORDER_TOOLS,
+  ...PROSE_TOOLS,
   ...DOCUMENT_IMAGE_TOOLS,
   ...PREP_BLOCK_TOOLS,
   ...TABLE_TOOLS,

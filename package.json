@@ -31,6 +31,7 @@
     "test:family-materials": "electron scripts/run-focused-browser-tests.cjs tests/family-materials.browser.ts testFamilyMaterials 120000 && electron scripts/run-focused-browser-tests.cjs tests/chapter-text.browser.ts testChapterText 120000",
     "test:chapter-proposals": "electron scripts/run-focused-browser-tests.cjs tests/chapter-proposals.browser.ts testChapterProposals 120000",
     "test:margin-orders": "electron scripts/run-focused-browser-tests.cjs tests/margin-orders.browser.ts testMarginOrders 120000",
+    "test:prose": "electron scripts/run-focused-browser-tests.cjs tests/prose.browser.ts testProse 120000",
     "test:family": "electron scripts/run-focused-browser-tests.cjs tests/family-exchange.browser.ts testFamilyExchange && electron scripts/run-focused-browser-tests.cjs tests/family-ui.browser.tsx testFamilyUi 250000",
     "test:readers": "node scripts/run-readers-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/readers.browser.tsx testReaders 250000",
     "test:beta": "node scripts/run-beta-reading-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/beta-reading.browser.tsx testBetaReading 250000",

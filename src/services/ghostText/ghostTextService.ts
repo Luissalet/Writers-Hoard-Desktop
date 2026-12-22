@@ -18,6 +18,7 @@ import { DEFAULT_CONTEXT_TOKENS } from '@/services/aiRuntime/constants';
 import type { AiChatMessage, AiRouteSelection } from '@/services/aiRuntime/types';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
 import { useAiStore } from '@/stores/aiStore';
+import { voiceBrief } from '@/services/prose/voice';
 import {
   GHOST_MAX_TOKENS,
   buildGhostMessages,
@@ -52,8 +53,8 @@ async function styleFor(projectId: string): Promise<string> {
 
 /** Who and what a passage names, and how its author writes: for anything that writes in their place. */
 export async function authorContext(projectId: string, text: string) {
-  const [entries, style] = await Promise.all([codexFor(projectId), styleFor(projectId)]);
-  return { notes: selectGhostCodexNotes(text, entries, 8), style };
+  const [entries, style, voice] = await Promise.all([codexFor(projectId), styleFor(projectId), voiceBrief(projectId, text).catch(() => '')]);
+  return { notes: selectGhostCodexNotes(text, entries, 8), style: [style, voice].filter(Boolean).join('\n\n') };
 }
 
 /** For tests and for "I just edited the Codex": forget what was cached. */

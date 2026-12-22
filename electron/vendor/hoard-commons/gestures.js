@@ -18,6 +18,8 @@
 //   actions: [{ id, title: {es, en}, keywords, icon, keys, when(things), run(things) }]     rows of the app in Ctrl K
 //   onDrop: (things, target) => true          the app takes the drop itself
 //   place: () => ({title, uri})               where the person is, when the page's title does not say it
+//   pathsOf: (files) => ['C:\\…']           where dropped files are on this computer, when the window can tell
+//   calm: () => true                          nothing opens by itself now: a detail that is missing waits in its notice
 //   off: ['space', 'palette', 'search', 'tray', 'trayUI', 'drag', 'touch', 'back']   or  true  for all of them
 //
 // and it gives back: preview(), palette(), tray, convert(), ask(), tonight(), listen(), provide(), shortcut(), toast(), paint(), ratio(), here(), goBack().
@@ -38,7 +40,7 @@ const moving = import(new URL('motion.js', import.meta.url).href).then((m) => { 
 
 const TEXT = {
   es: {
-    look: 'Vistazo', close: 'Cerrar', previous: 'Anterior', next: 'Siguiente', ask: 'Preguntar a Faustus', open: 'Abrir', openIn: (a) => `Abrir en ${a}`,
+    look: 'Vistazo', opening: (n) => (n ? `Abriendo «${n}»` : 'Abriendo'), close: 'Cerrar', previous: 'Anterior', next: 'Siguiente', ask: 'Preguntar a Faustus', open: 'Abrir', openIn: (a) => `Abrir en ${a}`,
     convert: 'Convertir en', add: 'Añadir a', tray: 'Bandeja', toTray: 'Dejar en la bandeja', tonight: 'Que lo haga esta noche', hear: 'Escuchar luego', heard: (n) => `En la lista para escuchar: ${n}`, tonightQ: (q) => `Esta noche: ${q}`,
     askQ: (q) => `Preguntar a Faustus: ${q}`, copy: 'Copiar la dirección', save: (f) => `Guardar como ${f}`, actions: 'Hacer', goto: 'Ir a', found: 'Encontrado', recent: 'Lo último',
     placeholder: 'Convertir, mover, preguntar…', placeholderAll: 'Buscar o hacer', things: (n) => `${n} cosas`, none: 'Nada con esas palabras', space: 'Espacio', enter: 'Intro',
@@ -51,7 +53,7 @@ const TEXT = {
     backTo: (a) => `Volver a ${a}`, backSearch: (a) => (a ? `Volver a la búsqueda «${a}»` : 'Volver a la búsqueda'), backTitle: (a) => `Volver a «${a}»`, backHide: 'No volver', desk: 'la Mesa',
   },
   en: {
-    look: 'Quick look', close: 'Close', previous: 'Previous', next: 'Next', ask: 'Ask Faustus', open: 'Open', openIn: (a) => `Open in ${a}`,
+    look: 'Quick look', opening: (n) => (n ? `Opening “${n}”` : 'Opening'), close: 'Close', previous: 'Previous', next: 'Next', ask: 'Ask Faustus', open: 'Open', openIn: (a) => `Open in ${a}`,
     convert: 'Turn into', add: 'Add to', tray: 'Tray', toTray: 'Leave in the tray', tonight: 'Have it done tonight', hear: 'Listen later', heard: (n) => `In the list to listen to: ${n}`, tonightQ: (q) => `Tonight: ${q}`,
     askQ: (q) => `Ask Faustus: ${q}`, copy: 'Copy the address', save: (f) => `Save as ${f}`, actions: 'Do', goto: 'Go to', found: 'Found', recent: 'Latest',
     placeholder: 'Turn into, move, ask…', placeholderAll: 'Search or do', things: (n) => `${n} things`, none: 'Nothing with those words', space: 'Space', enter: 'Enter',
@@ -138,7 +140,7 @@ function icon(name) {
 }
 const mark = (app) => el('i.h-canal', { style: `--hoard-tono:${toneOf(app)}` });
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const coarse = () => matchMedia('(pointer: coarse)').matches || innerWidth <= 760;
+const coarse = () => matchMedia('(pointer: coarse)').matches || (innerWidth <= 760 && !root.dataset.outside);      // a small window on the desk is no phone
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('hoard-gestures.' + k)); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem('hoard-gestures.' + k) : localStorage.setItem('hoard-gestures.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
@@ -752,9 +754,10 @@ async function readMesh(buffer, format) {
   return { parts, min, max, format };
 }
 const meshes = new Map();
+let landed = Promise.resolve();                                           // reading a model and drawing it for the first time takes a while: not during a journey
 const loadMesh = (b) => {
   if (!meshes.has(b.src)) {
-    meshes.set(b.src, fetch(b.src, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((bytes) => readMesh(bytes, b.format)).catch((e) => { meshes.delete(b.src); throw e; }));
+    meshes.set(b.src, fetch(b.src, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(async (bytes) => { await landed; return readMesh(bytes, b.format); }).catch((e) => { meshes.delete(b.src); throw e; }));
     if (meshes.size > 6) meshes.delete(meshes.keys().next().value);
   }
   return meshes.get(b.src);
@@ -897,8 +900,8 @@ function meshView(box, b, ready = () => {}) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!scene) return; moving = true; scene.zoom = Math.max(0.3, Math.min(12, scene.zoom * Math.exp(-e.deltaY * 0.0012))); render(); rest(); }, { passive: false });
   const size = new ResizeObserver(fit); size.observe(canvas); canvas.shot = () => scene?.draw(14);      // for whoever copies it: a canvas like this one is blank a moment after it is drawn
-  loadMesh(b).then((mesh) => {
-    if (gone) return; scene = new Scene(canvas); scene.load(mesh); wait.remove(); box.append(lines);
+  loadMesh(b).then(async (mesh) => {
+    await landed; if (gone) return; scene = new Scene(canvas); scene.load(mesh); wait.remove(); box.append(lines);
     if (Array.isArray(b.view)) { [scene.yaw, scene.pitch] = b.view; scene.zoom = b.view[2] || 1; scene.pan = [b.view[3] || 0, b.view[4] || 0]; }      // the angle someone chose
     box.angle = () => [scene.yaw, scene.pitch, scene.zoom, ...scene.pan];
     const button = el('button.h-btn.cotas', { type: 'button', 'aria-pressed': String(showDims), onclick: () => { showDims = !showDims; store.set('dims', showDims); button.setAttribute('aria-pressed', String(showDims)); render(); } }, t('dims'));
@@ -987,6 +990,8 @@ Object.defineProperty(window, 'hoardGestures', { configurable: true, enumerable:
 /** A page inside another page of ours: the outer one draws the tray. */
 const nested = (() => { try { return window.parent !== window && Boolean(window.parent.document.querySelector('hoard-gestures,script[src$="/gestures.js"]')); } catch { return false; } })();
 const isOff = (name) => (nested && name === 'trayUI') || root.dataset.hoardGestures === 'off' || g.off === true || (Array.isArray(g.off) && g.off.includes(name));
+/** The page is out of sight, or shows only its notices: nothing opens by itself. */
+const calm = () => { try { return Boolean(typeof g.calm === 'function' ? g.calm() : g.calm); } catch { return false; } };
 const THING = '[data-hoard-thing]';
 const MARKED = '[aria-selected="true"],[aria-current]:not([aria-current="false"]),[aria-pressed="true"],[data-selected="true"],[data-state="selected"],.is-selected,.selected';
 const shown = (node) => node.isConnected && node.getClientRects().length > 0;
@@ -1137,17 +1142,27 @@ export async function openThing(thing) {
   if (thing.url && !thing.uri) { window.open(thing.url, '_blank', 'noopener'); return; }
   if (!thing.uri) return;
   if (typeof g.open === 'function' && thing.app === info.app && g.open(thing) !== false) return;
+  let note = null; const late = setTimeout(() => { note = toast(t('opening', thing.title), { iconName: 'open', ms: 0 }); }, 400);      // its app may have to start first
   try {
     const got = await ask('/api/open', { method: 'POST', body: { uri: thing.uri, start: true, title: thing.title || undefined, origin: here(thing.el), mode: coarse() ? 'page' : undefined } }).catch((error) => { if (error.body && error.body.url) return error.body; throw error; });
     if (!got.opened && got.url) follow_(got.url);
-  } catch (error) { complain(error); }
+  } catch (error) { complain(error); } finally { clearTimeout(late); note?.close(); }
 }
 /** No window of the family's to use: another tab, or this same one on a phone, where going back is the browser's own gesture. */
 const follow_ = (url) => { if (coarse()) location.assign(url); else window.open(url, '_blank', 'noopener'); };
 const openApp = (app) => ask(`/api/apps/${q(app)}/open`, { method: 'POST', body: { mode: 'window' } }).catch(complain);
 
-/** How the Hub is told what to convert: a thing by its address, or what the tray holds that is no app's yet. */
-const sourceOf = (thing) => (thing.uri ? { uri: thing.uri } : thing.path ? { path: thing.path } : thing.url ? { url: thing.url } : { text: thing.text });
+/** How the Hub is told what to convert: a thing by its address, or what is no app's yet, with its material and where it was. */
+const sourceOf = (thing) => (thing.uri ? { uri: thing.uri } : { ...(thing.path ? { path: thing.path } : thing.url ? { url: thing.url } : { text: thing.text }),
+  ...(thing.type ? { type: thing.type } : {}), ...(thing.title ? { title: thing.title } : {}), ...(thing.source ? { source: thing.source } : {}) });
+/** What leaves for an app: a page may still have to make it (hoardGestures.prepare(thing, 'convert' | 'tray' | 'night') → thing). */
+const prepared = async (things, purpose) => (typeof g.prepare === 'function' ? (await Promise.all(things.map((thing) => g.prepare(thing, purpose)))).map(asThing).filter(Boolean) : things);
+/** The same way from what the thing has become: through the same tool, to the same kind of result. */
+async function sameWay(route, thing, into) {
+  const last = (r) => [...(r.steps || [])].reverse().find((s) => s.tool !== 'family_material')?.tool; const where = into ? '&into=' + q(into) : '&to=' + q(route.app);
+  const list = thing.uri ? await routesOf(thing.uri, where) : (await ask(`/api/materials/routes?from=${q(thing.type)}${where}`)).routes || [];
+  return (list.find((r) => last(r) === last(route) && r.to === route.to) || {}).id;
+}
 const jobs = new Map();
 const running = () => store.get('jobs') || [];
 const dispatch = (name, detail) => doc.dispatchEvent(new CustomEvent(name, { detail }));
@@ -1171,7 +1186,7 @@ function follow(id, title) {
         wait = Math.min(4000, wait * 1.15); setTimeout(look, wait); return;
       }
       const again = (body) => ask('/api/materials/convert/resume', { method: 'POST', body: { id, ...body } }).then(() => remember(id, title)).then(resolve, complain);
-      if (job.state === 'needs_input') { forgetJob(); const form = () => { note.close(); answer(name, job, (args) => again({ args })); }; note.update({ text: `${name}. ${t('confirm')}`, ms: 0, actions: [{ title: t('answer'), run: form }] }); if (!windows.length && !doc.hidden) form(); return; }
+      if (job.state === 'needs_input') { forgetJob(); const form = () => { note.close(); answer(name, job, (args) => again({ args })); }; note.update({ text: `${name}. ${t('confirm')}`, ms: 0, actions: [{ title: t('answer'), run: form }] }); if (!windows.length && !doc.hidden && !calm()) form(); return; }
       if (job.state === 'needs_confirm') { forgetJob(); note.update({ text: `${name}. ${t('lost')}`, ms: 0, actions: [{ title: t('repeat'), run: () => again({ confirm: true }) }] }); return; }
       if (job.state !== 'done') { failed(new Failure(both(job.error) || both(steps.find((s) => s.state === 'failed')?.error) || t('failed')), name); return; }
       forgetJob(); const result = job.result || {}; const thing = result.uri ? asThing({ uri: result.uri, title: result.title, type: result.type }) : null;
@@ -1187,10 +1202,12 @@ function follow(id, title) {
 const remember = (id, title) => { store.set('jobs', [...running().filter((x) => x.id !== id), { id, title, at: Date.now() }].slice(-8)); return follow(id, title); };
 
 /** convert('hoard://…' | things, {to: 'deck', route, into, args, title}). Resolves with the finished job of each. */
-export async function convert(things, { to, route, into, args, title } = {}) {
+export async function convert(things, { to, route, into, args, title, way } = {}) {
   const list = (Array.isArray(things) ? things : [things]).map(asThing).filter(Boolean); const out = [];
-  for (const thing of list) {
+  for (const given of list) {
     try {
+      const [thing] = await prepared([given], 'convert'); if (!thing) continue;
+      if (way && (thing.uri !== given.uri || (!thing.uri && thing.type !== given.type))) route = await sameWay(way, thing, into);
       const job = await ask('/api/materials/convert', { method: 'POST', body: { ...sourceOf(thing), ...(to ? { to } : {}), ...(route ? { route } : {}), ...(into ? { into } : {}), ...(args ? { args } : {}), ...(title ? { title } : {}), lang: lang() } });
       if (job.state === 'needs_input' && !job.id) { answer(thing.title, job, (more) => convert([thing], { to, route: job.route || route, into, title, args: { ...(args || {}), ...more } })); out.push(null); continue; }
       out.push(remember(job.id, job.title || thing.title));
@@ -1200,11 +1217,17 @@ export async function convert(things, { to, route, into, args, title } = {}) {
 }
 /** What only the person knows: a short form, and on with it. */
 const answer = (title, job, submit) => palette({ things: [], form: { to_label: title, does: job.steps?.find((s) => s.state === 'failed')?.does || '', asks: job.asks || [], submit } });
-/** tonight(things, 'what to do', {convert?: {to, route, args}}): the night shift takes it; with `convert`, it runs that conversion. */
+/** tonight(things, 'what to do', {convert?: {to, route, args}, way?}): the night shift takes it; with `convert`, it runs that conversion. */
 export async function tonight(things, instruction = '', extra = {}) {
-  const list = (Array.isArray(things) ? things : [things]).map(asThing).filter((x) => x && x.uri);
+  const list = []; const { way, ...more } = extra;
   try {
-    for (const thing of list) await ask('/api/night/queue', { method: 'POST', body: { uri: thing.uri, ...(thing.title ? { title: thing.title } : {}), ...(instruction ? { instruction } : {}), ...extra } });
+    for (const given of (Array.isArray(things) ? things : [things]).map(asThing).filter(Boolean)) {
+      const [thing] = await prepared([given], 'night'); if (!thing?.uri) continue; const asked = { ...more }; list.push(thing);
+      if (asked.convert && way && thing.uri !== given.uri) { const route = await sameWay(way, thing); if (route) asked.convert = { ...asked.convert, route }; else delete asked.convert; }
+      const what = [instruction, thing.instruction].filter(Boolean).join('\n');
+      await ask('/api/night/queue', { method: 'POST', body: { uri: thing.uri, ...(thing.title ? { title: thing.title } : {}), ...(what ? { instruction: what } : {}), ...asked } });
+    }
+    if (!list.length) return;
     toast(t('queued') + (list.length === 1 && list[0].title ? ': ' + list[0].title : ''), { iconName: 'moon' });
   } catch (error) { complain(error); }
 }
@@ -1230,10 +1253,10 @@ export function askFaustus(things = [], text = '') {
 }
 const copy = (text) => navigator.clipboard?.writeText(text).then(() => toast(t('copied')), complain);
 /** The best way to each kind of result: a person picks what they want, not which app makes it. */
-function destinations(routes) {
-  const best = new Map();
+function destinations(routes, things) {
+  const best = new Map(); const more = (r) => { try { return typeof g.prefer === 'function' ? Number(g.prefer(r, things)) || 0 : 0; } catch { return 0; } };      // a page may know better what one wants of its things
   for (const r of routes) { const key = `${bare(r.to)}|${r.into || ''}|${r.to_label ? plain(allWords(r.to_label)) : ''}`; const known = best.get(key); if (!known || (r.score ?? 0) > (known.score ?? 0)) best.set(key, r); }
-  return [...best.values()].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  return [...best.values()].sort((a, b) => (b.score ?? 0) + more(b) - (a.score ?? 0) - more(a));
 }
 const pathOf = (r) => { const seen = []; for (const s of r.steps || []) { const n = names[s.app] || shortName(s.app_name) || appName(s.app); if (seen[seen.length - 1] !== n) seen.push(n); } return seen.join(', '); };
 const timeOf = (r) => (r.seconds ? (r.seconds < 90 ? `${Math.max(1, Math.round(r.seconds))} s` : `${Math.round(r.seconds / 60)} min`) : r.time ? t(r.time) : '');
@@ -1338,7 +1361,7 @@ export function preview(what, options = {}) {
         row(t('project'), one?.project?.title), row(t('from'), from ? from.title || appName((parse(from.uri) || {}).app) : ''),
         ...(one?.embedded_in?.length ? [el('h3', null, t('within')), ...one.embedded_in.slice(0, 6).map((x) => el('button.h-fila', { type: 'button', title: x.title, onclick: leaveTo(() => openThing({ uri: x.uri, title: x.title, app: x.app })) }, mark(x.app), el('span.h-crece', null, x.title), el('small', null, appName(x.app))))] : []),
         ...(earlier.length ? [el('h3', null, t('earlier')), ...earlier.slice(0, 5).map((v) => el('button.h-fila', { type: 'button', title: t('compare'), onclick: () => compareSince(thing, v) }, icon('compare'), el('span.h-crece', null, when(v.since)), v.title && v.title !== thing.title ? el('small', null, v.title) : null))] : []),
-        ...(routes.length ? [el('h3', null, t('convert')), ...destinations(routes).slice(0, 9).map((r) => el('button.h-fila', { type: 'button', title: [both(r.does), pathOf(r)].filter(Boolean).join('. '), onclick: () => take(r, [thing]) }, icon(r.to), el('span.h-crece', null, labelOf(r)), el('small', null, timeOf(r))))] : [])].filter(Boolean));
+        ...(routes.length ? [el('h3', null, t('convert')), ...destinations(routes, [thing]).slice(0, 9).map((r) => el('button.h-fila', { type: 'button', title: [both(r.does), pathOf(r)].filter(Boolean).join('. '), onclick: () => take(r, [thing]) }, icon(r.to), el('span.h-crece', null, labelOf(r)), el('small', null, timeOf(r))))] : [])].filter(Boolean));
     };
     paintCard();
     if (thing.uri) { thingOf(thing.uri).then((x) => { one = x; paintCard(); }, () => {}); routesOf(thing.uri).then((r) => { routes = r; paintCard(); }, () => {}); earlierOf(thing.uri).then((v) => { earlier = v; if (v.length) paintCard(); }); }
@@ -1369,7 +1392,7 @@ export function preview(what, options = {}) {
     else if (key === 'enter' && !is('button,a')) { e.preventDefault(); if (!stop?.play?.()) leaveTo(() => openThing(thing), 'open')(); }
   };
   look = { close: box.close, show: (next, data, node) => { at = node || next.el || at; draw(next, data); }, get uri() { return thing.uri; }, next: () => go(1), previous: () => go(-1) };
-  loadNames(); draw(thing, answer); const mine = look; Promise.all([styled, moving]).then(() => { if (look === mine) arrive(); });
+  if (M && !M.still() && at) landed = new Promise((ok) => { setTimeout(ok, M.MOVE + 20); }); loadNames(); draw(thing, answer); const mine = look; Promise.all([styled, moving]).then(() => { if (look === mine) arrive(); });
   return look;
 }
 /** Little to see: it gets a smaller window. */
@@ -1378,7 +1401,7 @@ const blockName = (b) => ({ image: ['Imagen', 'Image'], gallery: ['Imágenes', '
 /** Take a route: at once, or after the data only the person knows. */
 function take(route, things, into) {
   if ((route.asks || []).some((a) => a.required)) { pal?.close(); palette({ things, form: route, into }); return; }
-  convert(things, { route: route.id, to: route.to, ...(into ? { into } : {}) });
+  convert(things, { route: route.id, to: route.to, way: route, ...(into ? { into } : {}) });
 }
 
 // ------------------------------------------------------------------------------------------------------------ what can be done
@@ -1392,6 +1415,10 @@ export async function begin(p, { things = null, into = p.into, args = null } = {
   const list = things || (p.with ? [asThing(p.with)] : p.loose ? [asThing(p.loose)] : []); const asks = p.asks || [];
   if (p.act === 'convert') { const route = { id: p.id.replace(/^route:/, ''), to: p.gives, to_label: p.gives_label, does: p.does, asks }; take(route, list, into?.uri); return; }
   if (p.act === 'ask') { askFaustus(list, p.text || both(p.does)); return; }
+  if (p.act === 'open') {
+    if (!info.hub && String(p.path || '').startsWith('#')) { location.hash = p.path; return; }
+    const at = await ask('/api/can/start', { method: 'POST', body: { id: 'open', app: p.app, path: p.path || '', ...(p.path ? {} : { uri: list[0]?.uri || p.uri }) } }); if (at.mode === 'url' && at.url) window.open(at.url, '_blank', 'noopener'); return;
+  }
   if (!args && asks.some((a) => a.required)) { palette({ things: list, form: { to_label: p.does, asks, submit: (more) => begin(p, { things: list, into, args: more }) } }); return; }
   const done = await ask('/api/can/start', { method: 'POST', body: { id: p.id, args: args || {}, ...(list[0]?.uri ? { uri: list[0].uri } : {}), ...(into ? { into: into.uri } : {}) } });
   if (done.url || done.open) window.open(done.url || done.open, '_blank', 'noopener'); else toast(both(p.does), { iconName: 'ok' });
@@ -1404,7 +1431,8 @@ function planRow(p, { things = null, group = null, dim = false } = {}) {
   const words = lang() === 'es' ? { in: 'en', which: 'elegir cuál' } : { in: 'in', which: 'choose which' };
   const what = things ? '' : guess ? words.which : p.with?.title || p.loose?.url || p.loose?.text || ''; const where = targets ? '' : p.into?.title || '';
   const slow = p.act === 'convert' && p.time !== 'seconds' && !p.loose; const other = !things && !guess && p.others?.length ? [p.with, ...p.others] : null;
-  return { id: `can:${p.id}:${p.into?.uri || ''}`, group: group || t('actions'), title: p.does, detail: [[what, where && `${words.in} ${where}`].filter(Boolean).join(' '), p.act === 'mode' ? '' : p.act === 'ask' ? 'Faustus' : appsIn(p)].filter(Boolean).join(', '),
+  const about = [[what, where && `${words.in} ${where}`].filter(Boolean).join(' '), p.act === 'mode' ? '' : p.act === 'ask' ? 'Faustus' : appsIn(p)].filter(Boolean).join(', ');
+  return { id: `can:${p.id}:${p.into?.uri || ''}`, group: group || t('actions'), title: p.does, ...(what && !things ? { piece: { text: about } } : { detail: about }),      // with which thing, in sight under what it does
     after: p.act === 'convert' ? timeOf(p) : '', icon: p.act === 'ask' ? 'faustus' : p.into?.type || p.gives || p.with?.type || 'go', hint: (p.steps || []).map(both).join('. '), dim, plan: p,
     keywords: [allWords(p.gives_label), ALSO[bare(p.gives)], allWords(p.does), appsIn(p), 'convertir convert turn into pasar'].join(' '), run,
     ...(slow ? { alt: { title: { es: 'Esta noche', en: 'Tonight' }, run: () => tonight(things || [asThing(p.with)], both(p.does), { convert: { to: p.gives, route: p.id.replace(/^route:/, '') } }) } } : other ? { alt: { title: { es: 'Con otra', en: 'With another' }, run: () => whichOf(p, other, (x) => ({ things: [asThing(x)] })) } } : {}) };
@@ -1428,7 +1456,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
   if (pal) { pal.close(); return null; }
   let on = only ? [] : things ? (Array.isArray(things) ? things : [things]).map(asThing).filter(Boolean) : selected();
   let plans = []; let goals = null; const spread = new Set();                     // what the sentence asks for, and what can be done with the thing
-  const before = deepActive(); let controller = null; let timer = 0; let rows = []; let active = 0; let moved = false; let stepped = false; let asking = null; let routes = []; let apps = []; let formats = []; let earlier = []; let found = []; const fromProviders = new Map();
+  const before = deepActive(); let controller = null; let timer = 0; let rows = []; let active = 0; let moved = false; let stepped = false; let asking = null; let routes = []; let apps = []; let formats = []; let earlier = []; let found = []; let spots = []; const fromProviders = new Map();
   const box = windowed('h-paleta', t('actions'), { onclose: () => { pal = null; controller?.abort(); clearTimeout(timer); if (before && before.isConnected && !look) before.focus?.({ preventScroll: true }); } });
   const { panel } = box;
   const input = el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'lista' }); input.value = query;
@@ -1440,10 +1468,10 @@ export function palette({ things = null, query = '', form = null, into = null, o
   const lead = () => on.find((x) => x.uri || x.path || x.url || x.text);
   const header = () => {
     input.placeholder = title || (on.length ? t('placeholder') : t('placeholderAll')); input.setAttribute('aria-label', input.placeholder); head.hidden = !on.length; if (!on.length) return;
-    head.replaceChildren(icon(on[0].type || on[0].kind), el('span.corta', { style: 'color:var(--hoard-tinta)' }, on.length === 1 ? on[0].title || appName(on[0].app) : t('things', on.length)), on.length === 1 && on[0].app ? el('span', null, appName(on[0].app)) : '',
+    head.replaceChildren(icon(on[0].type || on[0].kind), el('span.corta', { style: 'color:var(--hoard-tinta)' }, on.length === 1 ? on[0].title || appName(on[0].app) : t('things', on.length)), on.length === 1 && on[0].app ? el('span', null, appName(on[0].app)) : on[0].from ? el('span.corta', null, both(on[0].from)) : '',
       el('button.h-btn.h-btn-0', { type: 'button', title: t('unselect'), 'aria-label': t('unselect'), onclick: () => drop() }, icon('x')));
   };
-  const drop = () => { on = []; routes = []; formats = []; earlier = []; goals = null; plans = []; header(); later(); render(); input.focus(); };
+  const drop = () => { on = []; routes = []; formats = []; spots = []; earlier = []; goals = null; plans = []; header(); later(); render(); input.focus(); };
   const collect = () => {
     const text = input.value.trim(); const out = way ? [{ id: 'back', group: t('goto'), title: wayText(), detail: wayFrom(), icon: 'previous', keys: BACK_KEYS(), keywords: 'volver atras regresar anterior back return', weight: on.length ? -1 : 20, run: goBack }] : []; const one = on.length === 1 ? on[0] : null; const movable = on.filter((x) => x.uri || x.path || x.text || x.url);
     if (only) return only;
@@ -1455,17 +1483,18 @@ export function palette({ things = null, query = '', form = null, into = null, o
       list.slice(0, cut).forEach((p) => out.push({ ...planRow(p, { things: on, group: g.name, dim: used && !p.used }), weight: 8 + Math.min(6, 2 * p.used) }));
       if (cut < list.length) out.push({ id: 'more:' + g.id, group: g.name, title: lang() === 'es' ? `${list.length - cut} más` : `${list.length - cut} more`, icon: 'down', dim: true, stay: true, run: () => spread.add(g.id) });
     }
-    for (const r of on.length && !goals ? destinations(routes) : []) out.push({ id: 'to:' + r.id, group: t('convert'), title: labelOf(r), detail: pathOf(r), after: timeOf(r), icon: r.to, hint: both(r.does), weight: 8, keywords: [allWords(r.to_label), ALSO[bare(r.to)], allWords(r.does), 'convertir convert turn into pasar'].join(' '),
-      run: () => take(r, on), alt: { title: { es: 'Esta noche', en: 'Tonight' }, run: () => tonight(on, `${t('convert')}: ${labelOf(r)}. ${both(r.does)}`, { convert: { to: r.to, route: r.id } }) } });
+    for (const r of on.length && !goals ? destinations(routes, on) : []) out.push({ id: 'to:' + r.id, group: t('convert'), title: labelOf(r), detail: pathOf(r), after: timeOf(r), icon: r.to, hint: both(r.does), weight: 8, keywords: [allWords(r.to_label), ALSO[bare(r.to)], allWords(r.does), 'convertir convert turn into pasar'].join(' '),
+      run: () => take(r, on), alt: { title: { es: 'Esta noche', en: 'Tonight' }, run: () => tonight(on, `${t('convert')}: ${labelOf(r)}. ${both(r.does)}`, { convert: { to: r.to, route: r.id }, way: r }) } });
     out.push(...actionRows(on));
+    for (const p of on.length ? spots : []) out.push({ id: 'into:' + p.uri, group: t('add'), title: p.title, detail: [appName(p.app), both(p.route.does)].filter(Boolean).join(', '), icon: p.type, hint: both(p.route.does), weight: 3, keywords: [allWords(p.route.does), ALSO[bare(p.type)], 'anadir meter add into'].join(' '), run: () => take(p.route, on, p.uri) });
     if (on.length) out.push(
-      one && { id: 'look', title: t('look'), icon: 'eye', keys: t('space'), keywords: 'ver vista previa mirar preview look view', run: () => preview(one) },
+      one && (one.uri || one.preview) && { id: 'look', title: t('look'), icon: 'eye', keys: t('space'), keywords: 'ver vista previa mirar preview look view', run: () => preview(one) },
       one && one.uri && !one.page && { id: 'open', title: one.app && one.app !== info.app ? t('openIn', appName(one.app)) : t('open'), icon: 'open', keywords: 'abrir ir open go', run: () => openThing(one) },
       on.length === 2 && on.every((x) => x.uri || x.text) && { id: 'compare', title: t('compare'), detail: on.map((x) => x.title).filter(Boolean).join(', '), icon: 'compare', weight: 9, keywords: 'comparar diferencias cambios antes despues compare diff changes before after', run: () => compareThings(...on) },
       one && one.uri && earlier.length > 0 && { id: 'changed', title: t('changedIn'), detail: t('since', when(earlier[0].since)), icon: 'compare', keywords: 'comparar diferencias cambios antes version anterior historia compare diff changes before earlier history', run: () => compareSince(one, earlier[0]) },
       ...(one && (one.uri || one.text) ? held.map(heldThing).filter((x) => (x.uri || x.text) && x.uri !== one.uri).slice(0, 4).map((x) => ({ id: 'compare:' + x.tray, title: t('compareWith', x.title || appName(x.app)), icon: 'compare', keywords: 'comparar diferencias bandeja compare diff tray', quiet: true, run: () => compareThings(x, one) })) : []),
       { id: 'ask', title: t('ask'), icon: 'faustus', keywords: 'preguntar chat ayuda ask help agente', run: () => askFaustus(on, '') },
-      movable.some((x) => x.uri) && { id: 'night', title: t('tonight'), icon: 'moon', keywords: 'noche turno terminar acabar night later finish luego', run: () => tonight(on) },
+      movable.some((x) => x.uri || g.prepare) && { id: 'night', title: t('tonight'), icon: 'moon', keywords: 'noche turno terminar acabar night later finish luego', run: () => tonight(on) },
       movable.some((x) => canHear(x, one ? formats : [])) && { id: 'listen', title: t('hear'), icon: 'audio', keywords: 'escuchar oir audio podcast leer voz alta camino lista viaje luego listen later hear read aloud road', run: () => listen(movable) },
       movable.length > 0 && !isOff('tray') && !on[0].tray && { id: 'tray', title: t('toTray'), icon: 'tray', keywords: 'bandeja guardar llevar mover tray keep carry move', run: () => tray.add(on) },
       one && one.uri && { id: 'copy', title: t('copy'), icon: 'copy', keywords: 'copiar enlace direccion copy link address', run: () => copy(one.uri) },
@@ -1473,7 +1502,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
     const listed = new Set(found.map((r) => r.uri)); for (const list of fromProviders.values()) out.push(...list.filter((r) => !(r.thing?.uri && listed.has(r.thing.uri))));
     for (const a of apps) if (a.id !== info.app) out.push({ id: 'app-' + a.id, group: t('goto'), title: shortName(a.name), icon: mark(a.id), detail: both(a.tagline || a.short || ''), keywords: `${a.id} ${allWords(a.description || '')} app`, weight: -2, quiet: on.length > 0, run: () => openApp(a.id) });
     out.push(...found);
-    if (text && !text.startsWith('>')) out.push({ id: 'ask-text', title: t('askQ', text), icon: 'faustus', always: true, weight: -90, run: () => askFaustus(on, text) }, on.some((x) => x.uri) && { id: 'night-text', title: t('tonightQ', text), icon: 'moon', always: true, weight: -91, run: () => tonight(on, text) });
+    if (text && !text.startsWith('>')) out.push({ id: 'ask-text', title: t('askQ', text), icon: 'faustus', always: true, weight: /^¿|\?$/.test(text) ? 60 : -90, run: () => askFaustus(on, text) }, on.some((x) => x.uri || g.prepare) && { id: 'night-text', title: t('tonightQ', text), icon: 'moon', always: true, weight: -91, run: () => tonight(on, text) });
     return out.filter(Boolean);
   };
   const rank = (row, words, whole) => {
@@ -1492,7 +1521,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
     const nodes = []; for (const [name, items] of groups) { nodes.push(el('h4', null, name)); for (const r of items) nodes.push(line2(r, i++)); }
     if (!rows.length) nodes.push(el('div.nada', null, controller ? el('span.h-carga', null, t('loading')) : t('none'))); listing.replaceChildren(...nodes); marker(!keep);
   }
-  const line2 = (r, i) => el('div.h-fila' + (r.piece ? '.dos' : ''), { role: 'option', id: 'o' + i, title: r.hint || null, 'data-peligro': r.danger ? '' : null, onpointermove: () => { if (active !== i) { active = i; moved = true; marker(true); } }, onclick: () => pick(i) },
+  const line2 = (r, i) => el('div.h-fila' + (r.piece ? '.dos' : ''), { role: 'option', id: 'o' + i, title: r.hint || null, 'data-peligro': r.danger ? '' : null, onpointermove: (e) => { if (active !== i && (e.movementX || e.movementY)) { active = i; moved = true; marker(true); } }, onclick: () => pick(i) },
     r.icon instanceof Element ? r.icon.cloneNode(true) : icon(r.icon || 'go'), el('b', { style: r.dim ? 'color:var(--hoard-tinta-2);font-weight:400' : null }, both(r.title)), el('span.tras', null, both(r.detail || '')), r.after ? el('small', null, r.after) : null, r.badge ? el('span.h-ins', null, both(r.badge)) : null, r.alt?.title ? el('button.h-btn.h-btn-0.otra', { type: 'button', tabindex: '-1', title: r.alt.keys || `${lang() === 'es' ? 'Mayús' : 'Shift'} ${t('enter')}`, onclick: (e) => { e.stopPropagation(); pick(i, true); } }, both(r.alt.title)) : null, r.keys ? el('span.h-tecl', null, r.keys) : el('span.h-tecl.intro', null, t('enter')), r.piece ? passage(r.piece) : null);
   function marker(quiet) { [...listing.querySelectorAll('.h-fila')].forEach((x, i) => { x.setAttribute('aria-selected', String(i === active)); if (i === active && !quiet) x.scrollIntoView({ block: 'nearest' }); }); input.setAttribute('aria-activedescendant', rows.length ? 'o' + active : ''); }
   const act = (run) => { box.close(); try { Promise.resolve(run()).catch(complain); } catch (error) { complain(error); } };
@@ -1521,6 +1550,8 @@ export function palette({ things = null, query = '', form = null, into = null, o
     if (only) return; controller?.abort(); const mine = new AbortController(); controller = mine; const text = input.value.trim(); let open = 1;
     const settle = () => { open -= 1; if (!open && controller === mine) { controller = null; render(); } };
     const load = (promise, put) => { open += 1; Promise.resolve(promise).then((v) => { if (controller === mine) { put(v); render(); } }).catch(() => {}).finally(settle); };
+    const from = lead(); const many = text.length >= 2;
+    if (from) load(ask(`/api/materials/places?limit=${many ? 8 : 5}&${from.uri ? 'uri=' + q(from.uri) : 'from=' + q(from.type || (from.url ? 'link/url' : 'text/plain'))}${many ? '&q=' + q(text) : ''}`, { signal: mine.signal }), (d) => { const more = d.places || []; spots = many ? [...more, ...spots.filter((x) => !more.some((y) => y.uri === x.uri))] : more; });
     for (const [id, source] of providers) load((async () => source(text, on, mine.signal))(), (v) => fromProviders.set(id, (v || []).map((r, i) => ({ weight: 4, id: `${id}:${i}`, ...r }))));
     if (text.length >= 4) load(plansFor(text, on.length === 1 ? on[0].uri : '', mine.signal), (list) => { plans = list; }); else plans = [];
     if (text.length >= 2) {
@@ -1543,6 +1574,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
   box.key = (e) => {
     const key = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && key === 'k') { e.preventDefault(); if (!e.repeat) box.close(); else if (!input.value && !asking) hold(); return; } if (asking || e.isComposing) return;
     if (key === 'arrowdown' || key === 'arrowup') { e.preventDefault(); moved = stepped = true; if (rows.length) active = (active + (key === 'arrowdown' ? 1 : -1) + rows.length) % rows.length; marker(); }
+    else if ((key === 'home' || key === 'end') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); moved = stepped = true; if (rows.length) active = key === 'home' ? 0 : rows.length - 1; marker(); }
     else if (key === 'tab') { e.preventDefault(); const starts = rows.map((r, i) => (i === 0 || groupOf(rows[i - 1]) !== groupOf(r) ? i : -1)).filter((i) => i >= 0); if (!starts.length) return; const now = starts.filter((i) => i <= active).length - 1; active = starts[(now + (e.shiftKey ? -1 : 1) + starts.length) % starts.length]; moved = true; marker(); }
     else if (key === 'enter') { e.preventDefault(); pick(active, e.shiftKey); }
     else if (key === ' ' && (e.altKey || stepped) && rows[active]?.thing) { e.preventDefault(); if (!e.repeat) preview(rows[active].thing); }              // the arrows left the text: Space looks
@@ -1551,17 +1583,23 @@ export function palette({ things = null, query = '', form = null, into = null, o
   };
   box.escape = () => { if (asking && !form) { back(); return true; } return false; };
   panel.append(head, field, listing); header(); render(); input.focus(); input.select();
-  pal = { close: box.close, input };
+  /** What can be done with what is in front, asked for once it is known. */
+  const learn = () => {
+    const one = lead(); const mine = on; const put = (does) => (v) => { if (on === mine) { does(v); header(); render(); } };
+    if (one && one.uri) {
+      routesOf(one.uri).then(put((r) => { routes = r; }), () => {});
+      ask('/api/can?uri=' + q(one.uri)).then(put((d) => { if (d.groups?.length) goals = d.groups; }), () => {});     // an older Hub does not say: the routes stay
+      if (on.length === 1) thingOf(one.uri).then(put((x) => { formats = x.formats || []; one.title = one.title || x.title; one.type = one.type || x.type; }), () => {});
+      if (on.length === 1) earlierOf(one.uri).then(put((v) => { earlier = v; }), () => {});
+    } else if (one) ask('/api/materials/routes?from=' + q(one.type || (one.url ? 'link/url' : 'text/plain'))).then(put((d) => { routes = d.routes || []; }), () => {});
+  };
+  /** Something else comes in front while it is open: what is written stays, and the first row is the first again. */
+  const receive = (list) => { on = (list || []).map(asThing).filter(Boolean); routes = []; formats = []; earlier = []; goals = null; plans = []; if (!stepped) { active = 0; moved = false; } header(); render(); learn(); later(); };
+  pal = { close: box.close, input, take: receive, things: () => on };
   if (form) { showForm(form); return pal; }
   if (only) return pal;
   loadNames().then((list) => { apps = list; if (pal) { header(); render(); } });
-  const one = lead();
-  if (one && one.uri) {
-    routesOf(one.uri).then((r) => { routes = r; render(); }, () => {});
-    ask('/api/can?uri=' + q(one.uri)).then((d) => { if (d.groups?.length && lead()?.uri === one.uri) { goals = d.groups; render(); } }, () => {});     // an older Hub does not say: the routes stay
-    if (on.length === 1) thingOf(one.uri).then((x) => { formats = x.formats || []; one.title = one.title || x.title; one.type = one.type || x.type; header(); render(); }, () => {});
-    if (on.length === 1) earlierOf(one.uri).then((v) => { earlier = v; if (v.length) render(); });
-  } else if (one) ask('/api/materials/routes?from=' + q(one.type || (one.url ? 'link/url' : 'text/plain'))).then((d) => { routes = d.routes || []; render(); }, () => {});
+  learn();
   later(); ask('/api/find').catch(() => {});                              // the model of meaning is ready by the time there are words
   return pal;
 }
@@ -1575,14 +1613,15 @@ export const tray = {
   items: () => held.map((x) => ({ ...x })),
   async refresh() { try { const d = await ask('/api/tray' + (rev ? '?rev=' + q(rev) : '')); if (!d.same) { rev = d.rev || ''; setTray(d.items || []); } else soon(); } catch { /* the Hub is off: asked again when the pointer comes back */ } return tray.items(); },
   async add(things) {
-    const list = (Array.isArray(things) ? things : [things]).map(asThing).filter((x) => x && !(x.tray && !x.uri));
+    let list = (Array.isArray(things) ? things : [things]).map(asThing).filter((x) => x && !(x.tray && !x.uri));
     // What is seen of each thing sets off from where it is. It is not moved: a copy of its picture travels to the place it now has below.
     const setOff = M && !M.still() ? list.slice(0, 6).map((x) => { const picture = M.pictureIn(look && x.uri === look.uri ? null : x.el); const r = picture && M.boxOf(picture); if (x.uri && r) lately.set(x.uri, paintedIn(picture)); return r ? { uri: x.uri, flight: null, picture, r } : null; }).filter(Boolean) : [];
-    if (list.length) try { await trayPost('add', { items: list.map(({ uri, title, type, text, url, path }) => ({ uri, title, type, text, url, path })) }); flash(); setOff.forEach(carry); } catch (error) { complain(error); }
+    if (list.length) try { list = await prepared(list, 'tray'); await trayPost('add', { items: list.map(({ uri, title, type, text, url, path }) => ({ uri, title, type, text, url, path })) }); flash(); setOff.forEach(carry); } catch (error) { complain(error); }
     return tray.items();
   },
   async addFiles(files) {
-    for (const file of files) try { const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = () => reject(r.error); r.readAsDataURL(file); }); await trayPost('file', { name: file.name, type: file.type, data }); } catch (error) { complain(error); }
+    files = [...files]; const paths = realPaths(files);              // what is on this computer's disk stays where it is: the Hub reads it there
+    for (const [i, file] of files.entries()) try { if (paths[i]) { await trayPost('add', { items: [{ path: paths[i], title: file.name }] }); continue; } const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = () => reject(r.error); r.readAsDataURL(file); }); await trayPost('file', { name: file.name, type: file.type, data }); } catch (error) { complain(error); }
     flash(); return tray.items();
   },
   remove: (id) => trayPost('remove', { id }).catch(complain),
@@ -1593,6 +1632,8 @@ export const tray = {
     const down = trayBox.animate({ translate: '0px 68px' }, { duration: M.CLOSE, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }); down.onfinish = () => { down.cancel(); drawTray(); };
   },
 };
+/** The window tells where a dropped file is (`hoardWindow.pathsOf`); what a program only lent for the drop has no lasting place. */
+function realPaths(files) { try { const list = (g.pathsOf || window.hoardWindow?.pathsOf)?.(files) || []; return list.map((p) => (p && !/[\\/](te?mp|temporary internet files|inetcache)[\\/]/i.test(p) ? p : '')); } catch { return []; } }
 /** The previews of what has just been left, so its place below is painted when it lands. */
 const lately = new Map();
 /** Once the tray has its place for it, the picture goes there and becomes it. */
@@ -1616,7 +1657,7 @@ function flash() { trayOpen = true; drawTray(); clearTimeout(glow); glow = setTi
 const heldThing = (item) => ({ ...(item.uri ? asThing({ uri: item.uri, title: item.title, type: item.type }) : { title: item.title || '', type: item.type || '', app: '', text: item.text, url: item.url, path: item.path }), tray: item.id, ...(item.preview ? { preview: prefixed(item.preview) } : {}) });
 /** On a phone the folded tray stands on the app's own bar of destinations, not over it. */
 function above() {
-  if (!coarse()) return '';
+  if (!coarse() || getComputedStyle(root).getPropertyValue('--hoard-tray-bottom').trim()) return ''; // a page may say where it stands
   for (const node of doc.elementsFromPoint(Math.min(60, innerWidth / 4), innerHeight - 6)) {
     if (node === host || !node.closest) continue; const bar = node.closest('nav,footer,[role=navigation],[role=toolbar],[role=tablist]'); const r = bar && bar.getBoundingClientRect();
     if (r && r.height < 120 && r.bottom >= innerHeight - 2 && r.width > innerWidth * 0.7) return Math.round(innerHeight - r.top) + 'px';
@@ -1650,7 +1691,7 @@ function piece(item) {
       else if (key === 'arrowright' || key === 'arrowleft') (key === 'arrowright' ? node.nextElementSibling : node.previousElementSibling)?.focus(); else if (key === 'escape') tray.close(); else took = false;
       if (took) { e.preventDefault(); e.stopPropagation(); }
     } }, el('div.mm', null, mini), el('div.nm', null, thing.app ? mark(thing.app) : null, el('span.corta', null, item.title || typeName(item.type))), goesTo(item), el('button.qt', { type: 'button', 'aria-label': t('remove'), title: t('remove'), onclick: () => tray.remove(item.id) }, icon('x')));
-  node.addEventListener('dragstart', (e) => { e.stopPropagation(); startDrag(e, [thing]); });
+  node.addEventListener('pointerdown', () => learnFile(thing.uri)); node.addEventListener('dragstart', (e) => { e.stopPropagation(); startDrag(e, [thing]); });
   return node;
 }
 /** A loose piece says where it would go (`goes`, from the Hub's capture door): one touch takes it there. */
@@ -1757,7 +1798,17 @@ export function dragData(event) {
   try { const list = JSON.parse(data.getData(DRAG_TYPE) || '[]'); if (Array.isArray(list) && list.length) return list.map(asThing).filter(Boolean); } catch { /* not ours */ }
   return String(data.getData('text/uri-list') || '').split('\n').map((x) => asThing(x.trim())).filter((x) => x && x.uri);
 }
+/** What a thing is as a file, known before it is dragged (a drag cannot wait): uri → {name, src}. */
+const asFiles = new Map(); const ENDS = { plain: 'txt', markdown: 'md', jpeg: 'jpg', mpeg: 'mp3', 'x-wav': 'wav', calendar: 'ics', quicktime: 'mov' };
+const named = (title, end) => { const name = (title || 'hoard').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90).replace(/[. ]+$/, '') || 'hoard'; return !end || name.toLowerCase().endsWith('.' + end) ? name : `${name}.${end}`; };
+function learnFile(uri) {
+  if (!uri || asFiles.has(uri)) return;
+  thingOf(uri).then((x) => { const f = (x.formats || []).find((v) => v.includes('/')); if (f) asFiles.set(uri, { name: named(x.title, ENDS[f.split('/')[1]] || f.split('/')[1]), src: `/api/things/material?raw=1&uri=${q(uri)}&type=${q(f)}` }); }).catch(() => {});
+}
+const fileOf = (x) => (x.uri ? asFiles.get(x.uri) : x.tray ? { name: named(x.title, x.text ? 'txt' : x.url ? 'url' : ''), src: `/api/tray/file/${q(x.tray)}` } : null);
 function startDrag(e, things) {
+  // Out of the page it is a real file: the Explorer, a mail or a chat take it.
+  const file = things.length === 1 ? fileOf(things[0]) : null; if (file) e.dataTransfer.setData('DownloadURL', `application/octet-stream:${file.name}:${new URL(info.hub + file.src, location.href).href}`);
   const list = things.map(({ uri, title, type, text, url, path }) => ({ uri, title, type, text, url, path }));
   e.dataTransfer.effectAllowed = 'copyLink'; e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(list)); const links = list.map((x) => x.uri || x.url).filter(Boolean).join('\n'); if (links) e.dataTransfer.setData('text/uri-list', links);
   e.dataTransfer.setData('text/plain', list.map((x) => x.text || x.title || x.uri || x.url).join('\n'));
@@ -1885,6 +1936,7 @@ doc.addEventListener('click', (e) => {
   const r = key.getBoundingClientRect(); if (r.width) last = { box: r, at: performance.now() }; if (M && key.matches('.h-btn') && (e.detail === 0 || performance.now() - downAt < 70)) M.sink(key);
 }, { capture: true, passive: true });
 doc.addEventListener('change', (e) => { const n = e.composedPath()[0]; if (n instanceof Element && n.matches('.h-cas') && n.checked) { n.dataset.recien = ''; setTimeout(() => { delete n.dataset.recien; }, 300); } }, true);
+doc.addEventListener('pointerdown', (e) => { const node = !isOff('drag') && e.target instanceof Element && e.target.closest(THING); if (node?.draggable && parse(node.dataset.hoardThing)) learnFile(node.dataset.hoardThing); }, { capture: true, passive: true });
 doc.addEventListener('dragstart', (e) => {
   if (isOff('drag') || !(e.target instanceof Element) || e.target === host || (e.dataTransfer && [...e.dataTransfer.types].includes(DRAG_TYPE))) return;
   const node = e.target.closest(THING); const thing = node && e.target === node && asThing(node); if (!thing) return; const all = selected();

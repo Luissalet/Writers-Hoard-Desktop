@@ -52,6 +52,10 @@ export interface Project {
   creativePossibilities?: CreativePossibility[];
   worldVisualStyle?: string;
   editorialProfile?: EditorialProfile;
+  /** How the author writes, worked out from the chapters they chose. */
+  authorVoice?: import('@/services/prose/voice').AuthorVoice;
+  /** What the author has said about the marks of the prose reading: kinds not wanted, marks left as they are. */
+  proseChoices?: import('@/services/prose/voice').ProseChoices;
   writingWorkflows?: WritingWorkflow[];
   /**
    * The story world's own calendar (months, week, eras, moons, holidays,

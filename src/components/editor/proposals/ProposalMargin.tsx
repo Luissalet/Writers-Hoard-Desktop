@@ -8,6 +8,9 @@ import type { Editor } from '@tiptap/core';
 import { OrderDraftNote, OrderLine, OrderNote } from '@/components/editor/orders/OrderNotes';
 import { ORDER_COPY } from '@/components/editor/orders/copy';
 import type { MarginOrders } from '@/components/editor/orders/useMarginOrders';
+import { groupMarks } from '@/components/editor/prose/groups';
+import { ProseNote } from '@/components/editor/prose/ProseNotes';
+import type { ProseReview } from '@/components/editor/prose/useProse';
 import type { ProposalChange } from '@/services/proposals/protocol';
 import { PROPOSAL_COPY } from './copy';
 import type { Review } from './useReview';
@@ -33,7 +36,7 @@ function ChangeNote({ change, active, review, orders, locale }: { change: Propos
 
 interface Row { id: string; at: number | null; note: ReactNode; data: Record<string, unknown>; hold?: string }
 
-export default function ProposalMargin({ editor, review, orders, projectId, surface, locale, allHere = false }: { editor: Editor | null; review: Review; orders?: MarginOrders; projectId: string; surface: RefObject<HTMLElement | null>; locale: Locale; /** The title and the synopsis have no field of their own on this screen. */ allHere?: boolean }) {
+export default function ProposalMargin({ editor, review, orders, prose, projectId, surface, locale, allHere = false }: { editor: Editor | null; review: Review; orders?: MarginOrders; prose?: ProseReview; projectId: string; surface: RefObject<HTMLElement | null>; locale: Locale; /** The title and the synopsis have no field of their own on this screen. */ allHere?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [tops, setTops] = useState<Record<string, number>>({});
   const [height, setHeight] = useState(0);
@@ -49,14 +52,15 @@ export default function ProposalMargin({ editor, review, orders, projectId, surf
       ...(orders?.items ?? []).map((row): Row => ({ id: `order:${row.id}`, at: over(row.order.tries.at(-1)?.proposal, orders!.at(row.id)), hold: row.id, data: { 'data-order-note': row.id, 'data-busy': orders!.working.has(row.id) || undefined }, note: <OrderNote row={row} orders={orders!} locale={locale} /> })),
       ...(orders?.draft ? [{ id: 'draft', at: orders.at('draft') ?? orders.draft.from, data: { 'data-order-note': 'draft', 'data-active': true }, note: <OrderDraftNote key={orders.draft.from} orders={orders} projectId={projectId} locale={locale} /> }] : []),
       ...review.placed.map(item => change(item.change, item.from)),
+      ...(prose?.on ? groupMarks(prose).map((group): Row => ({ id: `prose:${group.mark.block}`, at: group.mark.from, data: { 'data-prose-note': group.mark.id, 'data-active': group.active || undefined }, note: <ProseNote group={group} prose={prose} locale={locale} /> })) : []),
     ];
     const rest = review.order.filter(item => !review.placed.some(place => place.change.id === item.id) && (allHere || (item.path !== 'title' && item.path !== 'synopsis'))).map(item => change(item, null));
     // An order goes over what answers it: a stable sort keeps it first on its line.
     return [...placed.filter(row => row.at !== null).sort((a, b) => a.at! - b.at!), ...placed.filter(row => row.at === null), ...rest];
-  }, [activeId, allHere, locale, orders, projectId, review]);
+  }, [activeId, allHere, locale, orders, projectId, prose, review]);
   const placed = rows.filter(row => row.at !== null), loose = rows.filter(row => row.at === null);
   const places = placed.map(row => `${row.id}:${row.at}`).join('|');
-  const pivotId = orders?.draft ? 'draft' : orders?.refusing && placed.some(row => row.id === `order:${orders.refusing}`) ? `order:${orders.refusing}` : activeId;
+  const pivotId = orders?.draft ? 'draft' : orders?.refusing && placed.some(row => row.id === `order:${orders.refusing}`) ? `order:${orders.refusing}` : activeId ?? (prose?.active ? `prose:${prose.active.block}` : null);
 
   const measure = useCallback(() => {
     const box = host.current;

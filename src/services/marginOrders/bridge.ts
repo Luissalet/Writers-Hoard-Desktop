@@ -5,6 +5,7 @@ import { loadProposalDocument } from '@/services/proposals/documents';
 import { readEmphasis } from '@/engines/writings/proposals/emphasis';
 import { answerOrder, attend, isOrder, lastWords, leaveOrder, takeOrder, type OrderNote } from './orders';
 import { around, type PieceChange } from './passage';
+import { adviceFor } from './prose';
 
 async function told(row: OrderNote) {
   const chapter = await db.writings.get(row.sourceEntityId), base = { id: row.id, writingId: row.sourceEntityId, chapter: chapter?.title ?? '', words: lastWords(row), when: row.order.when, waiting: row.order.waiting, createdAt: new Date(row.createdAt).toISOString() };
@@ -14,6 +15,9 @@ async function told(row: OrderNote) {
     return { ...base, passage: passage.pieces.map((text, index) => ({ n: index + 1, text })), about: passage.words ?? undefined, before: near.before || undefined, after: near.after || undefined, cards: notes.length ? notes : undefined, style: style || undefined, tried: tried.length ? tried : undefined };
   } catch (error) { return { ...base, problem: error instanceof Error ? error.message : String(error) }; }
 }
+
+/** How many times each order has gone back to be corrected. */
+const checked = new Map<string, number>(), MOST_ROUNDS = 2;
 
 export const MARGIN_ORDER_HANDLERS = {
   async wh_margin_orders(args: ToolArgs) {
@@ -29,6 +33,10 @@ export const MARGIN_ORDER_HANDLERS = {
     try { taken = await takeOrder(id); } catch (error) { throw new BridgeError('not-found', error instanceof Error ? error.message : String(error)); }
     const beyond = changes.find(change => !Number.isInteger(change.n) || change.n < 1 || change.n > taken.passage.pieces.length);
     if (beyond) throw new BridgeError('bad-args', `The passage has ${taken.passage.pieces.length} paragraphs: there is no number ${beyond.n}.`);
+    // Before it reaches the author: what reads as written by a machine goes back to whoever wrote it, twice at most.
+    const rounds = checked.get(id) ?? 0, advice = args.asIs === true || rounds >= MOST_ROUNDS ? '' : await adviceFor(changes.map(change => ({ n: change.n, text: String(change.text ?? ''), was: taken.passage.pieces[change.n - 1] ?? '' }))).catch(() => '');
+    if (advice) { checked.set(id, rounds + 1); return { id, delivered: false, correct: advice, then: rounds + 1 < MOST_ROUNDS ? 'Correct those places and call this again with every paragraph that changes.' : 'Correct those places and call this again: it will be delivered as it comes.' }; }
+    checked.delete(id);
     const made = await answerOrder(taken, { changes: changes.map(change => ({ n: change.n, text: String(change.text ?? ''), why: String(change.why ?? '') })), note }, optString(args, 'agent') ?? 'agent');
     return { id, table: 'annotations', entityId: id, projectId: taken.row.projectId, ...made };
   },
