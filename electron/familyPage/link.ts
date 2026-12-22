@@ -2,6 +2,8 @@
 // its key is kept and where the Hub listens. Plain Node on purpose: the
 // development server loads it too, and it has no Electron.
 
+export { modelQueue } from './modelQueue';
+
 let tokenFile = '';
 
 export function useTokenFile(file: string): void { tokenFile = file; }
