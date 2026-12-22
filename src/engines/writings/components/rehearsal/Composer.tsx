@@ -16,13 +16,13 @@ export default function Composer({ open, copy, act, note }: { open: OpenRehearsa
   if (note && note !== answered) { setAnswered(note); setMode('note'); setRole(note.role); }
   useEffect(() => { if (note) field.current?.focus(); }, [note]);
   const roles = rehearsal.setup.roles.filter(({ id }) => mode === 'enter' ? !stage.present.has(id) : mode === 'exit' || mode === 'turn' ? stage.present.has(id) : true);
-  const who = roles.some(({ id }) => id === role) ? role : mode === 'event' ? '' : roles[0]?.id ?? '';
+  const forAll = mode === 'event' || mode === 'note', who = roles.some(({ id }) => id === role) ? role : forAll ? '' : roles[0]?.id ?? '';
   const playing = live.phase === 'playing', busy = live.phase !== 'idle' && !playing;
-  const ready = mode === 'enter' || mode === 'exit' ? Boolean(who) : text.trim() && (mode === 'event' || who);
+  const ready = mode === 'enter' || mode === 'exit' ? Boolean(who) : text.trim() && (forAll || who);
   const send = () => {
     if (!ready) return;
     const said = text.trim();
-    void session.interject(mode === 'event' ? { kind: mode, text: said, ...(who ? { heard: [who] } : {}) } : mode === 'turn' ? { kind: mode, role: who, ...writtenTurn(said, roles.find(({ id }) => id === who)?.name) } : mode === 'goal' ? { kind: mode, role: who, wants: said } : { kind: mode, role: who, ...(said ? { text: said } : {}) });
+    void session.interject(mode === 'event' ? { kind: mode, text: said, ...(who ? { heard: [who] } : {}) } : mode === 'turn' ? { kind: mode, role: who, ...writtenTurn(said, roles.find(({ id }) => id === who)?.name) } : mode === 'goal' ? { kind: mode, role: who, wants: said } : { kind: mode, ...(who ? { role: who } : {}), ...(said ? { text: said } : {}) });
     setText('');
   };
   const go = () => playing ? void session.stop() : act(() => session.play());
@@ -36,8 +36,8 @@ export default function Composer({ open, copy, act, note }: { open: OpenRehearsa
         <select className="h-sel" aria-label={copy.modes[mode]} value={mode} onChange={(event) => { setMode(event.target.value as Mode); field.current?.focus(); }}>
           {MODES.map((id) => <option key={id} value={id}>{copy.modes[id]}</option>)}
         </select>
-        {(mode !== 'event' || roles.length > 1) && <select className="h-sel" aria-label={copy.cast} value={who} onChange={(event) => setRole(event.target.value)}>
-          {mode === 'event' && <option value="">{copy.everybody}</option>}
+        {(!forAll || roles.length > 1) && <select className="h-sel" aria-label={copy.cast} value={who} onChange={(event) => setRole(event.target.value)}>
+          {forAll && <option value="">{mode === 'event' ? copy.everybody : copy.all}</option>}
           {roles.map(({ id, name }) => <option key={id} value={id}>{mode === 'event' ? copy.only(name) : name}</option>)}
         </select>}
         <input ref={field} className="h-campo" value={text} placeholder={copy.hints[mode]} aria-label={copy.modes[mode]} onChange={(event) => setText(event.target.value)} />

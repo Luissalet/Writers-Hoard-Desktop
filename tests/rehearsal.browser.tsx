@@ -187,7 +187,16 @@ export async function testRehearsal(): Promise<string[]> {
   await press('Un turno');
   await until(() => !button('Pausa') && actors.calls.length > quiet, 'the other one answers');
   assert(actors.calls.slice(quiet).filter(({ kind }) => kind === 'actor').every(({ who, text }) => who === 'Marta' && text.includes('Julio: «Que las llaves las tiene Pura»')), 'she heard it');
-  out.push('directing: an event reaches everybody, a note one ear, a new goal its owner, and the author can play a turn');
+  // What is said to everybody is heard by everybody.
+  await type(mode, 'note');
+  await type(composer.querySelectorAll('select')[1], '');
+  await type(field, 'todo más deprisa');
+  await press('Meterlo');
+  await until(() => $('.wh-reh-beats')?.innerText.includes('A todos todo más deprisa'), 'it is on the page');
+  const all = actors.calls.length;
+  await act(async () => { await sessionFor(scene.rehearsal.id).play({ turns: 2 }); });
+  equal([...new Set(actors.calls.slice(all).filter(({ kind, text }) => kind === 'actor' && text.includes('El autor te pide') && text.includes('Todo más deprisa.') || text.includes('todo más deprisa')).map(({ who }) => who).filter(Boolean))].sort(), ['Julio', 'Marta'], 'both of them');
+  out.push('directing: an event reaches everybody, a note one ear or all of them, a new goal its owner, and the author can play a turn');
 
   // Mending a line teaches how that character talks; a lie is known to whoever told it.
   scene = await current();

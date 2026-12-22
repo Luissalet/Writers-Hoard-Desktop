@@ -85,7 +85,7 @@ export function openTo(setup: Setup, path: readonly Beat[], role: Role): string[
     if (beat.role === role.id) own.push(beat.says ?? '', beat.does ?? '', beat.unsaid ?? '', beat.inner?.kept ?? '', beat.inner?.noticed ?? '');
     else { const row = beat.others?.[role.id]; own.push(row?.kept ?? '', row?.noticed ?? '', row?.does ?? ''); }
   }
-  for (const beat of path) if (beat.kind === 'note' && beat.role === role.id) own.push(beat.text ?? '');
+  for (const beat of path) if (beat.kind === 'note' && (!beat.role || beat.role === role.id)) own.push(beat.text ?? '');
   return own.filter(Boolean);
 }
 
@@ -115,7 +115,7 @@ export function closedTo(setup: Setup, path: readonly Beat[], roleId: string): S
       }
       for (const [id, row] of Object.entries(beat.others ?? {})) if (id !== roleId) { add(row.kept, id, 'thinks'); add(row.noticed, id, 'thinks'); }
     }
-    if (beat.kind === 'note' && !mine) add(beat.text, beat.role!, 'told');
+    if (beat.kind === 'note' && beat.role && !mine) add(beat.text, beat.role, 'told');
     if (beat.kind === 'goal' && !mine) { add(beat.wants, beat.role!, 'wants'); add(beat.hides, beat.role!, 'hides'); }
     if (beat.kind === 'event' && (beat.heard ? !beat.heard.includes(roleId) : !there)) add(beat.text, '', 'unseen');
   });

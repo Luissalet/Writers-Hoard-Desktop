@@ -170,7 +170,7 @@ En el capítulo, «Más» › «Ensayar la escena» abre un ensayo desde el curs
 - Cada personaje es una llamada aparte con su ficha, lo que ha vivido hasta esa página, sus frases y una conversación suya del libro, y lo que ha visto y oído en la sala. Nada de lo que otro quiere, calla o piensa entra en ella.
 - «Seguir», «Pausa» y «Un turno». El director lleva el ritmo y corta; se puede seguir después del corte.
 - Al pulsar un turno: qué ha notado y qué se guarda, «No lo diría así», «Otras maneras», «Otra vez», «Editar», «Está mintiendo», «Volver aquí» y «Dejar fuera». Una réplica corregida enseña a ese personaje cómo habla, en este ensayo y en los siguientes; se ven y se quitan en su ficha.
-- Abajo: pasa algo (y quién lo nota), un turno que escribe el autor (lo que va entre paréntesis se hace, lo demás se dice), al oído de un personaje, quiere otra cosa, entra, sale.
+- Abajo: pasa algo (y quién lo nota), un turno que escribe el autor (lo que va entre paréntesis se hace, lo demás se dice), al oído de un personaje o a todos («más deprisa»), quiere otra cosa, entra, sale.
 - «Tomas»: cada rama, dónde se separa y cuánto se distingue de las demás, y las medidas de la que se ve. «Para mirar» señala los turnos que no se sostienen con la escena entera a la vista; con el modelo de la casa sale solo al cortar, y se repite con «Repasar la escena».
 - «Coger» en un turno y «Poner aquí detrás» en otro montan una toma con lo mejor de varias. La toma de la que vienen se queda como estaba.
 - «Contarla» la pasa a páginas de tres maneras; se rehace, se corrige o se deja fuera cada párrafo. «Llevar al capítulo» la deja allí como propuesta.

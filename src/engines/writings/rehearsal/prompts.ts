@@ -203,9 +203,10 @@ export function directorMessages(setup: Setup, path: readonly Beat[], earliest: 
   const who = setup.roles.map((role) => es ? `- ${role.name}. Quiere: ${dot(stage.wants[role.id])} Calla: ${dot(stage.hides[role.id])}` : `- ${role.name}. Wants: ${dot(stage.wants[role.id])} Hides: ${dot(stage.hides[role.id])}`).join('\n');
   const cards = DECK.map((card) => `${card.id} (${card.name[setup.lang]})`).join(', ');
   const names = setup.roles.map(({ name }) => `"${name}": ""`).join(', ');
+  const asked = path.filter((beat) => beat.kind === 'note' && !beat.role && beat.text).slice(-3).map(({ text }) => dot(text!)).join(' ');
   if (es) return [
     { role: 'system', content: 'Diriges un ensayo. Ves a los personajes por dentro; ellos no se ven entre sí. No escribes réplicas ni les hablas: miras la sala, llevas el ritmo y decides cuándo acaba. Contestas solo con un objeto JSON.' },
-    { role: 'user', content: `${who}\n\nLugar: ${dot(setup.place)}\n\n${fullScript(setup, path, { inner: true })}\n\nContesta con este objeto:
+    { role: 'user', content: `${who}\n\nLugar: ${dot(setup.place)}${asked ? `\nEl autor ha pedido a todos: ${asked}` : ''}\n\n${fullScript(setup, path, { inner: true })}\n\nContesta con este objeto:
 {"tension": 0-10,
  "sala": {${names}},
  "vueltas": true o false,
@@ -223,7 +224,7 @@ export function directorMessages(setup: Setup, path: readonly Beat[], earliest: 
   ];
   return [
     { role: 'system', content: 'You direct a rehearsal. You see the characters from the inside; they do not see each other. You write no lines and never speak to them: you watch the room, keep the rhythm and decide when it ends. You answer only with a JSON object.' },
-    { role: 'user', content: `${who}\n\nPlace: ${dot(setup.place)}\n\n${fullScript(setup, path, { inner: true })}\n\nAnswer with this object:
+    { role: 'user', content: `${who}\n\nPlace: ${dot(setup.place)}${asked ? `\nThe author has asked everybody: ${asked}` : ''}\n\n${fullScript(setup, path, { inner: true })}\n\nAnswer with this object:
 {"tension": 0-10,
  "room": {${names}},
  "circling": true or false,

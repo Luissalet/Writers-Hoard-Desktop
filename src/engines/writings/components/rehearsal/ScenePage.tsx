@@ -83,7 +83,7 @@ function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose,
   if (beat.kind === 'cut') return <li className="wh-reh-cut"><span>{copy.cut}</span>{beat.why && <p>{beat.why}</p>}{children}</li>;
   if (beat.kind === 'note' || beat.kind === 'goal') return (
     <li className="wh-reh-aside" data-after={after || undefined}>
-      <b>{beat.kind === 'note' ? copy.toEar(name) : copy.nowWants(name)}</b> {beat.kind === 'note' ? beat.text : [beat.wants, beat.hides && `${copy.nowHides} ${beat.hides}`].filter(Boolean).join(', ')}
+      <b>{beat.kind === 'note' ? beat.role ? copy.toEar(name) : copy.all : copy.nowWants(name)}</b> {beat.kind === 'note' ? beat.text : [beat.wants, beat.hides && `${copy.nowHides} ${beat.hides}`].filter(Boolean).join(', ')}
     </li>
   );
   if (beat.kind !== 'turn') return <li className="wh-reh-event" data-after={after || undefined} data-look="content"><p>{beat.text ? happening(beat.text) : (beat.kind === 'enter' ? copy.enters(name) : copy.leaves(name))}</p></li>;

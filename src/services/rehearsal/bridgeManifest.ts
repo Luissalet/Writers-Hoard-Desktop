@@ -55,7 +55,7 @@ reread plays nothing: a reader goes over the whole scene and says which turns do
     description: `Step in between turns. Undoable. kind:
 event: something happens (text); heard limits who notices.
 turn: a turn written by hand for role (says, does); the others answer it when the scene goes on.
-note: a direction only role hears, for the rest of the take (text).
+note: a direction only role hears, for the rest of the take (text); without role, for everybody.
 goal: role now wants or hides something else (wants, hides).
 enter, exit: role comes in or leaves, with an optional text.`,
     writes: true,

@@ -80,7 +80,7 @@ export function stageAt(setup: Setup, path: readonly Beat[]): Stage {
     if (beat.kind === 'turn') { stage.turns++; if (role) delete stage.push[role]; }
     if (beat.kind === 'enter' && role) stage.present.add(role);
     if (beat.kind === 'exit' && role) { stage.present.delete(role); delete stage.room[role]; }
-    if (beat.kind === 'note' && role && beat.text) stage.notes[role] = [...(stage.notes[role] ?? []), beat.text];
+    if (beat.kind === 'note' && beat.text) for (const id of role ? [role] : Object.keys(stage.notes)) stage.notes[id] = [...stage.notes[id], beat.text];
     if (beat.kind === 'goal' && role) {
       if (beat.wants !== undefined) stage.wants[role] = beat.wants;
       if (beat.hides !== undefined) stage.hides[role] = beat.hides;
