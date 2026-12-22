@@ -13,6 +13,9 @@ import type { Beat } from '@/engines/writings/rehearsal/types';
 import { chapterPlainText } from '@/engines/writings/proposals/chapterText';
 import { getAllBackupStrategies } from '@/engines/_shared/backupRegistry';
 import '@/engines/writings';
+import { familyThings } from '@/services/familyMaterials';
+import { familyMaterial } from '@/services/familyMaterials/material';
+import { familyPreview } from '@/services/familyMaterials/preview';
 import { runBridgeTool } from '@/services/aiBridge/dispatch';
 import { undoAuditEntry } from '@/services/aiBridge/undo';
 import { duplicateProject, previewProjectDuplicate } from '@/services/projectDuplicate/service';
@@ -348,6 +351,11 @@ export async function testRehearsalBridge(): Promise<string[]> {
   equal((await undo('wh_rehearsal_to_chapter', sent)).undone, true, 'they go back too');
   equal((await db.writings.get('wr-2'))!.content, sceneChapters()[1].content, 'and the chapter is as it was');
   out.push('bridge: set up, play, direct, retry, choose, tell and propose, each with its way back');
+
+  // The rest of the family finds it, and reads what can be seen and heard and nothing else.
+  const [thing] = await familyThings({ kinds: ['rehearsal'] }), look = await familyPreview('rehearsal', id), text = (await familyMaterial('rehearsal', id, 'text/markdown'))?.text ?? '', inside = turnsOf((await current()).path).flatMap(({ inner }) => inner?.kept ?? []);
+  assert(thing.id === id && thing.project?.title === 'La casa de Baiona' && /^\d+ turnos/.test(thing.summary) && (await familyThings({ id }))[0]?.id === id, `it is one more thing of this app: ${thing.summary}`);
+  assert(look && JSON.stringify(look.blocks).includes('La maleta') && text.includes('Marta entró en la cocina') && turnsOf((await current()).path).filter(({ says, unsaid }) => says && unsaid === undefined).slice(0, 5).every(({ says }) => text.includes(`—${says}`)) && look.title === 'Marta, Julio y Teo' && inside.length > 3 && inside.every((kept) => !text.includes(kept)), 'without anybody\'s thoughts');
 
   // It travels with the project.
   const zip = new (await import('jszip')).default(), strategy = getAllBackupStrategies().find(({ engineId }) => engineId === 'writings')!;

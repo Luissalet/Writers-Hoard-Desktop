@@ -174,6 +174,7 @@ En el capítulo, «Más» › «Ensayar la escena» abre un ensayo desde el curs
 - «Tomas»: cada rama, dónde se separa y cuánto se distingue de las demás, y las medidas de la que se ve. «Para mirar» señala los turnos que no se sostienen con la escena entera a la vista; con el modelo de la casa sale solo al cortar, y se repite con «Repasar la escena».
 - «Coger» en un turno y «Poner aquí detrás» en otro montan una toma con lo mejor de varias. La toma de la que vienen se queda como estaba.
 - «Contarla» la pasa a páginas de tres maneras; se rehace, se corrige o se deja fuera cada párrafo. «Llevar al capítulo» la deja allí como propuesta.
+- Un ensayo es una cosa más de la familia: se busca, se ve de un vistazo y se entrega como texto, sin lo que nadie piensa.
 - El altavoz dice cada réplica con la voz de su personaje, si Boltagon está abierto.
 
 Herramientas: `wh_rehearsal_list`, `wh_rehearsal_create`, `wh_rehearsal_suggest`, `wh_rehearsal_get`, `wh_rehearsal_play`, `wh_rehearsal_direct`, `wh_rehearsal_retry`, `wh_rehearsal_go`, `wh_rehearsal_mend`, `wh_rehearsal_tell`, `wh_rehearsal_to_chapter`, `wh_rehearsal_remove`.

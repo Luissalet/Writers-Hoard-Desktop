@@ -114,7 +114,8 @@
         {"kind": "reading", "type": "text", "label": {"es": "Lectura beta", "en": "Beta reading"}, "formats": ["text/markdown"]},
         {"kind": "project", "type": "document", "label": {"es": "Libro", "en": "Book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]},
         {"kind": "translation", "type": "document", "label": {"es": "Libro traducido", "en": "Translated book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]},
-        {"kind": "play", "type": "game", "label": {"es": "Partida", "en": "Game"}, "formats": ["text/markdown", "text/plain"]}
+        {"kind": "play", "type": "game", "label": {"es": "Partida", "en": "Game"}, "formats": ["text/markdown", "text/plain"]},
+        {"kind": "rehearsal", "type": "text", "label": {"es": "Ensayo de una escena", "en": "Scene rehearsal"}, "formats": ["text/markdown", "text/plain"]}
       ],
       "accepts": [
         {"id": "chapter", "type": ["text/markdown", "text/plain"], "into": "project", "tool": "wh_create_writing", "args": {"projectId": "$into", "title": "$title", "content": "$text"}, "gives": {"kind": "writing", "id": "id"}, "does": {"es": "Crea un capítulo del libro con el texto", "en": "Creates a chapter of the book with the text"}, "time": "seconds"},

@@ -95,7 +95,7 @@ export const REHEARSAL_HANDLERS = {
     setup.place = optString(args, 'place') ?? '';
     setup.things = optStringArray(args, 'things') ?? [];
     if (teller) { const { roleId: _drop, ...how } = setup.teller; void _drop; setup.teller = fold(teller) === 'nobody' ? how : { ...how, roleId: (setup.roles.find(({ id, name }) => id === teller || fold(name) === fold(teller)) ?? bad(`"${teller}" is not in the scene.`)).id }; }
-    const row = await createRehearsal({ projectId, writingId, eraId, title: optString(args, 'title') ?? setup.roles.map(({ name }) => name).join(setup.lang === 'es' ? ' y ' : ' and '), setup, spot: opening.spot });
+    const row = await createRehearsal({ projectId, writingId, eraId, title: optString(args, 'title') ?? setup.roles.map(({ name }) => name).join(', ').replace(/, (?=[^,]*$)/, setup.lang === 'es' ? ' y ' : ' and '), setup, spot: opening.spot });
     const undo: RehearsalUndo = { kind: 'created', id: row.id };
     return withAudit({
       id: row.id, title: row.title, created: true, opening: setup.opening.slice(0, 400), goesOnAfter: opening.spot, language: setup.lang, teller: { ...setup.teller, name: setup.roles.find(({ id }) => id === setup.teller.roleId)?.name ?? null },

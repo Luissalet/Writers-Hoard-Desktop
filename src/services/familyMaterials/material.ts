@@ -13,6 +13,7 @@ import { projectWritingHtml } from '@/engines/writings/revisionProjection';
 import { readingOf } from '@/services/readers/share';
 import { useLocaleStore } from '@/stores/localeStore';
 import { gameMarkdown } from '@/engines/play/family';
+import { rehearsalMarkdown } from '@/services/rehearsal/family';
 import type { Project, Writing } from '@/types';
 import { buildBook, loadManuscript, type PressManuscript } from '@/services/press/book';
 import { pressReady, runPress } from '@/services/press/client';
@@ -119,6 +120,10 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
   }
   if (kind === 'play') {
     const told = await gameMarkdown(id);
+    return told && (type === 'text/markdown' || type === 'text/plain') ? { text: told.text, title: told.title, revision: contentStamp(told.text) } : null;
+  }
+  if (kind === 'rehearsal') {
+    const told = await rehearsalMarkdown(id);
     return told && (type === 'text/markdown' || type === 'text/plain') ? { text: told.text, title: told.title, revision: contentStamp(told.text) } : null;
   }
   if (kind === 'world' || kind === 'relief' || (kind === 'map' && type === 'place/relief')) return (await import('./reliefs')).reliefMaterial(kind as 'world' | 'relief' | 'map', id, type);

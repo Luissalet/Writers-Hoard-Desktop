@@ -9,6 +9,7 @@ import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import type { CodexEntry } from '@/types';
 import { gameMarkdown, headOf } from '@/engines/play/family';
 import { readingOf } from '@/services/readers/share';
+import { rehearsalMarkdown } from '@/services/rehearsal/family';
 import { characterRelations } from './character';
 import { both, fieldLabel, getCodexTypeLabel, STATUS_LABEL, type Both } from './labels';
 
@@ -64,6 +65,12 @@ export async function familyPreview(kind: string, id: string): Promise<{ title: 
     if (!game || !told) return null;
     const head = await headOf(game);
     return { title: game.title, blocks: [text(told.last, 'plain'), facts([[both('Eres', 'You are'), game.adventure.hero.name], [both('Empieza', 'Starts'), game.momentLabel], [both('Página', 'Page'), head?.n], [both('Final', 'Ending'), head?.state.over?.title]])].filter((block): block is PreviewBlock => !!block) };
+  }
+  if (kind === 'rehearsal') {
+    const [row, told] = [await db.rehearsals.get(id), await rehearsalMarkdown(id)];
+    if (!row || !told) return null;
+    const chapter = await db.writings.get(row.writingId);
+    return { title: row.title, blocks: [told.scene ? text(told.scene) : text(row.setup.opening, 'plain'), facts([[both('Capítulo', 'Chapter'), chapter?.title], [both('Dónde', 'Where'), row.setup.place], [both('Quién está', 'Who is there'), row.setup.roles.map(role => role.name).join(', ')], [both('Tomas', 'Takes'), row.takes.length]])].filter((block): block is PreviewBlock => !!block) };
   }
   if (kind === 'world' || kind === 'relief') return (await import('./reliefs')).reliefPreview(kind, id);
   if (kind === 'map') {

@@ -21,9 +21,11 @@ import { familyStages, type TraitCard } from '@/services/cardTraits/family';
 import { sharedTraitContext } from '@/services/cardTraits/store';
 import { languageName } from '@/services/translation/languages';
 import type { Translation } from '@/services/translation/types';
+import { rehearsalCard } from '@/services/rehearsal/family';
+import type { Rehearsal } from '@/engines/writings/rehearsal/types';
 import { getCodexTypeLabel, STATUS_LABEL } from './labels';
 
-export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'world' | 'relief' | 'reading' | 'translation' | 'play';
+export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'world' | 'relief' | 'reading' | 'translation' | 'play' | 'rehearsal';
 export interface ThingRow {
   kind: ThingKind; id: string; title: string; updated: number; created: number; revision: string; summary: string;
   project: { uri: string; title: string } | null; formats?: string[]; matched?: boolean;
@@ -32,7 +34,7 @@ export interface ThingRow {
 }
 export interface ThingQuery { text?: string; since?: number | null; limit?: number; kinds?: string[] | null; id?: string | null }
 
-export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'world', 'relief', 'reading', 'project', 'translation', 'play'];
+export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'world', 'relief', 'reading', 'project', 'translation', 'play', 'rehearsal'];
 
 /** 64 bits of a text, as hex. Not for secrets: it only says whether two contents are the same. */
 export function contentStamp(...parts: unknown[]): string {
@@ -123,6 +125,12 @@ async function gameCard(row: PlayGame): Promise<Card> {
   return { kind: 'play', id: row.id, title: row.title, updated: row.updatedAt, created: row.createdAt, projectId: row.projectId, revision: contentStamp(row.title, row.head ?? ''), summary: gameLine(row, await headOf(row)) };
 }
 
+/** A scene being improvised: as recent as its last turn. */
+async function rehearsedCard(row: Rehearsal): Promise<Card> {
+  const { line } = await rehearsalCard(row);
+  return { kind: 'rehearsal', id: row.id, title: row.title, updated: row.updatedAt, created: row.createdAt, projectId: row.projectId, revision: contentStamp(row.title, row.takes, row.active), summary: line };
+}
+
 /** What a group of beta readers has read of a book, as one thing: `<project>:<manuscript>`. */
 export async function readingCards(only?: string): Promise<Card[]> {
   const rows = (await db.betaReadingStates.toArray()).filter(row => row.read && (!only || `${row.projectId}:${row.manuscriptId}` === only));
@@ -192,6 +200,8 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
     const [writing, entry, note, map, project, translation, game, world, models] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id), db.translations.get(id), db.playGames.get(id), db.generatedWorlds.get(id), wants('relief') ? reliefs().then(each => each.allReliefs(id).then(found => Promise.all(found.map(each.reliefCard)))) : []]);
     if (translation) found.push(...await translationCards([translation]));
     if (game) found.push(await gameCard(game));
+    const rehearsed = await db.rehearsals.get(id);
+    if (rehearsed) found.push(await rehearsedCard(rehearsed));
     if (writing) found.push(writingCard(writing));
     if (entry) found.push(codexCard(entry));
     if (note) found.push(noteCard(note));
@@ -214,6 +224,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
       wants('project') ? refreshWritings().then(() => db.projects.toArray()).then(rows => Promise.all(rows.map(projectCard))) : [],
       wants('translation') ? db.translations.toArray().then(translationCards) : [],
       wants('play') ? db.playGames.toArray().then(rows => Promise.all(rows.map(gameCard))) : [],
+      wants('rehearsal') ? db.rehearsals.toArray().then(rows => Promise.all(rows.map(rehearsedCard))) : [],
     ]);
     found = parts.flat();
     if (since) found = found.filter(card => card.updated >= since);
