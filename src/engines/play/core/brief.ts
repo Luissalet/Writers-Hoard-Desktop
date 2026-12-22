@@ -32,12 +32,6 @@ export const LABELS = {
   },
 } as const;
 
-const TRUST: Record<Lang, Record<string, string>> = {
-  es: { '-3': 'te quiere mal', '-2': 'desconfía de ti', '-1': 'te mira con recelo', '0': 'ni a favor ni en contra', '1': 'te tiene aprecio', '2': 'se fía de ti', '3': 'haría lo que fuera por ti' },
-  en: { '-3': 'means you harm', '-2': 'distrusts you', '-1': 'is wary of you', '0': 'neither for nor against you', '1': 'is fond of you', '2': 'trusts you', '3': 'would do anything for you' },
-};
-export const trustWords = (lang: Lang, value: number) => TRUST[lang][String(Math.max(-3, Math.min(3, Math.round(value))))];
-
 export function span(minutes: number, lang: Lang): string {
   const L = LABELS[lang], h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
   return h ? `${h} ${L.h}${m ? ` ${m} ${L.min}` : ''}` : `${m} ${L.min}`;
@@ -61,7 +55,7 @@ export function judgeBrief(a: Adventure, s: State, last: string, input: string):
   out.push(`${L.present}: ${present.length ? '' : L.nobody}`);
   for (const person of present) {
     const now = s.people[person.id];
-    out.push(`  [${person.id}] ${callName(a, s, person.id)}${now.met ? '' : ` (${person.name})`}. ${clip(person.who, 160)} ${L.wants}: ${person.wants}. ${L.yields}: ${person.opens}. ${L.never}: ${person.never}. ${L.hides}: ${person.hides.map((id) => `[${id}] ${a.facts.find((fact) => fact.id === id)?.text ?? ''}`).join(' / ') || '—'}. ${L.trust}: ${now.trust}${now.marks.length ? `. ${now.marks.join(', ')}` : ''}`);
+    out.push(`  [${person.id}] ${callName(a, s, person.id)}${now.met ? '' : ` (${person.name})`}. ${clip(person.who, 160)} ${L.wants}: ${person.wants}. ${L.yields}: ${person.opens}. ${L.never}: ${person.never}. ${L.hides}: ${person.hides.map((id) => `[${id}] ${a.facts.find((fact) => fact.id === id)?.text.replace(/[.\s]+$/, '') ?? ''}`).join(' / ') || '—'}. ${L.trust}: ${now.trust}${now.marks.length ? `. ${now.marks.join(', ')}` : ''}`);
   }
   const things = thingsAt(a, s, s.place, true);
   if (things.length) out.push(`${L.things}: ${things.map((thing) => `[${thing.id}] ${thing.name}${s.things[thing.id].hidden ? ` (${L.hidden})` : ''}${thing.look ? `: ${clip(thing.look, 80)}` : ''}`).join(' · ')}`);

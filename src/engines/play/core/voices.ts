@@ -6,7 +6,6 @@
 // during a game (servers keep a repeated beginning in memory), so everything
 // that moves goes in the other half of the question (brief.ts).
 import { clip } from './text';
-import { trustWords } from './brief';
 import type { Adventure, Lang, Person, State, Style } from './types';
 
 const JUDGE: Record<Lang, string> = {
@@ -70,7 +69,7 @@ How you speak: ${person.voice || 'plainly'}
 ${lines ? `You sound like this:\n${lines}\n` : ''}You want: ${person.wants}
 You fear: ${person.fears}
 You would never: ${person.never}
-${knows.length ? `You know:\n${list(knows)}\n` : ''}${hides.length ? `You keep quiet, because saying it would cost you:\n${list(hides)}\nYou only let it go if this has really happened: ${person.opens}\n` : ''}${a.hero.name} ${trustWords(lang, now.trust).replace(/\byou\b/g, 'them')} — that is how you stand towards ${a.hero.name}.${now.marks.length ? ` You are ${now.marks.join(', ')}.` : ''}
+${knows.length ? `You know:\n${list(knows)}\n` : ''}${hides.length ? `You keep quiet, because saying it would cost you:\n${list(hides)}\nYou only let it go if this has really happened: ${person.opens}\n` : ''}With ${a.hero.name}: ${standing('en', now.trust)}.${now.marks.length ? ` You are ${now.marks.join(', ')}.` : ''}
 ${now.plan[0] ? `What you had in mind to do next: ${now.plan[0].does}` : ''}
 
 Answer with what you do and say at this moment.
@@ -85,7 +84,7 @@ Cómo hablas: ${person.voice || 'llano'}
 ${lines ? `Suenas así:\n${lines}\n` : ''}Quieres: ${person.wants}
 Temes: ${person.fears}
 Nunca: ${person.never}
-${knows.length ? `Sabes:\n${list(knows)}\n` : ''}${hides.length ? `Callas, porque decirlo te costaría caro:\n${list(hides)}\nSolo lo sueltas si esto ha pasado de verdad: ${person.opens}\n` : ''}Con ${a.hero.name}: ${TRUST_ES[String(now.trust)] ?? TRUST_ES['0']}.${now.marks.length ? ` Estás ${now.marks.join(', ')}.` : ''}
+${knows.length ? `Sabes:\n${list(knows)}\n` : ''}${hides.length ? `Callas, porque decirlo te costaría caro:\n${list(hides)}\nSolo lo sueltas si esto ha pasado de verdad: ${person.opens}\n` : ''}Con ${a.hero.name}: ${standing('es', now.trust)}.${now.marks.length ? ` Estás ${now.marks.join(', ')}.` : ''}
 ${now.plan[0] ? `Lo que tenías pensado hacer luego: ${now.plan[0].does}` : ''}
 
 Contesta con lo que haces y dices en este momento.
@@ -95,9 +94,12 @@ Contesta con lo que haces y dices en este momento.
 - Si sale lo que callas, lo tapas a tu manera: una mentira, una evasiva, un enfado, otra pregunta.
 - "does": lo que se te ve hacer, en una frase corta en tercera persona, sin nombrar sentimientos. "says": tus palabras exactas, o vacío. "why": tu motivo de verdad, en media frase. "claims": lo que das a entender como cierto, para un cuaderno («Dice que el molino lleva cerrado desde la riada»), o null. "tells": id del hecho que sueltas, o null. "lies": si lo que das a entender es falso. "trust": -1, 0 o 1, cómo cambia este momento lo que piensas de ${a.hero.name}. "goes": id del lugar al que te vas, o null. "rethink": true solo si lo que acabas de ver echa por tierra lo que tenías pensado.`;
 }
-const TRUST_ES: Record<string, string> = {
-  '-3': 'le quieres mal', '-2': 'no te fías', '-1': 'le miras con recelo', '0': 'ni a favor ni en contra', '1': 'le tienes aprecio', '2': 'te fías', '3': 'harías lo que fuera',
+/** How a person stands with the lead, said to that person, from -3 to 3. */
+const STANDING: Record<Lang, string[]> = {
+  es: ['le quieres mal', 'no te fías', 'le miras con recelo', 'ni a favor ni en contra', 'le tienes aprecio', 'te fías', 'harías lo que fuera'],
+  en: ['you wish them harm', 'you do not trust them', 'you are wary of them', 'neither for nor against', 'you are fond of them', 'you trust them', 'you would do anything for them'],
 };
+const standing = (lang: Lang, trust: number): string => STANDING[lang][Math.max(-3, Math.min(3, Math.round(trust))) + 3];
 
 function voiceOf(style: Style, hero: string): string {
   if (style.lang === 'en') {

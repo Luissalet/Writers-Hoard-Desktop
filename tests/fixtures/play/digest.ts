@@ -18,6 +18,6 @@ export function valdehozDigest(moment = 3): WorldDigest {
     chapters: VALDEHOZ.chapters.map((row, index) => ({ id: row.title, n: index + 1, title: row.title, gist: row.text.slice(0, 400), before: index < moment })),
     moment: { id: VALDEHOZ.chapters[moment - 1]?.title ?? null, label: moment ? `después del capítulo ${moment}` : 'antes del primer capítulo' },
     recent: VALDEHOZ.chapters[moment - 1]?.text ?? '',
-    style: { lang: 'es', person: 'third', tense: 'past', notes: `Narrador pegado a ${person('Nieves Cobo').name}.`, sample: VALDEHOZ.chapters[2].text.slice(0, 700) },
+    style: { lang: 'es', person: 'third', tense: 'past', notes: `Narrador pegado a ${person('Nieves Cobo').name}.`, sample: VALDEHOZ.chapters[2].text.slice(0, 700).replace(/\n[^\n]*$/, '').trim() },
   };
 }

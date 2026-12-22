@@ -193,6 +193,7 @@ div:has(> .wp) { padding: 0 !important; overflow: hidden; container: wp / inline
   .wp-setup, .wp-shelf { flex-direction: column; overflow: auto; }
   .wp-form, .wp-detail { width: auto; border: 0; }
   .wp-setup > .wp-openings, .wp-shelf > .wp-list { flex: none; }
+  .wp-shelf .h-tabla td { height: auto; padding-block: 6px; line-height: 18px; white-space: normal; }
   .wp-form > .wp-pad { flex: none; }
   .wp-opening { padding: 16px; }
   .wp-wide { display: none; }
