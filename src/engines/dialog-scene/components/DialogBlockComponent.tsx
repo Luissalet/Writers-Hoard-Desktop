@@ -86,7 +86,7 @@ function FormatToolbar({
                   onClick={() => { onChange({ ...current, fontFamily: ff.key }); }}
                   className={`px-2 py-1 text-xs rounded transition ${
                     current.fontFamily === ff.key
-                      ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
+                      ? 'wh-chosen border'
                       : 'border border-border text-text-muted hover:text-text-primary'
                   } ${ff.cls}`}
                 >
@@ -102,7 +102,7 @@ function FormatToolbar({
                   onClick={() => { onChange({ ...current, fontSize: fs.key }); }}
                   className={`px-2 py-1 text-xs rounded transition ${
                     current.fontSize === fs.key
-                      ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
+                      ? 'wh-chosen border'
                       : 'border border-border text-text-muted hover:text-text-primary'
                   }`}
                 >

@@ -405,7 +405,7 @@ export default function SceneEditor({
             scene.isOmitted
               ? 'bg-border/30 text-text-dim line-through'
               : scene.isLocked
-                ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/30'
+                ? 'wh-chosen border'
                 : 'bg-surface text-text-muted border border-border'
           }`}>
             {scene.sceneNumber ?? '—'}

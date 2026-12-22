@@ -31,10 +31,11 @@ export default function ParameterField({ label, state, children, hint, as = 'lab
   const Wrapper = as;
   const reason = state.enabled ? undefined : t(state.reasonKey ?? 'visualRef.reason.unavailable');
   return (
-    <Wrapper className={`block ${state.enabled ? '' : 'opacity-60'}`}>
+    <Wrapper title={reason} className={`block ${state.enabled ? '' : 'opacity-60'}`}>
       <span className="block text-[10px] text-text-muted mb-1">{label}</span>
       {children}
-      {reason && <p className="mt-1 text-[10px] text-accent-amber">{reason}</p>}
+      {/* That no model is connected is said once, at the top of the page. */}
+      {reason && state.reasonKey !== 'visualRef.reason.noModel' && <p className="mt-1 text-[10px] text-accent-amber">{reason}</p>}
       {hint && <p className="mt-1 text-[10px] text-text-dim">{hint}</p>}
     </Wrapper>
   );

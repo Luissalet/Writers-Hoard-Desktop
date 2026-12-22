@@ -60,7 +60,7 @@ export default function ParamsPanel({
               aria-pressed={selected}
               disabled={generating}
               onClick={() => onChange(withSheet(applyWorldPreset(params, p), p.overrides.starter === 'landmass' && (params.starter !== 'landmass' || sheetOn)))}
-              className={`flex min-h-10 items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-left text-xs transition disabled:opacity-50 ${selected ? 'border-accent-gold/60 bg-accent-gold/10 text-accent-gold' : 'border-border text-text-primary hover:bg-elevated'}`}
+              className={`flex min-h-10 items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-left text-xs transition disabled:opacity-50 ${selected ? 'wh-chosen' : 'border-border text-text-primary hover:bg-elevated'}`}
             >
               {t(`worldgen.preset.${p.id}`)}
               {selected && <Check size={13} className="shrink-0" />}
@@ -110,7 +110,7 @@ export default function ParamsPanel({
               onClick={() => set('width', w)}
               className={`flex-1 px-2 py-1.5 text-[11px] transition ${
                 params.width === w
-                  ? 'bg-accent-gold/15 text-accent-gold'
+                  ? 'wh-chosen'
                   : 'bg-elevated text-text-muted hover:text-text-primary'
               }`}
             >

@@ -393,7 +393,7 @@ export default function InspirationGallery({
           onClick={() => setActiveCollectionId(null)}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition ${
             !activeCollectionId
-              ? 'bg-accent-gold/15 text-accent-gold font-semibold'
+              ? 'wh-chosen'
               : 'text-text-muted hover:text-text-primary hover:bg-elevated'
           }`}
         >
@@ -468,7 +468,7 @@ export default function InspirationGallery({
       {searchMode === 'visual' && <VisualSearchControls key={projectId} projectId={projectId} images={filteredByEntry} query={searchQuery} locale={locale} onResults={receiveVisualResults} />}
       <div className="flex items-center gap-3 flex-wrap">
         <div {...getRootProps()} className={`flex items-center gap-2 px-4 py-2 rounded-lg cursor-pointer transition border-2 border-dashed ${
-          isDragActive ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted hover:border-accent-gold/50 hover:text-text-primary'
+          isDragActive ? 'wh-chosen' : 'border-border text-text-muted hover:border-accent-gold/50 hover:text-text-primary'
         }`}>
           <input {...getInputProps()} />
           <Upload size={16} />
@@ -479,7 +479,7 @@ export default function InspirationGallery({
           <div className="flex gap-1 flex-wrap">
             <button
               onClick={() => { setFilterTag(''); setFilterEntryId(''); }}
-              className={`px-2.5 py-1 rounded text-xs transition ${!filterTag && !filterEntryId ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-muted hover:text-text-primary'}`}
+              className={`px-2.5 py-1 rounded text-xs transition ${!filterTag && !filterEntryId ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}
             >
               {t('common.all')}
             </button>
@@ -769,7 +769,7 @@ export default function InspirationGallery({
                             key={entry.id}
                             onClick={() => handleToggleEntryLink(image.id, entry.id)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs text-left transition ${
-                              isLinked ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-elevated hover:text-text-primary'
+                              isLinked ? 'wh-chosen' : 'text-text-muted hover:bg-elevated hover:text-text-primary'
                             }`}
                           >
                             <Icon size={12} style={{ color }} />

@@ -198,7 +198,7 @@ export default function CreateProjectModal({ open, onClose, onCreate }: CreatePr
                   onClick={() => setForm({ ...form, type })}
                   className={`px-3 py-2 rounded-lg text-sm capitalize transition ${
                     form.type === type
-                      ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
+                      ? 'wh-chosen border'
                       : 'bg-elevated border border-border text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -277,7 +277,7 @@ export default function CreateProjectModal({ open, onClose, onCreate }: CreatePr
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                           enabledEngines.includes(engine.id)
-                            ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
+                            ? 'wh-chosen border'
                             : 'bg-surface border border-border text-text-muted hover:text-text-primary'
                         }`}
                       >
@@ -306,7 +306,7 @@ export default function CreateProjectModal({ open, onClose, onCreate }: CreatePr
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                           enabledEngines.includes(engine.id)
-                            ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
+                            ? 'wh-chosen border'
                             : 'bg-surface/50 border border-border/50 text-text-muted hover:text-text-primary'
                         }`}
                       >
@@ -335,7 +335,7 @@ export default function CreateProjectModal({ open, onClose, onCreate }: CreatePr
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                           enabledEngines.includes(engine.id)
-                            ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/40'
+                            ? 'wh-chosen border'
                             : 'bg-surface/50 border border-border/50 text-text-muted hover:text-text-primary'
                         }`}
                       >

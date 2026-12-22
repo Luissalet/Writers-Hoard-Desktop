@@ -44,7 +44,7 @@ function Choice<T extends string>({
             aria-pressed={value === option.id}
             className={`px-2.5 py-1 rounded-md text-xs transition ${
               value === option.id
-                ? 'bg-accent-gold/15 text-accent-gold font-medium'
+                ? 'wh-chosen'
                 : 'text-text-muted hover:text-text-primary'
             }`}
           >

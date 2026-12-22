@@ -123,7 +123,7 @@ export default function InquiryEngine({ projectId }: EngineComponentProps) {
         {TABS.map(id => (
           <button
             key={id} type="button" role="tab" id={`inquiry-tab-${id}`} aria-selected={tab === id} aria-controls={`inquiry-panel-${id}`}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm transition ${tab === id ? 'border-accent-gold text-accent-gold' : 'border-transparent text-text-dim hover:text-text-primary'}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm transition ${tab === id ? 'wh-chosen' : 'border-transparent text-text-dim hover:text-text-primary'}`}
             onClick={() => setTab(id)}
           >
             {t(`inquiry.tab.${id}`)}

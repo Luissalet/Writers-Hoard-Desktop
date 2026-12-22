@@ -19,7 +19,7 @@ export function GradeBadge({ citation }: { citation: Pick<Citation, 'reliability
   const label = gradeLabel(citation);
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
-      <span className={`rounded border px-1.5 py-0.5 ${label ? 'border-accent-gold text-accent-gold' : 'border-border text-text-dim'}`} data-testid="grade-badge">
+      <span className={`rounded border px-1.5 py-0.5 ${label ? 'wh-chosen' : 'border-border text-text-dim'}`} data-testid="grade-badge">
         {label ?? t('sourceGrading.ungraded')}
       </span>
       {isRetracted(citation) && <span className="rounded border border-red-400 px-1.5 py-0.5 text-red-400" data-testid="retracted-badge">{t('sourceGrading.retractedBadge')}</span>}

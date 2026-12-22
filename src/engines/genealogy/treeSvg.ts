@@ -31,21 +31,25 @@ function esc(value: string): string {
 }
 
 export interface TreeSvgOptions {
-  /** Horizontal cell size in SVG units (default 120). */
+  /** Horizontal cell size in SVG units (by default, the widest box and a gap). */
   cellW?: number;
   /** Vertical cell size in SVG units (default 60). */
   cellH?: number;
 }
 
-const NODE_W = 100;
 const NODE_H = 34;
+/** Room for the longest name at 13px, within reason; longer ones end in an ellipsis. */
+const LONGEST = 30;
+const short = (name: string): string => { const letters = [...name]; return letters.length > LONGEST ? `${letters.slice(0, LONGEST - 1).join('')}…` : name; };
+const nodeWidth = (names: readonly string[]): number => Math.max(100, ...names.map((name) => Math.ceil([...short(name)].length * 7.6) + 24));
 
 export function renderTreeSvg(
   characters: ReadonlyArray<{ id: string; name: string }>,
   links: readonly GenealogyLink[],
   opts: TreeSvgOptions = {},
 ): string {
-  const cellW = opts.cellW ?? 120;
+  const boxW = nodeWidth(characters.map((c) => c.name));
+  const cellW = opts.cellW ?? boxW + 20;
   const cellH = opts.cellH ?? 60;
 
   const layout = layoutGenealogyTree(
@@ -66,7 +70,7 @@ export function renderTreeSvg(
   const width = Math.max(1, layout.colCount) * cellW;
   const height = Math.max(1, layout.rowCount) * cellH;
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${width + 2} ${height + 2}" width="${width + 2}" height="${height + 2}">`,
   );
   parts.push(
     `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>`,
@@ -76,10 +80,12 @@ export function renderTreeSvg(
   for (const link of links) {
     const a = pos(link.from);
     const b = pos(link.to);
-    const x1 = a.x + NODE_W / 2;
-    const y1 = a.y + NODE_H / 2;
-    const x2 = b.x + NODE_W / 2;
-    const y2 = b.y + NODE_H / 2;
+    // From edge to edge, so that the arrow is seen: down to the next row, or across the same one.
+    const down = Math.sign(b.y - a.y), across = down ? 0 : Math.sign(b.x - a.x);
+    const x1 = a.x + boxW / 2 + (across * boxW) / 2;
+    const y1 = a.y + NODE_H / 2 + (down * NODE_H) / 2;
+    const x2 = b.x + boxW / 2 - (across * boxW) / 2;
+    const y2 = b.y + NODE_H / 2 - (down * NODE_H) / 2;
     const isPartner = link.kind === 'partner';
     const arrow = isPartner ? '' : ' marker-end="url(#arrow)"';
     const dash = isPartner ? ' stroke-dasharray="4 3"' : '';
@@ -96,7 +102,7 @@ export function renderTreeSvg(
   for (const c of characters) {
     const p = pos(c.id);
     parts.push(
-      `<g data-id="${esc(c.id)}"><rect x="${p.x}" y="${p.y}" width="${NODE_W}" height="${NODE_H}" rx="6"/><text x="${p.x + NODE_W / 2}" y="${p.y + NODE_H / 2 + 4}" text-anchor="middle">${esc(c.name)}</text></g>`,
+      `<g data-id="${esc(c.id)}"><rect x="${p.x}" y="${p.y}" width="${boxW}" height="${NODE_H}" rx="4"/><title>${esc(c.name)}</title><text x="${p.x + boxW / 2}" y="${p.y + NODE_H / 2 + 4}" text-anchor="middle">${esc(short(c.name))}</text></g>`,
     );
   }
 

@@ -507,7 +507,7 @@ export default function SpatialEntityInspector({
             aria-pressed={locked}
             data-testid="place-lock"
             title={locked ? t('worldgen.place.unlockHint') : t('worldgen.place.lockHint')}
-            className={`${onDuplicate ? '' : 'col-span-3 '}flex items-center justify-center gap-1.5 rounded border px-2 py-1.5 text-[11px] ${locked ? 'border-accent-gold/60 bg-accent-gold/15 text-accent-gold' : 'border-border bg-elevated text-text-primary hover:border-accent-gold/40'}`}
+            className={`${onDuplicate ? '' : 'col-span-3 '}flex items-center justify-center gap-1.5 rounded border px-2 py-1.5 text-[11px] ${locked ? 'wh-chosen' : 'border-border bg-elevated text-text-primary hover:border-accent-gold/40'}`}
           >
             {locked ? <LockOpen size={12} /> : <Lock size={12} />} {locked ? t('worldgen.place.unlock') : t('worldgen.place.lock')}
           </button>

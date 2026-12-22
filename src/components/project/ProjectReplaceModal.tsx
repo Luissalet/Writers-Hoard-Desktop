@@ -70,7 +70,7 @@ function Toggle({
       aria-pressed={active}
       className={`h-7 min-w-[28px] rounded px-1.5 text-[11px] font-semibold leading-none transition ${
         active
-          ? 'bg-accent-gold/20 text-accent-gold'
+          ? 'wh-chosen'
           : 'text-text-dim hover:bg-elevated hover:text-text-primary'
       }`}
     >

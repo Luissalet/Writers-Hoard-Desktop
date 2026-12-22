@@ -43,7 +43,7 @@ export default function TodoPanel({ projectId, locale, onOpenLink }: { projectId
       <button type="submit" className={button} data-testid="todo-add" disabled={!text.trim() || busy}><Plus className="h-4 w-4" />{c.add}</button>
     </form>
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={c.title}>
-      {(['open', 'due', 'done', 'all'] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} data-testid={`todo-filter-${value}`} onClick={() => setFilter(value)} className={`rounded-full border px-3 py-1 text-xs ${filter === value ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted hover:bg-elevated'}`}>{c[value]}</button>)}
+      {(['open', 'due', 'done', 'all'] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} data-testid={`todo-filter-${value}`} onClick={() => setFilter(value)} className={`rounded-full border px-3 py-1 text-xs ${filter === value ? 'wh-chosen' : 'border-border text-text-muted hover:bg-elevated'}`}>{c[value]}</button>)}
       <span className="ml-auto text-xs text-text-muted" data-testid="todo-open-count">{c.count(openCount)}</span>
     </div>
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}

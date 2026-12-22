@@ -711,7 +711,7 @@ export default function MapView({
 
               <div className="mt-4 flex flex-wrap items-center gap-3" data-testid="map-pin-look">
                 <span className="text-xs text-text-muted">{t('maps.pinSize')}</span>
-                {(['S', 'M', 'L'] as const).map(size => <button key={size} type="button" data-testid={`map-pin-size-${size}`} onClick={() => patchPinDraft({ ...pinDraft, size: size === 'M' ? undefined : size })} className={`px-2.5 py-1 rounded-lg border text-xs ${(pinDraft.size ?? 'M') === size ? 'bg-accent-gold/10 border-accent-gold text-accent-gold' : 'bg-elevated border-border'}`}>{size}</button>)}
+                {(['S', 'M', 'L'] as const).map(size => <button key={size} type="button" data-testid={`map-pin-size-${size}`} onClick={() => patchPinDraft({ ...pinDraft, size: size === 'M' ? undefined : size })} className={`px-2.5 py-1 rounded-lg border text-xs ${(pinDraft.size ?? 'M') === size ? 'wh-chosen' : 'bg-elevated border-border'}`}>{size}</button>)}
                 <label className="flex items-center gap-1.5 text-xs text-text-muted"><input type="checkbox" checked={!!pinDraft.hideIcon} onChange={event => patchPinDraft({ ...pinDraft, hideIcon: event.target.checked || undefined })} className="accent-accent-gold" data-testid="map-pin-hide-icon" />{t('maps.hideIcon')}</label>
               </div>
 

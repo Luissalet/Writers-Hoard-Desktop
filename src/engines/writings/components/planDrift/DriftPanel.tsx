@@ -83,7 +83,7 @@ export default function DriftPanel({ projectId, writingId }: { projectId: string
       {open && (
         <div className="space-y-3 p-3">
           <div className="flex gap-1 text-[10px]">
-            {[false, true].map((value) => <button key={String(value)} type="button" data-testid={value ? 'drift-all' : 'drift-this'} onClick={() => setAll(value)} className={`rounded px-2 py-0.5 ${all === value ? 'bg-elevated text-accent-gold' : 'text-text-muted'}`}>{t(value ? 'drift.allBeats' : 'drift.thisChapter')}</button>)}
+            {[false, true].map((value) => <button key={String(value)} type="button" data-testid={value ? 'drift-all' : 'drift-this'} onClick={() => setAll(value)} className={`rounded px-2 py-0.5 ${all === value ? 'wh-chosen' : 'text-text-muted'}`}>{t(value ? 'drift.allBeats' : 'drift.thisChapter')}</button>)}
           </div>
           {undo && (
             <div className="flex items-center justify-between rounded-md bg-elevated px-2 py-1 text-[10px] text-text-muted">

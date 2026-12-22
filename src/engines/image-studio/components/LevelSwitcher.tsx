@@ -30,7 +30,7 @@ export default function LevelSwitcher({ value, onChange }: LevelSwitcherProps) {
             title={t(`imageStudio.level.${level}.what`)}
             className={`flex-1 px-2 py-1 rounded-lg text-[10px] border transition ${
               value === level
-                ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold'
+                ? 'wh-chosen'
                 : 'border-border text-text-dim hover:text-text-primary'
             }`}
           >

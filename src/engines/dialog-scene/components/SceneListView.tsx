@@ -88,7 +88,7 @@ function SortableSceneCard({
               scene.isOmitted
                 ? 'bg-border/30 text-text-dim line-through'
                 : scene.isLocked
-                  ? 'bg-accent-gold/20 text-accent-gold border border-accent-gold/30'
+                  ? 'wh-chosen border'
                   : 'bg-surface text-text-muted border border-border'
             }`}>
               {scene.sceneNumber ?? '—'}
@@ -127,7 +127,7 @@ function SortableSceneCard({
               }}
               className={`p-1.5 rounded transition ${
                 scene.isLocked
-                  ? 'text-accent-gold bg-accent-gold/10'
+                  ? 'wh-chosen'
                   : 'text-text-dim hover:text-text-primary hover:bg-surface'
               }`}
               title={scene.isLocked ? t('dialogScene.unlockNumber') : t('dialogScene.lockNumber')}

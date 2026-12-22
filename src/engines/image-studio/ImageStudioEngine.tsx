@@ -756,7 +756,7 @@ export default function ImageStudioEngine({ projectId }: EngineComponentProps) {
                 title={tab === 'reference' && !selectedRef ? t('visualRef.reason.noRefSelected') : t(`visualRef.pane.${tab}`)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] border transition disabled:opacity-40 disabled:cursor-not-allowed ${
                   pane === tab
-                    ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold'
+                    ? 'wh-chosen'
                     : 'border-border text-text-dim hover:text-text-primary'
                 }`}
               >

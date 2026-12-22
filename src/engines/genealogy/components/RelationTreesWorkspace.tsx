@@ -286,7 +286,7 @@ export function TreeEditor({ projectId, current, entries, onSaved, onVariant, on
       <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" checked={tree.snapToNodes ?? false} onChange={event => change({ ...tree, snapToNodes: event.target.checked })} />{locale === 'es' ? 'Alinear al arrastrar' : 'Align while dragging'}</label>
       <label className="flex items-center gap-2 text-sm text-text-muted">{copy.labelMode}<select data-testid="tree-label-mode" className="rounded-lg border border-border bg-elevated px-2 py-1.5 text-sm text-text-primary" value={tree.labelMode ?? 'always'} onChange={event => { const mode = event.target.value as RelationLabelMode; change({ ...tree, labelMode: mode === 'always' ? undefined : mode }); }}><option value="always">{copy.labelAlways}</option><option value="hover">{copy.labelHover}</option><option value="hidden">{copy.labelHidden}</option></select></label>
       <button type="button" className={buttonClass} onClick={addText}><Type size={15} />{copy.addText}</button>
-      <button ref={drawingButton} type="button" className={`${buttonClass} ${drawing ? 'border-accent-gold text-accent-gold' : ''}`} aria-pressed={drawing} onClick={() => setDrawing(value => !value)}><Pencil size={15} />{copy.draw}</button>
+      <button ref={drawingButton} type="button" className={`${buttonClass} ${drawing ? 'wh-chosen' : ''}`} aria-pressed={drawing} onClick={() => setDrawing(value => !value)}><Pencil size={15} />{copy.draw}</button>
       <p className="text-xs text-text-muted flex-1">{copy.instructions}</p>
     </div>
     <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_280px]">

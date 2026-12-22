@@ -165,7 +165,7 @@ export default function TeleprompterExportModal({ plan, segments, onClose }: Pro
                         onClick={() => setResolution(r)}
                         className={`px-3 py-1.5 rounded border text-sm transition-colors ${
                           resolution === r
-                            ? 'border-accent-gold bg-accent-gold/10 text-accent-gold'
+                            ? 'wh-chosen'
                             : 'border-border text-neutral-300 hover:border-accent-gold/50'
                         }`}
                       >

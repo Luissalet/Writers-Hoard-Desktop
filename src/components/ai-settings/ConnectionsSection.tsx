@@ -484,7 +484,7 @@ export default function ConnectionsSection() {
                         onClick={() => void setDefault(model.type === 'image' ? 'image' : 'chat', { connectionId: connection.id, modelId: model.id })}
                         title={t('settings.ai.connections.useAsDefault')}
                         className={`px-1.5 py-0.5 rounded border text-[10px] font-mono transition ${
-                          isDefault ? 'border-accent-gold/50 text-accent-gold bg-accent-gold/10' : 'border-border text-text-muted hover:text-text-primary hover:border-accent-gold/30'
+                          isDefault ? 'wh-chosen' : 'border-border text-text-muted hover:text-text-primary hover:border-accent-gold/30'
                         }`}
                       >
                         {model.id}

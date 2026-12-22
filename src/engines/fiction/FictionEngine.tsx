@@ -64,7 +64,7 @@ export default function FictionEngine() {
           {status.modules.map(module => <button key={module.id} type="button" role="switch" aria-checked={module.enabled}
             aria-label={text[module.id as 'fiction']} disabled={busy}
             onClick={() => void setModule(module.id, !module.enabled)}
-            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:opacity-50 ${module.enabled ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted'}`}>
+            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:opacity-50 ${module.enabled ? 'wh-chosen' : 'border-border text-text-muted'}`}>
             <Power size={14} /><span>{text[module.id as 'fiction']}</span><span className="text-xs">{module.enabled ? text.on : text.off}</span>
           </button>)}
         </div>

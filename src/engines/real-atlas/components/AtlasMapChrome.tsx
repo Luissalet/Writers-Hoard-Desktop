@@ -23,7 +23,7 @@ import { divergenceCountLabel } from './labels';
 const toolButton = (active: boolean) =>
   `flex h-8 items-center gap-1.5 rounded-lg border px-2 text-xs transition ${
     active
-      ? 'border-accent-gold bg-accent-gold/15 text-accent-gold'
+      ? 'wh-chosen'
       : 'border-border bg-surface/90 text-text-muted hover:border-accent-gold/40 hover:text-text-primary'
   }`;
 

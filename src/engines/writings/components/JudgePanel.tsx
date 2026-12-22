@@ -459,7 +459,7 @@ export default function JudgePanel({
                 role="tab"
                 aria-selected={mode === item.id}
                 onClick={() => setMode(item.id)}
-                className={`flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/50 ${mode === item.id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
+                className={`flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold/50 ${mode === item.id ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}
               >
                 <Icon size={11} aria-hidden="true" />
                 {t(item.key)}
@@ -483,7 +483,7 @@ export default function JudgePanel({
                 onClick={() => setScope(id)}
                 disabled={id === 'selection' && !selection}
                 aria-pressed={scope === id}
-                className={`flex flex-col items-center gap-1 rounded-md border px-1 py-1.5 text-[9px] transition-colors ${scope === id ? 'border-accent-gold/50 bg-accent-gold/10 text-accent-gold' : 'border-border text-text-muted hover:bg-elevated'} disabled:cursor-not-allowed disabled:opacity-35`}
+                className={`flex flex-col items-center gap-1 rounded-md border px-1 py-1.5 text-[9px] transition-colors ${scope === id ? 'wh-chosen' : 'border-border text-text-muted hover:bg-elevated'} disabled:cursor-not-allowed disabled:opacity-35`}
               >
                 <Icon size={12} aria-hidden="true" />
                 {t(key)}

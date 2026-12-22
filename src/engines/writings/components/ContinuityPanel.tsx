@@ -80,7 +80,7 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting, o
           <div role="tablist" className="grid grid-cols-4 gap-1 rounded-lg bg-deep p-1">
             {(['travel', 'state', 'knowledge', 'traits'] as const).map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`continuity-tab-${id}`} onClick={() => setTab(id)}
-                className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
+                className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}>
                 {t(`continuity.tab.${id}`)}
               </button>
             ))}
@@ -158,7 +158,7 @@ function TravelTab({ report, projectId, eraId, writingId, run, receiptUndo, onUp
     <div className="space-y-2" data-testid="continuity-travel">
       <div className="flex gap-1 text-[10px]">
         {[false, true].map((value) => (
-          <button key={String(value)} type="button" onClick={() => setAll(value)} className={`rounded px-2 py-0.5 ${all === value ? 'bg-elevated text-accent-gold' : 'text-text-muted'}`}>{t(value ? 'continuity.allChapters' : 'continuity.thisChapter')}</button>
+          <button key={String(value)} type="button" onClick={() => setAll(value)} className={`rounded px-2 py-0.5 ${all === value ? 'wh-chosen' : 'text-text-muted'}`}>{t(value ? 'continuity.allChapters' : 'continuity.thisChapter')}</button>
         ))}
       </div>
       {!report.calendar && <p className="text-[10px] text-text-dim">{t('continuity.noCalendar')}</p>}

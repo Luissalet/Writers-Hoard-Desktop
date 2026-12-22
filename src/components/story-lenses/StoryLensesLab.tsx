@@ -219,7 +219,7 @@ function MotifSurface({
               onClick={() => setRequestedMotifId(motif.id)}
               className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${FOCUS_CLASS} ${
                 selected?.id === motif.id
-                  ? 'bg-accent-gold/12 text-accent-gold'
+                  ? 'wh-chosen'
                   : 'text-text-muted hover:bg-elevated/60 hover:text-text-primary'
               }`}
             >
@@ -446,7 +446,7 @@ function ArchaeologySurface({
               onClick={() => setRequestedEntityKey(entity.key)}
               className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${FOCUS_CLASS} ${
                 selectedKey === entity.key
-                  ? 'bg-accent-gold/12 text-accent-gold'
+                  ? 'wh-chosen'
                   : 'text-text-muted hover:bg-elevated/60 hover:text-text-primary'
               }`}
             >
@@ -639,7 +639,7 @@ export default function StoryLensesLab({
           onClick={() => activateView('motifs')}
           onKeyDown={handleTabKey}
           className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${FOCUS_CLASS} ${
-            view === 'motifs' ? 'bg-elevated text-accent-gold' : 'text-text-muted hover:text-text-primary'
+            view === 'motifs' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
           }`}
         >
           <Tags size={15} aria-hidden="true" /> {copy.motifsView}
@@ -654,7 +654,7 @@ export default function StoryLensesLab({
           onClick={() => activateView('archaeology')}
           onKeyDown={handleTabKey}
           className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${FOCUS_CLASS} ${
-            view === 'archaeology' ? 'bg-elevated text-accent-gold' : 'text-text-muted hover:text-text-primary'
+            view === 'archaeology' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
           }`}
         >
           <GitBranch size={15} aria-hidden="true" /> {copy.archaeologyView}

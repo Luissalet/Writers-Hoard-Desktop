@@ -299,7 +299,7 @@ export default function ParametersColumn(props: ParametersColumnProps) {
             aria-label={hasHeroSeed ? t('visualRef.params.lockSeed') : t('visualRef.reason.noHeroSeed')}
             className={`p-1.5 rounded-lg border transition disabled:opacity-40 disabled:cursor-not-allowed ${
               value.seedMode === 'lock'
-                ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold'
+                ? 'wh-chosen'
                 : 'border-border text-text-dim hover:text-text-primary'
             }`}
           >
@@ -319,7 +319,7 @@ export default function ParametersColumn(props: ParametersColumnProps) {
             aria-label={t('visualRef.params.exploreSeed')}
             className={`p-1.5 rounded-lg border transition ${
               value.seedMode === 'explore'
-                ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold'
+                ? 'wh-chosen'
                 : 'border-border text-text-dim hover:text-text-primary'
             }`}
           >

@@ -384,7 +384,7 @@ export function SceneLab({
                           type="button"
                           aria-pressed={isCompared}
                           onClick={() => setComparisonIds((current) => toggleSceneComparison(current, variant.id))}
-                          className={`min-h-9 flex-1 rounded-md px-2 text-xs transition ${focusClass} ${isCompared ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-elevated hover:text-text-primary'}`}
+                          className={`min-h-9 flex-1 rounded-md px-2 text-xs transition ${focusClass} ${isCompared ? 'wh-chosen' : 'text-text-muted hover:bg-elevated hover:text-text-primary'}`}
                         >
                           {isCompared ? copy.variants.comparing : copy.variants.compare}
                         </button>

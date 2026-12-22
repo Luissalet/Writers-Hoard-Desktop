@@ -1367,7 +1367,7 @@ export default function SwimLaneView({
                       onClick={() => void saveConnection({ kind: 'update', id: conn.id, changes: { style } })}
                       className={`flex-1 px-1.5 py-1 text-[10px] rounded transition ${
                         conn.style === style
-                          ? 'bg-accent-gold/20 text-accent-gold font-semibold'
+                          ? 'wh-chosen'
                           : 'bg-elevated text-text-muted hover:text-text-primary'
                       }`}
                     >
@@ -1480,7 +1480,7 @@ export default function SwimLaneView({
                 <button key={type} onClick={() => setForm({ ...form, eventType: type })}
                   className={`px-3 py-1.5 text-xs rounded-md transition ${
                     form.eventType === type
-                      ? 'bg-accent-gold/20 text-accent-gold font-semibold'
+                      ? 'wh-chosen'
                       : 'text-text-muted hover:text-text-primary'
                   }`}>
                   {TYPE_LABELS[type]}
@@ -1495,19 +1495,19 @@ export default function SwimLaneView({
             <div className="flex items-center gap-1 mb-2 p-0.5 bg-elevated rounded-lg border border-border w-fit">
               <button onClick={() => setForm({ ...form, dateMode: 'text' })}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-                  form.dateMode === 'text' ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted hover:text-text-primary'
+                  form.dateMode === 'text' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
                 }`}>
                 <Type size={12} /> {t('timeline.freeText')}
               </button>
               <button onClick={() => setForm({ ...form, dateMode: 'calendar' })}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-                  form.dateMode === 'calendar' ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted hover:text-text-primary'
+                  form.dateMode === 'calendar' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
                 }`}>
                 <Calendar size={12} /> {t('timeline.calendar')}
               </button>
               <button onClick={() => setForm({ ...form, dateMode: 'world' })} data-testid="date-mode-world"
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-                  form.dateMode === 'world' ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted hover:text-text-primary'
+                  form.dateMode === 'world' ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'
                 }`}>
                 <Globe size={12} /> {t('timeline.world.mode')}
               </button>

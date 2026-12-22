@@ -66,7 +66,7 @@ function TabButton({ active, label, count, onClick }: { active: boolean; label: 
       aria-selected={active}
       onClick={onClick}
       className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition ${
-        active ? 'text-accent-gold border-b-2 border-accent-gold bg-accent-gold/5' : 'text-text-muted hover:text-text-primary'
+        active ? 'wh-chosen border-b-2' : 'text-text-muted hover:text-text-primary'
       }`}
     >
       {label}

@@ -106,7 +106,7 @@ export default function CalendarView({ events, timelines, worldCalendar, onAddEv
         {worldCalendar && <option value="world">{copy.world}</option>}
         <option value="earth">{copy.earth}</option>
       </select>
-      <div className="flex rounded-lg border border-border p-0.5">{(['month', 'year'] as const).map(value => <button key={value} type="button" data-testid={`calendar-scale-${value}`} aria-pressed={scale === value} onClick={() => setScale(value)} className={`rounded-md px-2.5 py-1 text-xs ${scale === value ? 'bg-accent-gold/20 text-accent-gold font-semibold' : 'text-text-muted'}`}>{copy[value]}</button>)}</div>
+      <div className="flex rounded-lg border border-border p-0.5">{(['month', 'year'] as const).map(value => <button key={value} type="button" data-testid={`calendar-scale-${value}`} aria-pressed={scale === value} onClick={() => setScale(value)} className={`rounded-md px-2.5 py-1 text-xs ${scale === value ? 'wh-chosen' : 'text-text-muted'}`}>{copy[value]}</button>)}</div>
       <button type="button" className={button} data-testid="calendar-prev" aria-label="prev" onClick={() => setCursor(scale === 'year' ? { year: at.year - 1, month: at.month } : stepMonth(calendar, at, -1))}><ChevronLeft size={14} /></button>
       <h3 className="min-w-40 text-center font-serif text-lg text-text-primary" data-testid="calendar-title">{scale === 'year' ? label({ year: at.year }) : `${month.name} · ${label({ year: at.year })}`}</h3>
       <button type="button" className={button} data-testid="calendar-next" aria-label="next" onClick={() => setCursor(scale === 'year' ? { year: at.year + 1, month: at.month } : stepMonth(calendar, at, 1))}><ChevronRight size={14} /></button>

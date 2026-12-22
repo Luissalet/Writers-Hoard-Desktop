@@ -5498,7 +5498,7 @@ export default function Map2D({
             title={t('worldgen.hints.button')}
             className={`w-6 h-6 rounded-full border text-[12px] font-semibold shadow-lg shadow-black/50 backdrop-blur-sm transition ${
               hintsOpen
-                ? 'bg-accent-gold/20 border-accent-gold/60 text-accent-gold'
+                ? 'wh-chosen'
                 : 'bg-[#0b0e14]/92 border-white/20 text-white/70 hover:text-white'
             }`}
           >?</button>

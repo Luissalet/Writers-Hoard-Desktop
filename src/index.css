@@ -519,6 +519,10 @@ input, textarea { caret-color: var(--color-accent-gold); }
 }
 
 /* React Flow customizations */
+.react-flow__attribution { background: none !important; padding: 0 4px !important; font-size: 10px; }
+.react-flow__attribution a { color: var(--hoard-tinta-3) !important; }
+.wh-canvas-controls.react-flow__controls { margin-bottom: 24px; }
+@media (hover: none) { .board-handle { opacity: 0.35; } }
 .react-flow__background {
   background-color: var(--color-deep) !important;
 }
@@ -577,7 +581,7 @@ input, textarea { caret-color: var(--color-accent-gold); }
   border-radius: 999px !important;
   background: var(--color-accent-gold) !important;
   box-shadow: 0 0 0 2px rgba(7, 7, 13, 0.7);
-  opacity: 0.35;
+  opacity: 0;
   transition: opacity 120ms ease, scale 120ms ease;
 }
 
@@ -590,6 +594,7 @@ input, textarea { caret-color: var(--color-accent-gold); }
 }
 
 .react-flow__node:hover .board-handle,
+.react-flow__node:focus-within .board-handle,
 .react-flow__node.selected .board-handle {
   opacity: 1;
 }
@@ -1053,9 +1058,12 @@ input, textarea { caret-color: var(--color-accent-gold); }
 .text-\[8px\],.text-\[9px\],.text-\[10px\],.text-\[11px\]{font-size:var(--hoard-f1);line-height:1.4}
 /* Their headings are ink, and their main button is the family's key. */
 /* What is chosen is told by its ground and its ink; gold stays for what to press. */
+.wh-chosen{color:var(--hoard-tinta);background:var(--hoard-elegido);border-color:var(--hoard-tinta-3)}
 :is(button,a):is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false])).text-accent-gold{color:var(--hoard-tinta);background:var(--hoard-pasar);border-color:var(--hoard-tinta-3)}
 :is(span,small,b)[class*="bg-accent-gold/"].text-accent-gold{color:var(--hoard-tinta-2);background:var(--hoard-pasar)}
 :is(h1,h2,h3,h4).text-accent-gold,:is(h1,h2,h3,h4).text-accent-gold>svg,:is(h1,h2,h3,h4)>svg.text-accent-gold{color:var(--hoard-tinta)}
+/* A tint of gold on a button reads as one that is off. */
+button[class*="bg-accent-gold/"].text-accent-gold{color:var(--hoard-tinta);background:var(--hoard-pasar);border-color:var(--hoard-linea)}button[class*="bg-accent-gold/"].text-accent-gold:hover{background:var(--hoard-elegido)}
 button.bg-accent-gold.text-deep{background:radial-gradient(120% 130% at 50% 0,#ffe2a0,transparent 62%),var(--hoard-acento);color:var(--hoard-sobre-acento);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.5),var(--hoard-luz)}
 button.bg-accent-gold.text-deep:hover{background-color:var(--hoard-acento-alto)}button.bg-accent-gold.text-deep:active{background:var(--hoard-acento-bajo);box-shadow:inset 0 1px 3px rgba(0,0,0,.42)}
 button.bg-accent-gold.text-deep:disabled{background:none;color:var(--hoard-tinta-off);box-shadow:0 0 0 1px var(--hoard-linea);opacity:1}

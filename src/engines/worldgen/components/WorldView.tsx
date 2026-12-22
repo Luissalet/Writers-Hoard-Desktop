@@ -2322,7 +2322,7 @@ export default function WorldView({
           <select data-testid="worldgen-contours" aria-label={t('worldgen.contours.title')} title={t('worldgen.contours.title')}
             value={contourLines === null ? '' : String(contourLines)}
             onChange={(e) => { const v = e.target.value; setContourLines(v === '' ? null : v === 'off' ? 'off' : Number(v)); }}
-            className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${typeof contourLines === 'number' ? 'border-accent-gold/60 text-accent-gold' : 'border-border text-text-primary'}`}>
+            className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${typeof contourLines === 'number' ? 'wh-chosen' : 'border-border text-text-primary'}`}>
             <option value="">{t('worldgen.contours.theme')}</option>
             <option value="off">{t('worldgen.contours.off')}</option>
             {[...new Set([...CONTOUR_INTERVALS_M, ...(typeof contourLines === 'number' ? [contourLines] : [])])].sort((a, b) => a - b).map((m) => (
@@ -2336,7 +2336,7 @@ export default function WorldView({
             value={mapHour}
             disabled={ownHour?.busy === true}
             onChange={(e) => chooseMapHour(e.target.value as WorldMapHour)}
-            className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 disabled:opacity-50 disabled:cursor-wait ${mapHour !== 'off' ? 'border-accent-gold/60 text-accent-gold' : 'border-border text-text-primary'}`}>
+            className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 disabled:opacity-50 disabled:cursor-wait ${mapHour !== 'off' ? 'wh-chosen' : 'border-border text-text-primary'}`}>
             <option value="off">{t('worldgen.hour.off')}</option>
             {(Object.keys(MAP_HOURS) as MapHourName[]).map((h) => <option key={h} value={h}>{t(`worldgen.hour.${h}`)}</option>)}
             <option value="journey">{t('worldgen.hour.journey')}</option>
@@ -2352,7 +2352,7 @@ export default function WorldView({
                 title={t(s.title)}
                 className={`px-3 py-1.5 text-xs transition ${
                   skin3D === s.id
-                    ? 'bg-accent-gold/15 text-accent-gold'
+                    ? 'wh-chosen'
                     : 'bg-elevated text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -2371,7 +2371,7 @@ export default function WorldView({
                 onClick={() => setShape3D(s)}
                 className={`px-3 py-1.5 text-xs transition ${
                   shape3D === s
-                    ? 'bg-accent-gold/15 text-accent-gold'
+                    ? 'wh-chosen'
                     : 'bg-elevated text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -2393,7 +2393,7 @@ export default function WorldView({
                 title={t(`worldgen.threeD.stage.${s}.title`)}
                 className={`px-3 py-1.5 text-xs transition ${
                   stage3D === s
-                    ? 'bg-accent-gold/15 text-accent-gold'
+                    ? 'wh-chosen'
                     : 'bg-elevated text-text-muted hover:text-text-primary'
                 }`}
               >
@@ -2407,7 +2407,7 @@ export default function WorldView({
           <select data-testid="worldgen-block3d" aria-label={t('worldgen.threeD.block.label')} title={t('worldgen.threeD.block.title')}
             value={block3D}
             onChange={(e) => setBlock3D(e.target.value as 'roca' | 'papel' | 'grabado')}
-            className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${block3D !== 'roca' ? 'border-accent-gold/60 text-accent-gold' : 'border-border text-text-primary'}`}>
+            className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${block3D !== 'roca' ? 'wh-chosen' : 'border-border text-text-primary'}`}>
             {(['roca', 'papel', 'grabado'] as const).map((b) => (
               <option key={b} value={b}>{t(`worldgen.threeD.block.${b}`)}</option>
             ))}
@@ -2498,7 +2498,7 @@ export default function WorldView({
               onChange={(e) => setScaleReference(e.target.value)}
               title={t('worldgen.scaleRef.title')}
               aria-label={t('worldgen.scaleRef.title')}
-              className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${scaleReference ? 'border-accent-gold/60 text-accent-gold' : 'border-border text-text-muted'}`}
+              className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${scaleReference ? 'wh-chosen' : 'border-border text-text-muted'}`}
             >
               <option value="">{t('worldgen.scaleRef.none')}</option>
               {SCALE_REFERENCES.map((ref) => <option key={ref.id} value={ref.id}>{t(`worldgen.scaleRef.${ref.id}`)}</option>)}
@@ -2508,7 +2508,7 @@ export default function WorldView({
             <div className="flex items-center gap-1" data-testid="worldgen-grid">
               <select value={mapGrid?.kind ?? ''} aria-label={t('worldgen.grid.title')} title={t('worldgen.grid.title')}
                 onChange={(e) => setMapGrid(e.target.value ? { kind: e.target.value as MapGrid['kind'], km: mapGrid?.km ?? 100 } : null)}
-                className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${mapGrid ? 'border-accent-gold/60 text-accent-gold' : 'border-border text-text-primary'}`}>
+                className={`bg-elevated border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent-gold/60 ${mapGrid ? 'wh-chosen' : 'border-border text-text-primary'}`}>
                 <option value="">{t('worldgen.grid.none')}</option>
                 <option value="square">{t('worldgen.grid.square')}</option>
                 <option value="hex">{t('worldgen.grid.hex')}</option>
@@ -2528,7 +2528,7 @@ export default function WorldView({
               <button type="button" data-testid="worldgen-reader-toggle" aria-pressed={readerView}
                 title={t('worldgen.reader.hint')}
                 onClick={() => { setStoryPlaying(false); setReaderView((on) => !on); }}
-                className={`border rounded-lg px-2 py-1.5 text-xs transition ${readerView ? 'border-accent-gold/60 text-accent-gold bg-accent-gold/10' : 'border-border text-text-primary bg-elevated hover:border-accent-gold/40'}`}>
+                className={`border rounded-lg px-2 py-1.5 text-xs transition ${readerView ? 'wh-chosen' : 'border-border text-text-primary bg-elevated hover:border-accent-gold/40'}`}>
                 {t('worldgen.reader.title')}
               </button>
               {/* Always laid out, only disabled while the view is closed: opening
@@ -2547,7 +2547,7 @@ export default function WorldView({
                     className="border border-border rounded-lg p-1.5 text-text-primary bg-elevated hover:border-accent-gold/40 disabled:opacity-40"><SkipBack size={13} /></button>
                   <button type="button" data-testid="worldgen-reader-play" disabled={!readerView || !readerChapters.length} aria-pressed={storyPlaying} aria-label={t(storyPlaying ? 'worldgen.reader.pause' : 'worldgen.reader.play')} title={t(storyPlaying ? 'worldgen.reader.pause' : 'worldgen.reader.play')}
                     onClick={toggleStoryPlay}
-                    className={`border rounded-lg p-1.5 disabled:opacity-40 ${storyPlaying ? 'border-accent-gold/60 text-accent-gold bg-accent-gold/10' : 'border-border text-text-primary bg-elevated hover:border-accent-gold/40'}`}>{storyPlaying ? <Pause size={13} /> : <Play size={13} />}</button>
+                    className={`border rounded-lg p-1.5 disabled:opacity-40 ${storyPlaying ? 'wh-chosen' : 'border-border text-text-primary bg-elevated hover:border-accent-gold/40'}`}>{storyPlaying ? <Pause size={13} /> : <Play size={13} />}</button>
                   <button type="button" data-testid="worldgen-reader-next" disabled={!readerView || nextStoryChapter(readerChapters, readerChapter) === null} aria-label={t('worldgen.reader.next')} title={t('worldgen.reader.next')}
                     onClick={() => { setStoryPlaying(false); showChapter(nextStoryChapter(readerChapters, readerChapter)); }}
                     className="border border-border rounded-lg p-1.5 text-text-primary bg-elevated hover:border-accent-gold/40 disabled:opacity-40"><SkipForward size={13} /></button>
@@ -3482,7 +3482,7 @@ function ToolbarTab({ active, onClick, icon: Icon, label, disabled }: {
       disabled={disabled}
       aria-pressed={active}
       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs transition disabled:opacity-40 ${
-        active ? 'bg-accent-gold/15 text-accent-gold' : 'bg-elevated text-text-muted hover:text-text-primary'
+        active ? 'wh-chosen' : 'bg-elevated text-text-muted hover:text-text-primary'
       }`}
     >
       <Icon size={13} />
@@ -3505,7 +3505,7 @@ function OverlayToggle({ active, onClick, icon: Icon, title }: {
       aria-pressed={active}
       className={`p-1.5 rounded-lg border transition ${
         active
-          ? 'border-accent-gold/50 bg-accent-gold/10 text-accent-gold'
+          ? 'wh-chosen'
           : 'border-border bg-elevated text-text-dim hover:text-text-muted'
       }`}
     >
@@ -3532,7 +3532,7 @@ function PanelTab({ active, onClick, label }: { active: boolean; onClick: () => 
       onClick={onClick}
       aria-pressed={active}
       className={`flex-1 px-3 py-2 text-xs font-medium transition ${
-        active ? 'text-accent-gold border-b-2 border-accent-gold bg-accent-gold/5' : 'text-text-muted hover:text-text-primary'
+        active ? 'wh-chosen border-b-2' : 'text-text-muted hover:text-text-primary'
       }`}
     >
       {label}

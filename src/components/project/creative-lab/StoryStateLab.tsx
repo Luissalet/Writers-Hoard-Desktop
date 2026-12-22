@@ -243,7 +243,7 @@ export default function StoryStateLab({ projectId }: StoryStateLabProps) {
             type="button"
             aria-current={view === id ? 'page' : undefined}
             onClick={() => setView(id)}
-            className={`flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${view === id ? 'bg-elevated text-accent-gold' : 'text-text-muted hover:text-text-primary'}`}
+            className={`flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${view === id ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}
           >
             <Icon size={15} aria-hidden="true" /> {t(`creativeLab.story.view.${id}`)}
           </button>
@@ -361,7 +361,7 @@ export default function StoryStateLab({ projectId }: StoryStateLabProps) {
           <section className="rounded-xl border border-border bg-surface p-4">
             <h3 className="mb-3 text-sm font-semibold text-text-primary">{t('creativeLab.story.stressTitle')}</h3>
             <div className="mb-4 flex flex-wrap gap-2">
-              {data.claims.filter((claim): claim is StoryWorldRuleClaim => claim.kind === 'world-rule').map((rule) => <button key={rule.id} type="button" onClick={() => setStressRuleId(rule.id)} className={`min-h-10 rounded-lg border px-3 text-sm ${stressRuleId === rule.id ? 'border-accent-gold text-accent-gold' : 'border-border text-text-muted'}`}>{rule.title}</button>)}
+              {data.claims.filter((claim): claim is StoryWorldRuleClaim => claim.kind === 'world-rule').map((rule) => <button key={rule.id} type="button" onClick={() => setStressRuleId(rule.id)} className={`min-h-10 rounded-lg border px-3 text-sm ${stressRuleId === rule.id ? 'wh-chosen' : 'border-border text-text-muted'}`}>{rule.title}</button>)}
             </div>
             {stressedRule ? (
               <ul className="space-y-2">

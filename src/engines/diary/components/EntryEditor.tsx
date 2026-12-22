@@ -200,7 +200,7 @@ export default function EntryEditor({ entry, isNew, onSave, onDelete, onClose }:
           onClick={() => setPinned(!pinned)}
           className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs transition ${
             pinned
-              ? 'bg-accent-gold/20 text-accent-gold'
+              ? 'wh-chosen'
               : 'bg-elevated text-text-dim hover:text-accent-gold'
           }`}
         >
