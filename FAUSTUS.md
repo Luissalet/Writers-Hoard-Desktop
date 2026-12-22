@@ -14,6 +14,14 @@ En Source compartido, pegar varios párrafos en bloques de texto raíz consecuti
 - Defaults: a never-used profile starts with the Library on; `knowledge.backend` reads as `mopple` in Writer Desktop until a value is stored. An existing profile: one click on the Library's power switch.
 - Tests: `npm run test:family-open` (main-process rules and service, the two bridge routes over HTTP, the renderer components) and `tests/test_borges_mopple_shadow.py`.
 
+## Traducción del libro
+
+- Motor `translation`. Una traducción (`translations`) guarda la carta y las palabras decididas; cada capítulo (`translatedChapters`), sus frases con el original del que salieron. Se compara al leer: solo queda vieja la frase cuyo texto cambió, aunque se muevan las demás.
+- Pasadas por escena: borrador, contraste con el original (recibe lo que ven las reglas), lectura de quien solo ve la traducción y última palabra. Se puede parar y seguir; el mismo fallo tres veces la detiene y lo dice.
+- Nada pisa una frase escrita por el autor: llega como propuesta, para conservar, descartar o deshacer.
+- `hoard://writer/translation/<id>` abre los dos textos. La familia la lista como libro traducido y la recibe en EPUB, DOCX, PDF y Markdown. `wh_translate_text` traduce un texto suelto de cualquier app.
+- Herramientas en [docs/AI-BRIDGE.md](docs/AI-BRIDGE.md#4-catálogo-de-herramientas). Código en `src/services/translation/` y `src/engines/translation/`; prueba: `npm run test:translation`.
+
 ## Expedientes de producción
 
 En «Editar proyecto» se guarda el estilo visual del mundo. En los metadatos

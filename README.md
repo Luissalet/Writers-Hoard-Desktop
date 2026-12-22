@@ -50,6 +50,7 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 **Publishing and export**
 - Offline wiki with named profiles, 20 palettes, terminal layouts, zoomable maps and local editions with a change list.
 - Book export to HTML, PDF, DOCX and ePub with covers, book styles and device previews; a world bible compiler; whole-world Markdown export as a ZIP; per-card export; project backups in JSON and ZIP.
+- Translation of the book into another language, between any pair. One letter per book, drawn from the manuscript and open to correction: narrator, tense, measures, quotation marks, who addresses whom formally or informally and from which scene, and how each character talks. Each scene goes through a draft, a comparison with the original and a reading of the translation alone. The two texts are read side by side, sentence by sentence, and puns and proverbs wait at the margin with two or three ways out. Touching a word shows what was decided and where else it is; changing it offers the change in the whole book. When the original changes, only the sentence that was touched is old. Missing sentences, figures, names, decided words, lines given to somebody else, quotation marks and length are checked without a model. It comes out as EPUB, DOCX and PDF, alone or with the original beside it or under it. An agent can translate with the app's model or by hand, and translate any other text.
 - Library and publishing modules with reading links, paperwork and PDF tools (through Links Hoard and Kafka's Hoard), initially off.
 
 **Assistance**

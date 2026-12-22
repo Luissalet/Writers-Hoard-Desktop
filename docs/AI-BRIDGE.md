@@ -242,6 +242,27 @@ deja plantado un beat sheet entero (`save-the-cat`, `three-act`,
 **Notas**: `wh_list_notes`, `wh_create_note`, `wh_update_note` (con
 `inbox: true` para el buzón sin proyecto).
 
+**Traducción** (motor `translation`)
+
+| Herramienta | Escribe | Notas |
+|---|---|---|
+| `wh_translations` | no | Traducciones del proyecto y cuánto lleva cada capítulo. Con `letter: true`, la carta y las palabras decididas. |
+| `wh_translation_create` | sí | Lee el manuscrito sin modelo y propone la carta. `propose: true` pide además la propuesta del modelo. |
+| `wh_translation_charter` | sí | Cambia la carta. Lo que escribe el autor no lo sustituye ninguna propuesta. |
+| `wh_translation_term` | sí | Decide una palabra y ofrece el cambio en cada frase que usaba otra. Solo con `source`, dice dónde sale. |
+| `wh_translation_scene` | no | Todo lo necesario para traducir una parte a mano, con una marca `⟦n⟧` por frase. |
+| `wh_translation_write` | sí | Guarda la parte con sus marcas y contesta con lo que ven las comprobaciones. Lo que escribió el autor recibe el texto como propuesta. |
+| `wh_translation_run` | sí | Las pasadas con el modelo de la app: `start`, `status` (con `wait`) y `stop`. `kind: refresh` retraduce solo las frases cuyo original cambió. |
+| `wh_translation_read` | no | Un capítulo frase a frase; `only` lo reduce a dudas, propuestas, viejas, vacías o avisos. |
+| `wh_translation_decide` | sí | Resuelve propuestas, dudas y avisos. |
+| `wh_translation_export` | no | EPUB, DOCX, PDF, HTML o Markdown: sola, en dos columnas o con el original debajo. Devuelve la ruta. |
+| `wh_translate_text` | no | Cualquier texto en Markdown, con las mismas pasadas. No guarda nada. |
+
+El código está en `src/services/translation/` (sin ventana ni base de datos,
+salvo `store.ts` y `runner.ts`) y la pantalla en `src/engines/translation/`.
+Cada pasada guarda al terminar; la frase conserva sus versiones anteriores con
+el motivo. Prueba: `npm run test:translation`.
+
 **Recortes y visión**: `wh_list_snapshots`, `wh_get_snapshot`,
 `wh_view_snapshot_image`, `wh_tag_snapshot`, `wh_list_instagram_collection`,
 `wh_import_snapshots`, `wh_download_snapshot_media`. Ver §11.
