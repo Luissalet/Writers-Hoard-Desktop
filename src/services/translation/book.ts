@@ -70,15 +70,16 @@ export function countTerms(book: Pick<Book, 'translation' | 'chapters'>): Map<st
   return sum;
 }
 
-export interface Progress { total: number; done: number; stale: number; empty: number; gone: number; offers: number; doubts: number; words: number; wordsDone: number }
+export interface Progress { total: number; done: number; stale: number; /** Of those, the ones nobody has offered a new version of. */ waiting: number; empty: number; gone: number; offers: number; doubts: number; words: number; wordsDone: number }
 const words = (text: string) => (text.match(/[\p{L}\p{N}]+/gu) ?? []).length;
 export function progressOf(cells: readonly Cell[]): Progress {
-  const out: Progress = { total: 0, done: 0, stale: 0, empty: 0, gone: 0, offers: 0, doubts: 0, words: 0, wordsDone: 0 };
+  const out: Progress = { total: 0, done: 0, stale: 0, waiting: 0, empty: 0, gone: 0, offers: 0, doubts: 0, words: 0, wordsDone: 0 };
   for (const { state, segment, sentence } of cells) {
     if (segment?.offer) out.offers++;
     if (state === 'gone') { out.gone++; continue; }
     const count = words(sentence!.plain);
     out.total++; out.words += count; out[state]++;
+    if (state === 'stale' && segment?.offer?.source === undefined) out.waiting++;
     if (state !== 'empty') out.wordsDone += count;
     out.doubts += segment?.doubts?.filter((d) => !d.settled).length ?? 0;
   }

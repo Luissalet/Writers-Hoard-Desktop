@@ -162,12 +162,17 @@ textarea.wh-tr-field.wh-tr-title{font:400 16px/24px var(--hoard-serif)}
 @container wh-tr (max-width:860px){
   .wh-tr-body[data-list]{grid-template-columns:minmax(0,1fr)}
   .wh-tr-chapters{display:none}
-  .wh-tr-pick{display:block;flex:none;width:calc(100% - 20px);margin:6px 10px}
+  /* Tabs, export and the rest above; the chapter and what comes next under them. */
+  .wh-tr-bar{flex-wrap:wrap;gap:0 6px;padding:0 10px 7px}
+  .wh-tr-bar>.wh-tr-tabs{flex:1 1 0;min-width:0;padding:0;overflow-x:auto;scrollbar-width:none}
+  .wh-tr-bar>.h-crece{order:1;flex:0 0 100%}
+  .wh-tr-bar>select.wh-tr-language{order:2}.wh-tr-bar>b.wh-tr-language{display:none}
+  .wh-tr-bar>.wh-tr-pick{order:2;display:block;flex:1 1 120px;width:auto;min-width:0}
+  .wh-tr-bar>.wh-tr-next{order:3;margin-left:auto}
 }
 @container wh-tr (max-width:760px){
-  .wh-tr-bar{overflow-x:auto;scrollbar-width:none;padding-left:10px;min-height:52px}
-  .wh-tr-bar .h-tabs{height:52px;padding:0}
-  .wh-tr-bar :is(.h-btn,.h-sel),.wh-tr-pick{height:40px}.wh-tr-bar .h-btn-i{width:40px}
+  .wh-tr-bar .h-tabs{height:48px}
+  .wh-tr-bar :is(.h-btn,.h-sel){height:40px}.wh-tr-bar .h-btn-i{width:40px}
   .wh-tr-status{flex-wrap:wrap;gap:2px 14px;padding:4px 12px}
   .wh-tr-status>.h-crece,.wh-tr-status>.h-crece~span:last-child{display:none}
   .wh-tr-words td.h-num{padding:0 4px;text-overflow:clip}

@@ -70,7 +70,7 @@ export const TRANSLATION_HANDLERS = {
         const all = sumProgress(book.chapters.map((c) => progressOf(c.cells)));
         return {
           id: row.id, source: row.source, target: row.target, language: languageName(row.target, 'en'), title: row.title, sentences: all.total, done: all.done, old: all.stale, empty: all.empty, offers: all.offers, doubts: all.doubts, uri: `hoard://writer/translation/${row.id}`,
-          chapters: chapters.map(({ stale, words: _words, wordsDone: _done, total, ...rest }) => { void _words; void _done; return { ...rest, sentences: total, old: stale }; }),
+          chapters: chapters.map(({ stale, waiting: _waiting, words: _words, wordsDone: _done, total, ...rest }) => { void _waiting; void _words; void _done; return { ...rest, sentences: total, old: stale }; }),
           ...(optBoolean(args, 'letter') ? {
             charter: {
               ...Object.fromEntries(CHARTER_TEXTS.map((key) => [key, charter[key]])), dialogue: charter.dialogue,

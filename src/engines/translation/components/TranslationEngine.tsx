@@ -87,14 +87,14 @@ function Workbench({ translation, list, onOpen, onAdd }: { translation: Translat
 
   const main: { label: string; go: () => void } | null = !here ? null
     : here.progress.empty ? { label: say('tr.run.chapter'), go: () => start({ writingIds: [hereId!] }) }
-    : here.progress.stale ? { label: say('tr.run.refresh'), go: () => start({ writingIds: [hereId!], kind: 'refresh' }) }
+    : here.progress.waiting ? { label: say('tr.run.refresh'), go: () => start({ writingIds: [hereId!], kind: 'refresh' }) }
     : total.empty ? { label: say('tr.run.bookRest'), go: () => start({}) }
-    : total.stale ? { label: say('tr.run.refresh'), go: () => start({ kind: 'refresh' }) } : null;
+    : total.waiting ? { label: say('tr.run.refresh'), go: () => start({ kind: 'refresh' }) } : null;
   const what: MenuItem[] = [
     { label: say('tr.run.chapter'), disabled: !here?.progress.empty, onSelect: () => start({ writingIds: [hereId!] }) },
     { label: say('tr.run.draft'), disabled: !here?.progress.empty, onSelect: () => start({ writingIds: [hereId!], draftOnly: true }) },
     { label: say(total.total > total.empty ? 'tr.run.bookRest' : 'tr.run.book'), detail: total.empty ? say('tr.run.left', { count: number(total.empty) }) : undefined, disabled: !total.empty, onSelect: () => start({}) },
-    { label: say('tr.run.refresh'), detail: total.stale ? number(total.stale) : undefined, disabled: !total.stale, onSelect: () => start({ kind: 'refresh' }) },
+    { label: say('tr.run.refresh'), detail: total.waiting ? number(total.waiting) : undefined, disabled: !total.waiting, onSelect: () => start({ kind: 'refresh' }) },
   ];
   const checks = rows.reduce((n, r) => n + r.pending.reduce((sum, p) => sum + p.findings.length, 0), 0), undecided = translation.terms.filter((t) => !t.target).length;
   const badge: Record<Tab, number> = { text: 0, letter: 0, words: undecided, checks };
@@ -118,14 +118,14 @@ function Workbench({ translation, list, onOpen, onAdd }: { translation: Translat
     <div className="wh-tr" data-wh-paper={paper}>
       <header className="wh-tr-bar">
         {list.length > 1 ? <select className="h-sel wh-tr-language" aria-label={say('tr.which')} value={translation.id} onChange={(e) => onOpen(e.target.value)}>{list.map((t) => <option key={t.id} value={t.id}>{capital(languageName(t.target, locale))}</option>)}</select> : <b className="wh-tr-language">{language}</b>}
-        <div className="h-tabs" role="tablist" aria-label={language}>{TABS.map((t) => <button type="button" key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{say(`tr.tab.${t}`)}{badge[t] > 0 && <small>{number(badge[t])}</small>}</button>)}</div>
+        <div className="h-tabs wh-tr-tabs" role="tablist" aria-label={language}>{TABS.map((t) => <button type="button" key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{say(`tr.tab.${t}`)}{badge[t] > 0 && <small>{number(badge[t])}</small>}</button>)}</div>
         <span className="h-crece" />
-        {run.running && mine ? <button type="button" className="h-btn" onClick={() => runner.stop()}>{say('tr.run.stop')}</button>
-          : <span className="wh-tr-split">{main && <button type="button" className="h-btn h-btn-1" disabled={run.running} onClick={main.go}>{main.label}</button>}<Menu label={say('tr.run.more')} items={what} className={main ? 'h-btn h-btn-1 h-btn-i' : 'h-btn'}>{main ? <ChevronDown size={14} aria-hidden="true" /> : <>{say('tr.run.more')}<ChevronDown size={14} aria-hidden="true" /></>}</Menu></span>}
+        {tab === 'text' && rows.length > 0 && <select className="h-sel wh-tr-pick" aria-label={say('tr.chapter')} value={hereId} onChange={(e) => go(e.target.value)}>{rows.map(({ chapter, pending }) => <option key={chapter.writing.id} value={chapter.writing.id}>{chapter.writing.title}{pending.length ? ` (${pending.length})` : ''}</option>)}</select>}
+        {run.running && mine ? <button type="button" className="h-btn wh-tr-next" onClick={() => runner.stop()}>{say('tr.run.stop')}</button>
+          : <span className="wh-tr-split wh-tr-next">{main && <button type="button" className="h-btn h-btn-1" disabled={run.running} onClick={main.go}>{main.label}</button>}<Menu label={say('tr.run.more')} items={what} className={main ? 'h-btn h-btn-1 h-btn-i' : 'h-btn'}>{main ? <ChevronDown size={14} aria-hidden="true" /> : <>{say('tr.run.more')}<ChevronDown size={14} aria-hidden="true" /></>}</Menu></span>}
         <button type="button" className="h-btn" disabled={total.total === total.empty} onClick={() => setExporting(true)}>{say('tr.export.open')}</button>
         <Menu label={say('tr.more')} items={[{ label: say('tr.newOne'), onSelect: onAdd }, null, { label: say('tr.remove'), danger: true, onSelect: () => setRemoving(true) }]}><Ellipsis size={16} aria-hidden="true" /></Menu>
       </header>
-      {tab === 'text' && rows.length > 0 && <select className="h-sel wh-tr-pick" aria-label={say('tr.chapter')} value={hereId} onChange={(e) => go(e.target.value)}>{rows.map(({ chapter, pending }) => <option key={chapter.writing.id} value={chapter.writing.id}>{chapter.writing.title}{pending.length ? ` (${pending.length})` : ''}</option>)}</select>}
       {rows.length ? paint : <div className="h-vacio"><b>{say('tr.start.empty')}</b></div>}
       <Status run={run} mine={mine} book={book} total={total} checks={checks} told={told} onNext={next} />
       <ExportDialog open={exporting} onClose={() => setExporting(false)} book={book} chapter={here?.chapter} />
@@ -163,7 +163,7 @@ function Status({ run, mine, book, total, checks, told, onNext }: { run: RunStat
         : mine && run.error ? <span role="alert" className="wh-tr-error">{say('tr.run.stopped', { error: run.error })} <button type="button" className="h-btn h-btn-s" onClick={() => void runner.resume()}>{say('tr.run.resume')}</button></span>
         : mine && run.total > 0 && run.done === run.total && run.kind === 'translate' ? <span>{say('tr.run.done', { contrast: number(run.contrast), reading: number(run.reading) })}</span> : null}
       <span className="h-crece" />
-      {count('offers', total.offers, (p) => Boolean(p.offer))}{count('old', total.stale, (p) => p.stale)}{count('doubts', total.doubts, (p) => p.doubts.length > 0)}{count('checks', checks, (p) => p.findings.length > 0)}
+      {count('offers', total.offers, (p) => Boolean(p.offer))}{count('old', total.waiting, (p) => p.stale && p.offer?.source === undefined)}{count('doubts', total.doubts, (p) => p.doubts.length > 0)}{count('checks', checks, (p) => p.findings.length > 0)}
       <span>{say('tr.count.sentences', { done: number(total.total - total.empty), total: number(total.total) })}</span>
     </footer>
   );
