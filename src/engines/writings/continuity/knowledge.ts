@@ -86,25 +86,26 @@ export function stemWord(word: string): string {
   return s.length < 3 ? word.slice(0, 6) : s.slice(0, 9);
 }
 
-interface Lexicon { key: string; english: boolean; names: ReturnType<typeof nameIndex>; entities: Array<{ id: string; search: RegExp }> }
+interface Lexicon { key: string; english: boolean; names: ReturnType<typeof nameIndex>; /** Every word of every name. */ nameWords: ReadonlySet<string>; entities: Array<{ id: string; name: string; search: RegExp }> }
 
 /** The terms of a text: `@id` a character, `#id` a thing or place with a card, a stem for the rest; with the word as written. */
 function termsOf(text: string, lexicon: Lexicon): Map<string, string> {
   const out = new Map<string, string>();
   const original = text.normalize('NFC');
   const folded = foldNames(original, lexicon.names);
-  for (const { characterId, search } of lexicon.names) {
-    const match = search.exec(folded);
+  // Most names are not in most passages: looking for the letters first is what keeps a long book quick.
+  for (const { characterId, folded: name, search } of lexicon.names) {
+    const match = folded.includes(name) ? search.exec(folded) : null;
     if (match) out.set(`@${characterId}`, match[0].slice(match[1].length));
   }
-  for (const { id, search } of lexicon.entities) {
-    const match = search.exec(folded);
+  for (const { id, name, search } of lexicon.entities) {
+    const match = folded.includes(name) ? search.exec(folded) : null;
     if (match) out.set(`#${id}`, match[0].slice(match[1].length));
   }
   for (const match of original.matchAll(/\p{L}{3,}/gu)) {
     const word = foldText(match[0]);
     if (STOP.has(word) || (word.length < 4 && !lexicon.english && !/^\p{Lu}/u.test(match[0]))) continue;
-    if (lexicon.names.some(({ folded: name }) => name.split(' ').includes(word))) continue;
+    if (lexicon.nameWords.has(word)) continue;
     const key = PLAIN.has(word) ? `~${stemWord(word)}` : stemWord(word);
     if (!out.has(key)) out.set(key, match[0]);
   }
@@ -141,8 +142,8 @@ function actingIn(sentence: string, lexicon: Lexicon): Array<{ id: string; exits
   const original = sentence.normalize('NFC');
   const folded = foldNames(original, lexicon.names);
   const out: Array<{ id: string; exits: boolean; enters: boolean }> = [];
-  for (const { characterId, search } of lexicon.names) {
-    const match = search.exec(folded);
+  for (const { characterId, folded: name, search } of lexicon.names) {
+    const match = folded.includes(name) ? search.exec(folded) : null;
     if (!match || out.some(({ id }) => id === characterId)) continue;
     const at = match.index + match[1].length, end = match.index + match[0].length;
     const before = /(\p{L}+)[^\p{L}]*$/u.exec(folded.slice(0, at))?.[1] ?? '';
@@ -196,12 +197,13 @@ const COMMONPLACE = 3;
 /** Read the whole manuscript once: scenes, who is in each, what each passage is about, and the lines nobody could say. */
 export function readKnowledge(input: KnowledgeInput): KnowledgeBook {
   const locale = input.locale ?? 'es';
+  const names = nameIndex(input.characters);
   const lexicon: Lexicon = {
     english: locale === 'en',
     key: JSON.stringify([locale, input.characters.map((c) => [c.id, c.name, c.aliases]), input.entities]),
-    names: nameIndex(input.characters),
+    names, nameWords: new Set(names.flatMap(({ folded }) => folded.split(' '))),
     entities: (input.entities ?? []).flatMap(({ id, names }) => names.map(foldText).filter((n) => n.length >= 3)
-      .map((n) => ({ id, search: new RegExp(`(^|[^\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}])`, 'u') }))),
+      .map((n) => ({ id, name: n, search: new RegExp(`(^|[^\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}])`, 'u') }))),
   };
   const passages: Passage[] = [];
   const scenes: Scene[] = [];

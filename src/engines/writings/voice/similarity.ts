@@ -48,9 +48,15 @@ const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((s, x) => s + x, 
 const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 const sentenceLengths = (text: string) => text.split(/[.!?¡¿…]+/).map((s) => words(s).length).filter((n) => n > 0);
 
+/** A line is in as many pairs as characters there are: it is read once. */
+const measured = new WeakMap<DialogueLine, Omit<Sample, 'speaker'>>();
 function sampleOf(line: DialogueLine, speaker: 0 | 1): Sample {
-  const lengths = sentenceLengths(line.text);
-  return { id: line.id, speaker, words: words(line.text), mean: mean(lengths), marks: [/[!¡]/.test(line.text), /[?¿]/.test(line.text), /…|\.\.\./.test(line.text), /,/.test(line.text)], address: addressOf(line.text) };
+  let read = measured.get(line);
+  if (!read) {
+    read = { id: line.id, words: words(line.text), mean: mean(sentenceLengths(line.text)), marks: [/[!¡]/.test(line.text), /[?¿]/.test(line.text), /…|\.\.\./.test(line.text), /,/.test(line.text)], address: addressOf(line.text) };
+    measured.set(line, read);
+  }
+  return { ...read, speaker };
 }
 
 interface Voice { counts: Map<string, number>; total: number; n: number; logMean: number; logSd: number; marks: number[]; address: AddressCounts }
@@ -107,11 +113,12 @@ export function comparePair(lines: readonly DialogueLine[], a: VoiceProfile, b: 
   const judged = samples.filter((s) => s.words.length >= 3);
   const right = [0, 0], seen = [0, 0];
   const swaps: SwapLine[] = [];
+  const cut = [voiceOf(evenly(sides[0], size)), voiceOf(evenly(sides[1], size))] as const;
   for (const sample of judged) {
     // The line is left out of its own voice, and both voices are cut to the same size,
     // or a talkative character would win every line by knowing more words.
     const own = voiceOf(evenly(sides[sample.speaker].filter((s) => s !== sample), size));
-    const other = voiceOf(evenly(sides[sample.speaker ? 0 : 1], size));
+    const other = cut[sample.speaker ? 0 : 1];
     const margin = fit(sample, other, vocabulary) - fit(sample, own, vocabulary);
     seen[sample.speaker]++;
     if (margin < 0) right[sample.speaker]++;

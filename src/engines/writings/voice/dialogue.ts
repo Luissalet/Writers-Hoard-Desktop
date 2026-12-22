@@ -350,22 +350,33 @@ export function foldNames(text: string, names: readonly NameIndex[]): string {
 export function namedIn(text: string, names: readonly NameIndex[]): string[] {
   const folded = foldNames(text, names);
   const hits: Array<{ id: string; at: number }> = [];
-  for (const { characterId, search } of names) {
-    const match = search.exec(folded);
+  for (const { characterId, folded: name, search } of names) {
+    const match = folded.includes(name) ? search.exec(folded) : null;
     if (match) hits.push({ id: characterId, at: match.index + match[1].length });
   }
   hits.sort((a, b) => a.at - b.at);
   return [...new Set(hits.map((h) => h.id))];
 }
 
+const callings = new Map<string, RegExp>();
+/** A name with the punctuation of calling somebody. Kept: a book asks for the same few names thousands of times. */
+function calling(name: string): RegExp {
+  let found = callings.get(name);
+  if (!found) {
+    const n = `${TITLED}${escapeRegExp(name)}`;
+    found = new RegExp(`(^|[.!?…¿¡]\\s*|^(?:oye|mira|eh|hey|oh|ay)\\s*,?\\s*)${n}\\s*[,.!?…]|,\\s*${n}\\s*(?=[,.!?…]|$)|^[¿¡]*${n}[!?]*$`, 'u');
+    if (callings.size > 4000) callings.clear();
+    callings.set(name, found);
+  }
+  return found;
+}
+const TITLE_BEFORE = new RegExp(`^(?:(?:el|la|the)\\s+\\p{L}+\\s+|${TITLED})`, 'u');
+
 /** Characters a line calls by name: «Teo, ven aquí», «Pasa, abuela». They are listening, not speaking. */
 export function calledIn(speech: string, names: readonly NameIndex[]): string[] {
   const folded = foldNames(speech, names);
   const called = new Set<string>();
-  for (const { characterId, folded: name } of names) {
-    const n = `${TITLED}${escapeRegExp(name)}`;
-    if (new RegExp(`(^|[.!?…¿¡]\\s*|^(?:oye|mira|eh|hey|oh|ay)\\s*,?\\s*)${n}\\s*[,.!?…]|,\\s*${n}\\s*(?=[,.!?…]|$)|^[¿¡]*${n}[!?]*$`, 'u').test(folded)) called.add(characterId);
-  }
+  for (const { characterId, folded: name } of names) if (!called.has(characterId) && folded.includes(name) && calling(name).test(folded)) called.add(characterId);
   return [...called];
 }
 
@@ -393,8 +404,9 @@ function tagSubjects(asides: readonly string[], names: readonly NameIndex[], cha
     }
     const folded = foldNames(text, names);
     // «dijo la inspectora Salas», «said Captain Reed».
-    const bare = side === 'after' ? folded.replace(new RegExp(`^(?:(?:el|la|the)\\s+\\p{L}+\\s+|${TITLED})`, 'u'), '') : folded;
-    const direct = names.filter((name) => name[side].test(folded)), matches = direct.length ? direct : names.filter((name) => name[side].test(bare));
+    const bare = side === 'after' ? folded.replace(TITLE_BEFORE, '') : folded;
+    const beside = (where: string) => names.filter((name) => (side === 'after' ? where.startsWith(name.folded) : where.endsWith(name.folded)) && name[side].test(where));
+    const direct = beside(folded), matches = direct.length || bare === folded ? direct : beside(bare);
     for (const match of matches) if (match.folded.length === matches[0].folded.length) speakers.add(match.characterId);
     if (matches.length) return;
     const described = side === 'after' ? /^(?:el|la|un|una|the|a)\s+(\p{L}+)(?:\s+(\p{L}+))?/u.exec(folded)
