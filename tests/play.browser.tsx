@@ -5,6 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { db } from '@/db';
+import { digestText } from '@/engines/play/core/digest';
 import PlayEngine from '@/engines/play/components/PlayEngine';
 import { isWriting, settled, usePlay, usePlayModel } from '@/engines/play/runner';
 import { gamePages, trailTo } from '@/engines/play/store';
@@ -48,6 +49,23 @@ export async function testPlayWorld(): Promise<string[]> {
   assert(!(await look('chapter-1')).includes('ojera') && !(await look(null)).includes('ojera'), 'nobody limps before the chapter that tells it');
   assert((await look('chapter-2')).includes('ojera') && (await look()).includes('ojera'), 'and from then on they do');
   assert((await look()).length > 30, 'the rest of the card is still there');
+
+  // Cards as authors fill them in: fields of their own making, somebody long dead, ideas that never became a chapter.
+  const now = Date.now(), row = { projectId: PLAY_PROJECT, tags: [], createdAt: now, updatedAt: now };
+  await db.codexEntries.bulkAdd([
+    { ...row, id: 'keeper', type: 'character', title: 'Tomás Varela', fields: { Oficio: 'Antiguo farero', Estado: 'Muerto hace nueve años' }, content: '<p>Escribía las guardias con una g cerrada.</p>', relations: [] },
+    { ...row, id: 'smith', type: 'character', title: 'Ruth Vega', fields: { occupation: 'Herrera', age: '41', backstory: 'Se fue de la capital con una deuda.', goals: 'Cobrar la reja', Oculta: 'Sabe quién la compró' }, content: '', relations: [] },
+    { ...row, id: 'radio', type: 'item', title: 'La radio', fields: { Estado: 'Encendida' }, content: '<p>Alguien la ha limpiado.</p>', relations: [] },
+  ] as never[]);
+  await db.codexEntries.update(id, { 'fields.status': 'Muerta' });
+  await db.writings.add({ ...row, id: 'loose', title: 'Ideas para el final', status: 'idea', content: '<p>El barco no se hundió: lo hundieron.</p>', wordCount: 7 } as never);
+  const world = await readWorld(PLAY_PROJECT, 'chapter-2'), card = (key: string) => [...world.people, ...world.things].find((one) => one.id === key) as never as Record<string, unknown>;
+  assert(card('keeper').dead === true && card('keeper').gist === 'Antiguo farero. Escribía las guardias con una g cerrada.', `the dead are dead: ${JSON.stringify(card('keeper'))}`);
+  assert(card(id).dead === false && !card(id).condition, 'who still speaks in these chapters has not died yet');
+  assert(card('smith').gist === 'Herrera' && card('smith').more === 'Edad: 41. Pasado: Se fue de la capital con una deuda.' && card('smith').drives === 'Quiere: Cobrar la reja' && String(card('smith').secrets) === 'Sabe quién la compró', `every field has its place: ${JSON.stringify(card('smith'))}`);
+  assert(card('radio').gist === 'Alguien la ha limpiado.' && card('radio').more === 'Estado: Encendida', JSON.stringify(card('radio')));
+  assert(world.asides?.[0] === 'Ideas para el final: El barco no se hundió: lo hundieron.' && digestText(world).includes('lo hundieron') && !world.chapters.some((one) => one.id === 'loose'), 'loose ideas are the author’s notes, not the novel');
+  await db.codexEntries.bulkDelete(['keeper', 'smith', 'radio']); await db.writings.delete('loose'); await db.codexEntries.update(id, { 'fields.status': '' });
   await learnVoice(PLAY_PROJECT, ['chapter-1', 'chapter-2', 'chapter-3'], 'Valdehoz');
   const voiced = await readWorld(PLAY_PROJECT);
   assert(voiced.style.notes !== plain.style.notes && voiced.style.notes.length > 80 && voiced.style.sample === plain.style.sample, 'the voice worked out is the one told to the narrator');

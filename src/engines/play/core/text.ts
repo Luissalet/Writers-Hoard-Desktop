@@ -53,6 +53,10 @@ export function takeSentences(buffer: string): { whole: string[]; rest: string }
   return { whole, rest: buffer.slice(from) };
 }
 
+/** Pieces one after another, each a sentence of its own. */
+export const joined = (parts: ReadonlyArray<string | undefined | false>): string => parts.filter((part): part is string => Boolean(part))
+  .map((part, index, all) => (index === all.length - 1 || /[.!?…:]["»”)]?$/.test(part) ? part : `${part}.`)).join(' ');
+
 /** What is asked is put together from pieces that may bring their own full stop. */
 export function neat<T extends { system: string; user: string }>(call: T): T {
   const once = (value: string) => value.replace(/(?<!\.)\.\.(?!\.)/g, '.');

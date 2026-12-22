@@ -12,11 +12,10 @@ import { START, type TraitPart } from '@/engines/codex/traits/types';
 import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
 import { phrase } from '@/services/cardTraits/family';
 import { traitContextFrom } from '@/services/cardTraits/store';
-import { isAliasField, readAliases } from '@/services/codexReference/aliases';
+import { readAliases } from '@/services/codexReference/aliases';
 import { characterKnowledge, buildKnowledgeReport, type KnowledgeReport } from '@/services/continuity/knowledgeReport';
 import { stateAt } from '@/engines/writings/continuity/ledger';
 import { codexGist } from '@/services/familyMaterials';
-import { fieldLabel } from '@/services/familyMaterials/labels';
 import { voiceBrief } from '@/services/prose/voice';
 import { languageOf } from '@/services/reading/chapter';
 import { extractDialogue } from '@/engines/writings/voice/dialogue';
@@ -24,18 +23,14 @@ import { voiceCharacters, voiceSource } from '@/services/voice/report';
 import type { StoryBeliefClaim, StoryWorldRuleClaim } from '@/services/storyState/types';
 import { useLocaleStore } from '@/stores/localeStore';
 import type { CodexEntry, Writing } from '@/types';
+import { cardGist, cardRest, readPersonCard } from './card';
 import type { DigestCard, DigestPerson, WorldDigest } from './core/digest';
 import { clip, fold } from './core/text';
 import type { Lang, Style } from './core/types';
 
-const LOOK = /^(physical|appearance|look|aspect|fisic|descripcion fisica|hair|eyes?|height|build|skin|clothing|outfit|cabello|pelo|ojos|altura|complexi|ropa|vestuario)/;
-const NATURE = /^(personality|personalidad|caracter|temper|flaws?|defecto|virtu|motivation|motivacion|goal|objetivo|fear|miedo)/;
-const SPEECH = /^(voice|voz|speech|habla|como habla)/;
-const SECRET = /^(secret|secreto|oculta|hidden)/;
 const RULE_CARD = /\b(regla|ley|magia|rule|law|magic|system|sistema)/;
-
-const pick = (entry: CodexEntry, test: RegExp): string => Object.entries(entry.fields ?? {})
-  .filter(([key, value]) => typeof value === 'string' && value.trim() && !isAliasField(key) && test.test(fold(key))).map(([, value]) => value.trim()).join('. ');
+/** Something seen or told, and not the tail of a line of dialogue. */
+const isTelling = (quote: string): boolean => /^[^\p{Ll}]/u.test(quote) && quote.split(/\s+/).length > 5;
 
 export interface PlayMoment { id: string | null; label: string; n: number }
 
@@ -51,9 +46,9 @@ async function chaptersOf(projectId: string): Promise<Writing[]> {
 
 /** `moment`: undefined, anywhere (the whole novel is known); null, before it starts; an id, right after that chapter. */
 export async function readWorld(projectId: string, moment?: string | null): Promise<WorldDigest> {
-  const [project, chapters, codex, relationships, events, claims] = await Promise.all([
+  const [project, chapters, codex, relationships, events, claims, asides] = await Promise.all([
     db.projects.get(projectId), chaptersOf(projectId), db.codexEntries.where('projectId').equals(projectId).toArray(),
-    db.relationships.where('projectId').equals(projectId).toArray(), db.timelineEvents.where('projectId').equals(projectId).toArray(), db.storyClaims.where('projectId').equals(projectId).toArray(),
+    db.relationships.where('projectId').equals(projectId).toArray(), db.timelineEvents.where('projectId').equals(projectId).toArray(), db.storyClaims.where('projectId').equals(projectId).toArray(), asidesOf(projectId),
   ]);
   if (!project) throw new Error('This project no longer exists.');
   const texts = new Map(chapters.map((row) => [row.id, htmlToText(row.content)]));
@@ -90,28 +85,42 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
   const ids = new Map(codex.map((entry) => [entry.id, entry]));
   const beliefs = claims.filter((claim): claim is StoryBeliefClaim => claim.kind === 'belief' && claim.status !== 'hypothesis');
   const last = until ? chapters[until - 1] : undefined;
+  const justRead = last ? texts.get(last.id)!.slice(-1800) : '';
+  /** A chapter may follow somebody else for a while: they have seen nothing of it before their name first comes up. */
+  const hasCome = (entry: CodexEntry, seen: { writingId: string; quote: string }): boolean => {
+    const text = texts.get(seen.writingId) ?? '', at = text.indexOf(seen.quote.slice(0, 40));
+    const first = [entry.title, entry.title.split(' ')[0], ...readAliases(entry.fields)].filter((name) => name.length > 2).map((name) => text.indexOf(name)).filter((place) => place >= 0);
+    return at < 0 || !first.length || Math.min(...first) <= at + seen.quote.length;
+  };
   const cast = codex.filter((entry) => entry.type === 'character').map((entry) => ({ entry, weight: weightOf(entry) }));
   // What each one knows is worked out for those who may come into a game, not for everybody who has a card.
   const close = new Set([...cast].sort((x, y) => y.weight - x.weight).slice(0, 30).map((row) => row.entry.id));
   const people: DigestPerson[] = cast.map(({ entry, weight }) => {
+    // Said from one to the other, as it was drawn: whose daughter, and who does not trust whom.
     const relations = relationships.filter((row) => row.entityAId === entry.id || row.entityBId === entry.id).map((row) => {
-      const other = ids.get(row.entityAId === entry.id ? row.entityBId : row.entityAId)?.title ?? (row.entityAId === entry.id ? row.entityBName : row.entityAName);
-      return `${other} (${[row.label || row.kind, row.state === 'secret' ? (lang === 'en' ? 'secret' : 'en secreto') : '', clip(row.notes ?? '', 90)].filter(Boolean).join(', ')})`;
+      const [from, to] = [ids.get(row.entityAId)?.title ?? row.entityAName, ids.get(row.entityBId)?.title ?? row.entityBName], notes = clip(row.notes ?? '', 90);
+      return `${from} → ${to}: ${[row.label || row.kind, row.state === 'secret' ? (lang === 'en' ? 'secret' : 'en secreto') : ''].filter(Boolean).join(', ')}${notes ? ` (${notes})` : ''}`;
     });
     const state = knowledge && last?.chapter ? stateAt(knowledge.placed, entry.id, last.chapter) : null;
-    const knows = knowledge && last && close.has(entry.id) ? characterKnowledge(knowledge, entry.id, { writingId: last.id }, 8).knows.map((row) => clip(row.quote, 130)) : [];
+    const knows = knowledge && last && close.has(entry.id) ? characterKnowledge(knowledge, entry.id, { writingId: last.id }, 14).knows.filter((row) => isTelling(row.quote) && !justRead.includes(row.quote.slice(0, 60)) && (row.how !== 'witnessed' || hasCome(entry, row))).slice(-8).map((row) => clip(row.quote, 130)) : [];
     const mine = beliefs.filter((claim) => claim.actor.entityId === entry.id);
+    const own = readPersonCard(entry, lang), lines = spoken.filter((line) => line.speakerId === entry.id);
+    // A card tells the end of the story: whoever still speaks around this moment has not died yet, whatever it says.
+    const later = own.gone && lines.length > 0;
     return {
-      id: entry.id, name: entry.title, gist: [codexGist(entry), clip(htmlToText(entry.content), 500)].filter(Boolean).join(' '),
-      look: changedBy(entry, 'look', 'clothes', 'age') || pick(entry, LOOK) || undefined, temper: changedBy(entry, 'temper', 'role') || pick(entry, NATURE) || undefined, speech: changedBy(entry, 'voice') || entry.voice?.description || pick(entry, SPEECH) || undefined,
-      lines: spoken.filter((line) => line.speakerId === entry.id && line.text.length > 12 && line.text.length < 200).slice(-8).map((line) => line.text),
+      id: entry.id, name: entry.title, gist: own.gist, more: own.more || undefined,
+      look: changedBy(entry, 'look', 'clothes', 'age') || own.look || undefined, temper: changedBy(entry, 'temper', 'role') || own.nature || undefined, drives: own.drives || undefined, speech: changedBy(entry, 'voice') || entry.voice?.description || own.speech || undefined,
+      lines: lines.filter((line) => line.text.length > 12 && line.text.length < 200).slice(-8).map((line) => line.text),
       relations, place: state?.location?.label, carries: state?.carries.map((item) => item.item ?? ids.get(item.itemId ?? '')?.title ?? '').filter(Boolean),
       knows: [...new Set([...(state?.knows.map((fact) => fact.fact ?? '') ?? []), ...mine.filter((claim) => claim.mode !== 'keeps-secret').map((claim) => claim.proposition), ...knows])].filter(Boolean),
-      secrets: [pick(entry, SECRET), ...mine.filter((claim) => claim.mode === 'keeps-secret').map((claim) => claim.proposition)].filter(Boolean),
-      condition: [state?.condition?.text, changedBy(entry, 'mood', 'other')].filter(Boolean).join('; ') || undefined, dead: state ? !state.alive : false, weight: weight + relations.length,
+      secrets: [own.secret, ...mine.filter((claim) => claim.mode === 'keeps-secret').map((claim) => claim.proposition)].filter(Boolean),
+      condition: [state?.condition?.text || (later ? '' : own.state), changedBy(entry, 'mood', 'other')].filter(Boolean).join('; ') || undefined, dead: (own.gone && !later) || (state ? !state.alive : false), weight: weight + relations.length,
     };
   });
-  const card = (entry: CodexEntry): DigestCard => ({ id: entry.id, name: entry.title, kind: entry.type, gist: [codexGist(entry), clip(htmlToText(entry.content), 300)].filter(Boolean).join(' ') || Object.entries(entry.fields ?? {}).slice(0, 4).map(([key, value]) => `${fieldLabel(key)[lang]}: ${value}`).join('. '), weight: weightOf(entry) });
+  const card = (entry: CodexEntry): DigestCard => {
+    const gist = cardGist(entry, 300), rest = cardRest(entry, lang);
+    return { id: entry.id, name: entry.title, kind: entry.type, gist: gist || rest, ...(gist && rest ? { more: rest } : {}), weight: weightOf(entry) };
+  };
   const others = codex.filter((entry) => entry.type !== 'character');
   const lawCards = others.filter((entry) => entry.type === 'magic' || (entry.type === 'concept' && RULE_CARD.test(fold(`${entry.title} ${entry.tags.join(' ')}`))));
   const rules = [
@@ -125,9 +134,26 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
     events: [...events].sort((x, y) => x.order - y.order).map((event) => ({ id: event.id, text: `${event.date ? `${event.date}: ` : ''}${event.title}. ${clip(htmlToText(event.description || ''), 220)}`, before: happenedBefore(event.title, event.description, chapters, texts, until) })),
     chapters: chapters.map((row, index) => ({ id: row.id, n: row.chapter ?? index + 1, title: row.title, gist: row.synopsis?.trim() || excerpt(texts.get(row.id)!), before: index < until })),
     ...(moment === undefined ? {} : { moment: { id: moment, label: last ? `${lang === 'en' ? 'right after' : 'justo después de'} «${last.title}»` : lang === 'en' ? 'before the first chapter' : 'antes del primer capítulo' } }),
-    recent: last ? texts.get(last.id)!.slice(-2200) : '',
+    recent: last ? texts.get(last.id)!.slice(-2200) : '', asides: asides(new Set(chapters.slice(0, until).map((row) => row.id)), lang),
     style: inVoice(styleOf(all, lang, last ? texts.get(last.id)! : all), habits),
   };
+}
+
+/** What the author has set down about the story outside its chapters: loose ideas, notes, and what they have planted for later. */
+async function asidesOf(projectId: string): Promise<(read: ReadonlySet<string>, lang: Lang) => string[]> {
+  const [ideas, notes, seeds, payoffs] = await Promise.all([
+    db.writings.where('projectId').equals(projectId).filter((row) => row.status === 'idea').toArray(), db.notes.where('projectId').equals(projectId).toArray(),
+    db.seeds.where('projectId').equals(projectId).toArray(), db.payoffs.where('projectId').equals(projectId).toArray(),
+  ]);
+  const line = (title: string, text: string, max: number) => clip([title.trim(), text.replace(/\s*\n\s*/g, ' / ').trim()].filter(Boolean).join(': '), max);
+  return (read, lang) => [
+    ...ideas.sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 5).map((row) => line(row.title, htmlToText(row.content), 600)),
+    ...seeds.filter((row) => row.status !== 'cut' && (!row.linkedWritingId || read.has(row.linkedWritingId))).slice(0, 10).map((row) => {
+      const after = payoffs.filter((one) => one.seedId === row.id && !(one.linkedWritingId && read.has(one.linkedWritingId))).map((one) => one.title).join('; ');
+      return `${lang === 'en' ? 'Planted' : 'Sembrado'}: ${line(row.title, row.description, 200)}${after ? ` → ${clip(after, 120)}` : ''}`;
+    }),
+    ...notes.filter((row) => row.kind === 'note' || row.kind === 'idea').sort((x, y) => Number(y.pinned) - Number(x.pinned) || y.updatedAt - x.updatedAt).slice(0, 8).map((row) => line(row.title ?? '', row.text, 240)),
+  ].filter((row) => row.length > 8);
 }
 
 /** The author's own voice, when they have had it worked out, says more than the measures taken here. */
