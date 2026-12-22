@@ -79,7 +79,7 @@
 .wh-note-text>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .wh-note:hover{color:var(--hoard-tinta-2)}
 .wh-note[data-active]{color:var(--hoard-tinta)}.wh-note[data-active] .wh-note-text{border-left-color:var(--hoard-acento)}.wh-note[data-active] .wh-note-text>span{-webkit-line-clamp:12}
-.wh-note-actions{display:flex;gap:4px;margin:7px 0 2px 12px}
+.wh-note-actions{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0 2px 12px}
 .wh-margin-loose{margin-top:20px;display:grid;gap:10px}.wh-margin-loose>p{font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
 /* An order at the margin: the author's words, over what answers them. */
 .wh-order{display:grid;gap:4px;padding-left:10px;border-left:2px solid var(--hoard-linea);color:var(--hoard-tinta-3)}

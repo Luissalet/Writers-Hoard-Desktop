@@ -516,18 +516,18 @@ export default function Dashboard() {
     <>
       <TopBar title={t('sidebar.home')} />
       <div className="flex-1 overflow-y-auto">
-        <div className="wh-home">
+        <div className="wh-start">
           <input ref={importRef} type="file" accept=".json,.zip" className="hidden" onChange={handleImport} />
           <input ref={fullImportRef} type="file" accept=".zip,.json" className="hidden" onChange={handleFullImport} />
           {last && !projectQuery.trim() && <LastPage writingId={last.writingId} projectTitle={last.project.title} when={editedOn(last.at)} onOpen={() => openResume(last.project, { engineId: 'writings', entityId: last.writingId, title: '' })} />}
           <section aria-label={t('dashboard.projects')}>
-            <div className="wh-home-head mb-3">
+            <div className="wh-start-head mb-3">
               <h2>{t('dashboard.projects')}{projects.length > 0 && <small>{projects.length}</small>}</h2>
-              {projects.length > 0 && <label className="wh-home-find">
+              {projects.length > 0 && <label className="wh-start-find">
                 <Search size={15} aria-hidden="true" />
                 <input type="search" className="h-campo" value={projectQuery} onChange={event => setProjectQuery(event.target.value)} aria-label={t('creative.filter')} placeholder={t('creative.filter')} />
               </label>}
-              <button type="button" className="h-btn wh-home-import" aria-label={t('dashboard.import.button')} title={t('dashboard.import.title')} onClick={() => importRef.current?.click()} disabled={importing}><Upload size={15} aria-hidden="true" /><span>{importing ? t('dashboard.import.importing') : t('dashboard.import.button')}</span></button>
+              <button type="button" className="h-btn wh-start-import" aria-label={t('dashboard.import.button')} title={t('dashboard.import.title')} onClick={() => importRef.current?.click()} disabled={importing}><Upload size={15} aria-hidden="true" /><span>{importing ? t('dashboard.import.importing') : t('dashboard.import.button')}</span></button>
               <button type="button" className={last ? 'h-btn' : 'h-btn h-btn-1'} onClick={() => setShowCreate(true)} data-tour="dashboard-new-project"><Plus size={16} aria-hidden="true" />{t('dashboard.newProject')}</button>
             </div>
             <StoragePersistenceWarning />
@@ -567,7 +567,7 @@ export default function Dashboard() {
           </section>
 
           {/* What keeps the work: the copies, and what is published from here. */}
-          <div className="wh-home-keep">
+          <div className="wh-start-keep">
             {backup && projects.length > 0 && (
               <div ref={backupBoxRef} data-tour="dashboard-backup-status" className="wh-menu flex items-center">
                 <button
@@ -682,7 +682,7 @@ export default function Dashboard() {
             <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={handleFullExport} data-tour="dashboard-backup-full" disabled={exporting} title={t('dashboard.fullExport.title')}><Download size={14} aria-hidden="true" />{exporting ? t('dashboard.fullExport.exporting') : t('dashboard.fullExport.button')}</button>
             <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => fullImportRef.current?.click()} data-tour="dashboard-backup-restore" disabled={importing} title={t('dashboard.fullImport.title')}><Database size={14} aria-hidden="true" />{importing ? t('dashboard.fullImport.restoring') : t('dashboard.fullImport.button')}</button>
           </div>
-          <div className="wh-home-shared">
+          <div className="wh-start-shared">
           <WikiHostingPanel locale={locale}
             projectTitles={Object.fromEntries(projects.map(project => [project.id, project.title]))}
             control="h-campo"
