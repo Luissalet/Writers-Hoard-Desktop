@@ -37,6 +37,6 @@
 .wh-threads-here h3{display:flex;gap:6px;margin:0;font-size:var(--hoard-f2);font-weight:600;color:var(--hoard-tinta)}.wh-threads-here h3 span{font-weight:400;color:var(--hoard-tinta-3)}
 .wh-threads-here .wh-thread-source{display:none}.wh-threads-here .wh-threads-bar .h-crece{display:none}
 @media (hover:none){.wh-thread-acts{opacity:1}}
-@media (max-width:760px){.wh-thread-acts .h-btn,.wh-thread-end .h-btn,.wh-thread-source{min-height:40px}.wh-thread-acts .h-btn{min-width:40px}.wh-threads-bar .h-sel{flex:1 1 40%;max-width:none}}
+@media (max-width:760px){.wh-thread-acts .h-btn,.wh-thread-end .h-btn,.wh-thread-source{min-height:40px}.wh-thread-acts .h-btn{min-width:40px}.wh-threads-page .wh-threads-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wh-threads-page .wh-threads-bar>*{flex:none}.wh-threads-page .wh-threads-find{width:170px}.wh-threads-here .h-sel{flex:1 1 40%;max-width:none}}
 /* The page says it at the top. */
 .wh-threads-page .wh-threads-bar [data-comment-unread-count]{display:none}

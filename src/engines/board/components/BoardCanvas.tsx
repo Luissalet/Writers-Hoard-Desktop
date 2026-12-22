@@ -1179,7 +1179,7 @@ function BoardCanvasInner({ projectId, board, onViewportChange, onCommentNode, o
           pannable
           zoomable
           nodeColor={(node) => (node.data as BoardFlowNode['data'])?.node?.color ?? '#c4973b'}
-          maskColor="rgba(0,0,0,0.55)"
+          maskColor="color-mix(in srgb, var(--color-deep) 72%, transparent)"
         />
 
         <EdgeLayer

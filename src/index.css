@@ -523,6 +523,7 @@ input, textarea { caret-color: var(--color-accent-gold); }
 .react-flow__attribution a { color: var(--hoard-tinta-3) !important; }
 .wh-canvas-controls.react-flow__controls { margin-bottom: 24px; }
 @media (hover: none) { .board-handle { opacity: 0.35; } }
+@media (max-width: 760px) { .react-flow__minimap svg { width: 104px; height: 70px; } .react-flow__minimap { margin-left: 8px !important; } }
 .react-flow__background {
   background-color: var(--color-deep) !important;
 }
