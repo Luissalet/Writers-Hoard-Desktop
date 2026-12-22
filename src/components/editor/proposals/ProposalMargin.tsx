@@ -83,11 +83,13 @@ export function FieldProposal({ review, path, locale }: { review: Review; path: 
 export function ProposalBar({ review, locale }: { review: Review; locale: 'es' | 'en' }) {
   const copy = PROPOSAL_COPY[locale], first = review.proposals[0];
   if (!review.waiting && !review.canUndo) return null;
+  // A write call kept as a proposal has no words of its own: only the tool's name.
+  const asked = first?.summary || (/^wh[ _]/.test(first?.request ?? '') ? '' : first?.request);
   const agents = [...new Set(review.proposals.map(proposal => copy.from(proposal.agent)))];
   const pending = review.order.filter(change => change.status === 'pending').map(change => change.id);
   return <div className="wh-proposal-bar" role="region" aria-label={copy.region}>
     <span className="wh-proposal-what" aria-live="polite">
-      {review.waiting ? <><b>{review.decided ? copy.left(review.waiting, review.total) : copy.proposes(agents.length === 1 ? agents[0] : copy.from(''), review.waiting)}</b>{(first?.summary || first?.request) && <span className="wh-proposal-asked">{first.summary || first.request}</span>}</> : <b>{copy.decided(review.decided)}</b>}
+      {review.waiting ? <><b>{review.decided ? copy.left(review.waiting, review.total) : copy.proposes(agents.length === 1 ? agents[0] : copy.from(''), review.waiting)}</b>{asked && <span className="wh-proposal-asked">{asked}</span>}</> : <b>{copy.decided(review.decided)}</b>}
       {review.writing && <span className="h-ins">{copy.writing}</span>}
       {review.error && <span role="alert" className="wh-proposal-error">{review.error}</span>}
     </span>

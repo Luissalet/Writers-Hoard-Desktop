@@ -11,10 +11,6 @@ import type { Review } from '@/components/editor/proposals/useReview';
 
 type Lang = 'es' | 'en';
 
-/** The name other apps call this card by. */
-export const cardUri = (entry: Pick<CodexEntry, 'id' | 'type'>): string =>
-  `hoard://writer/${entry.type === 'character' ? 'character' : entry.type === 'location' ? 'place' : 'codex'}/${encodeURIComponent(entry.id)}`;
-
 const fieldOf = (change: ProposalChange): string | null => change.path.startsWith('fields/') ? decodeURIComponent(change.path.slice(7)) : null;
 
 export function CardName({ entry, review, locale }: { entry: CodexEntry; review: Review; locale: Lang }) {
