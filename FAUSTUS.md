@@ -375,7 +375,7 @@ Faustus lista orígenes y láminas, guarda, exporta, inserta y elimina láminas 
 
 ## Maquetas en relieve
 
-En el Generador de Mundos, «Maquetas en relieve» recorta un trozo del mundo (isla, rectángulo, círculo o hexágonos), enseña el relieve antes de hacerlo y guarda la receta con el mundo. Vulcan hace la pieza a través del Hub; el linaje del Hub dice si el mundo ha cambiado desde entonces, y se rehace con un botón. La familia ve cada receta como `hoard://writer/relief/ID`; un mundo y un mapa clásico con imagen también salen en `place/relief`.
+En el Generador de Mundos, «Maquetas en relieve» recorta un trozo del mundo (isla, rectángulo, círculo o hexágonos), enseña el relieve antes de hacerlo y guarda la receta con el mundo. Si el mundo tiene historia, «Historia» elige hasta qué capítulo llega, el viaje sale en cordón o en banderas que se clavan y unas nubes tapan lo que aún no se conoce. Vulcan hace la pieza a través del Hub; el linaje del Hub dice si el mundo ha cambiado desde entonces, y se rehace con un botón. La familia ve cada receta como `hoard://writer/relief/ID`; un mundo y un mapa clásico con imagen también salen en `place/relief`.
 
 Por el puente: `wh_list_relief_models` (con `state`, lo hecho y si se ha quedado viejo), `wh_save_relief_model`, `wh_make_relief_model` y `wh_remove_relief_model`; guardar y eliminar se deshacen con wh_undo.
 
