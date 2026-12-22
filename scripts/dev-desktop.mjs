@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { createServer } from 'vite';
+import { rendererIsBuilt } from './build-renderer.mjs';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, '..');
@@ -81,6 +81,20 @@ async function main() {
 
   // The renderer's server forwards this app's things to the bridge.
   if (bridgePort) process.env.WH_AIBRIDGE_PORT = String(bridgePort);
+  // From the Hub nobody is editing this program: the built window opens at once and does not reload under
+  // what is being written when a source changes. Out of date, it opens as before and is built meanwhile.
+  const built = hubLaunch && await rendererIsBuilt();
+  const rendererUrl = built ? `http://127.0.0.1:${process.env.WH_RENDERER_PORT || 5174}` : await serveSources();
+  console.log(`[desktop] renderer ${built ? 'built, at' : 'ready at'} ${rendererUrl}`);
+  startElectron(rendererUrl, built);
+  if (hubLaunch && !built) {
+    const builder = spawn(process.execPath, [path.join(scriptDirectory, 'build-renderer.mjs')], { cwd: projectRoot, stdio: 'inherit', windowsHide: true });
+    builder.once('error', error => console.warn(`[desktop] window not built (${error.message})`));
+  }
+}
+
+async function serveSources() {
+  const { createServer } = await import('vite');
   devServer = await createServer({
     root: projectRoot,
     configFile: path.join(projectRoot, 'vite.config.ts'),
@@ -107,9 +121,10 @@ async function main() {
 
   // strictPort keeps the configured port; still pass the URL Vite reports
   // rather than assuming it.
-  const rendererUrl = resolvedDevUrl(devServer);
-  console.log(`[desktop] renderer ready at ${rendererUrl}`);
+  return resolvedDevUrl(devServer);
+}
 
+function startElectron(rendererUrl, built) {
   // Extra Electron switches for a development session, e.g.
   //   WH_ELECTRON_ARGS=--remote-debugging-port=9222 node scripts/dev-desktop.mjs
   // so the renderer can be driven from a devtools-protocol client while it runs.
@@ -122,7 +137,7 @@ async function main() {
       ...process.env,
       ...(hubLaunch ? { WH_HUB_LAUNCH: '1' } : {}),
       ...(bridgePort ? { WH_AIBRIDGE_PORT: String(bridgePort) } : {}),
-      NODE_ENV: 'development',
+      ...(built ? { WH_SERVE_BUILT: '1' } : { NODE_ENV: 'development' }),
       ELECTRON_RENDERER_URL: rendererUrl,
     },
     stdio: 'inherit',

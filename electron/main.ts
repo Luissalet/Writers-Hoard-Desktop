@@ -197,6 +197,8 @@ const freshProfile = (() => {
 })();
 const RENDERER_DEV_URL = process.env.ELECTRON_RENDERER_URL || `${RENDERER_ORIGIN}/`;
 const PACKAGED_RENDERER_DIR = path.join(__dirname, '..', 'dist');
+// Opened by the Hub from its sources, the window is the built one too when it is up to date (scripts/dev-desktop.mjs).
+const servesBuilt = !isDev || process.env.WH_SERVE_BUILT === '1';
 // Development and the packaged app load the renderer from the same origin
 // (see rendererServer.ts): the library is stored per origin, so this is what
 // makes both builds open the same books.
@@ -2531,9 +2533,9 @@ if (!gotLock) {
       console.error('[media] failed to start embedded server', err);
     }
 
-    if (!isDev) {
+    if (servesBuilt) {
       try {
-        await startRendererServer(PACKAGED_RENDERER_DIR, undefined, wikiHostingConfig(app.getPath('userData')), {
+        await startRendererServer(PACKAGED_RENDERER_DIR, isDev ? Number(new URL(RENDERER_DEV_URL).port) : undefined, wikiHostingConfig(app.getPath('userData')), {
           tokenFile: path.join(app.getPath('userData'), 'aibridge', 'token'), bridgeUrl: `http://127.0.0.1:${AI_BRIDGE_PORT}`, root: app.getAppPath(),
         });
       } catch (err) {
@@ -2548,6 +2550,8 @@ if (!gotLock) {
         app.quit();
         return;
       }
+    }
+    if (!isDev) {
       // Up to 0.1.2 the packaged renderer kept the library under file://.
       // Copy it once to the renderer origin before the window opens.
       originMigrationRunning = true;
