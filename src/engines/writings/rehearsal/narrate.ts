@@ -9,7 +9,7 @@ import { faultGroup } from './reader';
 import { styleGap, styleInWords, type NarrationStyle } from './style';
 import { fold, sentences, shortName, wordsIn } from './text';
 import { MANNERS, type Beat, type Draft, type DraftParagraph, type Lang, type Manner, type Setup } from './types';
-import { vicesIn, type Fault, type ViceGroup } from './vices';
+import { proseIn, vicesIn, type Fault, type ViceGroup } from './vices';
 import { slipsIn } from './wall';
 
 export const PROSE_GROUPS: readonly ViceGroup[] = [
@@ -36,6 +36,13 @@ const THINKS: Record<Lang, string> = {
   en: '(?:thought|knew|remembered|felt|feared|wanted|imagined|suspected|understood|decided|wished|believed|wondered)',
 };
 
+/** What a fault is called and what is asked for instead. */
+export const faultName = ({ id, name }: Pick<Fault, 'id' | 'name'>, lang: Lang): string => name ?? proseGroup(id).name[lang];
+const askFor = ({ id, quote, ask }: Fault, lang: Lang): string => `- «${quote.trim()}»: ${ask ?? proseGroup(id).ask[lang]}`;
+const toLookAt = (faults: readonly Fault[]): NonNullable<DraftParagraph['faults']> => faults.filter(({ weight }) => weight >= 2).map(({ id, quote, name }) => ({ id, quote, ...(name ? { name } : {}) }));
+/** What the author does in their own pages. */
+export const habitsOf = (pages: readonly string[], lang: Lang): ReadonlySet<string> => new Set(proseIn(pages.join('\n'), lang).map(({ id }) => id));
+
 export const proseGroup = (id: string): ViceGroup => PROSE_GROUPS.find((group) => group.id === id) ?? faultGroup(id);
 
 export interface ProseContext {
@@ -45,8 +52,8 @@ export interface ProseContext {
   /** The whole take, for what the teller has taken in. */
   path: readonly Beat[];
   banned?: readonly string[];
-  /** The family's own check of prose, when it is there. */
-  prose?: (text: string) => Fault[];
+  /** Habits the author has too: what their own pages do is not held against the narrator. */
+  habits?: ReadonlySet<string>;
 }
 
 const covers = (said: readonly string[], line: readonly string[]): number => {
@@ -79,7 +86,7 @@ export function readParagraph(text: string, context: ProseContext, last = false)
     if (inside) add('head', told.normalize('NFC').slice(inside.index, inside.index + inside[0].length), 3);
   }
   if (teller.roleId) for (const slip of slipsIn(told, setup, path, teller.roleId)) if (slip.names) add('slip', slip.words.split(', ')[0], 3);
-  for (const fault of context.prose?.(text) ?? []) if (!out.some((own) => own.start < fault.end && fault.start < own.end)) out.push(fault);
+  for (const fault of proseIn(text, lang)) if (!context.habits?.has(fault.id) && !out.some((own) => own.start < fault.end && fault.start < own.end)) out.push(fault);
   if (last) {
     const end = sentences(told).at(-1) ?? '';
     for (const fault of vicesIn(end, 'says', lang)) if (fault.id === 'poster') add('gloss', end, 3);
@@ -105,6 +112,14 @@ export function readPages(answer: string, kept: readonly Beat[]): DraftParagraph
   }).filter(({ text: clean }) => clean);
 }
 
+function acrossPage(paragraphs: readonly string[], lang: Lang, habits: ReadonlySet<string>): Fault[][] {
+  const starts: number[] = [];
+  let at = 0;
+  for (const text of paragraphs) { starts.push(at); at += text.length + 2; }
+  const found = proseIn(paragraphs.join('\n\n'), lang).filter(({ id }) => !habits.has(id));
+  return paragraphs.map((text, index) => found.filter(({ start }) => start >= starts[index] && start < starts[index] + text.length).map((fault) => ({ ...fault, start: fault.start - starts[index], end: Math.min(text.length, fault.end - starts[index]), quote: fault.quote.split('\n')[0].slice(0, 160) })));
+}
+
 export interface Pages {
   /** Pages of the author to write like. */
   pages: readonly string[];
@@ -115,8 +130,8 @@ export interface Pages {
 
 const score = (paragraphs: readonly DraftParagraph[], faults: ReadonlyMap<string, Fault[]>): number => paragraphs.reduce((sum, { text }) => sum + (faults.get(text) ?? []).reduce((all, { weight }) => all + weight, 0), 0) / Math.max(1, paragraphs.length);
 
-async function tell(manner: Manner, context: ProseContext, pages: Pages, craft: Craft): Promise<{ manner: Manner; paragraphs: DraftParagraph[]; distance: number; worth: number }> {
-  const { setup, kept } = context, { lang } = setup;
+async function tell(manner: Manner, given: ProseContext, pages: Pages, craft: Craft): Promise<{ manner: Manner; paragraphs: DraftParagraph[]; distance: number; worth: number }> {
+  const { setup, kept } = given, { lang } = setup, context = { ...given, habits: given.habits ?? habitsOf(pages.pages, lang) };
   const telling: Telling = { pages: pages.pages, figures: pages.style ? styleInWords(pages.style, lang) : '', before: pages.before, after: pages.after, manner };
   const messages: Message[] = narratorMessages(setup, kept, telling);
   const options = { kind: 'narrator' as const, temperature: 0.8, maxTokens: 2600, signal: craft.signal };
@@ -125,10 +140,13 @@ async function tell(manner: Manner, context: ProseContext, pages: Pages, craft: 
   if (!rows.length) throw new RehearsalError('model', lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
   const found = new Map<string, Fault[]>();
   const spoken: Message[] = [...messages, { role: 'assistant', content: answer.trim() }];
+  // Some habits only show over the whole page: three paragraphs that end alike, the same turn twice.
+  const whole = acrossPage(rows.map(({ text }) => text), lang, context.habits);
   await Promise.all(rows.map(async (row, index) => {
     let faults = readParagraph(row.text, context, index === rows.length - 1);
+    for (const fault of whole[index]) if (!faults.some((own) => own.start < fault.end && fault.start < own.end)) faults.push(fault);
     for (let tries = 0; tries < 2 && (faults.some(({ weight }) => weight === 3) || faults.reduce((s, f) => s + f.weight, 0) >= 3); tries++) {
-      const why = faults.slice().sort((a, b) => b.weight - a.weight).slice(0, 4).map(({ id, quote }) => `- «${quote.trim()}»: ${proseGroup(id).ask[lang]}`).join('\n');
+      const why = faults.slice().sort((a, b) => b.weight - a.weight).slice(0, 4).map((fault) => askFor(fault, lang)).join('\n');
       const again = (await craft.ask(mendMessages(spoken, row.text, { before: rows[index - 1]?.text ?? '', after: rows[index + 1]?.text ?? '' }, why, lang), { ...options, maxTokens: 700 })).trim();
       const next = readPages(again, kept).map(({ text }) => text);
       // A paragraph of narration must not come back as three; one of dialogue may lose its line.
@@ -138,7 +156,7 @@ async function tell(manner: Manner, context: ProseContext, pages: Pages, craft: 
       if (left.reduce((s, f) => s + f.weight, 0) < faults.reduce((s, f) => s + f.weight, 0)) { row.text = text; faults = left; }
     }
     found.set(row.text, faults);
-    if (faults.some(({ weight }) => weight >= 2)) row.faults = faults.filter(({ weight }) => weight >= 2).map(({ id, quote }) => ({ id, quote }));
+    if (faults.some(({ weight }) => weight >= 2)) row.faults = toLookAt(faults);
   }));
   const paragraphs = rows.flatMap((row) => row.text.split('\n').map((text) => ({ ...row, text })));
   const distance = pages.style ? styleGap(paragraphs.map(({ text }) => text).join('\n'), pages.style).total : 0;
@@ -159,8 +177,8 @@ export async function narrate(takeId: string, context: ProseContext, pages: Page
 }
 
 /** One paragraph told again, with what the author has to say about it. */
-export async function retell(draft: Draft, index: number, why: string, context: ProseContext, pages: Pages, craft: Craft): Promise<DraftParagraph> {
-  const { setup, kept } = context, { lang } = setup, row = draft.paragraphs[index], last = index === draft.paragraphs.length - 1;
+export async function retell(draft: Draft, index: number, why: string, given: ProseContext, pages: Pages, craft: Craft): Promise<DraftParagraph> {
+  const { setup, kept } = given, { lang } = setup, context = { ...given, habits: given.habits ?? habitsOf(pages.pages, lang) }, row = draft.paragraphs[index], last = index === draft.paragraphs.length - 1;
   const telling: Telling = { pages: pages.pages, figures: pages.style ? styleInWords(pages.style, lang) : '', before: pages.before, after: pages.after, manner: draft.manner };
   const messages: Message[] = [...narratorMessages(setup, kept, telling), { role: 'assistant', content: draft.paragraphs.map(({ text }) => text).join('\n\n') }];
   const reason = why.trim() || (lang === 'es' ? 'Cuéntalo de otra manera.' : 'Tell it another way.');
@@ -170,8 +188,8 @@ export async function retell(draft: Draft, index: number, why: string, context: 
     const text = readPages(answer, kept).map((made) => made.text).join(' ');
     if (!text) continue;
     const faults = readParagraph(text, context, last), weight = faults.reduce((sum, fault) => sum + fault.weight, 0);
-    if (weight < least) { least = weight; best = { text, ...(row.beats ? { beats: row.beats } : {}), ...(faults.some((fault) => fault.weight >= 2) ? { faults: faults.filter((fault) => fault.weight >= 2).map(({ id, quote }) => ({ id, quote })) } : {}) }; }
-    asked = [`- ${reason}`, ...faults.filter((fault) => fault.weight >= 2).slice(0, 3).map(({ id, quote }) => `- «${quote.trim()}»: ${proseGroup(id).ask[lang]}`)].join('\n');
+    if (weight < least) { least = weight; best = { text, ...(row.beats ? { beats: row.beats } : {}), ...(faults.some((fault) => fault.weight >= 2) ? { faults: toLookAt(faults) } : {}) }; }
+    asked = [`- ${reason}`, ...faults.filter((fault) => fault.weight >= 2).slice(0, 3).map((fault) => askFor(fault, lang))].join('\n');
   }
   if (!best) throw new RehearsalError('model', lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
   return best;

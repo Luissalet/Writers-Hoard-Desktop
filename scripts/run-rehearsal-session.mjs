@@ -1,6 +1,6 @@
 // Rehearse the invented scenes with a real model and leave what comes out to be read:
 //   node scripts/run-rehearsal-session.mjs --url http://127.0.0.1:8888/v1 --model NAME --out DIR
-//        [--scene maleta,peaje] [--takes 2] [--turns 14] [--no-pages] [--baseline] [--pretend]
+//        [--scene maleta,peaje] [--takes 2] [--turns 14] [--no-pages] [--baseline] [--drafts 2] [--pretend]
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ const args = process.argv.slice(2);
 const value = (name, fallback) => { const at = args.indexOf(`--${name}`); return at >= 0 ? args[at + 1] : fallback; };
 const out = value('out');
 if (!out || (!args.includes('--pretend') && (!value('url') || !value('model')))) {
-  console.error('Usage: node scripts/run-rehearsal-session.mjs --url URL/v1 --model NAME --out DIR [--scene a,b] [--takes 2] [--turns N] [--no-pages] [--baseline] [--pretend]');
+  console.error('Usage: node scripts/run-rehearsal-session.mjs --url URL/v1 --model NAME --out DIR [--scene a,b] [--takes 2] [--turns N] [--no-pages] [--baseline] [--drafts 2] [--pretend]');
   process.exit(2);
 }
 const cache = path.join(root, 'node_modules', '.cache', 'writers-hoard-tests');
@@ -22,6 +22,6 @@ try {
   const session = await import(pathToFileURL(bundle).href);
   console.log(await session.runRehearsalSession({
     url: value('url', ''), model: value('model', ''), out: path.resolve(out), scenes: value('scene')?.split(','), takes: Number(value('takes', 2)), turns: value('turns') ? Number(value('turns')) : undefined,
-    pages: !args.includes('--no-pages'), baseline: args.includes('--baseline'), ...(args.includes('--pretend') ? { ask: session.pretendActors({ cutAt: 14 }).ask } : {}),
+    pages: !args.includes('--no-pages'), baseline: args.includes('--baseline'), drafts: Number(value('drafts', 2)), ...(args.includes('--pretend') ? { ask: session.pretendActors({ cutAt: 14 }).ask } : {}),
   }));
 } finally { await fs.rm(bundle, { force: true }); }

@@ -5,6 +5,7 @@ import { cardOf, deal, moodOf, MOVES, type Card } from './cards';
 import { byName, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
 import { actorMessages, againMessages, directorMessages, openingMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
 import { askAgain, mustRepeat, readTurn, trim } from './reader';
+import { theirs } from './likeness';
 import { around, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
 import { stageAt, turnsOf } from './tree';
 import type { Beat, Lang, Returned, Role, Setup } from './types';
@@ -32,6 +33,8 @@ export interface Craft {
   signal?: AbortSignal;
   /** Words the author does not want in this book. */
   banned?: readonly string[];
+  /** How many ways each turn is tried at once; the best one is played. */
+  drafts?: number;
   watch?: (event: Watch) => void;
   /** Told of every call that was stopped because it carried something its character must not know. */
   leaked?: (leaks: Leak[], roleId: string) => void;
@@ -147,13 +150,28 @@ export async function playTurn(setup: Setup, path: readonly Beat[], craft: Craft
   craft.watch?.({ type: 'asking', roles: asked.map(({ id }) => id) });
   const alone = asked.length === 1;
 
-  const answers = await Promise.all(asked.map(async (role): Promise<Answer> => {
-    const mood = moodOf(role, path, stage.tension);
-    const card = order.card ? cardOf(order.card) : over ? undefined : deal(mood, random, { lang: setup.lang, push: stage.push[role.id], ...(cast.length === 1 ? { ban: ['few', 'order', 'yesbut', 'correct', 'mishear', 'aside', 'odd', 'lie'] } : {}) });
+  // Each one tries it a few ways at once, every way with its own nudge, and brings the best.
+  const drafts = Math.max(1, Math.min(4, (craft.drafts ?? 1) + (alone && (craft.drafts ?? 1) > 1 ? 1 : 0)));
+  const nudges = (role: Role): Array<Card | undefined> => {
+    if (order.card || over) return Array.from({ length: drafts }, () => cardOf(order.card));
+    const mood = moodOf(role, path, stage.tension), ban = cast.length === 1 ? ['few', 'order', 'yesbut', 'correct', 'mishear', 'aside', 'odd', 'lie'] : [];
+    const first = deal(mood, random, { lang: setup.lang, push: stage.push[role.id], ban });
+    // Whether the turn is a silence is settled once; or silences would never win against a line.
+    return Array.from({ length: drafts }, (_, k) => !k || first?.silent ? first : deal(mood, random, { lang: setup.lang, ban: [...ban, 'quiet', ...(first ? [first.id] : [])] }));
+  };
+  const one = async (role: Role, card: Card | undefined): Promise<Answer> => {
     const limit = over ? Math.min(10, lengthFor(role, stage.tension, random)) : card?.max ?? lengthFor(role, stage.tension, random);
     const made = await call(setup, path, role, { card, limit, cutIn: over, speak: over, note: order.note, tried: order.tried, move: order.move }, craft);
-    craft.watch?.({ type: 'answered', role: role.id, urge: made.reaction.urge });
     return { role, ...made, card, limit };
+  };
+  const spare = new Map<string, Answer[]>();
+  const answers = await Promise.all(asked.map(async (role): Promise<Answer> => {
+    const settled = await Promise.allSettled(nudges(role).map((card) => one(role, card))), made = settled.flatMap((row) => row.status === 'fulfilled' ? [row.value] : []);
+    if (!made.length || settled.some((row) => row.status === 'rejected' && row.reason instanceof RehearsalError && row.reason.code === 'leak')) throw settled.find((row) => row.status === 'rejected')?.reason;
+    const rated = made.map((answer) => ({ answer, ...worthOf(setup, path, answer, order, craft) })).sort((a, b) => b.worth - a.worth), [{ answer: best }] = rated;
+    spare.set(role.id, rated.slice(1).filter(({ clean }) => clean).map(({ answer }) => answer));
+    craft.watch?.({ type: 'answered', role: role.id, urge: best.reaction.urge });
+    return best;
   }));
 
   const chosen = alone ? answers[0] : whoGoes(answers, played, random);
@@ -177,10 +195,20 @@ export async function playTurn(setup: Setup, path: readonly Beat[], craft: Craft
     inner: { noticed: reaction.noticed, kept: reaction.kept, move: reaction.move, urge: reaction.urge },
     ...(Object.keys(others).length ? { others } : {}), ...(card ? { card: card.id } : {}), ...(returned.length ? { returned } : {}), ...(craft.model ? { model: craft.model } : {}),
   };
+  const kept = spare.get(role.id)?.filter((other, k, all) => [beat, ...all.slice(0, k).map(asBeat)].every((row) => alike(row, asBeat(other)) < 0.5)) ?? [];
+  if (kept.length) beat.spare = kept.map(({ reaction: { says, does, noticed, kept: inside, move, urge }, card: nudge }) => ({ says, does, inner: { noticed, kept: inside, move, urge }, ...(nudge ? { card: nudge.id } : {}) }));
   if (reaction.does && LEAVES[setup.lang].test(fold(reaction.does)) && !NOT_LEAVING.test(fold(reaction.does))) {
     return [beat, { id: craft.id(), parent: beat.id, at: now() + 1, kind: 'exit', role: role.id }];
   }
   return [beat];
+}
+
+const asBeat = ({ role, reaction: { says, does } }: Answer): Beat => ({ id: '', parent: null, at: 0, kind: 'turn', role: role.id, says, does });
+/** How good a draft is: what the reader has against it, and how much it sounds like whoever says it. */
+function worthOf(setup: Setup, path: readonly Beat[], { role, reaction, card, limit }: Answer, order: TurnOrder, craft: Craft): { worth: number; clean: boolean } {
+  const reading = readTurn(reaction, { setup, path, roleId: role.id, kept: reaction.kept, limit, card: card?.id, banned: craft.banned, tried: order.tried });
+  const empty = !reaction.says && !reaction.does ? 3 : !reaction.says && !card?.silent ? 1 : 0;
+  return { worth: 1.6 * theirs(setup, path, role.id, reaction.says) - reading.score - empty + craft.random() * 0.4, clean: !mustRepeat(reading, 0) && !empty };
 }
 
 /** The floor goes to whoever cannot wait, unless they have had it too much. */

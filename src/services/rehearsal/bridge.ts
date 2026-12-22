@@ -3,7 +3,7 @@
 import { db } from '@/db';
 import { cardOf } from '@/engines/writings/rehearsal/cards';
 import { figuresOf } from '@/engines/writings/rehearsal/measure';
-import { proseGroup } from '@/engines/writings/rehearsal/narrate';
+import { faultName, proseGroup } from '@/engines/writings/rehearsal/narrate';
 import { actorFile } from '@/engines/writings/rehearsal/prompts';
 import { fold, isNamed } from '@/engines/writings/rehearsal/text';
 import { childrenOf, pathTo, stageAt, tipFrom, turnsOf } from '@/engines/writings/rehearsal/tree';
@@ -169,7 +169,7 @@ export const REHEARSAL_HANDLERS = {
     const before = await opened(args, true), { rehearsal, take } = before, manners = (optStringArray(args, 'manners') ?? []).filter((manner): manner is Manner => (MANNERS as readonly string[]).includes(manner)), scope = { projectId: rehearsal.projectId, eraId: rehearsal.eraId };
     const rows = scope.eraId ? await listEraRows<Writing>(scope, 'writings') : await db.writings.where('projectId').equals(rehearsal.projectId).toArray(), chapter = rows.find(({ id }) => id === rehearsal.writingId);
     const draft = await asBridge(sessionFor(rehearsal.id).tell(pagesFor(rows, rehearsal.writingId, openingAt(chapter?.content ?? '', rehearsal.spot.paragraph, rehearsal.setup.lang)), { takeId: take.id, ...(manners.length ? { manners } : {}) }));
-    const paragraphs = (list: NonNullable<Rehearsal['draft']>['paragraphs']) => list.map(({ text, faults }, n) => ({ n, text, ...(faults?.length ? { toLookAt: faults.map(({ id, quote }) => `${proseGroup(id).name.en}: ${quote}`) } : {}) }));
+    const paragraphs = (list: NonNullable<Rehearsal['draft']>['paragraphs']) => list.map(({ text, faults }, n) => ({ n, text, ...(faults?.length ? { toLookAt: faults.map((fault) => `${faultName(fault, 'en')}: ${fault.quote}`) } : {}) }));
     return audited(before, [], { id: rehearsal.id, take: take.name, shown: draft?.manner, versions: (draft?.versions ?? []).map((version) => ({ manner: version.manner, nearTheAuthor: version.distance === undefined ? null : Math.round((1 - version.distance) * 100) / 100, paragraphs: paragraphs(version.paragraphs) })) }, `told ${take.name}`);
   },
 

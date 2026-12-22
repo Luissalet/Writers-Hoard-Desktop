@@ -2,7 +2,7 @@
 // Every character's call goes out alone, so nothing here ever joins two of them.
 import { type Ask } from '@/engines/writings/rehearsal/engine';
 import { chatStream } from '@/services/aiRuntime/client';
-import { DEFAULT_CONTEXT_TOKENS } from '@/services/aiRuntime/constants';
+import { BUILTIN_HUB_ID, DEFAULT_CONTEXT_TOKENS } from '@/services/aiRuntime/constants';
 import type { AiRouteSelection } from '@/services/aiRuntime/types';
 import { getJudgeRouteInfo } from '@/services/judge/runner';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
@@ -13,7 +13,7 @@ export class RehearsalModelError extends Error {
   constructor(code: ModelTrouble, message: string) { super(message); this.name = 'RehearsalModelError'; this.code = code; }
 }
 
-export interface RehearsalModel { ask: Ask; name: string }
+export interface RehearsalModel { ask: Ask; name: string; /** Ways of a turn worth trying at once: the family's own model answers several people in the time of one. */ drafts?: number }
 
 type Source = (projectId: string) => Promise<RehearsalModel>;
 let override: Source | null = null;
@@ -31,7 +31,7 @@ export async function rehearsalModel(projectId: string): Promise<RehearsalModel>
   try { info = await getJudgeRouteInfo(projectId); } catch { throw new RehearsalModelError('no-route', 'There is no text model for this project.'); }
   if (info.locality === 'remote' && !info.remoteConsentPolicy && !allowed.has(projectId)) throw new RehearsalModelError('remote', info.connectionName);
   const model = useAiRuntimeStore.getState().modelsByConnection[info.route.connectionId]?.models.find(({ id }) => id === info.route.modelId);
-  return { name: model?.label ?? info.route.modelId, ask: askThrough(info.route) };
+  return { name: model?.label ?? info.route.modelId, ask: askThrough(info.route), ...(info.route.connectionId === BUILTIN_HUB_ID ? { drafts: 2 } : {}) };
 }
 
 const askThrough = (route: AiRouteSelection): Ask => (messages, { kind, temperature, maxTokens, signal }) => new Promise<string>((resolve, reject) => {

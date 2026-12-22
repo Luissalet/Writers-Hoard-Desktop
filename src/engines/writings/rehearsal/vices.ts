@@ -1,9 +1,13 @@
-// What gives away a machine writing dialogue: the list, in Spanish and English.
-// Each entry is a pattern over the text without accents or capitals, so a hit
-// has a place, a reason and something to ask for instead. Nothing here judges
-// taste: only what turns up again and again when nobody is really speaking.
-import { fold } from './text';
+// What gives away a machine writing dialogue. The list itself is the family's,
+// shared with every app that has something written: a line and a gesture are two
+// of the kinds of text it knows. Here it takes the shape the rehearsal needs, with
+// what only makes sense while a scene is being played.
 import type { Lang } from './types';
+import { fold } from './text';
+// @ts-expect-error Upstream ships pure JavaScript without TypeScript declarations.
+import { check } from '../../../../electron/vendor/hoard-commons/prose.js';
+// @ts-expect-error The same.
+import data from '../../../../electron/vendor/hoard-commons/prose-data.js';
 
 export type Part = 'says' | 'does';
 export interface ViceGroup {
@@ -22,126 +26,32 @@ export interface Fault {
   end: number;
   /** 1 a doubt, 2 a fault, 3 enough on its own. */
   weight: 1 | 2 | 3;
+  /** What it is and what to do instead, when it is not one of the groups. */
+  name?: string;
+  ask?: string;
 }
 
-export const GROUPS: readonly ViceGroup[] = [
-  { id: 'feels', part: 'says', name: { es: 'Explica lo que siente', en: 'Explains the feeling' }, ask: { es: 'No nombres lo que sientes: que se note en lo que pides o en lo que haces.', en: 'Do not name what you feel: let it show in what you ask for or what you do.' } },
-  { id: 'clinic', part: 'says', name: { es: 'Frase de consulta', en: 'Counselling talk' }, ask: { es: 'Nadie habla así en su casa. Dilo con una cosa concreta.', en: 'Nobody talks like that at home. Say it with something concrete.' } },
-  { id: 'poster', part: 'says', name: { es: 'Frase de cartel', en: 'Poster line' }, ask: { es: 'Sin sentencias. Habla de esto, no de la vida.', en: 'No maxims. Talk about this, not about life.' } },
-  { id: 'yields', part: 'says', name: { es: 'Da la razón', en: 'Gives in' }, ask: { es: 'No cedas por educación.', en: 'Do not give in out of politeness.' } },
-  { id: 'minutes', part: 'says', name: { es: 'Levanta acta', en: 'Sums up the scene' }, ask: { es: 'No digas de qué va la conversación: sigue a lo tuyo.', en: 'Do not say what the conversation is about: keep at your own business.' } },
-  { id: 'telling', part: 'says', name: { es: 'Se lo cuenta al lector', en: 'Tells the reader' }, ask: { es: 'Eso ya lo sabéis los dos. Dilo como se dice lo que ya se sabe, o cállatelo.', en: 'You both know that already. Say it the way people say what is known, or leave it out.' } },
-  { id: 'dubbing', part: 'says', name: { es: 'Suena a doblaje', en: 'Stock line' }, ask: { es: 'Eso es de película doblada. Dilo como lo dirías tú.', en: 'That is a line from a film. Say it the way you would.' } },
-  { id: 'lofty', part: 'says', name: { es: 'Palabra de poema', en: 'Poem word' }, ask: { es: 'Con palabras de diario.', en: 'Everyday words.' } },
-  { id: 'stage', part: 'says', name: { es: 'Acotación dentro de la réplica', en: 'Stage direction in the line' }, ask: { es: 'Solo lo que se oye.', en: 'Only what can be heard.' } },
-  { id: 'stock', part: 'does', name: { es: 'Gesto de repertorio', en: 'Stock gesture' }, ask: { es: 'Ese gesto está en todos los libros. Usa algo que haya en la sala, o no hagas nada.', en: 'That gesture is in every book. Use something in the room, or do nothing.' } },
-  { id: 'mood', part: 'does', name: { es: 'Dice cómo está, no qué hace', en: 'Names the mood' }, ask: { es: 'Quita el cómo. Solo lo que se ve.', en: 'Drop the how. Only what can be seen.' } },
-  { id: 'mind', part: 'does', name: { es: 'Eso no se ve', en: 'Cannot be seen' }, ask: { es: 'Desde la otra punta de la sala eso no se ve. Di solo el movimiento.', en: 'Nobody across the room could see that. Only the movement.' } },
-  { id: 'air', part: 'does', name: { es: 'Silencio de novela', en: 'Novel silence' }, ask: { es: 'El aire y el silencio no hacen nada. Haz algo tú, o nada.', en: 'Air and silence do nothing. You do something, or nothing.' } },
-  { id: 'simile', part: 'does', name: { es: 'Comparación', en: 'Simile' }, ask: { es: 'Sin «como si».', en: 'No «as if».' } },
+export const GROUPS: readonly ViceGroup[] = Object.entries((data as { lines: { groups: Record<string, Omit<ViceGroup, 'id'>> } }).lines.groups).map(([id, group]) => ({ id, ...group }));
+const whole = (source: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, 'gu');
+/** What the family's list does not have yet: lines from a trailer, which nobody says in a kitchen. Found by holding the dialogue machines write against the dialogue of novels. */
+const MORE: ReadonlyArray<readonly [group: string, weight: 1 | 2 | 3, es: string, en: string]> = [
+  ['dubbing', 2, '(?:necesito|necesitamos|necesitare) (?:tu|su|vuestra) ayuda|que (?:te|le|os) trae (?:por |a |hasta )?(?:aqui|estas|mi|este|esta)|(?:te|le|os) (?:he estado|he|estaba|estabamos) esperando', 'i need your help|what brings you|i\'?(?:ve| have) been (?:expecting|waiting for|looking for) you'],
+  ['dubbing', 2, '(?:es|ya es|ha llegado|llego) (?:la hora|hora|el momento) de|(?:antes de que )?sea demasiado tarde|es solo el (?:comienzo|principio)|esto (?:no )?(?:acaba|termina|solo acaba) (?:aqui|de empezar)', '(?:it\'?s|it is) time (?:to|for|we)|the time has come|before it\'?s too late|(?:only|just) the beginning|this ends (?:here|now)'],
+  ['dubbing', 2, 'no podemos (?:permitir|dejar) que|(?:tiene que|debe) (?:de )?haber (?:otra|una|alguna) (?:forma|manera|salida)|encontrar(?:emos|e)? (?:una|la) (?:forma|manera) de|lo (?:hemos logrado|logramos|has logrado)', 'we can\'?(?:t|not) (?:let|allow|afford)|there (?:has to|must) be (?:another|a|some) way|find a way to|we (?:did|made) it'],
+  ['dubbing', 2, 'me temo que|dejame (?:adivinar|explicarte|ver si lo entiendo|ayudarte)|permiteme|si me permites|que te hace pensar', 'let me (?:guess|explain|get this straight|help you)|what makes you think|(?:you think|do you think) you can(?: just)?|allow me'],
+  ['poster', 2, 'mas alla de(?:l)? (?:lo que|la|los|las|todo|mi|tu|nuestr\\p{L}+)|(?:no es|no era|no se trata de|no fue) (?:solo|solamente|simplemente|un simple|una simple)|(?:algo |mucho )?mas que (?:un|una) simple', '(?:it\'?s|is|was|that\'?s) (?:not|n\'t) just|isn\'?t just|more than just|beyond (?:the|what|all|my|your|our)'],
+  ['poster', 2, 'juntos (?:podemos|podremos|podriamos|somos|lo (?:haremos|lograremos|conseguiremos)|encontraremos)|(?:un|el) (?:futuro|mundo) (?:mejor|donde|en el que)|(?:cambiar(?:lo|ia|a)?|cambio) (?:todo|el (?:mundo|destino|curso|rumbo|futuro)|(?:la|nuestra|tu|mi) (?:historia|vida))|nada (?:volvera a|va a) ser (?:igual|lo mismo)', 'together,? we (?:can|will|could|\'ll)|a (?:future|world|place) where|chang\\p{L}* (?:everything|the (?:world|course|future)|(?:our|your|my) (?:life|lives))|nothing will ever be the same'],
+  ['lofty', 2, '(?:el|mi|tu|su|nuestro) destino|la oscuridad|la esencia|sabiduria|(?:los|sus|tus|mis) secretos|(?:el|un) legado|la esperanza', '(?:my|your|our|his|her) destiny|the darkness|the shadows|wisdom|legacy|the unknown|secrets of'],
 ];
+const EXTRA = { es: MORE.map(([id, weight, es]) => ({ id, weight, at: whole(es) })), en: MORE.map(([id, weight, , en]) => ({ id, weight, at: whole(en) })) };
+const KIND = { says: 'line', does: 'gesture' } as const;
+const found = (text: string, part: Part, lang: Lang) => (check(text, { genre: KIND[part], lang }) as { findings: Array<Pick<Fault, 'id' | 'start' | 'end' | 'weight'>> }).findings;
 
-type Rule = readonly [group: string, weight: 1 | 2 | 3, es: string | null, en?: string | null];
-
-const ABSTRACT = 'silencio|verdad|mentiras?|miedo|culpa|dolor|memoria|olvido|esperanza|soledad|destino|pasado|futuro|tiempo|amor|odio|muerte|vida|confianza|secretos?|recuerdos?|palabras?|familia|sangre|perdon|orgullo|venganza|justicia|libertad';
-const ABSTRACT_EN = 'silence|truth|lies|fear|guilt|pain|memory|hope|loneliness|fate|past|future|time|love|hate|death|life|trust|secrets?|memories|words|family|blood|forgiveness|pride|revenge|justice|freedom|grief';
-
-const SAYS: readonly Rule[] = [
-  // They say what they feel.
-  ['feels', 3, 'me (?:siento|senti|sentia|he sentido) (?!en |a |aqui|ahi|alli|un (?:rato|momento)|encima|contigo|delante|detras|junto)(?:tan |muy |mas |un poco |como |completamente )?\\p{L}+', 'i (?:feel|felt|have felt|\'ve felt)(?! like (?:a |some )?(?:coffee|drink|walk|eating|tea))(?: so| very| like| completely| a bit)? \\p{L}+'],
-  ['feels', 3, 'siento (?:que|como|una?|mucho|tanto|tanta)', 'it (?:hurts|scares|breaks my heart|kills me)(?: that| when| to| me)?'],
-  ['feels', 3, 'me (?:has|habeis|hiciste|hacias|estas) (?:hecho |haciendo )?(?:dano|sentir|sufrir)|me haces (?:sentir|sufrir|dano)|te hice dano', '(?:you|this|that|it) (?:hurt|makes?|made) me (?:feel|suffer)|you hurt me'],
-  ['feels', 2, '(?:me|te|nos) (?:duele|dolio|duelen|dolia) (?:que|ver|verte|oir|oirte|saber|pensar|tanto|mucho|mas)', null],
-  ['feels', 2, 'tengo (?:tanto |mucho )?miedo|tenia (?:tanto |mucho )?miedo|estoy (?:tan |muy |un poco |bastante )?(?:enfadad|dolid|asustad|aterrad|confundid|decepcionad|destrozad|furios|orgullos|avergonzad|desesperad|perdid|celos)[oa]', 'i(?:\'m| am) (?:so |very |a bit |just )?(?:angry|hurt|scared|terrified|confused|disappointed|devastated|furious|proud|ashamed|desperate|lost|jealous|afraid|heartbroken)'],
-  ['feels', 2, '(?:mi|tu|su) (?:dolor|rabia|ira|tristeza|miedo|culpa|soledad|frustracion|angustia|verguenza)', '(?:my|your) (?:pain|anger|rage|sadness|fear|guilt|loneliness|frustration|anguish|shame|grief)'],
-  ['feels', 2, 'no puedo (?:evitar|soportar)|te necesito', 'i can\'?t (?:help|bear|stand) (?:it|feeling|to)|i need you'],
-  ['feels', 1, 'te (?:quiero|odio|echo de menos)', 'i (?:love|hate|miss) you'],
-  // They talk as if to a therapist.
-  ['clinic', 3, 'necesito (?:que (?:me |lo |te )?(?:entiendas|sepas|escuches|creas|confies|comprendas|digas la verdad|seas|quede claro)|saber (?:la verdad|que|si|por que)|tiempo|espacio|respuestas|entender|hablar contigo|pensar)', 'i (?:just )?need (?:you to (?:understand|know|listen|believe|trust|hear|be)|to (?:know|understand|talk to you|think)|time|space|answers)'],
-  ['clinic', 3, '(?:quiero|solo quiero|queria) que (?:lo )?(?:sepas|entiendas|me (?:escuches|entiendas|creas))|solo (?:quiero|queria|intento|intentaba) (?:entender|ayudar|protegerte|protegeros|que estes|lo mejor)', 'i (?:just )?want(?:ed)? you to (?:know|understand|listen|believe)|i(?:\'m| was| am)? ?(?:just|only) (?:trying|wanted) to (?:understand|help|protect)'],
-  ['clinic', 3, '(?:entiendo|comprendo|se) (?:como te sientes|lo que sientes|por lo que (?:estas pasando|has pasado)|que (?:estas (?:enfadad|dolid|asustad|nervios)|te sientes|es dificil|no es facil|esto (?:es|no es)))', 'i (?:understand|know) (?:how you feel|what you\'?re (?:feeling|going through)|(?:that )?(?:you\'?re (?:angry|hurt|scared|upset)|it\'?s (?:hard|difficult|not easy)|this is))'],
-  ['clinic', 3, 'estoy aqui (?:para|por|contigo)|puedes (?:contar conmigo|confiar en mi|contarmelo|hablar conmigo)|no tienes que (?:pasar por|cargar|hacerlo sol|explicar|decir nada|fingir|justificar)|no estas sol[oa]', 'i\'?m here (?:for you|if you)|you can (?:count on|trust|talk to|tell) me|you don\'?t have to (?:go through|carry|do this alone|explain|say anything|pretend)|you\'?re not alone'],
-  ['clinic', 2, '(?:gracias|te agradezco|os agradezco) (?:por|que (?:me|hayas))|confio en ti|confia en mi|(?:ser|soy|seamos|somos|sere) (?:completamente |totalmente )?sincer[oa]s?|(?:ser|seamos) honest[oa]s?|siendo honest[oa]', 'thank you for (?:telling|listening|being|coming|trusting|your)|i trust you|trust me|(?:to|let\'?s) be honest|being honest'],
-  ['clinic', 2, 'seguir adelante|pasar pagina|cerrar (?:el|este|ese|un) (?:ciclo|capitulo)|hacer las paces|empezar de (?:cero|nuevo)|dejarlo ir|sanar|procesar(?:lo|la)?|poner(?:te|me)? limites|gestionar', 'move on|let (?:it|her|him|go) go|closure|start over|heal|process (?:it|this|that)|make peace|boundaries'],
-  ['clinic', 2, 'mereces (?:saber|algo|que|una)|me merezco|no te mereces|(?:eso |esto )?no es justo', 'you deserve|i deserve|(?:that\'?s|it\'?s|this is) not fair'],
-  ['clinic', 2, 'tenemos que hablar|(?:podemos|deberiamos|quiero) hablar(?: de esto| de ello| contigo)?|hablemos', 'we (?:need|have) to talk|can we talk|we should talk|let\'?s talk'],
-  ['clinic', 3, 'por favor, (?:entiende|escucha|dime la verdad|no me)|abrirte (?:conmigo|a mi)|ponerte en mi lugar', 'please,? (?:understand|just listen|don\'?t shut)|open up to me|put yourself in my'],
-  // Maxims.
-  ['poster', 3, 'no (?:es|era|fue|se trata de|son|eran|va de) [^.;:,!?¿¡]{2,60}[.;,:] ?(?:es|era|fue|se trata de|son|eran|va de|sino)', '(?:it|this|that)(?:\'s| is| was|\'?s) not (?:about )?[^.;:,!?]{2,60}[.;,:—-] ?(?:it|this|that)(?:\'s| is| was)'],
-  ['poster', 3, 'hay (?:cosas|verdades|silencios|heridas|puertas|personas|gente|preguntas|palabras|secretos|noches|veces|momentos|mentiras|dias|sitios|deudas) que', 'some (?:things|truths|silences|wounds|doors|people|questions|words|secrets|nights|lies|days|places|debts) (?:are|can|never|don\'?t|just|should|you)'],
-  ['poster', 3, `(?:el|la|los|las) (?:${ABSTRACT}) (?:no |siempre |nunca |tambien |solo )?(?:es|son|era|tiene|tienen|pesan?|duelen?|curan?|matan?|vuelven?|llegan?|perdonan?|se (?:paga|gana|hereda|rompe|queda|olvida|lleva|acaba)n?|pasan?|ponen?|cuestan?|sirven?|entienden?|muerden?|cambian?)`, `(?:the )?(?:${ABSTRACT_EN}) (?:never |always |only |also |doesn'?t |does not |do not |don'?t )?(?:is|are|has|have|weighs?|hurts?|heals?|kills?|comes?|leaves?|forgives?|passes|costs?|understands?|changes?|bites?)`],
-  ['poster', 2, '(?:a veces|al final|en el fondo|con el tiempo|tarde o temprano),? (?:la|el|las|los|uno|una|lo|hay|todos?|nada|nadie|no|basta|es)', '(?:sometimes|in the end|deep down|sooner or later),? (?:the|a|you|it\'?s|there|all|every|no|nothing|people|we)'],
-  ['poster', 2, '(?:todos|todo el mundo|uno|la gente|nadie|cada uno|cada cual) (?:siempre |nunca |solo )?(?:tenemos|tiene|elige|elegimos|muere|olvida|cambia|miente|mentimos|somos|aprende|paga|carga|cargamos|vuelve|escapa|hace lo que puede|es (?:quien|como|lo que))', '(?:we all|everyone|everybody|people|nobody|no one) (?:always |never |only )?(?:has|have|chooses?|dies|forgets?|changes?|lies?|learns?|pays?|carr(?:y|ies)|does what|is who)'],
-  ['poster', 2, 'esto lo cambia todo|nada (?:volvera|vuelve|sera|va a ser) (?:a ser )?(?:igual|lo mismo)|no hay vuelta atras|ya es (?:demasiado )?tarde|ya no (?:importa|hay nada que)', 'this changes everything|nothing will ever be the same|there\'?s no going back|it\'?s too late|it doesn\'?t matter (?:now|anymore)'],
-  ['poster', 2, 'lo (?:peor|mejor|unico|curioso|gracioso|triste|importante|dificil) (?:de todo )?(?:es|era|no es|fue)|eso es lo (?:que|unico|peor|mejor|triste)', 'the (?:worst|best|only|funny|sad|hard|strange) (?:part|thing)(?: of it)? (?:is|was|isn\'?t)|that\'?s the (?:worst|best|sad|hard|funny) (?:part|thing)'],
-  ['poster', 2, 'supongo que (?:todos|a veces|al final|es lo que|uno|nunca)', 'i (?:guess|suppose) (?:we all|sometimes|in the end|that\'?s what)'],
-  // They give in.
-  ['yields', 2, '(?:tienes|tiene usted|tiene|llevas|lleva) (?:toda la |mucha )?razon', '(?:you\'?re|you are) (?:absolutely |completely )?right'],
-  ['yields', 2, '(?:te|lo) (?:entiendo|comprendo)(?! (?:mal|nada))|te creo', 'i understand|i (?:get|believe) (?:it|you|that)'],
-  ['yields', 1, 'lo siento(?: mucho| tanto)?|perdoname|disculpame', 'i\'?m (?:so |really )?sorry|forgive me|i apologi[sz]e'],
-  ['yields', 1, '^¿?(?:de acuerdo|esta bien|por supuesto|desde luego|exacto|exactamente|es verdad|es cierto|cierto|claro que si)(?=[.,!])', '^(?:of course|exactly|that\'?s true|all right|alright|fair enough|agreed)(?=[.,!])'],
-  // They say what is going on.
-  ['minutes', 3, '(?:entonces|asi que|o sea que|osea que)[^.?!]{0,40}(?:estas diciendo|quieres decir|lo que (?:dices|quieres decir|pasa|paso)|todo (?:esto|este tiempo))|(?:me )?estas diciendo que|estas insinuando', 'so (?:what )?you\'?re saying|are you (?:saying|telling me|suggesting|implying)|so all this time'],
-  ['minutes', 2, 'que quieres decir|a que te refieres|de que (?:me )?estas hablando|de que hablas|que intentas decir|adonde quieres (?:llegar|ir a parar)|que esta pasando', 'what do you mean|what are you (?:talking about|trying to say|saying)|what\'?s (?:going on|happening)|where are you going with'],
-  ['minutes', 2, 'todo este tiempo|todos estos anos|despues de todo (?:este tiempo|lo que|esto)|despues de tantos? (?:anos|tiempo)', 'all this time|all these years|after everything|after all this'],
-  ['minutes', 2, '(?:esto|eso) no (?:va|iba|es|era|se trata) (?:de|sobre|por) (?:la|el|los|las|ti|mi|una?|dinero)|no (?:estamos|estas|estabamos) hablando de|sabes (?:perfectamente |muy bien |de sobra )?(?:de que|a que) (?:hablo|me refiero|he venido|vengo)', '(?:this|that) (?:isn\'?t|is not|was never) about|we\'?re not talking about|you know (?:exactly |perfectly well )?what i\'?m talking about'],
-  ['minutes', 2, 'por eso (?:has venido|viniste|estas aqui|me (?:has|llamaste)|nunca|te fuiste)|no has venido (?:a|por|para)', 'that\'?s why you (?:came|left|called|never|are here)|you didn\'?t come (?:here )?(?:for|to)'],
-  ['minutes', 2, '(?:esta|nuestra) conversacion|cambiar de tema|(?:estas|estamos) discutiendo|evit(?:ar|as|es) (?:el tema|la pregunta|mi pregunta)|no me has (?:contestado|respondido)|contesta a (?:mi|la) pregunta', 'this conversation|change the subject|avoid(?:ing)? (?:the|my) question|you (?:haven\'?t|didn\'?t) answer(?:ed)? (?:me|my)|answer (?:the|my) question'],
-  // For the reader's benefit.
-  ['telling', 2, 'como (?:ya |bien )?(?:sabes|sabeis|sabe usted|sabemos|te dije|te he dicho|recordaras)', 'as you (?:know|well know|may recall)|like i (?:said|told you)'],
-  ['telling', 2, 'nuestr[oa]s? (?:padre|madre|padres|hermano|hermana|hijo|hija|hijos|abuelo|abuela|matrimonio|familia|infancia)', 'our (?:father|mother|parents|brother|sister|son|daughter|marriage|childhood)'],
-  ['telling', 1, 'recuerda que|(?:recuerdas|te acuerdas de) (?:cuando|aquel|aquella|como)|desde que (?:murio|se fue|falto|paso lo)', 'remember (?:when|that|how)|ever since (?:he|she|dad|mum|mom|the)'],
-  ['telling', 1, '(?:hace|desde hace|llevas|llevo|llevamos) (?:ya |mas de )?(?:\\p{L}+|\\d+) anos', '(?:for|it\'?s been) (?:\\p{L}+|\\d+) years'],
-  // Dubbing.
-  ['dubbing', 3, 'maldita sea|maldicion|maldito seas|que (?:demonios|diablos|rayos)|por el amor de dios|(?<=^|[.;!?¡¿] ?)oh(?=[ ,.!])|wow|hey|bastardo|vaya, vaya', 'damn it|dammit|what the hell|for god\'?s sake|oh my god|well, well'],
-  ['dubbing', 2, 'como (?:te atreves|pudiste|has podido|podrias)|no te atrevas|no puedo creer(?:lo| que)?|(?:es|esto es) una broma|estas? (?:bromeando|de broma)|me tomas el pelo', 'how (?:dare|could) you|don\'?t you dare|i can\'?t believe|you\'?ve got to be kidding|are you (?:kidding|serious)|is this a joke'],
-  ['dubbing', 2, 'escuchame(?: bien)?|mirame(?: a los ojos)?|dime la verdad|di algo|respondeme|contestame|deja de mentir|no me mientas|no me hagas esto|no hagas esto', 'listen to me|look at me|tell me the truth|say something|answer me|stop lying|don\'?t lie to me|don\'?t do this'],
-  ['dubbing', 2, 'no es (?:asunto tuyo|de tu incumbencia|lo que (?:parece|piensas|crees))|puedo explicar(?:lo|telo)', 'it\'?s none of your business|it\'?s not what (?:it looks|you think)|i can explain'],
-  ['dubbing', 1, 'no tienes (?:ni |la mas minima )?idea|no (?:entiendes|sabes) nada|(?:tu )?no lo entiendes|estas? segur[oa](?: de)?|sabes que(?=\\?)|dios mio|tiene que haber|debe de haber alguna', 'you have no idea|you don\'?t understand|are you sure|you know what(?=\\?)|my god|there must be'],
-  ['dubbing', 1, 'carino|amigo mio|querid[oa]|preciosa', 'sweetheart|darling|honey|buddy|my friend|my dear'],
-  // Words that do not come out of a mouth.
-  ['lofty', 2, 'anhel\\p{L}+|abismo|laberinto|susurr\\p{L}+|(?:el |un )?eco de|jirones|penumbra|umbral|desgarr\\p{L}+|inexorabl\\p{L}+|efimer\\p{L}+|melancoli\\p{L}+|fantasmas?|sombras? (?:de|del)|el peso de(?:l| la| los| las)?|cicatri(?:z|ces) (?:de|del)|tej(?:er|iendo|ido|emos)|entrelaz\\p{L}+|cenizas|abraz(?:ar|o) (?:la|el) (?:oscuridad|dolor|vacio)|vacio (?:que|en)|heridas? (?:que|abiert\\p{L}*|del)', 'longing|abyss|labyrinth|whispers? of|echo(?:es)? of|shatter\\p{L}*|ephemeral|melanchol\\p{L}+|ghosts?|shadows? of|the weight of|scars? of|tapestry|woven|ashes|embrace the|void'],
-  // Not speech at all.
-  ['stage', 3, '\\([^)]*\\)|\\*[^*]+\\*|\\[[^\\]]*\\]|[—–] ?(?:dij|dic|respond|contest|pregunt|susurr|murmur|anad|replic|suspir)\\p{L}*', '\\([^)]*\\)|\\*[^*]+\\*|\\[[^\\]]*\\]|, (?:he|she|i|they) (?:said|says|whispered|replied|asked|murmured)'],
-];
-
-const LOOK = 'mirada|ojos|vista';
-const DOES: readonly Rule[] = [
-  ['stock', 3, 'suspir\\p{L}*|resopl\\p{L}*|exhal\\p{L}*|inhal\\p{L}*', 'sigh\\p{L}*|exhal\\p{L}*|inhal\\p{L}*'],
-  ['stock', 3, 'trag\\p{L}* saliva|(?:apriet|apret|tens)\\p{L}* (?:la |los |las |el )?(?:mandibula|dientes|labios|punos?)', 'swallow\\p{L}*(?: hard)?|(?:clench|tighten|grit)\\p{L}* (?:his|her|their|my)? ?(?:jaw|fists?|teeth|lips)'],
-  ['stock', 3, 'frunc\\p{L}+ (?:el ceno|los labios|el entrecejo)|(?:arque|enarc|levant|alz)\\p{L}* (?:una |las |la )?cejas?', 'frown\\p{L}*|furrow\\p{L}*|(?:rais|arch|lift)\\p{L}* (?:an?|his|her|their|my) (?:eye)?brows?|purs\\p{L}* (?:his|her|their|my) lips'],
-  ['stock', 3, `(?:baj|desvi|apart|levant|alz|clav|sosten|sostien|sostuv|evit|busc|fij|rehuy|esquiv|retir)\\p{L}* (?:la |los |las |su |sus )?(?:${LOOK})|(?:sus|los) (?:ojos|miradas) se (?:encuentran|cruzan|encontraron|cruzaron)`, '(?:lower|avert|drop|lift|rais|hold|held|avoid|meet|met|fix)\\p{L}* (?:his|her|their|my|your)? ?(?:gaze|eyes|look)|(?:their|our) eyes (?:meet|met)|looks? away|looked away'],
-  ['stock', 3, '(?:mir|contempl|observ)\\p{L}* (?:fijamente|al suelo|al vacio|a la nada|al techo|(?:por|hacia|a) la (?:ventana|puerta)|sus? manos|a los ojos)|(?:la|lo|le|me|te) mir\\p{L}*(?: fijamente| en silencio| a los ojos| un (?:momento|instante|segundo))?(?=[.]?$)', '(?:star|look|gaz)\\p{L}* (?:at the (?:floor|ground|ceiling)|into (?:space|the distance)|out (?:of )?the window|at (?:his|her|their|my) hands)|stares?(?: at (?:him|her|them|me))?(?=[.]?$)'],
-  ['stock', 3, '(?:se|me) encog\\p{L}* de hombros|encogimiento de hombros|(?:asient|asint)\\p{L}*|(?:nieg|neg|sacud|mene|lade|agach)\\p{L}* (?:con )?la cabeza', 'shrug\\p{L}*|nod\\p{L}*|(?:shak|shook|tilt|bow)\\p{L}* (?:his|her|their|my) head'],
-  ['stock', 3, 'sonri\\p{L}*|sonrei\\p{L}*|sonrisa|(?:dej\\p{L}* escapar|suelt\\p{L}*|solt\\p{L}*) (?:una? )?(?:risa|risita|suspiro|carcajada|bufido|el aire)|risa (?:seca|amarga|nerviosa|sin humor|corta|breve)', 'smil\\p{L}*|smirk\\p{L}*|(?:lets?|let) out (?:a |an )?(?:laugh|sigh|breath|chuckle)|(?:dry|bitter|humou?rless|nervous|short) (?:laugh|chuckle)|chuckl\\p{L}*'],
-  ['stock', 3, 'respir\\p{L}* (?:hondo|profundo)|(?:tom|cog|coj)\\p{L}* aire|(?:conten|contien|contuv|aguant)\\p{L}* (?:la respiracion|el aliento|las lagrimas|el llanto)', '(?:takes?|took|draws?) a (?:deep |long |slow )?breath|(?:holds?|held) (?:his|her|their|my) breath|breath\\p{L}* deeply'],
-  ['stock', 3, '(?:pas|frot|mas)\\p{L}* (?:la |una |las |los |el )?(?:manos? por (?:el pelo|la cara|la frente|la nuca|los ojos)|frente|sienes|ojos|nuca|cara|cuello|puente de la nariz)|(?:muerd|mord)\\p{L}* (?:el |los )labios?', '(?:runs?|ran) (?:a |his |her |their |my )?(?:hands?|fingers) through|rub\\p{L}* (?:his|her|their|my) (?:temples|eyes|forehead|face|neck)|bit\\p{L}* (?:his|her|their|my) lips?|pinch\\p{L}* the bridge'],
-  ['stock', 3, 'nudillos|nudo en (?:la garganta|el estomago)|hilo de voz|(?:la |su )?voz (?:le |me )?(?:se (?:le |me )?)?(?:quiebr|romp|apag|tembl|ronc|rot|qued)\\p{L}*|quiebr\\p{L}* la voz|corazon|escalofri\\p{L}*', 'knuckles|lump in (?:his|her|their|my) throat|voice (?:break|crack|trembl|shak|quiver)\\p{L}*|heart (?:pound|rac|beat|skip|sink)\\p{L}*|shiver\\p{L}*|chill (?:run|ran)'],
-  ['stock', 3, '(?:cruz|descruz)\\p{L}* (?:de |los )?brazos|(?:llev|pon|pus)\\p{L}* (?:una |la )?mano (?:a|en|sobre) (?:la boca|el pecho|la frente|el corazon|su hombro|el hombro)', '(?:cross|fold|uncross)\\p{L}* (?:his|her|their|my) arms|(?:puts?|places?|lays?) a hand on (?:his|her|their|my) (?:shoulder|chest|arm)'],
-  ['stock', 2, 'tamborile\\p{L}*|juguet\\p{L}* con|(?:gir|hac\\p{L}* girar|d\\p{L}* vueltas a|acarici|recorr|rode)\\p{L}* (?:el |la |al |un |una |con (?:el|un|las) (?:dedo|manos) )?(?:borde|taza|vaso|copa|anillo|alianza)|(?:el|un) dedo por el borde', 'drum\\p{L}* (?:his|her|their|my) fingers|fiddl\\p{L}* with|toy\\p{L}* with|trac\\p{L}* (?:the )?(?:rim|edge)|turn\\p{L}* (?:the |a )?(?:cup|glass|mug|ring) (?:in|between|around)'],
-  ['stock', 2, '(?:da|doy|dio|retrocede|retrocedo|avanza|avanzo) (?:un|dos) pasos?(?: (?:atras|adelante))?|(?:se|me) (?:acerc|inclin|alej|apart)\\p{L}*(?: un (?:poco|paso))?(?: hacia (?:el|ella|adelante|delante|atras))?(?=[.]?$)|endurec\\p{L}*|palidec\\p{L}*|sonroj\\p{L}*|rubor\\p{L}*|parpade\\p{L}*|carraspe\\p{L}*|chasque\\p{L}* la lengua|(?:pon|rued)\\p{L}* los ojos en blanco|lagrimas?|solloz\\p{L}*', '(?:takes?|took) (?:a |one )?steps? (?:back|forward|closer|toward)|steps? (?:back|closer|forward)|lean\\p{L}* (?:in|back|forward|closer)|stiffen\\p{L}*|blush\\p{L}*|pal(?:es|ed)|blink\\p{L}*|clear\\p{L}* (?:his|her|their|my) throat|roll\\p{L}* (?:his|her|their|my) eyes|tears?|sob\\p{L}*'],
-  ['stock', 2, '(?:se|me) qued\\p{L}* (?:quiet|inmovil|en silencio|callad|mirand|parad|rigid|helad|pensand)\\p{L}*|guard\\p{L}* silencio|(?:tiembl|tembl)\\p{L}*|(?:se|me) tens\\p{L}*', '(?:freez|froze|stands? still|goes still|goes quiet|tens)\\p{L}*|trembl\\p{L}*'],
-  ['mood', 2, '\\p{L}{4,}mente|con (?:rabia|ternura|tristeza|desgana|calma|lentitud|nerviosismo|delicadeza|brusquedad|gesto|expresion|aire|voz|firmeza|suavidad|frialdad|cansancio|desprecio|resignacion|dulzura|violencia|parsimonia|cuidado|impaciencia|desden|amargura|decision)', '(?!(?:only|family|belly|jelly|supply|reply|early|daily)(?!\\p{L}))\\p{L}{3,}ly|with (?:anger|tenderness|sadness|calm|care|resignation|contempt|a sad|a tired|disdain|bitterness)'],
-  ['mood', 2, 'nervios[oa]|incomod[oa]|tens[oa]|triste|furios[oa]|enfadad[oa]|impaciente|pensativ[oa]|ausente|resignad[oa]|derrotad[oa]|culpable|dolid[oa]|abatid[oa]', 'nervous|uncomfortable|tense|sad|furious|angry|impatient|thoughtful|distant|resigned|defeated|guilty|hurt'],
-  ['mood', 1, 'despacio|en silencio|sin prisa|de golpe', 'slow|in silence|suddenly|quiet'],
-  ['mind', 2, 'para (?:no|evitar|que|disimular|ganar tiempo|ocultar|esconder|calmar|ver si|demostrar|tener)|intent\\p{L}*|trat\\p{L}* de|(?:finj|fing)\\p{L}*|disimul\\p{L}*|sin (?:saber|querer|poder|atrever|decidir|creer|entender)\\p{L}*|buscando (?:las palabras|una respuesta|algo que)|pensando|recordando|dudando|esperando (?:que|una|a que)|como quien', '(?:trying|tries|tried) to|pretend\\p{L}*|as though to|without (?:knowing|wanting|meaning|understanding)|(?:searching|looking) for (?:the )?(?:words|an answer)|thinking|remembering|hesitat\\p{L}*|waiting for|in order to|so as (?:not )?to'],
-  ['air', 3, 'el silencio|un silencio|la tension|el aire|la atmosfera|el ambiente|el tiempo (?:se|parece)|(?:el|la) (?:cocina|habitacion|sala|cuarto) (?:se|parece|queda)', '(?:the|a) (?:silence|tension|air|atmosphere)|time (?:stops|seems|slows)|the room (?:seems|goes|feels)'],
-  ['simile', 2, 'como si|como (?:un|una|el|la|quien)', 'as if|as though|like (?:a|an|the|someone)'],
-];
-
-interface Compiled { group: string; weight: 1 | 2 | 3; at: RegExp }
-function compile(rules: readonly Rule[], lang: Lang): Compiled[] {
-  return rules.flatMap(([group, weight, es, en]) => {
-    const source = lang === 'es' ? es : en;
-    if (!source) return [];
-    // Whole words; what a line should not contain at all is made of signs and is looked for anywhere.
-    return [{ group, weight, at: new RegExp(group === 'stage' ? source : `(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, 'gu') }];
-  });
+/** What a page of narration has in common with a machine's: the family's list for novels. A note there is not worth a word here. */
+export function proseIn(text: string, lang: Lang): Fault[] {
+  const seen = check(text, { genre: 'novel', lang }) as { findings: Array<{ id: string; grade: 'note' | 'check' | 'fault'; weight: number; start: number; end: number; quote: string; why: string; hint: string }> };
+  return seen.findings.filter(({ grade }) => grade !== 'note').map(({ id, grade, weight, start, end, quote, why, hint }) => ({ id: `prose:${id}`, part: 'does', quote, start, end, weight: grade === 'fault' ? weight >= 3 ? 3 : 2 : weight >= 1.8 ? 2 : 1, name: why.replace(/\.$/, ''), ask: hint || why }));
 }
-const RULES: Record<Lang, Record<Part, Compiled[]>> = {
-  es: { says: compile(SAYS, 'es'), does: compile(DOES, 'es') },
-  en: { says: compile(SAYS, 'en'), does: compile(DOES, 'en') },
-};
 
 /** Every stock phrase in a line or a gesture, with its place. `own` are words the author does not want either. */
 export function vicesIn(text: string, part: Part, lang: Lang, own: readonly string[] = []): Fault[] {
@@ -155,7 +65,8 @@ export function vicesIn(text: string, part: Part, lang: Lang, own: readonly stri
     if (over < 0) out.push(fault);
     else if (out[over].weight < weight) out[over] = fault;
   };
-  for (const rule of RULES[lang][part]) for (const match of folded.matchAll(rule.at)) if (match[0].trim()) add(rule.group, rule.weight, match.index, match.index + match[0].length);
+  for (const { id, weight, start, end } of found(written, part, lang)) add(id, weight, start, end);
+  if (part === 'says') for (const { id, weight, at } of EXTRA[lang]) for (const match of folded.matchAll(at)) add(id, weight, match.index, match.index + match[0].length);
   for (const phrase of own) {
     const wanted = fold(phrase.trim());
     if (wanted.length < 2) continue;
@@ -163,5 +74,3 @@ export function vicesIn(text: string, part: Part, lang: Lang, own: readonly stri
   }
   return out.sort((a, b) => a.start - b.start);
 }
-
-export const groupOf = (id: string): ViceGroup | undefined => GROUPS.find((group) => group.id === id);

@@ -26,7 +26,8 @@ export const sceneCards = (): CodexEntry[] => [
   card('marta', 'Marta', { Edad: '41', Oficio: 'Contable de una conservera', Género: 'mujer', Secreto: 'Ha cobrado cuatro mil euros de señal por la casa', Arco: 'Acaba sola y con la casa vacía' }, 'Lleva las cuentas de la familia desde los diecinueve años. Apaga las luces de los cuartos vacíos. No sabe que su hermano duerme en el coche.',
     { voice: { description: 'Frases cortas, casi todas sin verbo. No pregunta dos veces.', at: NOW }, relations: [{ targetId: 'julio', targetTitle: 'Julio', type: 'family', description: 'Su hermano pequeño, el de Ana. Le ha pagado dos multas y un taller' }] }),
   card('julio', 'Julio', { Edad: '36', Oficio: 'Técnico de ascensores', Género: 'hombre' }, 'Arregla lo de todo el mundo y deja lo suyo a medias. Ana lo ha echado de casa y duerme en el coche desde el domingo.',
-    { voice: { description: 'Se va por las ramas y vuelve por donde no era.', at: NOW }, relations: [{ targetId: 'marta', targetTitle: 'Marta', type: 'family', description: 'Su hermana mayor. Le debe dinero y los dos lo saben' }] }),
+    { voice: { description: 'Se va por las ramas y vuelve por donde no era.', at: NOW }, relations: [{ targetId: 'marta', targetTitle: 'Marta', type: 'family', description: 'Su hermana mayor. Le debe dinero y los dos lo saben' }],
+      traits: { changes: [{ id: 't1', part: 'look', trait: 'Barba', value: 'de tres días', writingId: 'wr-2', createdAt: NOW }, { id: 't2', part: 'role', trait: 'Oficio', value: 'en el paro', writingId: 'wr-2', paragraph: 90, createdAt: NOW }] } }),
   card('teo', 'Teo', { Edad: '62', Oficio: 'Lleva el bar del mercado' }, 'Vecino de los padres de toda la vida. Tiene llave de la casa.', {}),
 ];
 export const sceneChapters = (): Writing[] => [

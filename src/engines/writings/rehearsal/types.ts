@@ -118,6 +118,8 @@ export interface Beat {
   /** It is a lie, and they know it: what is true, when the author says so. */
   lie?: string | true;
   returned?: Returned[];
+  /** Other good ways this moment came out, kept for whoever asks for them. */
+  spare?: Array<{ says: string; does: string; inner: Inner; card?: string }>;
   /** What happens (event), or what the author tells one of them (note). */
   text?: string;
   /** Who takes in an event; absent, everybody there. */
@@ -172,7 +174,7 @@ export interface DraftParagraph {
   text: string;
   /** Beats it tells. */
   beats?: string[];
-  faults?: Array<{ id: string; quote: string }>;
+  faults?: Array<{ id: string; quote: string; name?: string }>;
 }
 export interface Draft {
   takeId: string;

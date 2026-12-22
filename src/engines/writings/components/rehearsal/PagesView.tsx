@@ -2,7 +2,7 @@
 // ways of telling it, paragraph by paragraph, before anything goes to the
 // chapter.
 import { useMemo, useState } from 'react';
-import { proseGroup } from '@/engines/writings/rehearsal/narrate';
+import { faultName } from '@/engines/writings/rehearsal/narrate';
 import { wordsIn } from '@/engines/writings/rehearsal/text';
 import type { Draft, DraftParagraph } from '@/engines/writings/rehearsal/types';
 import { editRehearsal } from '@/services/rehearsal/store';
@@ -48,7 +48,7 @@ function Paragraph({ paragraph, out, chosen, busy, copy, locale, onChoose, onOut
     <div className="wh-reh-para" data-chosen={chosen || undefined} data-out={out || undefined} data-faults={paragraph.faults?.length || undefined}>
       <button type="button" className="wh-reh-text" data-look="content" aria-expanded={chosen} onClick={onChoose}>{paragraph.text}</button>
       {(chosen || busy) && <aside className="wh-reh-margin">
-        {paragraph.faults?.map(({ id, quote }) => <p key={`${id}${quote}`}><i>{proseGroup(id).name[locale]}</i> «{quote}»</p>)}
+        {paragraph.faults?.map((fault) => <p key={`${fault.id}${fault.quote}`}><i>{faultName(fault, locale)}</i> «{fault.quote}»</p>)}
         {busy ? <p role="status"><span className="h-carga">{copy.telling}</span></p> : mode ? (
           <form className="wh-reh-ask" onSubmit={(event) => { event.preventDefault(); send(); }}>
             <label>{mode === 'write' ? copy.edit : copy.how}<textarea className="h-campo" rows={mode === 'write' ? 7 : 2} autoFocus value={text} placeholder={mode === 'why' ? copy.howHint : ''} onChange={(event) => setText(event.target.value)} /></label>

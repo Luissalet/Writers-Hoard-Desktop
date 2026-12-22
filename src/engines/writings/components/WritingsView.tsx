@@ -1787,10 +1787,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
 
   const handleRehearse = useCallback((id: string) => {
     if (!openWriting || !canLeaveOwned() || !canLeaveToolDocks(projectId, scope.eraId, pane?.instanceId)) return;
-    const params = new URLSearchParams({ writing: openWriting.id, rehearsal: id }), at = cursorParagraph();
+    // A cursor nobody has placed is at the very start: the scene goes on from the end of the chapter then.
+    const params = new URLSearchParams({ writing: openWriting.id, rehearsal: id }), at = (liveEditor?.state.selection.from ?? 0) > 1 ? cursorParagraph() : undefined;
     if (id === 'new' && at !== undefined) params.set('at', String(at));
     navigate(`/project/${encodeURIComponent(projectId)}/writings?${params}`);
-  }, [canLeaveOwned, cursorParagraph, navigate, openWriting, pane?.instanceId, projectId, scope.eraId]);
+  }, [canLeaveOwned, cursorParagraph, liveEditor, navigate, openWriting, pane?.instanceId, projectId, scope.eraId]);
 
   const handleJudgeNavigateEntity = useCallback((engineId: string, entityId: string, quote: string) => {
     if (engineId === 'writings') {

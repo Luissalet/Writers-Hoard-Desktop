@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import { DECK } from '../src/engines/writings/rehearsal/cards';
 import { cutPoint, direct, otherWays, play, playTurn, readOpening, withoutMinds, type Ask, type Craft } from '../src/engines/writings/rehearsal/engine';
+import { theirs } from '../src/engines/writings/rehearsal/likeness';
 import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/measure';
-import { narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
+import { habitsOf, narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
 import { onlySpeech, readObject, readReaction } from '../src/engines/writings/rehearsal/parse';
 import { actorMessages, type Message } from '../src/engines/writings/rehearsal/prompts';
 import { askAgain, mustRepeat, readTurn, trim } from '../src/engines/writings/rehearsal/reader';
@@ -153,6 +154,21 @@ export async function testTakes(): Promise<string> {
   return 'takes: other ways differ, branches do not know each other, the cut keeps what it says';
 }
 
+export async function testDrafts(): Promise<string> {
+  const s = setup(), a = turn('a', null, 'j', 'La carretera de la costa está para matarse.');
+  let k = 0;
+  const pool = [line('Necesito que entiendas cómo me siento.', 'suspira'), line('Son las once.', 'cuelga el paño'), line('El martes. A las nueve.', 'cierra el grifo')];
+  for (let seed = 1; seed < 12; seed++) {
+    k = 0;
+    const [beat] = await playTurn(s, [a], craft(async () => pool[k++ % pool.length], seed, { drafts: 2 }), { card: 'busy' });
+    assert.equal(k, 3, 'three ways at once, and nothing to send back');
+    assert.ok(!/entiendas/.test(beat.says ?? '') && !beat.returned, 'the tired one is not the one that is played');
+    assert.deepEqual([beat.says, ...beat.spare!.map(({ says }) => says)].sort(), ['El martes. A las nueve.', 'Son las once.'], 'the other good one is kept');
+  }
+  assert.ok(theirs(s, [a], 'm', 'El jueves.') > theirs(s, [a], 'j', 'El jueves.'), 'a short line is more hers than his');
+  return 'drafts: the best of several ways is played and the other good ones are kept';
+}
+
 export async function testDirector(): Promise<string> {
   const s = setup(), beats = Array.from({ length: 12 }, (_, k) => turn(`t${k}`, k ? `t${k - 1}` : null, k % 2 ? 'j' : 'm', `Línea ${k}.`));
   const answer = '{"tension": 8, "sala": {"Julio": "en la puerta, con la maleta"}, "vueltas": true, "cartas": {}, "corta": true, "ultimo": 11, "motivo": "ya ha firmado"}';
@@ -185,6 +201,9 @@ export async function testNarration(): Promise<string> {
   assert.deepEqual(ids('Marta dejó las llaves en el frutero.'), []);
   assert.deepEqual(ids('—Hay tortilla de ayer —dijo Julio, y apartó la maleta con el pie.'), []);
   assert.ok(ids('—No me pienso ir de esta casa —dijo Julio.').includes('invented') && ids('Julio pensó en Ana y no dijo nada.').includes('head') && ids('Algo en su voz la hizo dudar.').includes('worn'));
+  const habit = 'No era rabia, era cansancio.';
+  assert.ok(ids(habit).some((id) => id.startsWith('prose:')), 'the family\'s list for novels reads the pages too');
+  assert.ok(!readParagraph(habit, { ...context, habits: habitsOf([`${author}\n${habit}`], 'es') }).some(({ id }) => id.startsWith('prose:')), 'what the author does is not a fault');
   const pages = readPages('Marta dejó las llaves en el frutero. [1]\n\n—¿Has cenado?\n— Hay tortilla de ayer en la nevera. [2]', kept);
   assert.deepEqual(pages.map(({ text, beats }) => [text, beats?.join()]), [['Marta dejó las llaves en el frutero.', 'a'], ['—¿Has cenado?', undefined], ['—Hay tortilla de ayer en la nevera.', 'b']]);
   let calls = 0;
@@ -199,5 +218,5 @@ export async function testNarration(): Promise<string> {
 }
 
 export async function runRehearsalLogicTests(): Promise<string[]> {
-  return [testWall(), testReader(), testParsing(), await testScene(), await testTakes(), await testDirector(), await testOpening(), await testNarration()];
+  return [testWall(), testReader(), testParsing(), await testScene(), await testTakes(), await testDrafts(), await testDirector(), await testOpening(), await testNarration()];
 }

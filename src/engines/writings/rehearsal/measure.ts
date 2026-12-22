@@ -1,8 +1,8 @@
 // What a take is worth, in figures: whether you can tell who speaks without
 // tags, whether anybody knew more than they could, how much repeats, how it
 // breathes, and how different it is from the other takes.
-import { addressOf } from '../voice/profile';
 import { alike } from './engine';
+import { fits, voiceFrom } from './likeness';
 import { fold, grams, jaccard, meaning, wordsIn } from './text';
 import { forkOf, pathTo, turnsOf } from './tree';
 import type { Beat, Setup } from './types';
@@ -33,35 +33,6 @@ export interface TakeFigures {
 
 const share = (n: number, of: number) => (of ? Math.round((n / of) * 100) / 100 : 0);
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
-
-interface Voice { words: Map<string, number>; total: number; lengths: number[]; marks: number[]; n: number; usted: number; tu: number }
-const MARKS = [/[?¿]/, /[!¡]/, /…|\.{3}/, /,/, /^\P{L}*\p{Lu}?\p{L}+[.!?…]*$/u];
-function voiceFrom(lines: readonly string[]): Voice {
-  const words = new Map<string, number>(), lengths: number[] = [], marks = MARKS.map(() => 0);
-  let total = 0, usted = 0, tu = 0;
-  for (const line of lines) {
-    const list = wordsIn(line);
-    for (const word of list) { words.set(word, (words.get(word) ?? 0) + 1); total++; }
-    lengths.push(Math.log(1 + list.length));
-    MARKS.forEach((mark, k) => { if (mark.test(line)) marks[k]++; });
-    const address = addressOf(line);
-    usted += address.usted; tu += address.tu + address.vos;
-  }
-  return { words, total, lengths, marks: marks.map((n) => (n + 1) / (lines.length + 2)), n: lines.length, usted, tu };
-}
-function fits(line: string, voice: Voice, vocabulary: number): number {
-  const list = wordsIn(line), mean = voice.lengths.reduce((a, b) => a + b, 0) / Math.max(1, voice.n);
-  const sd = Math.max(0.35, Math.sqrt(voice.lengths.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, voice.n)));
-  let score = 0;
-  for (const word of list) score += Math.log(((voice.words.get(word) ?? 0) + 0.5) / (voice.total + 0.5 * vocabulary));
-  score = score / Math.max(1, list.length) * Math.min(4, list.length);
-  score -= 0.5 * ((Math.log(1 + list.length) - mean) / sd) ** 2 + Math.log(sd);
-  MARKS.forEach((mark, k) => { score += Math.log(mark.test(line) ? voice.marks[k] : 1 - voice.marks[k]); });
-  const address = addressOf(line);
-  if (address.usted) score += Math.log((voice.usted + 0.5) / (voice.usted + voice.tu + 1));
-  if (address.tu + address.vos) score += Math.log((voice.tu + 0.5) / (voice.usted + voice.tu + 1));
-  return score;
-}
 
 /**
  * A reader who has the characters' lines from the book and the rest of the take,

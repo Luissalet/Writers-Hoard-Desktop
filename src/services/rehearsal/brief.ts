@@ -4,6 +4,8 @@
 // with the author.
 import { db } from '@/db';
 import { htmlToText } from '@/engines/_shared/anchoring/htmlToText';
+import { baseTraits, cardLanguage, traitsAt, type TraitContext, type TraitRow } from '@/engines/codex/traits/model';
+import type { StoryPoint } from '@/engines/codex/traits/types';
 import type { Relationship } from '@/engines/relationships/types';
 import { mindsOf, withoutMinds } from '@/engines/writings/rehearsal/engine';
 import { styleOf, tellerOf } from '@/engines/writings/rehearsal/style';
@@ -12,6 +14,7 @@ import type { Lang, Memory, Role, Setup, Speech, Spot, Teller } from '@/engines/
 import type { DialogueLine } from '@/engines/writings/voice/dialogue';
 import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import type { VoiceProfile } from '@/engines/writings/voice/profile';
+import { traitContextFrom } from '@/services/cardTraits/store';
 import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import { buildKnowledgeReport, characterKnowledge, type KnowledgeReport } from '@/services/continuity/knowledgeReport';
 import { languageOf } from '@/services/reading/chapter';
@@ -37,6 +40,8 @@ export interface BriefSource {
   voice: VoiceReport;
   knowledge: KnowledgeReport;
   guard: LeakGuard | null;
+  /** The story's chapters, for what a card says at each one. */
+  traits?: TraitContext;
   /** Reading order of the chapters. */
   order: Map<string, number>;
   narratorId?: string;
@@ -53,14 +58,28 @@ export async function readBrief(projectId: string, eraId?: string, live?: { writ
     buildVoiceReport(projectId, eraId), buildKnowledgeReport(projectId, eraId, live),
   ]);
   const writings = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;
-  const chapters = bookChapters(writings), book = readBook(chapters);
+  const chapters = bookChapters(writings), book = readBook(chapters), traits = await traitContextFrom(writings, scope);
   return {
-    projectId, ...(eraId ? { eraId } : {}), writings, codex, relationships, voice, knowledge, guard: book.scenes.length ? leakGuard(book) : null,
+    projectId, ...(eraId ? { eraId } : {}), writings, codex, relationships, voice, knowledge, guard: book.scenes.length ? leakGuard(book) : null, traits,
     order: new Map(chapters.map(({ writingId }, index) => [writingId, index])), narratorId: project?.readingCast?.narratorId,
   };
 }
 
 export const castOf = (source: Pick<BriefSource, 'codex'>): CodexEntry[] => source.codex.filter(({ type }) => type === 'character').sort((a, b) => a.title.localeCompare(b.title));
+
+/** The card as it stands at a page: what the story has changed by then is in it, what it changes later is not. */
+export function cardAt(entry: CodexEntry, point: StoryPoint, context: TraitContext | undefined): CodexEntry {
+  if (!context || !context.moments.some(({ writingId }) => writingId === point.writingId)) return entry;
+  const lang = cardLanguage(entry), key = ({ part, trait }: Pick<TraitRow, 'part' | 'trait'>) => `${part}:${fold(trait)}`;
+  const base = baseTraits(entry, lang), now = traitsAt(entry, point, { ...context, lang }), values = new Map(now.map((row) => [key(row), row.value]));
+  const moved = base.filter((row) => values.get(key(row)) !== row.value), known = new Set(base.map(key)), fresh = now.filter((row) => !known.has(key(row)));
+  if (!moved.length && !fresh.length) return entry;
+  // A field that tells several things at once («Aspecto») is told again piece by piece.
+  const retold = new Set(moved.flatMap(({ field }) => field ? [field] : [])), fields = Object.fromEntries(Object.entries(entry.fields ?? {}).filter(([name]) => !retold.has(name)));
+  for (const row of [...now.filter((row) => known.has(key(row)) && (row.change || (row.field && retold.has(row.field)))), ...fresh]) fields[row.trait] = row.value;
+  const spoken = moved.some(({ part, field }) => part === 'voice' && !field);
+  return { ...entry, fields, ...(spoken && entry.voice ? { voice: { ...entry.voice, description: '' } } : {}) };
+}
 
 export interface OwnView { self: string; speech: string; secrets: string[]; /** Sentences of the card the character is not told. */ kept: string[] }
 
@@ -111,9 +130,9 @@ const before = (source: BriefSource, at: Spot & { writingId: string }, row: { wr
 export interface Dossier { role: Role; kept: string[]; secrets: string[]; lines: number }
 
 /** One character's file at a page of the book. */
-export function dossierOf(source: BriefSource, entry: CodexEntry, cast: readonly CodexEntry[], at: Spot & { writingId: string }, opening: string, lang: Lang): Dossier {
+export function dossierOf(source: BriefSource, card: CodexEntry, cast: readonly CodexEntry[], at: Spot & { writingId: string }, opening: string, lang: Lang): Dossier {
   const later = (sentence: string) => { if (!source.guard || !source.order.has(at.writingId)) return false; try { return source.guard.leaks(sentence, { writingId: at.writingId, paragraph: at.paragraph }).some(({ kind, certain }) => kind === 'phrase' && certain); } catch { return false; } };
-  const view = ownView(entry, later), profile = source.voice.profiles.find(({ characterId }) => characterId === entry.id);
+  const entry = cardAt(card, { writingId: at.writingId, paragraph: at.paragraph }, source.traits), view = ownView(entry, later), profile = source.voice.profiles.find(({ characterId }) => characterId === entry.id);
   const lines = source.voice.lines.filter((line) => line.speakerId === entry.id && !line.thought && line.confidence >= 0.6 && before(source, at, line));
   const speech: Speech = {
     description: entry.voice?.description || view.speech, samples: speechSamples(lines, profile),

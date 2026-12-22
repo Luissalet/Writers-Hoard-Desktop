@@ -72,7 +72,7 @@ export class RehearsalSession {
     this.set({ ...QUIET, phase, waiting: this.queue.length, ...patch });
     const running = this.running = (async () => {
       const { projectId } = await getRehearsal(this.id), model = await rehearsalModel(projectId), { banned } = await getRehearsal(this.id);
-      await work((salt) => ({ ask: model.ask, model: model.name, random: randomFrom(hash(salt)), id: beatId, signal: stopper.signal, banned, watch: this.watch }), stopper.signal);
+      await work((salt) => ({ ask: model.ask, model: model.name, random: randomFrom(hash(salt)), id: beatId, signal: stopper.signal, banned, drafts: model.drafts, watch: this.watch }), stopper.signal);
     })();
     try { await running; this.set(QUIET); } catch (error) {
       if (isAbort(error) || stopper.signal.aborted) this.set(QUIET);
@@ -153,8 +153,12 @@ export class RehearsalSession {
     if (!beat?.role || beat.kind !== 'turn') return out;
     await this.run('ways', async (craft) => {
       const rehearsal = await getRehearsal(this.id), setup = setupOf(rehearsal), before = pathTo(beats, beat.parent), used = siblings(beats, beat);
-      const made = await otherWays(setup, before, beat.role!, used, craft(`${setup.seed}:${beat.parent}:${used.length}:ways`), count);
+      // The ways that were left unplayed when the turn was made come first: they are there already.
+      const kept = (beat.spare ?? []).filter((row) => used.every((other) => alike(other, { ...beat, ...row }) < 0.5)).slice(0, count)
+        .map((row, k): Beat => ({ id: beatId(), parent: beat.parent, at: Date.now() + k, kind: 'turn', role: beat.role, ...row, ...(beat.model ? { model: beat.model } : {}) }));
+      const more = kept.length < count ? await otherWays(setup, before, beat.role!, [...used, ...kept], craft(`${setup.seed}:${beat.parent}:${used.length}:ways`), count - kept.length) : [], made = [...kept, ...more];
       const fresh = made.filter((way, k) => !made.slice(0, k).some((other) => alike(other, way) >= 0.8));
+      if (kept.length) await mendBeat(this.id, beat.id, { spare: undefined });
       await keepWays(this.id, fresh);
       out.push(...fresh.map(({ id }) => id));
     }, { moment: beat.id });

@@ -17,7 +17,7 @@ import type { Beat, Setup } from '../src/engines/writings/rehearsal/types';
 import { deed } from '../src/engines/writings/rehearsal/wall';
 import { SCENES, type Scene } from './fixtures/rehearsalScenes';
 
-export interface SessionOptions { url: string; model: string; out: string; scenes?: string[]; takes: number; turns?: number; pages: boolean; baseline: boolean; ask?: Ask }
+export interface SessionOptions { url: string; model: string; out: string; scenes?: string[]; takes: number; turns?: number; pages: boolean; baseline: boolean; /** Ways of each turn tried at once. */ drafts?: number; ask?: Ask }
 interface Tally { calls: number; seconds: number; prompt: number; completion: number; failed: number }
 
 function overHttp({ url, model }: SessionOptions, tally: Tally): Ask {
@@ -87,7 +87,7 @@ export interface TakeReport { scene: string; take: number; figures: TakeFigures;
 async function oneTake(scene: Scene, setup: Setup, take: number, options: SessionOptions): Promise<{ report: TakeReport; beats: Beat[]; text: string }> {
   const tally: Tally = { calls: 0, seconds: 0, prompt: 0, completion: 0, failed: 0 }, ask = options.ask ?? overHttp(options, tally), beats: Beat[] = [], faults: Record<string, number> = {}, started = Date.now();
   let n = 0, leaks = 0;
-  const craft: Craft = { ask, random: randomFrom(hash(`${setup.seed}:${take}`)), id: () => `${scene.id}-${take}-${++n}`, leaked: () => { leaks++; }, watch: (event) => { if (event.type === 'returned') for (const id of event.faults) faults[id] = (faults[id] ?? 0) + 1; } };
+  const craft: Craft = { ask, drafts: options.drafts, random: randomFrom(hash(`${setup.seed}:${take}`)), id: () => `${scene.id}-${take}-${++n}`, leaked: () => { leaks++; }, watch: (event) => { if (event.type === 'returned') for (const id of event.faults) faults[id] = (faults[id] ?? 0) + 1; } };
   for await (const step of play(setup, [], craft, { turns: options.turns })) {
     if (step.type === 'beats') beats.push(...step.beats);
     else if (step.type === 'direction') Object.assign(beats.find(({ id }) => id === step.beatId)!, { ...(step.direction.tension !== undefined ? { tension: step.direction.tension } : {}), ...(step.direction.room ? { room: step.direction.room } : {}), ...(step.direction.push ? { push: step.direction.push } : {}) });
