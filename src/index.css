@@ -103,7 +103,7 @@
 }
 .wh-strip-more { max-width: 14rem; }
 @container (max-width: 1240px) { .wh-strip-more { display: none; } }
-@container (max-width: 900px) { .wh-strip-label { display: none; } .wh-strip-select { max-width: 8rem; } }
+@container (max-width: 900px) { .wh-strip-label { display: none; } .wh-strip-select { max-width: 9.25rem; text-overflow: ellipsis; } }
 @media (max-width: 760px) {
   .wh-strip { height: 44px; padding: 0 4px; }
   .wh-strip-fold > summary { height: 40px; }

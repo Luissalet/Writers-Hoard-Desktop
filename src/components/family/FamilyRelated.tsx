@@ -30,7 +30,7 @@ export default function FamilyRelated({ title, uri, excludeApps, className }: Fa
         <span className="wh-strip-label font-medium">{t('family.related.title')}</span>
         <span className="wh-strip-more truncate text-text-dim">{fill(t('family.related.for'), { title: query })}</span>
         <span className="ml-auto shrink-0 tabular-nums" role="status">
-          {state === 'loading' ? t('family.related.loading') : state === 'ready' ? hits.length : state === 'empty' ? '0' : '—'}
+          {state === 'loading' ? t('family.related.loading') : state === 'ready' ? hits.length : state === 'empty' ? '0' : null}
         </span>
       </summary>
       <div className="space-y-1.5 pb-2 pt-2">
