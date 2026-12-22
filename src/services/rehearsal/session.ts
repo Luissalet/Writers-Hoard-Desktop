@@ -1,7 +1,7 @@
 // A rehearsal under way. The screen and the bridge share one per rehearsal, so
 // whatever starts it, everybody sees the same scene go on and can stop it.
 import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, type Craft, type Direction, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
-import { narrate, type Pages } from '@/engines/writings/rehearsal/narrate';
+import { narrate, retell, type Pages } from '@/engines/writings/rehearsal/narrate';
 import { hash, randomFrom } from '@/engines/writings/rehearsal/text';
 import { childrenOf, keptBeats, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
 import { MANNERS, type Beat, type BeatKind, type Draft, type Manner, type Rehearsal, type Setup } from '@/engines/writings/rehearsal/types';
@@ -22,13 +22,15 @@ export interface LiveRehearsal {
   /** The moment being played other ways. */
   moment: string | null;
   trouble: Trouble | null;
+  /** The paragraph being told again. */
+  paragraph: number | null;
   /** Thrown in while the scene runs, waiting for the turn to end. */
   waiting: number;
 }
-const QUIET: LiveRehearsal = { phase: 'idle', asking: [], ready: {}, back: null, directing: false, moment: null, trouble: null, waiting: 0 };
+const QUIET: LiveRehearsal = { phase: 'idle', asking: [], ready: {}, back: null, directing: false, moment: null, paragraph: null, trouble: null, waiting: 0 };
 
 export type Interjection = Pick<Beat, 'text' | 'role' | 'heard' | 'wants' | 'hides'> & { kind: Exclude<BeatKind, 'turn' | 'cut'> };
-export interface PlayOptions { turns?: number; order?: TurnOrder; allowRemote?: boolean }
+export interface PlayOptions { turns?: number; order?: TurnOrder }
 
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 function troubleOf(error: unknown): Trouble {
@@ -43,6 +45,8 @@ export class RehearsalSession {
   private stopper: AbortController | null = null;
   private running: Promise<void> | null = null;
   private queue: Interjection[] = [];
+  /** Told of every turn as it is played; the scene does not show the next one until this is done. */
+  private pace: ((beats: readonly Beat[]) => Promise<void>) | null = null;
   constructor(id: string) { this.id = id; }
 
   readonly get = (): LiveRehearsal => this.live;
@@ -56,17 +60,18 @@ export class RehearsalSession {
   };
 
   get busy(): boolean { return this.running !== null; }
+  setPace(pace: ((beats: readonly Beat[]) => Promise<void>) | null): void { this.pace = pace; }
   forget(): void { this.set({ trouble: null }); }
   /** Stop now: the turn that was coming is dropped, what has been played stays. */
   async stop(): Promise<void> { this.stopper?.abort(); await this.running?.catch(() => undefined); }
 
   /** One thing at a time. Whatever was running is stopped first. */
-  private async run(phase: Phase, allowRemote: boolean | undefined, work: (craft: (salt: string) => Craft, signal: AbortSignal) => Promise<void>, patch: Partial<LiveRehearsal> = {}): Promise<void> {
+  private async run(phase: Phase, work: (craft: (salt: string) => Craft, signal: AbortSignal) => Promise<void>, patch: Partial<LiveRehearsal> = {}): Promise<void> {
     await this.stop();
     const stopper = this.stopper = new AbortController();
     this.set({ ...QUIET, phase, waiting: this.queue.length, ...patch });
     const running = this.running = (async () => {
-      const { projectId } = await getRehearsal(this.id), model = await rehearsalModel(projectId, { allowRemote }), { banned } = await getRehearsal(this.id);
+      const { projectId } = await getRehearsal(this.id), model = await rehearsalModel(projectId), { banned } = await getRehearsal(this.id);
       await work((salt) => ({ ask: model.ask, model: model.name, random: randomFrom(hash(salt)), id: beatId, signal: stopper.signal, banned, watch: this.watch }), stopper.signal);
     })();
     try { await running; this.set(QUIET); } catch (error) {
@@ -76,8 +81,8 @@ export class RehearsalSession {
   }
 
   /** Go on with the scene until the director cuts, the turns run out or somebody stops it. */
-  async play({ turns, order, allowRemote }: PlayOptions = {}): Promise<void> {
-    await this.run('playing', allowRemote, async (craft, signal) => {
+  async play({ turns, order }: PlayOptions = {}): Promise<void> {
+    await this.run('playing', async (craft, signal) => {
       const read = await readTake(this.id), { beats } = read;
       let { rehearsal, path } = read, hold = 0;
       // Going on after a cut is going on from the last turn played: that cut stays as a branch of its own.
@@ -95,12 +100,20 @@ export class RehearsalSession {
         this.set({ waiting: 0 });
         return added;
       };
-      for await (const step of play(setup, path, craft(`${setup.seed}:${head}:${childrenOf(beats, head).length}`), { turns, order, between, hold })) {
+      const steps = play(setup, path, craft(`${setup.seed}:${head}:${childrenOf(beats, head).length}`), { turns, order, between, hold });
+      let coming = steps.next();
+      for (;;) {
+        const { value: step, done } = await coming;
+        if (done || signal.aborted) break;
         if (step.type === 'beats') { await addBeats(this.id, step.beats); this.set({ asking: [], ready: {}, back: null }); }
         else if (step.type === 'direction') { await mendBeat(this.id, step.beatId, directed(step.direction)); this.set({ directing: false }); }
         else await addBeats(this.id, [step.beat]);
-        if (signal.aborted) return;
+        // The next turn is thought out while this one is being heard.
+        coming = steps.next();
+        coming.catch(() => undefined);
+        if (step.type === 'beats' && this.pace) await Promise.race([this.pace(step.beats), stopped(signal)]);
       }
+      if (signal.aborted) return;
       const left = this.queue.length ? await between((await readTake(this.id)).path.at(-1)?.id ?? null) : [];
       if (left.length) this.set({ waiting: 0 });
     });
@@ -113,25 +126,32 @@ export class RehearsalSession {
     await addBeats(this.id, chain([what], onto));
   }
 
+  /** The author cuts: the scene ends with this turn, and what came after stays where it is, out of the scene. */
+  async cut(keep: string): Promise<void> {
+    await this.stop();
+    const { path } = await readTake(this.id), last = path.at(-1);
+    if (!last || !path.some(({ id }) => id === keep)) return;
+    await addBeats(this.id, [{ id: beatId(), parent: last.kind === 'cut' ? last.parent : last.id, at: Date.now(), kind: 'cut', keep }]);
+  }
+
   /** The same turn again, with something said to whoever plays it. The turn as it was stays beside the new one. */
-  async again(beatIdToRedo: string, order: Omit<TurnOrder, 'roleId' | 'tried'> & { allowRemote?: boolean } = {}): Promise<void> {
+  async again(beatIdToRedo: string, order: Omit<TurnOrder, 'roleId' | 'tried'> = {}): Promise<void> {
     const { beats } = await readTake(this.id), beat = beats.find(({ id }) => id === beatIdToRedo);
     if (!beat?.role || beat.kind !== 'turn') return;
-    const { allowRemote, ...rest } = order;
-    await this.run('ways', allowRemote, async (craft) => {
+    await this.run('ways', async (craft) => {
       const rehearsal = await getRehearsal(this.id), setup = setupOf(rehearsal), before = pathTo(beats, beat.parent), used = siblings(beats, beat);
-      const made = await redo(setup, before, beat, used, { ...rest }, craft(`${setup.seed}:${beat.parent}:${used.length}:again`));
-      const first = { ...made, ...(rest.note ? { asked: rest.note } : {}) };
+      const made = await redo(setup, before, beat, used, order, craft(`${setup.seed}:${beat.parent}:${used.length}:again`));
+      const first = { ...made, ...(order.note ? { asked: order.note } : {}) };
       await keepWays(this.id, [first]);
       await moveTo(this.id, first.id, [...beats, first]);
     }, { moment: beat.id });
   }
 
   /** The same moment played several other ways, to choose from. The take does not move until one is chosen. */
-  async ways(beatIdToTry: string, count = 3, allowRemote?: boolean): Promise<string[]> {
+  async ways(beatIdToTry: string, count = 3): Promise<string[]> {
     const { beats } = await readTake(this.id), beat = beats.find(({ id }) => id === beatIdToTry), out: string[] = [];
     if (!beat?.role || beat.kind !== 'turn') return out;
-    await this.run('ways', allowRemote, async (craft) => {
+    await this.run('ways', async (craft) => {
       const rehearsal = await getRehearsal(this.id), setup = setupOf(rehearsal), before = pathTo(beats, beat.parent), used = siblings(beats, beat);
       const made = await otherWays(setup, before, beat.role!, used, craft(`${setup.seed}:${beat.parent}:${used.length}:ways`), count);
       const fresh = made.filter((way, k) => !made.slice(0, k).some((other) => alike(other, way) >= 0.8));
@@ -142,9 +162,9 @@ export class RehearsalSession {
   }
 
   /** The director looks once more at the scene as it stands. */
-  async look(allowRemote?: boolean): Promise<Direction | null> {
+  async look(): Promise<Direction | null> {
     let seen: Direction | null = null;
-    await this.run('playing', allowRemote, async (craft) => {
+    await this.run('playing', async (craft) => {
       const { rehearsal, path } = await readTake(this.id), last = path.at(-1);
       if (!last) return;
       seen = await direct(setupOf(rehearsal), path, craft('look'));
@@ -154,21 +174,21 @@ export class RehearsalSession {
   }
 
   /** From the opening: where they are, what is within reach, and what each one has seen of it. */
-  async prepare(allowRemote?: boolean): Promise<void> {
-    await this.run('preparing', allowRemote, async (craft) => {
+  async prepare(): Promise<void> {
+    await this.run('preparing', async (craft) => {
       const { setup } = await getRehearsal(this.id), notes = await readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'));
       await editRehearsal(this.id, (row) => ({ setup: { ...row.setup, place: notes.place || row.setup.place, things: notes.things.length ? notes.things : row.setup.things,
         roles: row.setup.roles.map((role) => { const seen = notes.roles[role.id]; return seen ? { ...role, away: seen.away, ...(seen.at ? { at: seen.at } : {}), saw: seen.saw || role.saw } : role; }) } }));
     });
   }
-  async wants(allowRemote?: boolean): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
+  async wants(): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
     let out: Record<string, Array<{ wants: string; hides: string }>> = {};
-    await this.run('preparing', allowRemote, async (craft) => { const { setup } = await getRehearsal(this.id); out = await proposeWants(setup.opening, setup.place, setup.roles, setup.lang, craft('wants')); });
+    await this.run('preparing', async (craft) => { const { setup } = await getRehearsal(this.id); out = await proposeWants(setup.opening, setup.place, setup.roles, setup.lang, craft('wants')); });
     return out;
   }
-  async voices(roleId: string, allowRemote?: boolean): Promise<VoiceIdea[]> {
+  async voices(roleId: string): Promise<VoiceIdea[]> {
     let out: VoiceIdea[] = [];
-    await this.run('preparing', allowRemote, async (craft) => {
+    await this.run('preparing', async (craft) => {
       const { setup } = await getRehearsal(this.id), role = setup.roles.find(({ id }) => id === roleId);
       if (role) out = await proposeVoices(role, setup.roles.filter(({ id }) => id !== roleId).map(({ name, speech }) => ({ name, samples: speech.samples })), setup.lang, craft(`voices:${roleId}`));
     });
@@ -176,15 +196,26 @@ export class RehearsalSession {
   }
 
   /** The active take told in the author's voice, kept with the rehearsal until it goes to the chapter. */
-  async tell(pages: Pages, options: { manners?: readonly Manner[]; takeId?: string; allowRemote?: boolean } = {}): Promise<Draft | null> {
+  async tell(pages: Pages, options: { manners?: readonly Manner[]; takeId?: string } = {}): Promise<Draft | null> {
     let draft: Draft | null = null;
-    await this.run('telling', options.allowRemote, async (craft) => {
+    await this.run('telling', async (craft) => {
       const { rehearsal, take, path } = await readTake(this.id, options.takeId), setup = setupOf(rehearsal), kept = keptBeats(path, take);
       draft = await narrate(take.id, { setup, kept, path, banned: rehearsal.banned }, pages, craft(`tell:${take.id}`), options.manners ?? MANNERS);
       const made = draft;
       await editRehearsal(this.id, () => ({ draft: made }));
     });
     return draft;
+  }
+
+  /** One paragraph of those pages again, with what the author says about it. */
+  async retell(index: number, why: string, pages: Pages): Promise<void> {
+    await this.run('telling', async (craft) => {
+      const rehearsal = await getRehearsal(this.id), { draft } = rehearsal;
+      if (!draft?.paragraphs[index]) return;
+      const { take, path } = await readTake(this.id, draft.takeId), setup = setupOf(rehearsal);
+      const made = await retell(draft, index, why, { setup, kept: keptBeats(path, take), path, banned: rehearsal.banned }, pages, craft(`retell:${index}:${Date.now()}`));
+      await editRehearsal(this.id, (row) => row.draft ? { draft: { ...row.draft, paragraphs: row.draft.paragraphs.map((paragraph, at) => at === index ? made : paragraph) } } : {});
+    }, { paragraph: index });
   }
 
   /** Mend a line or a gesture by hand. What the author changes teaches the actor how that character talks. */
@@ -210,6 +241,16 @@ export class RehearsalSession {
 export function setupOf(rehearsal: Rehearsal): Setup {
   const { setup, corrections } = rehearsal;
   return { ...setup, roles: setup.roles.map((role) => corrections?.[role.id]?.length ? { ...role, speech: { ...role.speech, corrected: corrections[role.id] } } : role) };
+}
+
+const stopped = (signal: AbortSignal): Promise<void> => new Promise((resolve) => { if (signal.aborted) resolve(); else signal.addEventListener('abort', () => resolve(), { once: true }); });
+export interface Ideas { wants: Record<string, Array<{ wants: string; hides: string }>>; place: string; things: string[] }
+/** Before there is a rehearsal: where they are, what is at hand, and three ways of setting everybody against everybody. */
+export async function ideasFor(projectId: string, setup: Setup, options: { signal?: AbortSignal } = {}): Promise<Ideas> {
+  const model = await rehearsalModel(projectId), { opening, roles, lang } = setup;
+  const craft: Craft = { ask: model.ask, random: randomFrom(setup.seed), id: beatId, signal: options.signal };
+  const [notes, wants] = await Promise.all([setup.place && setup.things.length ? null : readOpening(opening, roles, lang, craft).catch((error: unknown) => { if (error instanceof RehearsalModelError) throw error; return null; }), proposeWants(opening, setup.place, roles, lang, craft)]);
+  return { wants, place: setup.place || notes?.place || '', things: setup.things.length ? setup.things : notes?.things ?? [] };
 }
 
 const directed = ({ tension, room, push }: Direction): Partial<Beat> => ({ ...(tension !== undefined ? { tension } : {}), ...(room ? { room } : {}), ...(push ? { push } : {}) });

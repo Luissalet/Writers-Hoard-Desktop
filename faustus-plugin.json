@@ -167,7 +167,8 @@
       {"uri": "hoard://writer/storyboard/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/biography/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/seed/{id}", "path": "/#/open?uri={uri}"},
-      {"uri": "hoard://writer/citation/{id}", "path": "/#/open?uri={uri}"}
+      {"uri": "hoard://writer/citation/{id}", "path": "/#/open?uri={uri}"},
+      {"uri": "hoard://writer/rehearsal/{id}", "path": "/#/open?uri={uri}"}
     ],
     "copilot": {
       "contract_version": "1.0",

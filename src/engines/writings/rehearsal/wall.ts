@@ -17,6 +17,9 @@ export interface Seen {
 const closed = (text: string): string => /[.!?…:»"”—-]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
 const upper = (text: string): string => text.replace(/^(\P{L}*)(\p{L})/u, (_, lead: string, first: string) => lead + first.toUpperCase());
 
+/** What happens in the scene, as a sentence of its own. */
+export const happening = (text: string): string => closed(upper(text.trim()));
+
 /** «Julio deja las llaves en el frutero.», from what the actor wrote about their own body. */
 export function deed(name: string, does: string): string {
   const text = does.trim();
@@ -52,7 +55,7 @@ export function seenBy(setup: Setup, path: readonly Beat[], roleId: string): See
         if (!there) return [];
         return [{ beat, own: false, text: asHeard(beat, roleId, names, setup.lang, Boolean(path[index - 1]?.says && path[index - 1].role !== beat.role)) }, ...(beat.others?.[roleId] ? [{ beat, own: true, text: '' }] : [])];
       case 'event':
-        return beat.text && (beat.heard ? beat.heard.includes(roleId) : there) ? [{ beat, own: false, text: closed(upper(beat.text)) }] : [];
+        return beat.text && (beat.heard ? beat.heard.includes(roleId) : there) ? [{ beat, own: false, text: happening(beat.text) }] : [];
       case 'goal': {
         if (beat.role !== roleId) return [];
         const parts = [
@@ -62,10 +65,10 @@ export function seenBy(setup: Setup, path: readonly Beat[], roleId: string): See
         return parts.length ? [{ beat, own: false, text: `(${parts.join(' ')})` }] : [];
       }
       case 'enter':
-        if (beat.role === roleId) return [{ beat, own: false, text: beat.text ? closed(upper(beat.text)) : es ? 'Entras.' : 'You come in.' }];
-        return there ? [{ beat, own: false, text: beat.text ? closed(upper(beat.text)) : `${names[beat.role ?? '']} ${es ? 'entra.' : 'comes in.'}` }] : [];
+        if (beat.role === roleId) return [{ beat, own: false, text: beat.text ? happening(beat.text) : es ? 'Entras.' : 'You come in.' }];
+        return there ? [{ beat, own: false, text: beat.text ? happening(beat.text) : `${names[beat.role ?? '']} ${es ? 'entra.' : 'comes in.'}` }] : [];
       case 'exit':
-        return there && beat.role !== roleId ? [{ beat, own: false, text: beat.text ? closed(upper(beat.text)) : `${names[beat.role ?? '']} ${es ? 'sale.' : 'leaves.'}` }] : [];
+        return there && beat.role !== roleId ? [{ beat, own: false, text: beat.text ? happening(beat.text) : `${names[beat.role ?? '']} ${es ? 'sale.' : 'leaves.'}` }] : [];
       default: return [];
     }
   });

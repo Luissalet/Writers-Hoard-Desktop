@@ -3010,6 +3010,29 @@ Las que escriben se deshacen con su recibo.
 `wh_receive_image` admite `at` (el capítulo del que es el retrato). `__family_things` da `traits.stages` en cada ficha y `__family_material` lee el
 momento de `#at:`.
 
+## Ensayo de escena
+
+Los personajes improvisan una escena desde el texto del autor. Usa el modelo de texto del proyecto; las llamadas que juegan turnos
+o cuentan la escena admiten varios minutos. Todo lo que escribe se deshace con su recibo, y lo ya jugado queda como otra rama.
+
+- `wh_rehearsal_list` (lectura): `writingId` opcional.
+- `wh_rehearsal_create`: `writingId`, `paragraph` (sigue desde ese párrafo; por defecto, el último) y `characters: [{character, wants, hides, away}]`;
+  sin ellos entran los que nombra el arranque. `place`, `things`, `teller` y `length` son opcionales. Devuelve con cuántas frases y recuerdos
+  parte cada uno y cuántas frases de su ficha se han dejado fuera por hablar de lo que no sabe o del final.
+- `wh_rehearsal_suggest` (lectura): tres parejas de `wants` y `hides` por personaje, enfrentadas entre sí.
+- `wh_rehearsal_get` (lectura): turnos, quién está, qué quiere ahora cada uno, tomas y medidas. `inner: true` añade lo que piensan, el
+  empujón de cada turno y lo que se devolvió. `what: "file"` con `role` da la ficha entera de un personaje tal como se le manda.
+- `wh_rehearsal_play`: `turns` limita cuántos; sin él llega hasta el corte. `role` da la palabra a uno; `note` es solo para ese turno.
+- `wh_rehearsal_direct`: `kind` `event` (`text`, `heard`), `note` (`role`, `text`), `goal` (`role`, `wants`, `hides`), `enter` y `exit`.
+- `wh_rehearsal_retry`: el mismo turno otra vez con `note`, o `count` maneras distintas sin ella.
+- `wh_rehearsal_go`: `turn` vuelve a un turno o elige otra manera; `take` cambia de toma. Si deja más de un turno atrás, abre otra toma.
+- `wh_rehearsal_mend`: `says`, `does`, `lie` y `out` de un turno. Lo corregido enseña a ese personaje cómo habla.
+- `wh_rehearsal_tell`: la toma como páginas, en `spoken`, `told` y `close`; `toLookAt` dice qué queda por mirar en cada párrafo.
+- `wh_rehearsal_to_chapter`: los párrafos elegidos, como propuesta en el capítulo.
+- `wh_rehearsal_remove`: descarta el ensayo entero.
+
+`hoard://writer/rehearsal/<id>` abre un ensayo.
+
 ## Quién sabe qué
 
 - `wh_knowledge` (lectura): `characterId` y, para parar en una página, `writingId` y `paragraph`. `knows` trae cada pasaje con

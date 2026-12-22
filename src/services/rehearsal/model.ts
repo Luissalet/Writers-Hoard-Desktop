@@ -15,17 +15,21 @@ export class RehearsalModelError extends Error {
 
 export interface RehearsalModel { ask: Ask; name: string }
 
-type Source = (projectId: string, options: { allowRemote?: boolean }) => Promise<RehearsalModel>;
+type Source = (projectId: string) => Promise<RehearsalModel>;
 let override: Source | null = null;
 /** Tests and the scripted session only: replace whoever answers. */
 export function setRehearsalModel(source: Source | null): void { override = source; }
 
+const allowed = new Set<string>();
+/** The author has said that this project's text may go to the server it is set to, until the window is closed. */
+export const allowRemote = (projectId: string): void => { allowed.add(projectId); };
+
 /** The route the project writes with. A server outside this household is used only when the author has said so. */
-export async function rehearsalModel(projectId: string, options: { allowRemote?: boolean } = {}): Promise<RehearsalModel> {
-  if (override) return override(projectId, options);
+export async function rehearsalModel(projectId: string): Promise<RehearsalModel> {
+  if (override) return override(projectId);
   let info: Awaited<ReturnType<typeof getJudgeRouteInfo>>;
   try { info = await getJudgeRouteInfo(projectId); } catch { throw new RehearsalModelError('no-route', 'There is no text model for this project.'); }
-  if (info.locality === 'remote' && !info.remoteConsentPolicy && !options.allowRemote) throw new RehearsalModelError('remote', info.connectionName);
+  if (info.locality === 'remote' && !info.remoteConsentPolicy && !allowed.has(projectId)) throw new RehearsalModelError('remote', info.connectionName);
   const model = useAiRuntimeStore.getState().modelsByConnection[info.route.connectionId]?.models.find(({ id }) => id === info.route.modelId);
   return { name: model?.label ?? info.route.modelId, ask: askThrough(info.route) };
 }

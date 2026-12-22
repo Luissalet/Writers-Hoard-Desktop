@@ -7,7 +7,7 @@ import {saveAuthoredWriting,cardOnlyChange} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import { useEraNavigate } from '@/services/worldEras/navigation';
-import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -49,6 +49,7 @@ import {
   Grid3x3,
   List,
   Columns3,
+  Drama,
   Rows3,
   Moon,
   PanelRightClose,
@@ -72,6 +73,7 @@ import { useAppStore } from '@/stores/appStore';
 import { FOCUS_MODE_SHORTCUT, matchesShortcut, shortcutCaps } from '@/components/common/shortcuts';
 import BookEditor from './BookEditor';
 import ParallelDraftWorkspace, { type ParallelWorkspaceStart } from './ParallelDraftWorkspace';
+import RehearsalList from './rehearsal/RehearsalList';
 import FocusChrome from './FocusChrome';
 import FocusControls from './FocusControls';
 import { statusName, useFocusPage, useFocusPrefs, useInspector, useMarginFits, usePaperTone, useViewportWidth, type InspectorTab } from './chapterPage';
@@ -513,6 +515,9 @@ const CHAPTER_EDITOR_EXTENSIONS = [FootnoteNode];
 const AUTOSAVE_MS = 1200;
 /** Throttled journal writes protect active typing without blocking every keypress. */
 const RECOVERY_JOURNAL_MS = 250;
+/** Rehearsing takes the whole view and brings its own engine: it is read when somebody goes in. */
+const RehearsalView = lazy(() => import('./rehearsal/RehearsalView'));
+
 /** Cap per-flush "active seconds" so idle pauses don't inflate session time. */
 const MAX_FLUSH_SECONDS = 120;
 
@@ -1251,6 +1256,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const deepLinkedDraft = useDeepLinkParam('draft');
   const deepLinkedCompare = useDeepLinkParam('compareWriting');
   const deepLinkedCompareDraft = useDeepLinkParam('compareDraft');
+  // Rehearsing a scene takes the whole view. The address says which one, so a
+  // link opens it and Back leaves it.
+  const linkedRehearsal = useDeepLinkParam('rehearsal');
+  const linkedRehearsalAt = useDeepLinkParam('at');
   const deepLinkedQuote = useDeepLinkParam('quote');
   const voiceParagraph = useDeepLinkParam('voiceParagraph');
   const voiceColumn = useDeepLinkParam('voiceColumn');
@@ -1347,6 +1356,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const deepLinkOpened = useRef<string | null>(null);
   useEffect(() => {
     if (parallelWorkspace) return;
+    if (linkedRehearsal) { deepLinkOpened.current = null; return; }
     if (!deepLinkedWritingId || deepLinkOpened.current === deepLinkedWritingId) return;
     const target = writings.find((w) => w.id === deepLinkedWritingId);
     if (!target) return;
@@ -1359,7 +1369,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       if(saved)open();else setPendingLeave(true);
     });
     return()=>{live=false;};
-  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned]);
+  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,linkedRehearsal,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned]);
 
   // The writer's answer to a draft whose chapter moved on. Both answers are
   // safe by the time they are offered — the draft is already a version — so
@@ -1624,6 +1634,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     void flushSave().then(saved => { if (editorRef.current.openId !== before) return; if (saved) leaveEditor(); else setPendingLeave(true); });
   }, [deepLinkedWritingId, parallelWorkspace, flushSave, leaveEditor, canLeaveOwned, projectId, scope.eraId, pane?.instanceId]);
 
+  useEffect(() => {
+    if (!linkedRehearsal || !openWriting) return;
+    void flushSave().then(saved => { if (saved) leaveEditor(); else setPendingLeave(true); });
+  }, [linkedRehearsal, openWriting, flushSave, leaveEditor]);
+
   const handleOpenParallelWorkspace = useCallback(async (start: ParallelWorkspaceStart) => {
     if (!canLeaveOwned()||!canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId)) return;
     if (!await flushSave()) { setPendingLeave(true); return; }
@@ -1745,6 +1760,13 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     () => (liveEditor && !liveEditor.isDestroyed ? placeIn(mapManuscript(liveEditor.state.doc), liveEditor.state.selection.from).paragraph : undefined),
     [liveEditor],
   );
+
+  const handleRehearse = useCallback((id: string) => {
+    if (!openWriting || !canLeaveOwned() || !canLeaveToolDocks(projectId, scope.eraId, pane?.instanceId)) return;
+    const params = new URLSearchParams({ writing: openWriting.id, rehearsal: id }), at = cursorParagraph();
+    if (id === 'new' && at !== undefined) params.set('at', String(at));
+    navigate(`/project/${encodeURIComponent(projectId)}/writings?${params}`);
+  }, [canLeaveOwned, cursorParagraph, navigate, openWriting, pane?.instanceId, projectId, scope.eraId]);
 
   const handleJudgeNavigateEntity = useCallback((engineId: string, entityId: string, quote: string) => {
     if (engineId === 'writings') {
@@ -2309,6 +2331,16 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     navigate(`/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(writingId)}`, { replace: true });
     await onRefresh?.();
   }} />;
+  if (linkedRehearsal && (deepLinkedWritingId || linkedRehearsal !== 'new') && !openWriting) return (
+    <Suspense fallback={null}>
+      <RehearsalView
+        projectId={projectId}
+        start={{ writingId: deepLinkedWritingId ?? '', id: linkedRehearsal, ...(linkedRehearsalAt && Number.isFinite(Number(linkedRehearsalAt)) ? { at: Number(linkedRehearsalAt) } : {}) }}
+        onOpen={(id, writingId) => navigate(`/project/${encodeURIComponent(projectId)}/writings?${new URLSearchParams({ ...(writingId ? { writing: writingId } : {}), rehearsal: id })}`, { replace: true })}
+        onClose={(writingId) => { void Promise.resolve(onRefresh?.()).finally(() => navigate(`/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(writingId)}`, { replace: true })); }}
+      />
+    </Suspense>
+  );
   if (bookMode) {
     return (
       <BookEditor
@@ -2598,6 +2630,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         <button type="button" onClick={() => void handleOpenBookFromEditor()} className="h-btn h-btn-0 h-btn-i" title={t('writings.book.hint')} aria-label={t('writings.book.hint')}>
           <BookOpenText size={15} aria-hidden="true" />
         </button>
+        <button type="button" onClick={() => handleRehearse('new')} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={es ? 'Ensayar la escena' : 'Rehearse the scene'} aria-label={es ? 'Ensayar la escena' : 'Rehearse the scene'}>
+          <Drama size={15} aria-hidden="true" />
+        </button>
         <button type="button" onClick={() => void handleOpenParallelWorkspace({ writingId: openWriting.id })} className="h-btn h-btn-0 h-btn-i" title={t('writings.parallel.open')} aria-label={t('writings.parallel.open')}>
           <Columns3 size={15} aria-hidden="true" />
         </button>
@@ -2850,6 +2885,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 projectId={projectId}
                 onSynopsisUpdate={handleSynopsisUpdate}
               />
+              <RehearsalList projectId={projectId} writingId={openWriting.id} onOpen={handleRehearse} />
               {!focusMode && <ToolDockPanel scope={scope} owner={{ kind: 'writings', documentId: openWriting.id }} />}
             </div>
             <div id="wh-inspector-review" role="tabpanel" aria-labelledby="wh-inspector-tab-review" className="wh-inspector-body" hidden={inspectorTab !== 'review'}>

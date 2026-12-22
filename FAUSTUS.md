@@ -151,6 +151,21 @@ en el capítulo que se elija, y cuándo cambia cada uno. Un cambio vale desde su
 Herramientas: `wh_traits`, `wh_trait_set`, `wh_trait_remove`, `wh_trait_findings`, `wh_trait_finding_decide`, `wh_world_links`, `wh_world_redo`,
 `wh_world_decide`. Para otro módulo de la app: `characterTraitsAt` en `src/services/cardTraits/store.ts`. Detalle en `docs/AI-BRIDGE.md`.
 
+## Ensayo de escena
+
+El botón de las máscaras, en la barra del capítulo, abre un ensayo desde el cursor. En «Ficha del capítulo» está la lista de los que hay.
+
+- Al empezar se elige quién está, qué quiere y qué calla cada uno, dónde y qué hay a mano. «Proponer» da tres parejas de querer y callar por personaje.
+- Cada personaje es una llamada aparte con su ficha, lo que ha vivido hasta esa página, sus frases del libro y lo que ha visto y oído en la sala. Nada de lo que otro quiere, calla o piensa entra en ella.
+- «Seguir», «Pausa» y «Un turno». El director lleva el ritmo y corta; se puede seguir después del corte.
+- Al pulsar un turno: qué ha notado y qué se guarda, «No lo diría así», «Otras maneras», «Otra vez», «Editar», «Está mintiendo», «Volver aquí» y «Dejar fuera».
+- Abajo: pasa algo (y quién lo nota), al oído de un personaje, quiere otra cosa, entra, sale.
+- «Tomas»: cada rama, dónde se separa y cuánto se distingue de las demás, y las medidas de la que se ve.
+- «Contarla» la pasa a páginas de tres maneras; se rehace, se corrige o se deja fuera cada párrafo. «Llevar al capítulo» la deja allí como propuesta.
+- El altavoz dice cada réplica con la voz de su personaje, si Boltagon está abierto.
+
+Herramientas: `wh_rehearsal_list`, `wh_rehearsal_create`, `wh_rehearsal_suggest`, `wh_rehearsal_get`, `wh_rehearsal_play`, `wh_rehearsal_direct`, `wh_rehearsal_retry`, `wh_rehearsal_go`, `wh_rehearsal_mend`, `wh_rehearsal_tell`, `wh_rehearsal_to_chapter`, `wh_rehearsal_remove`.
+
 ## Quién sabe qué
 
 Tercera pestaña de «Continuidad». Muestra las frases del capítulo que su personaje no podía decir, con el pasaje que lo prueba, y

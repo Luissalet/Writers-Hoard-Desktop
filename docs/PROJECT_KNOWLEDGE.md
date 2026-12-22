@@ -800,3 +800,22 @@ Installation, the real user profile and total feature parity are not certified.
 
 Manual update used the required document revision and exact content readback; The final
 composed limits are in final verification.
+
+## Scene rehearsal
+
+- `engines/writings/rehearsal/` is pure (no database, no window; the same code runs in the app, in tests and from a script):
+  `tree.ts` (a rehearsal is a tree of beats, a take is the way to its head, and `stageAt` reads who is there, what each one
+  wants and what they have been told off that way), `wall.ts` (what each character has taken in, `leaksIn` on the exact text of
+  every call and `slipsIn` for a line that knows too much), `prompts.ts`, `parse.ts`, `cards.ts` (one nudge per turn, dealt from
+  the state of the scene and a seed), `vices.ts` and `reader.ts` (patterns and context faults; a line goes back twice at most, then
+  it is trimmed), `engine.ts` (`playTurn`, `play`, `direct`, `otherWays`), `narrate.ts` and `style.ts` (pages in the author's
+  narration, checked paragraph by paragraph), `measure.ts` (blind attribution, leaks, repetition, distance between takes).
+- One call per character, all of them at once; whoever cannot wait gets the floor and the rest keep what they noticed in
+  `Beat.others`. The director sees everything and answers with numbers, places and card ids only, so it cannot leak. It reads while
+  the next turn is being played.
+- `services/rehearsal/`: `store.ts` (tables `rehearsals` and `rehearsalBeats`; a beat is added or mended, never removed),
+  `brief.ts` (a character's file at a page: the card without what they do not know, lines before the page, `characterKnowledge` without
+  other people's thoughts), `session.ts` (one running rehearsal shared by the screen and the bridge), `model.ts` (the project's
+  text route, `effort: off`), `chapter.ts` (a family proposal; tracked insertions where there are none), `voices.ts` (Boltagon).
+- UI in `writings/components/rehearsal/`; the address `?writing=<id>&rehearsal=<id|new>&at=<paragraph>` opens it over the chapter.
+- Tests: `npm run test:rehearsal` (`tests/rehearsal-logic.ts`, `tests/rehearsal.browser.tsx`, actors in `tests/fixtures/pretendActors.ts`).

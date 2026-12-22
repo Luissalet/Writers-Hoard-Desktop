@@ -71,7 +71,7 @@ export type FamilyOpenTarget =
   | { kind: 'story-world'; route: '/fiction'; exact: false };
 
 export interface WriterItemPlace {
-  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations';
+  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations' | 'rehearsals';
   engine: string;
   /** The query parameter that engine reads to open one item. */
   param: string;
@@ -97,6 +97,7 @@ export const WRITER_ITEMS: Readonly<Record<string, WriterItemPlace>> = {
   biography: { table: 'biographies', engine: 'biography', param: 'bio' },
   seed: { table: 'seeds', engine: 'seeds', param: 'seed' },
   citation: { table: 'citations', engine: 'overview', param: 'citation' },
+  rehearsal: { table: 'rehearsals', engine: 'writings', param: 'rehearsal' },
 };
 
 const ITEM_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,160}$/;

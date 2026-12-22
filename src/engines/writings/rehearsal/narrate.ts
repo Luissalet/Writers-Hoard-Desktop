@@ -157,3 +157,22 @@ export async function narrate(takeId: string, context: ProseContext, pages: Page
     versions: versions.map(({ manner, paragraphs, distance }) => ({ manner, paragraphs, distance })),
   };
 }
+
+/** One paragraph told again, with what the author has to say about it. */
+export async function retell(draft: Draft, index: number, why: string, context: ProseContext, pages: Pages, craft: Craft): Promise<DraftParagraph> {
+  const { setup, kept } = context, { lang } = setup, row = draft.paragraphs[index], last = index === draft.paragraphs.length - 1;
+  const telling: Telling = { pages: pages.pages, figures: pages.style ? styleInWords(pages.style, lang) : '', before: pages.before, after: pages.after, manner: draft.manner };
+  const messages: Message[] = [...narratorMessages(setup, kept, telling), { role: 'assistant', content: draft.paragraphs.map(({ text }) => text).join('\n\n') }];
+  const reason = why.trim() || (lang === 'es' ? 'Cuéntalo de otra manera.' : 'Tell it another way.');
+  let best: DraftParagraph | null = null, least = Infinity, asked = `- ${reason}`;
+  for (let tries = 0; tries < 3 && least >= 3; tries++) {
+    const answer = await craft.ask(mendMessages(messages, row.text, { before: draft.paragraphs[index - 1]?.text ?? '', after: draft.paragraphs[index + 1]?.text ?? '' }, asked, lang), { kind: 'narrator', temperature: 0.85, maxTokens: 700, signal: craft.signal });
+    const text = readPages(answer, kept).map((made) => made.text).join(' ');
+    if (!text) continue;
+    const faults = readParagraph(text, context, last), weight = faults.reduce((sum, fault) => sum + fault.weight, 0);
+    if (weight < least) { least = weight; best = { text, ...(row.beats ? { beats: row.beats } : {}), ...(faults.some((fault) => fault.weight >= 2) ? { faults: faults.filter((fault) => fault.weight >= 2).map(({ id, quote }) => ({ id, quote })) } : {}) }; }
+    asked = [`- ${reason}`, ...faults.filter((fault) => fault.weight >= 2).slice(0, 3).map(({ id, quote }) => `- «${quote.trim()}»: ${proseGroup(id).ask[lang]}`)].join('\n');
+  }
+  if (!best) throw new RehearsalError('model', lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
+  return best;
+}

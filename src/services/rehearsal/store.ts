@@ -147,3 +147,22 @@ export async function restoreRehearsal({ rehearsal, beats }: RehearsalBundle): P
   await db.transaction('rw', db.rehearsals, db.rehearsalBeats, async () => { await db.rehearsals.put(rehearsal); await db.rehearsalBeats.bulkPut(beats); });
   changed(rehearsal);
 }
+
+/** How a change made through the bridge goes back. What was played meanwhile is not lost: it stays as another way. */
+export type RehearsalUndo =
+  | { kind: 'created'; id: string }
+  | { kind: 'removed'; bundle: RehearsalBundle }
+  | { kind: 'row'; row: Rehearsal; beats: BeatRow[]; after: number };
+export class RehearsalMoved extends Error { constructor() { super('The rehearsal has gone on since.'); this.name = 'RehearsalMoved'; } }
+
+export async function undoRehearsal(undo: RehearsalUndo): Promise<string> {
+  if (undo.kind === 'created') { await removeRehearsal(undo.id); return undo.id; }
+  if (undo.kind === 'removed') { await restoreRehearsal(undo.bundle); return undo.bundle.rehearsal.id; }
+  await db.transaction('rw', db.rehearsals, db.rehearsalBeats, async () => {
+    if ((await getRehearsal(undo.row.id)).updatedAt !== undo.after) throw new RehearsalMoved();
+    await db.rehearsals.put({ ...undo.row, updatedAt: Date.now() });
+    if (undo.beats.length) await db.rehearsalBeats.bulkPut(undo.beats);
+  });
+  changed(undo.row);
+  return undo.row.id;
+}

@@ -1,0 +1,61 @@
+// The takes of a scene, where each one parts from the others and how it came out.
+import { useMemo, useState } from 'react';
+import { X } from 'lucide-react';
+import { toast } from '@/components/common/toast';
+import { apart, figuresOf } from '@/engines/writings/rehearsal/measure';
+import { forkOf, pathTo, turnsOf } from '@/engines/writings/rehearsal/tree';
+import type { Beat } from '@/engines/writings/rehearsal/types';
+import { chooseTake, dropTake, editRehearsal, renameTake } from '@/services/rehearsal/store';
+import type { RehearsalCopy } from './copy';
+import type { OpenRehearsal } from './useRehearsal';
+
+const pct = (share: number): string => `${Math.round(share * 100)} %`;
+
+export default function TakesPanel({ open, copy }: { open: OpenRehearsal; copy: RehearsalCopy }) {
+  const { rehearsal, beats, path, take } = open, [naming, setNaming] = useState<string | null>(null);
+  const figures = useMemo(() => figuresOf(rehearsal.setup, path), [rehearsal.setup, path]);
+  const rows = useMemo(() => rehearsal.takes.map((row, index) => {
+    // Each take is told against the earlier one it shares most with.
+    const near = rehearsal.takes.slice(0, index).map((other) => ({ other, fork: forkOf(beats, row.head, other.head) })).sort((a, b) => b.fork.index - a.fork.index)[0];
+    const own = pathTo(beats, row.head), from = near ? turnsOf(own.slice(0, near.fork.index)).length + 1 : 0, far = near ? apart(beats, row.head, near.other.head) : null;
+    return { row, turns: turnsOf(own).length, cut: own.some(({ kind }) => kind === 'cut'), near: near?.other.name, from, far };
+  }), [beats, rehearsal.takes]);
+  const drop = (id: string, name: string) => {
+    const before = { takes: rehearsal.takes, active: rehearsal.active };
+    void dropTake(rehearsal.id, id).then(() => toast.withAction('info', copy.dropped(name), { label: copy.undo, onAction: async () => { await editRehearsal(rehearsal.id, () => before); } }));
+  };
+  const measures: Array<[string, string]> = [
+    [copy.measures.blind, figures.blind ? pct(figures.blind.accuracy) : copy.measures.few], [copy.measures.leaks, String(figures.leaks.length)], [copy.measures.repeated, pct(figures.repeated)],
+    ...(figures.answered !== null ? [[copy.measures.answered, pct(figures.answered)] as [string, string]] : []), [copy.measures.silent, String(turnsOf(path).filter(({ says }) => !says).length)], [copy.measures.cuts, String(figures.cutIns)], [copy.measures.returned, String(figures.returned)],
+  ];
+  return (
+    <div className="wh-reh-takes">
+      <ul>
+        {rows.map(({ row, turns, cut, near, from, far }) => (
+          <li key={row.id} data-on={row.id === take.id || undefined}>
+            {naming === row.id ? <input className="h-campo" autoFocus defaultValue={row.name} aria-label={copy.rename} onBlur={(event) => { void renameTake(rehearsal.id, row.id, event.target.value); setNaming(null); }} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.stopPropagation(); setNaming(null); } }} />
+              : <button type="button" className="h-fila" aria-pressed={row.id === take.id} title={copy.rename} onClick={() => void chooseTake(rehearsal.id, row.id)} onDoubleClick={() => setNaming(row.id)}><span className="h-crece">{row.name}</span><small>{copy.turns(turns)}{cut ? `, ${copy.cutAt}` : ''}</small></button>}
+            {rows.length > 1 && <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={copy.drop} title={copy.drop} onClick={() => drop(row.id, row.name)}><X size={13} aria-hidden="true" /></button>}
+            {near && row.id === take.id && <p>{copy.since(from, near)}{far !== null && `. ${copy.same(Math.round(far * 100), near)}`}</p>}
+          </li>
+        ))}
+      </ul>
+      {turnsOf(path).length > 1 && <section>
+        <h3>{copy.figures}</h3>
+        <dl>{measures.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <Tension path={path} label={copy.tension} />
+      </section>}
+      <label className="wh-reh-banned"><span>{copy.banned}</span>
+        <textarea key={rehearsal.id} className="h-campo" rows={2} placeholder={copy.bannedHint} defaultValue={(rehearsal.banned ?? []).join(', ')} onBlur={(event) => { const banned = event.target.value.split(/[,;\n]/).map((word) => word.trim()).filter(Boolean); void editRehearsal(rehearsal.id, () => ({ banned })); }} />
+      </label>
+    </div>
+  );
+}
+
+/** How tight the scene is turn by turn, as the director reads it. */
+function Tension({ path, label }: { path: readonly Beat[]; label: string }) {
+  const points = path.flatMap((beat, index) => beat.tension !== undefined ? [{ x: index, y: beat.tension }] : []);
+  if (points.length < 2) return null;
+  const from = points[0].x, width = Math.max(1, points[points.length - 1].x - from), at = ({ x, y }: { x: number; y: number }) => `${((x - from) / width * 100).toFixed(1)},${(38 - y * 3.6).toFixed(1)}`;
+  return <figure className="wh-reh-tension"><figcaption>{label}</figcaption><svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${label}: ${points.map(({ y }) => y).join(', ')}`}><polyline points={points.map(at).join(' ')} vectorEffect="non-scaling-stroke" /></svg></figure>;
+}

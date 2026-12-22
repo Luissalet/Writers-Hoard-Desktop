@@ -1,10 +1,15 @@
-// From the rehearsal to the chapter: each paragraph goes in as a proposed
-// change, after the paragraph the scene went on from, to be kept or thrown away
-// one by one like any other change in the text.
+// From the rehearsal to the chapter: the pages go in as a proposal, after the
+// paragraph the scene went on from, and stay apart from the text until the
+// author keeps them. Where there are no proposals (the web build, a chapter of
+// another era) they go in as tracked insertions, one per paragraph.
+import { chapterPlainText } from '@/engines/writings/proposals/chapterText';
+import { PARAGRAPH_BREAK } from '@/engines/writings/proposals/textMap';
 import { mapManuscript } from '@/engines/writings/voice/navigation';
 import { proposeRevision } from '@/engines/writings/revisions';
-import type { Draft, DraftParagraph, Rehearsal } from '@/engines/writings/rehearsal/types';
+import type { Rehearsal } from '@/engines/writings/rehearsal/types';
 import { createWritingEditor } from '@/services/aiBridge/tools/editorialDocument';
+import { proposalStore } from '@/services/proposals/store';
+import type { Proposal, ProposalAnchor, ProposalRequest } from '@/services/proposals/protocol';
 import { eraWritingOperations } from '@/services/worldEras/writings';
 import { countWords } from '@/utils/text';
 import { sanitizeRichHtml } from '@/utils/sanitizeRichHtml';
@@ -58,5 +63,36 @@ export async function toChapter(rehearsal: Rehearsal, paragraphs: readonly strin
   return { projectId, writingId, title: writing.title, ...(eraId ? { eraId } : {}), revisionIds: ids, updatedAt: saved.version, before: { content: writing.content, wordCount: writing.wordCount } };
 }
 
-/** The version of a draft on show, with the paragraphs the author has not thrown away. */
-export const draftParagraphs = (draft: Draft, out: ReadonlySet<number> = new Set()): DraftParagraph[] => draft.paragraphs.filter((_, index) => !out.has(index));
+const AROUND = 60;
+/** The end of the paragraph the scene goes on from, as a place in the chapter's text that is found again by what is around it. */
+export function anchorAfter(text: string, spot: Rehearsal['spot']): ProposalAnchor {
+  const blocks: Array<{ text: string; end: number }> = [];
+  let at = 0;
+  for (const block of text.split(PARAGRAPH_BREAK)) { blocks.push({ text: block, end: at + block.length }); at += block.length + PARAGRAPH_BREAK.length; }
+  const written = blocks.filter((block) => block.text.trim()), place = written[findSpot(written.map((block) => block.text), spot)]?.end ?? text.length;
+  return { quote: '', prefix: text.slice(Math.max(0, place - AROUND), place), suffix: text.slice(place, place + AROUND), start: place };
+}
+
+export type Sent = { kind: 'proposal'; id: string; projectId: string; writingId: string; title: string } | ({ kind: 'revisions' } & SentToChapter);
+
+/** Take the pages to the chapter for the author to decide there. */
+export async function sendToChapter(rehearsal: Rehearsal, paragraphs: readonly string[]): Promise<Sent> {
+  const { projectId, writingId, eraId, setup, spot, takes, active, title } = rehearsal, es = setup.lang === 'es';
+  const port = typeof window === 'undefined' ? undefined : window.electronAPI?.proposals;
+  if (!port || eraId) return { kind: 'revisions', ...await toChapter(rehearsal, paragraphs) };
+  const writing = await eraWritingOperations({ projectId }).getWriting(writingId);
+  if (!writing) throw new ToChapterError('gone', 'That chapter is not there any more.');
+  const text = chapterPlainText(writing.content), pages = paragraphs.map((paragraph) => paragraph.trim()).filter(Boolean).join(PARAGRAPH_BREAK), take = takes.find(({ id }) => id === (rehearsal.draft?.takeId ?? active))?.name ?? '';
+  const uri = `hoard://writer/writing/${encodeURIComponent(writingId)}`, asked = [title, take.toLocaleLowerCase(setup.lang)].filter(Boolean).join(', ');
+  type Answer = { ok?: boolean; error?: string; id?: string; proposal?: Proposal | string };
+  const call = async (request: ProposalRequest): Promise<Answer> => { const answer = await port.call(request) as Answer; if (answer.ok === false) throw new ToChapterError('place', answer.error ?? 'The scene does not fit there.'); return answer; };
+  const opened = await call({ op: 'open', uri, title: writing.title, agent: 'rehearsal', request: asked }), id = typeof opened.proposal === 'string' ? opened.proposal : opened.proposal?.id ?? opened.id;
+  if (!id) throw new ToChapterError('place', 'The scene does not fit there.');
+  try {
+    const reason = es ? `La escena de ${asked}` : `The scene from ${asked}`;
+    await call({ op: 'add', id, changes: [text.trim() ? { path: 'text', anchor: anchorAfter(text, spot), after: PARAGRAPH_BREAK + pages, reason } : { path: 'text', after: pages, reason }] });
+    await call({ op: 'ready', id, summary: asked });
+  } catch (error) { await port.call({ op: 'withdraw', id }).catch(() => undefined); throw error; }
+  void proposalStore(uri).refresh();
+  return { kind: 'proposal', id, projectId, writingId, title: writing.title };
+}

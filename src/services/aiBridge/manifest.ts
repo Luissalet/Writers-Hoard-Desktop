@@ -13,6 +13,7 @@ import {PROJECT_PIN_TOOLS} from '@/services/projectPin/bridgeManifest';
 import {PROJECT_DUPLICATE_TOOLS} from '@/services/projectDuplicate/bridgeManifest';
 import {WRITING_TOOL_DOCK_TOOLS} from '@/engines/writings/toolDock/bridgeManifest';
 import { CONTINUITY_TOOLS } from '@/services/continuity/bridgeManifest';
+import { REHEARSAL_TOOLS } from '@/services/rehearsal/bridgeManifest';
 import { WORLD_HISTORY_TOOLS } from '@/engines/worldgen/history/bridgeManifest';
 import { WORLD_GRAPH_QUERY_TOOLS } from '@/engines/codex/worldGraph/bridgeManifest';
 import { RELATION_TREE_ACTION_TOOLS } from '@/engines/genealogy/treeActionManifest';
@@ -1550,6 +1551,7 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...grouped('story', inEngine('worldgen', WORLD_HISTORY_TOOLS)),
   ...grouped('story', inEngine('timeline', inEra(TIMELINE_TOOLS))),
   ...grouped('core', inEngine('archive', ARCHIVE_TOOLS)),
+  ...grouped('writing', inEngine('writings', REHEARSAL_TOOLS)),
   ...grouped('writing', inEngine('writings', SPRINT_TOOLS)),
   ...grouped('writing', PUBLISHING_PROFILE_TOOLS),
   ...grouped('story', inEngine('seeds', SEED_TOOLS)),
