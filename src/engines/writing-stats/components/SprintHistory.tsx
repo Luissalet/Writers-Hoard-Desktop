@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Timer, Target, Check } from 'lucide-react';
+import { Target, Check } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useSprintLog } from '../hooks';
 import { minutesBetween, reconcileSprint, summarizeSprints, targetMet } from '../sprints';
@@ -29,9 +29,9 @@ export default function SprintHistory({ projectId }: SprintHistoryProps) {
   const recent = sprints.slice(0, RECENT_LIMIT);
 
   return (
-    <div className="bg-surface border border-border rounded-lg p-6 space-y-3">
+    <section>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-text-primary">{t('stats.sprint.logTitle')}</h2>
+        <h2>{t('stats.sprint.logTitle')}</h2>
         {sprints.length > 0 && (
           <span className="text-xs text-text-muted">
             {t('stats.sprint.logSummary')
@@ -49,7 +49,7 @@ export default function SprintHistory({ projectId }: SprintHistoryProps) {
       {recent.map((sprint) => (
         <SprintRow key={sprint.id} sprint={sprint} />
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -69,9 +69,8 @@ function SprintRow({ sprint }: SprintRowProps) {
   const met = targetMet(sprint);
 
   return (
-    <div className="flex items-center justify-between p-3 bg-elevated border border-border rounded-lg">
+    <div className="flex items-center justify-between py-2 border-t border-border">
       <div className="flex items-center gap-3 flex-1 min-w-0">
-        <Timer size={20} className="text-text-dim flex-shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="text-xs text-text-muted">
