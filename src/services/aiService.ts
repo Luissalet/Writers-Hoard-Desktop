@@ -26,6 +26,19 @@ import { toast } from '@/components/common/toast';
 export class LocalAiError extends Error {}
 
 const UNAVAILABLE_CODES = new Set(['no-connection', 'model-missing', 'connection-disabled', 'unreachable', 'timeout']);
+
+/** Why a route did not answer, said to a person; what the server wrote stays as the cause. */
+function routeFailure(res: AiCompleteResult): Error {
+  const said = (key: Parameters<typeof t>[0]) => new LocalAiError(t(key), { cause: res.error });
+  switch (res.code) {
+    case 'no-connection': case 'model-missing': case 'connection-disabled': return said('ai.routeNotReady');
+    case 'no-model': return said('ai.noModelOn');
+    case 'unreachable': return said('ai.serverUnreachable');
+    case 'timeout': return said('ai.tookTooLong');
+    default: return new Error(res.error || t('ai.noAnswer'));
+  }
+}
+
 /** What a person calls the model behind a route: the Hub's is named by whatever it serves now. */
 export function routeLabel(route: AiRouteSelection): string {
   const model = useAiRuntimeStore.getState().modelsByConnection[route.connectionId]?.models.find((m) => m.id === route.modelId);
@@ -107,15 +120,7 @@ export async function callAi(
         }
       }
     }
-    if (!res.ok || res.content == null) {
-      if (res.code === 'no-connection' || res.code === 'model-missing' || res.code === 'connection-disabled') {
-        throw new LocalAiError(t('ai.routeNotReady'));
-      }
-      if (res.code === 'unreachable' || res.code === 'timeout') {
-        throw new LocalAiError(`${t('ai.serverUnreachable')} ${res.error ?? ''}`.trim());
-      }
-      throw new Error(res.error || 'AI request failed');
-    }
+    if (!res.ok || res.content == null) throw routeFailure(res);
     return sanitizeModelText(res.content);
   }
 
@@ -196,15 +201,7 @@ export async function completeOnRoute(
       if (retried.ok && retried.content != null) res = retried;
     }
   }
-  if (!res.ok || res.content == null) {
-    if (res.code === 'no-connection' || res.code === 'model-missing' || res.code === 'connection-disabled') {
-      throw new LocalAiError(t('ai.routeNotReady'));
-    }
-    if (res.code === 'unreachable' || res.code === 'timeout') {
-      throw new LocalAiError(`${t('ai.serverUnreachable')} ${res.error ?? ''}`.trim());
-    }
-    throw new Error(res.error || 'AI request failed');
-  }
+  if (!res.ok || res.content == null) throw routeFailure(res);
   return sanitizeModelText(res.content);
 }
 

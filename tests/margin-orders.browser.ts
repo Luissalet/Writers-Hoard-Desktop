@@ -3,12 +3,14 @@
 
 import { db } from '@/db';
 import { askFor, readAnswer } from '@/services/marginOrders/ask';
-import { answerOrder, dropOrder, isOrder, leaveForTonight, leaveOrder, ordersOf, sayAgain, takeAlong, takeOrder, unsent } from '@/services/marginOrders/orders';
+import { answerOrder, attendNow, dropOrder, isOrder, leaveForTonight, leaveOrder, ordersOf, sayAgain, takeAlong, takeOrder, unsent } from '@/services/marginOrders/orders';
+import { t } from '@/i18n/useTranslation';
 import { MARGIN_ORDER_HANDLERS } from '@/services/marginOrders/bridge';
 import { changesOf, passageAt } from '@/services/marginOrders/passage';
 import { diffText } from '@/engines/writings/proposals/diff';
 import type { ProposalRequest } from '@/services/proposals/protocol';
 import { setProposalPort } from '@/services/proposals/store';
+import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 const CHAPTER = ['La puerta estaba *mal cerrada*.', 'Nadia empujó. Dentro olía a cera.', 'Nadie contestó.', '—¿Hay alguien? —dijo Nadia.', 'Nadie contestó.'].join('\n\n');
@@ -79,11 +81,22 @@ export async function testMarginOrders(): Promise<string[]> {
       const before = asked.length; await takeAlong(); assert(asked.length === before && asked.at(-1)!.includes('Que no se repita'), 'It goes to the list twice');
       await dropOrder(nightly); assert(asked.at(-1)!.startsWith('/api/night/queue/m1/remove'), 'Taken back, it stays in the night list');
     } finally { window.fetch = real; }
+
+    // Now, with no model on: said in words, and the order stays to be asked again.
+    const soon = await leaveOrder({ projectId, writingId, anchor: anchor('Nadie contestó.'), words: 'Más corto', when: 'later' }), bridge = window.electronAPI, runtime = useAiRuntimeStore.getState();
+    Object.assign(window, { electronAPI: { ...bridge, ai: { ...bridge?.ai, complete: async () => ({ ok: false, code: 'no-model', error: 'llm unavailable: nothing is resident' }) } } });
+    useAiRuntimeStore.setState({ defaults: { ...runtime.defaults, chat: { connectionId: 'hub', modelId: 'family' } } });
+    try {
+      await attendNow(soon);
+      const { order } = (await ordersOf(writingId)).find(row => row.id === soon)!;
+      assert(order.waiting && order.error === t('ai.noModelOn'), `With no model on, the margin says «${order.error}»`);
+    } finally { Object.assign(window, { electronAPI: bridge }); useAiRuntimeStore.setState({ defaults: runtime.defaults }); await dropOrder(soon); }
   } finally {
     setProposalPort(undefined);
     await db.annotations.where('projectId').equals(projectId).delete(); await db.writings.delete(writingId); await db.projects.delete(projectId);
   }
   passed.push('an order is left, listed for any agent, answered with a proposal and asked again with what failed');
+  passed.push('with no model on, an order asked for now says so and stays');
   passed.push('an order for tonight waits when nobody can take it, goes along once when somebody can, and leaves the list when it is taken back');
   return passed;
 }
