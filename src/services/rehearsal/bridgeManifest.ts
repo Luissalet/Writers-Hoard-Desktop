@@ -23,7 +23,7 @@ Without characters, those named in the opening are taken. Nothing is played yet:
       type: 'object',
       properties: {
         projectId: PROJECT_ID, eraId: s('Named era; omit for Shared base.'), writingId: s('Manuscript chapter id.'), paragraph: n('Paragraph the scene goes on from, from 0; the last one by default.', { type: 'integer', minimum: 0 }), title: s('Name of the rehearsal.'),
-        characters: { type: 'array', items: { type: 'object', properties: { character: s('Card id or name.'), wants: s('What they are after in this scene.'), hides: s('What they keep quiet.'), away: b('Not in the room when it starts.') }, required: ['character'], additionalProperties: false } },
+        characters: { type: 'array', items: { type: 'object', properties: { character: s('Card id or name, or the name of somebody without a card.'), who: s('Who they are, for somebody without a card.'), wants: s('What they are after in this scene.'), hides: s('What they keep quiet.'), away: b('Not in the room when it starts.') }, required: ['character'], additionalProperties: false } },
         place: s('Where and when. Read from the opening when left out.'), things: arr('What is within reach. Read from the opening when left out.'), teller: s('Whose shoulder the narration sits on, by name or id; "nobody" for none.'), length: n('Turns, more or less.', { type: 'integer', minimum: 4, maximum: 60 }),
       },
       required: ['writingId'], additionalProperties: false,

@@ -30,6 +30,9 @@ export function speechNotes({ speech }: Pick<Role, 'speech'>, lang: Lang): strin
 
 const HOW = { witnessed: { es: 'lo viste', en: 'you saw it' }, told: { es: 'te lo dijo', en: 'told by' }, said: { es: 'lo dijiste tú', en: 'you said it' }, learnt: { es: 'lo sabes', en: 'you know it' } } as const;
 
+/** «El camarero» in the middle of a sentence. */
+const inside = (name: string): string => name.replace(/^(?:El|La|Los|Las|Un|Una|The|A|An)(?= \p{Ll})/u, (word) => word.toLowerCase());
+
 /** One character's file: the only place their secrets are ever written down. */
 export function actorFile(setup: Setup, roleId: string): string {
   const role = setup.roles.find(({ id }) => id === roleId)!, { lang } = setup, L = LABEL[lang];
@@ -41,7 +44,7 @@ export function actorFile(setup: Setup, roleId: string): string {
   const talk = (role.speech.exchange ?? []).map(({ by, text }) => `${by === undefined ? lang === 'es' ? 'Tú' : 'You' : by || (lang === 'es' ? 'Otra persona' : 'Somebody')}: «${text}»`).join('\n');
   const corrected = (role.speech.corrected ?? []).slice(-6).map(({ from, to }) => lang === 'es' ? `- Así no: «${from}». Así: «${to}».` : `- Not like this: “${from}”. Like this: “${to}”.`).join('\n');
   if (lang === 'es') return join(
-    `Eres ${role.name}. No actúas ni cuentas una historia: estás ahí, ahora, y no sabes cómo acaba esto.`,
+    `Eres ${inside(role.name)}. No actúas ni cuentas una historia: estás ahí, ahora, y no sabes cómo acaba esto.`,
     part('QUIÉN ERES', role.self),
     part('CÓMO HABLAS', join(speechNotes(role, lang), samples && `Cosas que has dicho otros días:\n${samples}`, talk && `Un rato tuyo de otro día, tal como fue:\n${talk}`, (samples || talk) && 'Así hablas y así contestas. Esas frases ya están dichas: no las repitas.', corrected)),
     part('LO QUE HAS VIVIDO', memories.length ? `Es todo lo que sabes. Lo que no esté aquí ni lo veas ahora, no lo sabes; si alguien lo da por sabido, te extraña.${oneTeller ? ` En estas páginas, quien cuenta y dice «yo» es ${oneTeller}, no tú.` : ''}\n${list(memories)}` : ''),
@@ -67,7 +70,7 @@ ${L.says}: lo que dices, palabra por palabra, sin acotaciones. Si te callas, «$
 - Nada de gestos de novela: ni suspiros, ni miradas, ni sonrisas, ni mandíbulas, ni silencios.`,
   );
   return join(
-    `You are ${role.name}. You are not acting or telling a story: you are there, now, and you do not know how this ends.`,
+    `You are ${inside(role.name)}. You are not acting or telling a story: you are there, now, and you do not know how this ends.`,
     part('WHO YOU ARE', role.self),
     part('HOW YOU SPEAK', join(speechNotes(role, lang), samples && `Things you have said on other days:\n${samples}`, talk && `A moment of yours from another day, just as it was:\n${talk}`, (samples || talk) && 'That is how you talk and how you answer. Those lines have been said: do not say them again.', corrected)),
     part('WHAT YOU HAVE LIVED', memories.length ? `This is all you know. What is not here and you do not see now, you do not know; if somebody takes it for granted, it puzzles you.${oneTeller ? ` In these pages, whoever tells it and says “I” is ${oneTeller}, not you.` : ''}\n${list(memories)}` : ''),

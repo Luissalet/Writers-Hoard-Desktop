@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { X } from 'lucide-react';
 import type { CodexEntry } from '@/types';
+import { selfOf } from '@/engines/writings/rehearsal/tree';
 import type { Role, Setup } from '@/engines/writings/rehearsal/types';
-import { castOf, draftSetup, readBrief, type BriefSource } from '@/services/rehearsal/brief';
+import { castOf, draftSetup, readBrief, strangerOf, type BriefSource } from '@/services/rehearsal/brief';
 import { ideasFor, withNotes } from '@/services/rehearsal/session';
 import { createRehearsal, listRehearsals } from '@/services/rehearsal/store';
+import { generateId } from '@/utils/idGenerator';
 import { listed, type RehearsalCopy } from './copy';
 import type { Problem } from './trouble';
 
@@ -31,24 +33,30 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem, onNarrat
   const cast = useMemo(() => castOf(source), [source]);
   const first = useMemo(() => draftSetup(source, writingId, { paragraph: at, fallback: locale }), [source, writingId, at, locale]);
   const [draft, setDraft] = useState(first), [ideas, setIdeas] = useState<Record<string, Pair[]>>({}), [busy, setBusy] = useState(false);
-  const { setup, opening } = draft, chosen = setup.roles.map(({ id }) => id);
+  const { setup, opening } = draft, chosen = setup.roles.flatMap(({ characterId }) => characterId ?? []), strangers = setup.roles.filter(({ characterId }) => !characterId);
   const set = (patch: Partial<Setup>) => setDraft((now) => ({ ...now, setup: { ...now.setup, ...patch } }));
   const role = (id: string, patch: Partial<Role>) => setDraft((now) => ({ ...now, setup: { ...now.setup, roles: now.setup.roles.map((row) => row.id === id ? { ...row, ...patch } : row) } }));
   // Another paragraph or another cast is read again; what the author has written stays.
   const again = (paragraph: number, ids: string[]) => {
     const next = draftSetup(source, writingId, { paragraph, characterIds: ids, seed: setup.seed, length: setup.length, fallback: locale });
-    setDraft({ ...next, setup: { ...next.setup, place: setup.place, things: setup.things, roles: next.setup.roles.map((row) => { const mine = setup.roles.find(({ id }) => id === row.id); return mine ? { ...row, wants: mine.wants, hides: mine.hides || row.hides, away: mine.away } : row; }) } });
+    setDraft({ ...next, setup: { ...next.setup, place: setup.place, things: setup.things, roles: next.setup.roles.map((row) => { const mine = setup.roles.find(({ id }) => id === row.id); return mine ? { ...row, wants: mine.wants, hides: mine.hides || row.hides, away: mine.away } : row; }).concat(strangers) } });
   };
   // Whoever says “I” has lived every page told that way: with another one, everybody's file is another.
   const read = useRef(source);
   useEffect(() => { if (read.current === source) return; read.current = source; again(opening.spot.paragraph, chosen); });
   const tells = (id: string) => { set({ teller: { ...setup.teller, roleId: id || undefined } }); if (id && setup.teller.person === 'first' && source.tellers[writingId] !== id) onNarrator(id); };
+  // Somebody without a card is there with a name and a line about them; what they have seen is worked out once both are known.
+  const ready = (): Setup => {
+    const roles = setup.roles.filter(({ name }) => name.trim()), names = roles.map(({ name }) => name.trim()), self = selfOf(setup);
+    return { ...setup, roles: roles.map((row) => row.characterId ? row : { ...row, name: row.name.trim(), saw: strangerOf(row, opening.text, names.filter((name) => name !== row.name.trim()), setup.lang, self).saw }) };
+  };
+  const newcomer = () => set({ roles: [...setup.roles, strangerOf({ id: generateId('stranger'), name: '', self: '' }, '', [], setup.lang)] });
   const suggest = async () => {
     setBusy(true);
-    try { const found = await ideasFor(source.projectId, setup); setIdeas(found.wants); setDraft((now) => ({ ...now, setup: withNotes(now.setup, found.notes) })); } catch (error) { onProblem({ error, retry: () => void suggest() }); } finally { setBusy(false); }
+    try { const found = await ideasFor(source.projectId, ready()); setIdeas(found.wants); setDraft((now) => ({ ...now, setup: withNotes(now.setup, found.notes) })); } catch (error) { onProblem({ error, retry: () => void suggest() }); } finally { setBusy(false); }
   };
   const start = async () => {
-    const title = listed(setup.roles.map(({ name }) => name), setup.lang === 'es' ? 'y' : 'and');
+    const setup = ready(), title = listed(setup.roles.map(({ name }) => name), setup.lang === 'es' ? 'y' : 'and');
     onOpen((await createRehearsal({ projectId: source.projectId, writingId, eraId: source.eraId, title, setup, spot: opening.spot })).id, true);
   };
   const missing = cast.filter(({ id }) => !chosen.includes(id)), paragraphs = opening.text.split(/\n+/).filter(Boolean);
@@ -70,10 +78,11 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem, onNarrat
         <ul>
           {setup.roles.map((row) => (
             <li key={row.id}>
-              <header><b>{row.name}</b>
+              <header>{row.characterId ? <b>{row.name}</b> : <input className="h-campo" autoFocus={!row.name} value={row.name} placeholder={copy.strangerHint} aria-label={copy.name} onChange={(event) => role(row.id, { name: event.target.value })} />}
                 <label><input type="checkbox" className="h-cas" checked={Boolean(row.away)} onChange={(event) => role(row.id, { away: event.target.checked })} />{copy.later2}</label>
-                <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={`${copy.remove2}: ${row.name}`} title={copy.remove2} onClick={() => again(opening.spot.paragraph, chosen.filter((id) => id !== row.id))}><X size={14} aria-hidden="true" /></button>
+                <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={`${copy.remove2}: ${row.name}`} title={copy.remove2} onClick={() => row.characterId ? again(opening.spot.paragraph, chosen.filter((id) => id !== row.id)) : set({ roles: setup.roles.filter(({ id }) => id !== row.id) })}><X size={14} aria-hidden="true" /></button>
               </header>
+              {!row.characterId && <label className="h-dato"><span>{copy.self}</span><textarea rows={1} className="h-campo" value={row.self} placeholder={copy.selfHint} onChange={(event) => role(row.id, { self: oneLine(event.target.value) })} /></label>}
               <label className="h-dato"><span>{copy.wants}</span><textarea rows={1} className="h-campo" value={row.wants} placeholder={copy.wantsHint} onChange={(event) => role(row.id, { wants: oneLine(event.target.value) })} /></label>
               <label className="h-dato"><span>{copy.hides}</span><textarea rows={1} className="h-campo" value={row.hides} placeholder={copy.hidesHint} onChange={(event) => role(row.id, { hides: oneLine(event.target.value) })} /></label>
               {ideas[row.id]?.map((pair, index) => <button key={index} type="button" className="wh-reh-pair" aria-pressed={row.wants === pair.wants} onClick={() => role(row.id, pair)}><span>{pair.wants}</span>{pair.hides && <small>{copy.hides.toLowerCase()} {pair.hides.charAt(0).toLowerCase()}{pair.hides.slice(1)}</small>}</button>)}
@@ -81,19 +90,19 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem, onNarrat
           ))}
         </ul>
         <div className="wh-reh-add">
-          {missing.length > 0 && <Add people={missing} label={copy.add} onAdd={(id) => again(opening.spot.paragraph, [...chosen, id])} />}
-          {setup.roles.length > 0 && <button type="button" className="h-btn" disabled={busy} onClick={() => void suggest()}>{busy ? <span className="h-carga">{copy.suggesting}</span> : copy.suggest}</button>}
+          <Add people={missing} label={copy.add} stranger={copy.stranger} onAdd={(id) => id === STRANGER ? newcomer() : again(opening.spot.paragraph, [...chosen, id])} />
+          {setup.roles.some(({ name }) => name.trim()) && <button type="button" className="h-btn" disabled={busy} onClick={() => void suggest()}>{busy ? <span className="h-carga">{copy.suggesting}</span> : copy.suggest}</button>}
         </div>
         <label className="h-dato"><span>{copy.place}</span><textarea rows={1} className="h-campo" value={setup.place} placeholder={copy.placeHint} onChange={(event) => set({ place: oneLine(event.target.value) })} /></label>
         <label className="h-dato"><span>{copy.things}</span><Things key={setup.things.join('|') ? 'read' : 'none'} value={setup.things} hint={copy.thingsHint} onChange={(things) => set({ things })} /></label>
         <label className="h-dato"><span>{copy.teller}</span>
           <select className="h-sel" value={setup.teller.roleId ?? ''} onChange={(event) => tells(event.target.value)}>
-            <option value="">{copy.nobody}</option>{setup.roles.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            <option value="">{copy.nobody}</option>{setup.roles.filter(({ name }) => name.trim()).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
         <p className="wh-reh-note">{copy.person[setup.teller.person]}, {copy.tense[setup.teller.tense]}</p>
         <label className="h-dato"><span>{copy.length}</span><input type="number" className="h-campo wh-reh-short" min={4} max={60} value={setup.length} onChange={(event) => set({ length: Math.max(4, Math.min(60, Number(event.target.value) || 14)) })} /></label>
-        <footer><button type="submit" className="h-btn h-btn-1" disabled={!setup.roles.length || !paragraphs.length}>{copy.start}</button></footer>
+        <footer><button type="submit" className="h-btn h-btn-1" disabled={!setup.roles.some(({ name }) => name.trim()) || !paragraphs.length}>{copy.start}</button></footer>
       </section>
     </form>
   );
@@ -106,6 +115,7 @@ function Things({ value, hint, onChange }: { value: readonly string[]; hint: str
   const [text, setText] = useState(value.join(', '));
   return <textarea rows={1} className="h-campo" value={text} placeholder={hint} onChange={(event) => { setText(event.target.value); onChange(event.target.value.split(',').map((thing) => thing.trim()).filter(Boolean)); }} />;
 }
-function Add({ people, label, onAdd }: { people: readonly CodexEntry[]; label: string; onAdd: (id: string) => void }) {
-  return <select className="h-sel" value="" aria-label={label} onChange={(event) => { if (event.target.value) onAdd(event.target.value); }}><option value="">{label}</option>{people.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}</select>;
+const STRANGER = '+';
+function Add({ people, label, stranger, onAdd }: { people: readonly CodexEntry[]; label: string; stranger: string; onAdd: (id: string) => void }) {
+  return <select className="h-sel" value="" aria-label={label} onChange={(event) => { if (event.target.value) onAdd(event.target.value); }}><option value="">{label}</option>{people.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}<option value={STRANGER}>{stranger}</option></select>;
 }

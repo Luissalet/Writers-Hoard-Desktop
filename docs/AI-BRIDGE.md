@@ -3063,7 +3063,7 @@ Los personajes improvisan una escena desde el texto del autor. Usa el modelo de 
 o cuentan la escena admiten varios minutos. Todo lo que escribe se deshace con su recibo, y lo ya jugado queda como otra rama.
 
 - `wh_rehearsal_list` (lectura): `writingId` opcional.
-- `wh_rehearsal_create`: `writingId`, `paragraph` (sigue desde ese párrafo; por defecto, el último) y `characters: [{character, wants, hides, away}]`;
+- `wh_rehearsal_create`: `writingId`, `paragraph` (sigue desde ese párrafo; por defecto, el último) y `characters: [{character, who, wants, hides, away}]`, con `who` para quien no tiene ficha;
   sin ellos entran los que nombra el arranque. `place`, `things`, `teller` y `length` son opcionales. Devuelve con cuántas frases y recuerdos
   parte cada uno y cuántas frases de su ficha se han dejado fuera por hablar de lo que no sabe o del final.
 - `wh_rehearsal_suggest` (lectura): tres parejas de `wants` y `hides` por personaje, enfrentadas entre sí.

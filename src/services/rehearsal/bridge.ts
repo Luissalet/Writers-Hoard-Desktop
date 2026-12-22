@@ -6,13 +6,14 @@ import { figuresOf } from '@/engines/writings/rehearsal/measure';
 import { faultName, proseGroup } from '@/engines/writings/rehearsal/narrate';
 import { actorFile } from '@/engines/writings/rehearsal/prompts';
 import { fold, isNamed } from '@/engines/writings/rehearsal/text';
-import { childrenOf, pathTo, stageAt, tipFrom, turnsOf } from '@/engines/writings/rehearsal/tree';
+import { childrenOf, pathTo, selfOf, stageAt, tipFrom, turnsOf } from '@/engines/writings/rehearsal/tree';
 import { MANNERS, type Beat, type Manner, type Rehearsal, type Role, type Take } from '@/engines/writings/rehearsal/types';
 import { deed } from '@/engines/writings/rehearsal/wall';
 import { assertEngineEnabled, assertRowInScope, BridgeError, optBoolean, optEnum, optNumber, optString, optStringArray, requireString, resolveProjectId, withAudit, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import { listEraRows } from '@/services/worldEras/store';
 import type { Writing } from '@/types';
-import { castOf, draftSetup, openingAt, pagesFor, readBrief } from './brief';
+import { generateId } from '@/utils/idGenerator';
+import { castOf, draftSetup, openingAt, pagesFor, readBrief, strangerOf } from './brief';
 import { sendToChapter } from './chapter';
 import { sessionFor, setupOf, type Interjection } from './session';
 import { bringTurns, chooseTake, createRehearsal, findRehearsal, getRehearsal, leaveOut, listRehearsals, moveTo, readTake, removeRehearsal, type RehearsalUndo } from './store';
@@ -78,17 +79,19 @@ export const REHEARSAL_HANDLERS = {
     if (!source.writings.some(({ id }) => id === writingId)) throw new BridgeError('not-found', `No manuscript chapter "${writingId}" in this project.`);
     const wanted = Array.isArray(args.characters) ? (args.characters as Array<Record<string, unknown>>).map((row) => {
       const name = String(row.character ?? ''), card = cards.find(({ id, title }) => id === name || fold(title) === fold(name)) ?? cards.find(({ title }) => isNamed(name, title));
-      return card ? { card, row } : bad(`There is no character card "${name}". Cards: ${cards.map(({ title }) => title).join(', ')}.`);
+      if (!card && typeof row.who !== 'string') bad(`There is no character card "${name}". Pass who to bring in somebody without one. Cards: ${cards.map(({ title }) => title).join(', ')}.`);
+      return { card, row };
     }) : undefined;
-    const draft = (from: typeof source) => draftSetup(from, writingId, { paragraph: optNumber(args, 'paragraph'), characterIds: wanted?.map(({ card }) => card.id), length: optNumber(args, 'length') });
+    const draft = (from: typeof source) => draftSetup(from, writingId, { paragraph: optNumber(args, 'paragraph'), characterIds: wanted?.flatMap(({ card }) => card?.id ?? []), length: optNumber(args, 'length') });
     const teller = optString(args, 'teller'), narrator = teller && cards.find(({ id, title }) => id === teller || fold(title) === fold(teller));
     let made = draft(source);
     // Whoever says “I” has lived every page told that way, so everybody's file is read again with that in mind.
     if (narrator && made.setup.teller.person === 'first' && source.tellers[writingId] !== narrator.id) made = draft(await asBridge(readBrief(projectId, eraId, { narrator: { writingId, id: narrator.id } })));
     const { setup, opening, dossiers } = made;
     if (!opening.text) bad('The chapter is empty: the scene needs an opening written by the author.');
+    for (const { card, row } of wanted ?? []) if (!card) setup.roles.push(strangerOf({ id: generateId('stranger'), name: String(row.character).trim(), self: String(row.who).trim() }, opening.text, setup.roles.map(({ name }) => name), setup.lang, selfOf(setup)));
     if (!setup.roles.length) bad(`Nobody with a card is named in the opening. Pass characters. Cards: ${cards.map(({ title }) => title).join(', ')}.`);
-    for (const { card, row } of wanted ?? []) { const role = setup.roles.find(({ id }) => id === card.id)!; if (typeof row.wants === 'string') role.wants = row.wants; if (typeof row.hides === 'string') role.hides = row.hides; if (row.away === true) role.away = true; }
+    for (const { card, row } of wanted ?? []) { const role = setup.roles.find(({ id, name }) => card ? id === card.id : name === String(row.character).trim())!; if (typeof row.wants === 'string') role.wants = row.wants; if (typeof row.hides === 'string') role.hides = row.hides; if (row.away === true) role.away = true; }
     setup.place = optString(args, 'place') ?? '';
     setup.things = optStringArray(args, 'things') ?? [];
     if (teller) { const { roleId: _drop, ...how } = setup.teller; void _drop; setup.teller = fold(teller) === 'nobody' ? how : { ...how, roleId: (setup.roles.find(({ id, name }) => id === teller || fold(name) === fold(teller)) ?? bad(`"${teller}" is not in the scene.`)).id }; }

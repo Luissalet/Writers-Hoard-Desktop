@@ -166,7 +166,7 @@ Herramientas: `wh_traits`, `wh_trait_set`, `wh_trait_remove`, `wh_trait_findings
 En el capítulo, «Más» › «Ensayar la escena» abre un ensayo desde el cursor; «Ensayar desde aquí» y la lista de los que hay están en «Capítulo», a la derecha.
 
 - Al empezar se elige quién está, qué quiere y qué calla cada uno, dónde y qué hay a mano. «Proponer» da tres parejas de querer y callar por personaje.
-- Quién está sale del arranque: a quien nombra la narración o llaman los demás. De quien solo se habla no está, y quien ha muerto según su ficha tampoco. En una novela en primera persona se averigua quién dice «yo» (se cambia en «Lo cuenta»): ha vivido todo lo contado así y lo que piensa no lo sabe nadie más.
+- Quién está sale del arranque: a quien nombra la narración o llaman los demás. De quien solo se habla no está, y quien ha muerto según su ficha tampoco. «Alguien sin ficha» mete a un camarero o a una vecina con su nombre y una frase. En una novela en primera persona se averigua quién dice «yo» (se cambia en «Lo cuenta»): ha vivido todo lo contado así y lo que piensa no lo sabe nadie más.
 - Cada personaje es una llamada aparte con su ficha, lo que ha vivido hasta esa página, sus frases y una conversación suya del libro, y lo que ha visto y oído en la sala. Nada de lo que otro quiere, calla o piensa entra en ella.
 - «Seguir», «Pausa» y «Un turno». El director lleva el ritmo y corta; se puede seguir después del corte.
 - Al pulsar un turno: qué ha notado y qué se guarda, «No lo diría así», «Otras maneras», «Otra vez», «Editar», «Está mintiendo», «Volver aquí» y «Dejar fuera». Una réplica corregida enseña a ese personaje cómo habla, en este ensayo y en los siguientes; se ven y se quitan en su ficha.

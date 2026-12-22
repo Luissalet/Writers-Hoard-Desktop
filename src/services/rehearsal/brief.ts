@@ -332,6 +332,11 @@ export function pagesFor(writings: readonly Writing[], writingId: string, openin
   return { pages: pieces, style: styleOf(everything.slice(0, 60_000)), before: opening.text.slice(-1800), after: opening.after };
 }
 
+/** Somebody who has no card: a waiter, a neighbour. They know what is said of them here and what they have seen of the opening. */
+export function strangerOf({ id, name, self }: Pick<Role, 'id' | 'name' | 'self'>, opening: string, others: readonly string[], lang: Lang, teller?: string): Role {
+  return { id, name, self, speech: { description: '', samples: [], habits: [] }, memory: [], regards: {}, wants: '', hides: '', saw: sawWithoutModel(opening, { name }, others, lang, teller) };
+}
+
 export interface SetupDraft { setup: Setup; opening: Opening; dossiers: Dossier[] }
 
 /** A rehearsal ready to be looked over by its author: who is there, what they know, and nothing decided for them. */

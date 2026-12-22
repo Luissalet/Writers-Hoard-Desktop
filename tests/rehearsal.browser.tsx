@@ -254,6 +254,22 @@ export async function testRehearsal(): Promise<string[]> {
   await restoreRehearsal(bundle);
   assert((await listRehearsals(SCENE_PROJECT)).length === 1 && (await beatsOf(scene.rehearsal.id)).length === bundle.beats.length, 'and back');
 
+  // Somebody without a card is there with a name and a line about them.
+  await show({ writingId: 'wr-2', id: 'new' });
+  await until(() => $('.wh-reh-form'), 'the form');
+  await type($<HTMLSelectElement>('.wh-reh-add select'), '+');
+  await type($<HTMLInputElement>('.wh-reh-who-is li header input.h-campo'), 'El camarero');
+  await type([...document.querySelectorAll<HTMLTextAreaElement>('.wh-reh-who-is li')].at(-1)!.querySelector('textarea'), 'Quiere cerrar. Llama de usted a todo el mundo');
+  await press('Un párrafo antes');
+  assert($<HTMLInputElement>('.wh-reh-who-is li header input.h-campo')?.value === 'El camarero', 'still there with another paragraph');
+  await press('Empezar');
+  await until(async () => (await current()).rehearsal.setup.roles.length === 3 && turnsOf((await current()).path).length > 0, 'it starts with the three of them');
+  const guest = (await current()).rehearsal.setup;
+  assert(actorFile(guest, guest.roles[2].id).startsWith('Eres el camarero. No actúas') && guest.roles[2].saw.includes('encender la luz') && !guest.roles[2].saw.includes('cuatro mil'), 'and they have seen what there was to see');
+  await sessionFor((await current()).rehearsal.id).stop();
+  await removeRehearsal((await current()).rehearsal.id);
+  out.push('somebody without a card can be in the scene');
+
   // With nobody to play it, it is set up and begun by hand; the opening is read whenever there is somebody.
   await removeRehearsal(scene.rehearsal.id);
   let asleep = true;
@@ -288,6 +304,9 @@ export async function testRehearsalBridge(): Promise<string[]> {
   equal(made.cast.map(({ name, wants }) => [name, wants]), [['Marta', 'que firme'], ['Julio', ''], ['Teo', '']], 'the cast asked for');
   assert(made.cast[0].linesFromTheBook >= 2 && made.cast[0].memories >= 1 && made.cast[0].heldBackFromCard >= 2, 'with their lines, their memories and what is not theirs held back');
   assert((await refused('wh_rehearsal_create', { writingId: 'wr-2', characters: [{ character: 'Nadie' }] })).includes('Marta'), 'a wrong name says who there is');
+  const guests = await run('wh_rehearsal_create', { writingId: 'wr-2', characters: [{ character: 'Marta' }, { character: 'El camarero', who: 'Quiere cerrar.', wants: 'que paguen' }] }) as Reply & { id: string; cast: Array<{ name: string; wants: string }> };
+  equal(guests.cast.map(({ name, wants }) => [name, wants]), [['Marta', ''], ['El camarero', 'que paguen']], 'unless it says who they are');
+  await run('wh_rehearsal_remove', { id: guests.id });
   const id = made.id, first = await run('wh_rehearsal_play', { id, turns: 4 }) as Reply & { played: number; turns: Array<{ id: string; who: string; says?: string }> };
   equal([first.played, new Set(first.turns.map(({ who }) => who)).has('Teo')], [4, false], 'four turns, and whoever is away does not speak');
   await run('wh_rehearsal_direct', { id, kind: 'enter', role: 'Teo', text: 'Teo abre con su llave' });
@@ -395,6 +414,9 @@ export async function shotsRehearsal(): Promise<string[]> {
   await snap('9-movil-reparto');
   await show({ writingId: 'wr-2', id: 'new' });
   await until(() => $('.wh-reh-form'), 'the form');
+  await type($<HTMLSelectElement>('.wh-reh-add select'), '+');
+  await type($<HTMLInputElement>('.wh-reh-who-is li header input.h-campo'), 'El camarero');
+  await act(async () => { $('.wh-reh-who-is li header input.h-campo')!.scrollIntoView({ block: 'center' }); await pause(); });
   await snap('10-movil-nuevo');
   const wide = document.documentElement.scrollWidth;
   assert(wide <= 390, `at 390 the page is ${wide} wide`);

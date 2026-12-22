@@ -10,7 +10,7 @@ const EMPTY = new Set((
 ).split(' '));
 
 export const fold = foldText;
-const TITLES = new Set('don dona d dna sr sra srta senor senora senorita padre madre fray sor tio tia abuelo abuela doctor doctora dr dra capitan capitana sargento inspector inspectora comisario el la los las lo mr mrs ms miss sir lady lord uncle aunt father mother captain sergeant doctor the'.split(' '));
+const TITLES = new Set('don dona d dna sr sra srta senor senora senorita padre madre fray sor tio tia abuelo abuela doctor doctora dr dra capitan capitana sargento inspector inspectora comisario el la los las lo un una de del mr mrs ms miss sir lady lord uncle aunt father mother captain sergeant doctor the a an of'.split(' '));
 /** What somebody is called for short: «Carmen» of «Doña Carmen Ríos». */
 export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/);
