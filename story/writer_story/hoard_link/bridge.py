@@ -43,12 +43,14 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import asynccontextmanager, contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence, Union
+from typing import Any, Awaitable, Callable, Iterator, Mapping, Optional, Sequence, Union
 from urllib.parse import urlparse
 
-from . import launch, net, proc, service as service_mod, tokens
+from . import launch, modelq, net, proc, service as service_mod, tokens
 from .appconfig import env_flag
 from .waiting import clamp_wait
 
@@ -195,12 +197,19 @@ def _parse(raw: bytes) -> Any:
         return None
 
 
-async def _post_httpx(url: str, payload: Any, headers: Mapping[str, str], timeout: float) -> tuple[int, Any, str]:
+async def _post_httpx(url: str, payload: Any, headers: Mapping[str, str], timeout: float, client: Any = None) -> tuple[int, Any, str]:
     import httpx
 
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=min(10.0, timeout)), trust_env=False) as client:
-            response = await client.post(url, json=payload, headers=dict(headers))
+        limits = httpx.Timeout(timeout, connect=min(10.0, timeout))
+        if client is None:
+            async with httpx.AsyncClient(timeout=limits, trust_env=False) as once:
+                response = await once.post(url, json=payload, headers=dict(headers))
+        else:
+            # Share sockets, never credentials, cookies or the preceding tool's timeout.
+            request = client.build_request("POST", url, json=payload, headers=dict(headers), timeout=limits)
+            request.headers.pop("cookie", None)
+            response = await client.send(request)
     except (httpx.ConnectError, httpx.ConnectTimeout) as error:
         raise _ConnectFailed(str(error)) from error
     except httpx.TimeoutException as error:
@@ -234,12 +243,12 @@ def _post_urllib_blocking(url: str, payload: Any, headers: Mapping[str, str], ti
         raise _NoAnswer(f"{type(error).__name__}: {error}") from error
 
 
-async def _post(url: str, payload: Any, headers: Mapping[str, str], timeout: float) -> tuple[int, Any, str]:
+async def _post(url: str, payload: Any, headers: Mapping[str, str], timeout: float, client: Any = None) -> tuple[int, Any, str]:
     try:
         import httpx  # noqa: F401
     except ImportError:
         return await asyncio.to_thread(_post_urllib_blocking, url, payload, headers, timeout)
-    return await _post_httpx(url, payload, headers, timeout)
+    return await _post_httpx(url, payload, headers, timeout, client)
 
 
 def _get_blocking(url: str, timeout: float) -> Any:
@@ -260,13 +269,36 @@ class BridgeResult:
     body: Any = None
 
 
+#: Who makes one call, as the MCP client says it in the ``_meta`` of the request: a server answers many conversations at once
+#: and each of them is a session of its own (docs/commons/accountable-agents.md).
+CALL_META = {"hoard/agent": "HOARD_AGENT_ID", "hoard/session": "HOARD_AGENT_SESSION"}
+_SAID: ContextVar[Mapping[str, str]] = ContextVar("bridge_call_identity", default={})
+
+
+@contextmanager
+def called_by(meta: Any) -> Iterator[None]:
+    """While it lasts, :func:`agent_headers` tells who made the call whose ``_meta`` this is, before the environment."""
+    if not isinstance(meta, Mapping):                                      # the SDK gives a model that keeps what it does not know
+        meta = getattr(meta, "model_extra", None) or {}
+    said = {name: str(meta[key]) for key, name in CALL_META.items() if isinstance(meta.get(key), str) and meta[key].strip()}
+    token = _SAID.set(said)
+    try:
+        yield
+    finally:
+        _SAID.reset(token)
+
+
 def agent_headers(env: Optional[Mapping[str, str]] = None) -> dict[str, str]:
     """``X-Agent-Id`` / ``X-Agent-Session`` from ``HOARD_AGENT_ID`` / ``HOARD_AGENT_SESSION``: whoever launches the MCP
     server (an editor, a coding agent, the Hub) sets them so the app can tell which agent and which session a call came from
-    (journal, reasons, undo of a whole session). Printable ASCII only, 80 / 120 characters at most; empty values are left out."""
-    env = os.environ if env is None else env
+    (journal, reasons, undo of a whole session). ``HOARD_AGENT_MODE=propose`` (``X-Hoard-Mode``) keeps every write of that
+    server apart as a proposal, and ``HOARD_PROPOSAL`` (``X-Hoard-Proposal``) names it (docs/commons/proposals.md).
+    What the call itself says (:func:`called_by`) comes before the environment.
+    Printable ASCII only, 80 / 120 characters at most; empty values are left out."""
+    env = {**(os.environ if env is None else env), **_SAID.get()}
     out: dict[str, str] = {}
-    for name, header, limit in (("HOARD_AGENT_ID", "X-Agent-Id", 80), ("HOARD_AGENT_SESSION", "X-Agent-Session", 120)):
+    for name, header, limit in (("HOARD_AGENT_ID", "X-Agent-Id", 80), ("HOARD_AGENT_SESSION", "X-Agent-Session", 120),
+                                ("HOARD_AGENT_MODE", "X-Hoard-Mode", 20), ("HOARD_PROPOSAL", "X-Hoard-Proposal", 80)):
         value = "".join(c for c in str(env.get(name) or "") if " " <= c <= "~").strip()[:limit]
         if value:
             out[header] = value
@@ -324,6 +356,22 @@ class CatalogBridge:
         self._catalog: list[dict[str, Any]] = []
         self._fetched_at: Optional[float] = None
         self._refresh_lock: Optional[asyncio.Lock] = None
+        self._session_client: ContextVar[Any] = ContextVar("bridge_session_client", default=None)
+
+    @asynccontextmanager
+    async def _stdio_lifespan(self, server: Any):
+        """One pool per running server, separate from the prefetch loop and direct calls."""
+        try:
+            import httpx
+        except ImportError:
+            yield None
+            return
+        async with httpx.AsyncClient(trust_env=False) as client:
+            token = self._session_client.set(client)
+            try:
+                yield None
+            finally:
+                self._session_client.reset(token)
 
     # ----- where things are
     @property
@@ -539,7 +587,7 @@ class CatalogBridge:
             if who.get("X-Agent-Id"):
                 payload["caller"] = who["X-Agent-Id"]            # apps that predate the headers still log who called
             status, body, raw = await _post(f"{self.base_url}/api/agent/call", payload,
-                                            {"Authorization": f"Bearer {token}", **who}, timeout)
+                                            {"Authorization": f"Bearer {token}", **who, **modelq.passing()}, timeout, self._session_client.get())
         except _ConnectFailed:
             if retry and await asyncio.to_thread(self.start_app):
                 return await self._call(name, arguments, progress, retry=False)
@@ -656,7 +704,9 @@ class CatalogBridge:
                     return [to_tool(t) for t in await core.tools()]
 
                 async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
-                    return to_result(await core.call(name, arguments, _progress_of(self.get_context())))
+                    context = self.get_context()
+                    with _asked_for(context):
+                        return to_result(await core.call(name, arguments, _progress_of(context)))
 
                 async def list_prompts(self) -> list[Any]:
                     return await skill_prompts()
@@ -669,7 +719,8 @@ class CatalogBridge:
                     return [to_tool(t) for t in await core.tools()]
 
                 async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
-                    return to_result(await core.call(name, arguments, _progress_of(context)))
+                    with _asked_for(context):
+                        return to_result(await core.call(name, arguments, _progress_of(context)))
 
                 async def list_prompts(self, *args: Any, **kwargs: Any) -> list[Any]:
                     return await skill_prompts()
@@ -677,7 +728,8 @@ class CatalogBridge:
                 async def get_prompt(self, name: str, arguments: Optional[dict[str, Any]] = None, *args: Any, **kwargs: Any) -> Any:
                     return await skill_prompt(name)
 
-        return Server(name=self.service, instructions=self.instructions or None)
+        options = {"lifespan": self._stdio_lifespan} if version == 1 else {}
+        return Server(name=self.service, instructions=self.instructions or None, **options)
 
     def run_bridge(self) -> None:
         """Entry point: check the URL is local, make sure the app is up (autostart), read the catalogue, serve over stdio.
@@ -694,6 +746,18 @@ class CatalogBridge:
     async def _prefetch(self) -> None:
         await asyncio.to_thread(self.start_app)
         await self.fetch_catalog()
+
+
+@contextmanager
+def _asked_for(context: Any) -> Iterator[None]:
+    """Who makes this call and who waits for it, when the client says it (``_meta``): the app keeps it as of that agent and
+    session, and what it asks the model for it is served as theirs."""
+    try:
+        meta = context.request_context.meta
+    except (AttributeError, ValueError, LookupError):
+        meta = None
+    with called_by(meta), modelq.incoming(modelq.of_meta(meta)):
+        yield
 
 
 def _progress_of(context: Any) -> Optional[Progress]:
