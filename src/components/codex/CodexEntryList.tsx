@@ -13,6 +13,7 @@ import CharacterConnections from './CharacterConnections';
 import CharacterVoice from '@/engines/writings/components/voice/CharacterVoice';
 import CodexCardFaces from './CodexCardFaces';
 import './codexPage.css';
+import { useNavigate } from 'react-router-dom';
 import { CardFields, CardName, CardText } from './CardProposals';
 import { cardUri } from './cardUri';
 import { ProposalBar } from '@/components/editor/proposals/ProposalMargin';
@@ -125,6 +126,7 @@ const fieldLabel = (key: string, t: (name: string) => string): string => {
 export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDelete, focusEntryId, views, more }: CodexEntryListProps) {
   const { t,locale } = useTranslation();
   const { project } = useProject(projectId);
+  const navigate = useNavigate();
   const [showTemplates, setShowTemplates] = useState(false);
   const [templateSeed, setTemplateSeed] = useState<CodexTemplate | undefined>();
   const [formTemplate, setFormTemplate] = useState<CodexTemplate | undefined>();
@@ -330,6 +332,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
                 <details className="wh-menu wh-menu-end">
                   <summary className="h-btn h-btn-0 h-btn-i" title={lang === 'en' ? 'More' : 'Más'} aria-label={lang === 'en' ? 'More' : 'Más'}><Ellipsis size={15} aria-hidden="true" /></summary>
                   <div className="wh-menu-body">
+                    {selectedEntry.type === 'character' && project?.enabledEngines.includes('play') && <button type="button" onClick={() => navigate(`/project/${encodeURIComponent(projectId)}/play?hero=${encodeURIComponent(selectedEntry.id)}`)} className="h-btn h-btn-0">{lang === 'en' ? 'Play as this character' : 'Jugar con este personaje'}</button>}
                     <button type="button" onClick={()=>setExportEntryId(selectedEntry.id)} className="h-btn h-btn-0">{t('codex.export.action')}</button>
                     <button type="button" onClick={() => { const source = project?.codexTemplates?.find(template => template.id === selectedEntry.templateId); const seed = templateFromEntry(selectedEntry, generateId('codex-template'), selectedEntry.title, Date.now(), source ? propertyDefinitions(effectiveCodexTemplate(source, project?.codexTemplates ?? [])) : selectedEntry.propertyDefinitions); setTemplateSeed({ ...seed, ...effectiveTemplatePresentation(source,project?.codexTemplates??[]),referenceFieldDefinitions: source ? effectiveCodexTemplate(source, project?.codexTemplates ?? []).referenceFieldDefinitions : seed.referenceFieldDefinitions }); setShowTemplates(true); }} className="h-btn h-btn-0">{t('codex.templates.fromEntry')}</button>
                     <button type="button" onClick={() => setPendingDeleteEntry(selectedEntry)} className="h-btn h-btn-0 h-btn-x">{t('common.delete')}</button>

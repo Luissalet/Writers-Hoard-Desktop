@@ -94,13 +94,15 @@ export function mindBrief(a: Adventure, s: State, person: Person, before: string
   const L = LABELS[a.style.lang], lang = a.style.lang, now = s.people[person.id];
   const place = placeById(a, s, now.place);
   const others = peopleAt(a, s, now.place).filter((other) => other.id !== person.id).map((other) => other.name);
+  // What has just happened is told below, once.
+  const earlier = now.seen.filter((row) => !events.some((event) => row.text.includes(event))).slice(-9);
   const out = [
     `${L.where}: ${place?.name}, ${clock(s.at, lang)}. ${a.hero.name}${others.length ? `, ${others.join(', ')}` : ''}.`,
-    `${L.seenToday}: ${now.seen.slice(-9).map((row) => `${clock(row.at, lang)} ${row.text}`).join(' / ') || '—'}`,
+    `${L.seenToday}: ${earlier.map((row) => `${clock(row.at, lang)} ${row.text}`).join(' / ') || '—'}`,
   ];
   if (before.length) out.push(`${L.before}: ${before.join(' ')}`);
   out.push(`${L.justNow}:\n${events.map((event) => `- ${event}`).join('\n')}`);
-  if (said) out.push(`${a.hero.name}: «${said}»`);
+  if (said && !events.some((event) => event.includes(said))) out.push(`${a.hero.name}: «${said}»`);
   if (verdict) out.push(verdict);
   return out.join('\n');
 }

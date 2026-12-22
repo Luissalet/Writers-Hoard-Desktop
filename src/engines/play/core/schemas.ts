@@ -19,7 +19,7 @@ export const MIND = object('play_mind', {
   does: text, says: text, why: text, claims: maybe, tells: maybe, lies: { type: 'boolean' }, trust: { type: 'integer', minimum: -1, maximum: 1 }, goes: maybe, rethink: { type: 'boolean' },
 });
 export const NOTE = object('play_note', {
-  things: list(object('', { name: text, carried: { type: 'boolean' } })), details: list(text), people: list(object('', { name: text, look: text })), choices: list(text), wrong: list(text),
+  things: list(object('', { name: text, carried: { type: 'boolean' } })), details: list(text), people: list(object('', { name: text, look: text })), choices: list(text),
 });
 export const PLAN = object('play_plan', {
   steps: list(object('', { at: text, where: text, does: text, secret: { type: 'boolean' }, sign: maybe, then: list(text) })),

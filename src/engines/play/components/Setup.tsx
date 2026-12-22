@@ -13,13 +13,13 @@ import { fill } from './copy';
 const STEPS: PrepareStep[] = ['cast', 'places', 'plans', 'web', 'audit'];
 const LENGTHS = [12, 24, 48] as const;
 
-export default function Setup({ projectId, onClose }: { projectId: string; onClose?: () => void }) {
+export default function Setup({ projectId, asHero, after, onClose }: { projectId: string; asHero?: string; after?: string; onClose?: () => void }) {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
   const [people, setPeople] = useState<Array<{ id: string; name: string }> | null>(null);
   const [moments, setMoments] = useState<PlayMoment[]>([]);
-  const [hero, setHero] = useState('');
-  const [moment, setMoment] = useState('any');
+  const [hero, setHero] = useState(asHero ?? '');
+  const [moment, setMoment] = useState(after ?? 'any');
   const [wish, setWish] = useState('');
   const [pages, setPages] = useState<number>(24);
   const [premises, setPremises] = useState<Premise[] | null>(null);

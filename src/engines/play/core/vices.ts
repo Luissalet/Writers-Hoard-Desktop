@@ -1,51 +1,14 @@
 // Turns of phrase that give a machine away in narration, and what a game has
 // already worn out. Counted, never hidden: the next page is told to avoid them.
+// @ts-expect-error The shared module is plain JavaScript.
+import { check } from '../../../../electron/vendor/hoard-commons/prose.js';
 import { fold } from './text';
 import type { Adventure, Lang, Page } from './types';
 
-const VICES: Record<Lang, Array<[string, RegExp]>> = {
-  es: [
-    ['no era X, era Y', /\bno (?:era|es|fue|son|eran) [^.,;]{2,40}[,;.] ?(?:era|es|fue|sino|son|eran)\b/giu],
-    ['algo en su…', /\balgo (?:en su|en la|en el|en aquel|parecido a|que no)\b/giu],
-    ['el silencio que hace cosas', /\b(?:el|un) silencio (?:se|que|pes|llen|ca|era|cort|espes)/giu],
-    ['el aliento contenido', /\b(?:contuvo|contiene|contenía|soltó|suelta|aguantó) (?:el aliento|la respiración|el aire)\b/giu],
-    ['tragó saliva', /\btrag(?:ó|a|aba) saliva\b/giu],
-    ['el corazón', /\bel corazón (?:le |se |me )?(?:lat|martill|dio un vuelco|golpe|encog|aceler)/giu],
-    ['un escalofrío', /\bescalofrío/giu],
-    ['como si el tiempo / el mundo', /\bcomo si (?:el tiempo|el mundo|el aire|la noche|todo)\b/giu],
-    ['por un instante', /\bpor un (?:instante|momento|segundo)\b/giu],
-    ['de repente', /\bde (?:repente|pronto)\b/giu],
-    ['apenas un susurro', /\bapenas un (?:susurro|murmullo|hilo)\b/giu],
-    ['una mezcla de', /\buna mezcla de\b/giu],
-    ['no pudo evitar', /\bno (?:pudo|puede|podía) evitar\b/giu],
-    ['se dio cuenta de que', /\bse (?:dio|da) cuenta de que\b/giu],
-    ['miradas que se clavan', /\b(?:ojos|mirada) (?:se )?(?:clav|brill|perdid|cansad)/giu],
-    ['esbozó una sonrisa', /\besboz(?:ó|a) (?:una|media)\b/giu],
-    ['el eco', /\beco (?:de|del) (?:sus|los|las|la|el|su)\b/giu],
-    ['había algo', /\bhabía algo\b/giu],
-    ['dos puntos de efecto', /: (?:un|una) (?:advertencia|promesa|amenaza|confesión|despedida)\b/giu],
-  ],
-  en: [
-    ["it wasn't X, it was Y", /\b(?:it|he|she|that|this) (?:was|is)(?:n't| not) [^.,;]{2,40}[,;.] ?(?:it|but) (?:was|is)?\b/giu],
-    ['something in his…', /\bsomething (?:in (?:his|her|the|their)|like|about (?:him|her|the))\b/giu],
-    ['silence that does things', /\b(?:the|a) silence (?:fell|stretched|hung|filled|settled|between|that|was)\b/giu],
-    ['held breath', /\b(?:held|let out|released) (?:his|her|a|their|the) breath\b/giu],
-    ['swallowed hard', /\bswallowed(?: hard)?\b/giu],
-    ['the heart', /\bheart (?:pounded|raced|skipped|hammered|sank|leapt)\b/giu],
-    ['a shiver', /\bshiver(?:ed)?\b/giu],
-    ['as if time / the world', /\bas if (?:time|the world|the air|the night|everything)\b/giu],
-    ['for a moment', /\bfor a (?:moment|second|heartbeat)\b/giu],
-    ['suddenly', /\bsuddenly\b/giu],
-    ['barely a whisper', /\bbarely (?:a whisper|audible|above)\b/giu],
-    ['a mix of', /\ba (?:mix|mixture|blend) of\b/giu],
-    ["couldn't help but", /\bcould(?:n't| not) help but\b/giu],
-    ['realised that', /\breali[sz]ed that\b/giu],
-    ['there was something', /\bthere was something\b/giu],
-  ],
-};
-
+interface Finding { id: string; quote: string }
+/** Measured by the family's own checker, as a page of a novel. */
 export function vicesIn(text: string, lang: Lang): Array<{ name: string; quote: string }> {
-  return VICES[lang].flatMap(([name, pattern]) => [...text.matchAll(pattern)].map((hit) => ({ name, quote: hit[0] })));
+  return (check(text, { genre: 'novel', lang, min: 'check' }) as { findings: Finding[] }).findings.map(({ id, quote }) => ({ name: id, quote }));
 }
 
 const COMMON = new Set('que los las una unos con por para del como pero sin sobre entre hasta desde donde cuando esta este esto ese esa eso ella ellos ellas otra otro otras otros todo toda nada algo muy mas menos dos tres vez era fue son estaba habia tenia dijo dice hace hay cada casa mano manos puerta noche ahora aqui alli ya aun luego antes despues the and with from that this was were had has have his her their into over under then than but not one two said says out down back hand hands door night here there'.split(' '));

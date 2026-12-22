@@ -21,6 +21,7 @@ CÓMO SE ARBITRA
 - "win": consigue lo que pretendía, ni más ni menos.
 - "price": lo consigue y le cuesta algo concreto, ahora: tiempo, ruido, algo que se rompe, alguien que se entera, una promesa, una herida. Sale de lo que hizo, no es un castigo.
 - "miss": no lo consigue y además pasa algo que complica lo que viene: llega alguien, queda en evidencia, pierde la ventaja, una amenaza avanza, se cierra un camino y queda otro peor. Nunca «no pasa nada», nunca la muerte, nunca un callejón sin salida.
+- Si el intento es con una persona, las tres dicen qué saca, qué pierde o en qué lío se mete el protagonista, nunca lo que esa persona hace o contesta: eso lo decide ella después.
 - Las tres son hechos que se podrían ver, una frase cada una, sin ambiente. No cuentan lo que está escondido: para eso está "finds". Con "hard" 0, "price" y "miss" van a null.
 - "finds": ids de las pistas que descubriría si le sale, solo si lo que hace es de verdad lo que hace falta para verlas. Mirar una habitación no enseña lo que hay dentro de un mueble.
 - Un objeto corriente que por fuerza habría ahí (una cuerda en un cobertizo) se encuentra con el efecto new. Llaves, armas, dinero, papeles y pruebas, no: esos están donde están.
@@ -42,6 +43,7 @@ HOW TO REFEREE
 - "win": they get what they were after, no more and no less.
 - "price": they get it and it costs something concrete, now: time, noise, something broken, somebody who finds out, a promise, a wound. It comes from what they did; it is not a punishment.
 - "miss": they do not get it and something else happens that complicates what comes next: someone arrives, they are exposed, they lose the upper hand, a threat advances, one way closes and a worse one is left. Never "nothing happens", never death, never a dead end.
+- If the attempt is with a person, all three say what the lead gets, loses or gets into, never what that person does or answers: they decide that afterwards.
 - All three are facts that could be seen, one sentence each, no atmosphere. They do not tell what is hidden: that is what "finds" is for. With "hard" 0, "price" and "miss" are null.
 - "finds": ids of the clues they would discover if it works, only if what they do is really what it takes to see them. Looking around a room does not show what is inside a drawer.
 - An ordinary object that was bound to be there (a rope in a shed) is found with the effect new. Not keys, weapons, money, papers or evidence: those are where they are.
@@ -72,7 +74,7 @@ ${knows.length ? `You know:\n${list(knows)}\n` : ''}${hides.length ? `You keep q
 ${now.plan[0] ? `What you had in mind to do next: ${now.plan[0].does}` : ''}
 
 Answer with what you do and say at this moment.
-- React to what has just happened in front of you, not to what you imagine they are after.
+- React to what has just happened in front of you, not to what you imagine they are after. It has already happened: go on from there, do not undo it.
 - Speak like yourself and briefly: one or two sentences. You may say nothing, answer something else, ask, interrupt, turn your back, leave.
 - Do not explain what you feel. Do not sum up. Do not agree just to be agreeable.
 - If what you keep quiet comes up, cover it your way: a lie, a dodge, anger, another question.
@@ -87,7 +89,7 @@ ${knows.length ? `Sabes:\n${list(knows)}\n` : ''}${hides.length ? `Callas, porqu
 ${now.plan[0] ? `Lo que tenías pensado hacer luego: ${now.plan[0].does}` : ''}
 
 Contesta con lo que haces y dices en este momento.
-- Reacciona a lo que acaba de pasar delante de ti, no a lo que imaginas que pretende.
+- Reacciona a lo que acaba de pasar delante de ti, no a lo que imaginas que pretende. Ya ha pasado: sigue desde ahí, no lo deshagas.
 - Habla como tú y corto: una o dos frases. Puedes no decir nada, contestar a otra cosa, preguntar, cortar, dar la espalda, irte.
 - No expliques lo que sientes. No resumas. No des la razón por ser amable.
 - Si sale lo que callas, lo tapas a tu manera: una mentira, una evasiva, un enfado, otra pregunta.
@@ -195,14 +197,12 @@ const NOTE: Record<Lang, string> = {
 - "things": objetos que la página nombra, que se podrían coger o usar y que no están en la lista de lo que ya había. Decorado que no sirve para nada, no.
 - "details": lo que queda a la vista en el lugar y merece volver a mirarse (como mucho dos, muy cortos).
 - "people": personas nuevas que aparecen, con su nombre si se dice.
-- "choices": tres cosas distintas que el protagonista podría hacer ahora, cada una en una frase corta en infinitivo, sin punto final. Concretas: nombran a quién, qué o dónde. Una va de frente; otra tiene maña o riesgo; otra es mirar, esperar o tratar con alguien. Que sean de verdad distintas y ninguna sea la buena. No repitas lo que acaba de hacer. No cuentes nada que la página no haya enseñado.
-- "wrong": frases de la página que contradicen lo que se da por cierto, copiadas; vacío si no hay.`,
+- "choices": tres cosas distintas que el protagonista podría hacer ahora, cada una en una frase corta en infinitivo, sin punto final. Concretas: nombran a quién, qué o dónde. Una va de frente; otra tiene maña o riesgo; otra es mirar, esperar o tratar con alguien. Que sean de verdad distintas y ninguna sea la buena. No repitas lo que acaba de hacer. No cuentes nada que la página no haya enseñado.`,
   en: `You read the page just written and make a clean copy of it, so that the world remembers it and the player knows how to go on.
 - "things": objects the page names that could be taken or used and are not in the list of what was already there. Not scenery that is good for nothing.
 - "details": what stays in sight in the place and is worth a second look (two at most, very short).
 - "people": new people who appear, with their name if it is said.
-- "choices": three different things the lead could do now, each a short phrase starting with a verb, no full stop. Concrete: they name whom, what or where. One goes straight at it; one is crafty or risky; one is looking, waiting or dealing with somebody. Really different, and none of them the right one. Do not repeat what they have just done. Do not reveal anything the page has not shown.
-- "wrong": sentences of the page that contradict what is taken as true, copied; empty if none.`,
+- "choices": three different things the lead could do now, each a short phrase starting with a verb, no full stop. Concrete: they name whom, what or where. One goes straight at it; one is crafty or risky; one is looking, waiting or dealing with somebody. Really different, and none of them the right one. Do not repeat what they have just done. Do not reveal anything the page has not shown.`,
 };
 export const noteSystem = (lang: Lang) => NOTE[lang];
 

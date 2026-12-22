@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/useTranslation';
 import { db } from '@/db';
 import { clock } from '../core/text';
 import type { Act } from '../core/types';
-import { act as playAct, beginGame, clearError, finish, gamesChanged, stop, usePlay } from '../runner';
+import { act as playAct, beginGame, beginIfNew, clearError, finish, gamesChanged, stop, usePlay } from '../runner';
 import { turnTo } from '../store';
 import type { PlayPage } from '../types';
 import Behind from './Behind';
@@ -44,7 +44,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
   // A prepared game begins by itself; a page left without its choices gets them.
   useEffect(() => {
     if (!game || running || error) return;
-    if (!game.head) void beginGame(game.id).catch(() => undefined);
+    if (!game.head) void beginIfNew(game.id).catch(() => undefined);
     else if (page && !noting && !page.choices.length && !page.last) void finish(game.id, page);
   }, [game, page, running, noting, error]);
 

@@ -16,7 +16,7 @@ import { READ, MIND, NOTE, PLAN, LAST } from './schemas';
 import { parseEffects } from './effects';
 import { SAY } from './say';
 import { readingFrom, settle, type Settled } from './settle';
-import { advance, allPeople, allThings, apply, callName, cloneState, endingNow, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, witness } from './state';
+import { advance, allPeople, allThings, apply, callName, carried, cloneState, endingNow, freshState, HERO, pace, peopleAt, personById, personState, placeById, settleThreats, thingsAt, witness } from './state';
 import { clip, clock, fold, overlap, pick, takeSentences } from './text';
 import { spent } from './vices';
 import { judgeSystem, mindSystem, noteSystem, pageSystem, planSystem } from './voices';
@@ -286,10 +286,12 @@ async function note(a: Adventure, page: Page, llm: Llm, hooks: TurnHooks, lost: 
   hooks.stage?.('noting');
   const s = cloneState(page.state), lang = a.style.lang;
   const place = placeById(a, s, s.place);
+  // Whoever reads the page is not told of things nobody has seen; what exists already is not made twice either way.
+  const inSight = [...thingsAt(a, s, s.place), ...carried(a, s)].map((thing) => thing.name).concat(place?.details ?? [], s.added.details[s.place] ?? []);
   const there = [...allThings(a, s).map((thing) => thing.name), ...(place?.details ?? []), ...(s.added.details[s.place] ?? [])];
   const user = [
     `${place?.name}. ${peopleAt(a, s, s.place).map((person) => callName(a, s, person.id)).join(', ')}`,
-    `${lang === 'en' ? 'ALREADY THERE' : 'YA ESTABA'}: ${there.join('; ')}`,
+    `${lang === 'en' ? 'ALREADY THERE' : 'YA ESTABA'}: ${inSight.join('; ')}`,
     `${lang === 'en' ? 'TAKEN AS TRUE' : 'SE DA POR CIERTO'}: ${[...a.laws.map((law) => law.text), ...a.facts.filter((fact) => fact.id in s.known).map((fact) => fact.text)].slice(-10).join(' / ')}`,
     `${lang === 'en' ? 'WANTS' : 'QUIERE'}: ${a.hero.wants}`,
     page.input ? `${lang === 'en' ? 'HAS JUST DONE' : 'ACABA DE HACER'}: ${page.input}` : '',

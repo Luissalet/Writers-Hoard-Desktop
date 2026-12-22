@@ -49,6 +49,7 @@ import {
   Grid3x3,
   List,
   Columns3,
+  DoorOpen,
   Drama,
   Rows3,
   Moon,
@@ -2649,6 +2650,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         <button type="button" onClick={() => handleRehearse('new')} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={es ? 'Ensayar la escena' : 'Rehearse the scene'} aria-label={es ? 'Ensayar la escena' : 'Rehearse the scene'}>
           <Drama size={15} aria-hidden="true" />
         </button>
+        {!scope.eraId && worldProject?.enabledEngines.includes('play') && <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok && canLeaveOwned()) navigate(`/project/${encodeURIComponent(projectId)}/play?after=${encodeURIComponent(openWriting.id)}`); }); }} className="h-btn h-btn-0 h-btn-i" title={es ? 'Jugar desde aquí' : 'Play on from here'} aria-label={es ? 'Jugar desde aquí' : 'Play on from here'}>
+          <DoorOpen size={15} aria-hidden="true" />
+        </button>}
         <button type="button" onClick={() => void handleOpenParallelWorkspace({ writingId: openWriting.id })} className="h-btn h-btn-0 h-btn-i" title={t('writings.parallel.open')} aria-label={t('writings.parallel.open')}>
           <Columns3 size={15} aria-hidden="true" />
         </button>

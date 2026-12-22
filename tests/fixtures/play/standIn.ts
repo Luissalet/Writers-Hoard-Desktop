@@ -125,9 +125,9 @@ function page(user: string): string {
 function note(user: string): Row {
   const text = user.split('PÁGINA:\n')[1] ?? '';
   const scripted = SCRIPT.find((row) => text.trim().startsWith(row.page.slice(0, 40)));
-  if (scripted) return { things: [], details: [], people: [], choices: scripted.choices, wrong: [] };
-  if (text.startsWith(OPENING.slice(0, 40))) return { things: [], details: [], people: [], choices: ['Sentarse en el pupitre de Tina y mirar por la ventana', 'Bajar a casa de Práxedes, que es la que vive más cerca del río', 'Cruzar la plaza y preguntarle al cabo'], wrong: [] };
-  return { things: [], details: [], people: [], choices: ['Volver a la plaza', 'Preguntar por Tina', 'Esperar un rato sin hacer ruido'], wrong: [] };
+  if (scripted) return { things: [], details: [], people: [], choices: scripted.choices };
+  if (text.startsWith(OPENING.slice(0, 40))) return { things: [], details: [], people: [], choices: ['Sentarse en el pupitre de Tina y mirar por la ventana', 'Bajar a casa de Práxedes, que es la que vive más cerca del río', 'Cruzar la plaza y preguntarle al cabo'] };
+  return { things: [], details: [], people: [], choices: ['Volver a la plaza', 'Preguntar por Tina', 'Esperar un rato sin hacer ruido'] };
 }
 
 export function answerTo(name: string, system: string, user: string, count: number): unknown {

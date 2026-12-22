@@ -114,6 +114,14 @@ export async function beginGame(gameId: string, seed?: number): Promise<PlayPage
   return run(gameId, null, (signal, hooks) => openGame(game.adventure, dice, model, hooks, signal));
 }
 
+const starting = new Set<string>();
+/** A prepared game that nobody has opened yet gets its first page, once, whoever notices first. */
+export async function beginIfNew(gameId: string): Promise<void> {
+  if (starting.has(gameId) || stops.has(gameId)) return;
+  starting.add(gameId);
+  try { const game = await getGame(gameId); if (game && !game.head) await beginGame(gameId); } finally { starting.delete(gameId); }
+}
+
 export async function act(gameId: string, input: string): Promise<PlayPage> {
   await settled(gameId);
   const [game, pages] = await Promise.all([getGame(gameId), gamePages(gameId)]);
