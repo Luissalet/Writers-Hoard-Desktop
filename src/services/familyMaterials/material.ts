@@ -7,12 +7,14 @@ import { dataUrlToPngBase64 } from '@/services/familyBridge/images';
 import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
 import { buildChapterExport } from '@/engines/writings/chapterExport';
 import { htmlToMarkdown, renderPublishingHtml, renderPublishingMarkdown } from '@/engines/writings/manuscriptExport';
-import { selectManuscriptWritings } from '@/engines/writings/manuscripts';
+import { selectManuscriptWritings, writingManuscriptId } from '@/engines/writings/manuscripts';
 import { composePublishingDocument, type PublishingDocument } from '@/engines/writings/publishingDocument';
 import { projectWritingHtml } from '@/engines/writings/revisionProjection';
 import { useLocaleStore } from '@/stores/localeStore';
 import { gameMarkdown } from '@/engines/play/family';
 import type { Project, Writing } from '@/types';
+import { buildBook, loadManuscript, type PressManuscript } from '@/services/press/book';
+import { pressReady, runPress } from '@/services/press/client';
 import { codexDocument } from './character';
 import { codexRevision, contentStamp, writingRevision } from './index';
 
@@ -32,6 +34,14 @@ async function publication(document: PublishingDocument, type: string): Promise<
   return null;
 }
 
+/** The pages of the book, set as its owner has them. Null when there is no press here: the caller prints the HTML instead. */
+async function setPages(manuscript: PressManuscript, alone = false): Promise<FamilyMaterial | null> {
+  if (!pressReady() || !manuscript.rows.length) return null;
+  const book = buildBook(manuscript);
+  const made = await runPress({ action: 'set', proofs: false, book: alone ? { ...book, front: { 'half-title': false, 'title-page': false, contents: 'none' }, dedication: undefined, epigraph: undefined, colophon: undefined, options: { ...book.options, open: 'any' } } : book });
+  return made.ok ? { base64: base64FromBytes(made.pdf) } : null;
+}
+
 async function ownerOf(row: Pick<Writing, 'projectId'>): Promise<Project | undefined> { return db.projects.get(row.projectId); }
 
 /** `locator` is the moment of the story of a card: `at:<chapter>`. */
@@ -43,6 +53,10 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
     if (type === 'text/plain') return { text: (await import('@/engines/writings/proposals/chapterText')).chapterPlainText(projectWritingHtml(row.content)), title: row.title, revision };
     const owner = await ownerOf(row);
     if (type === 'text/markdown') return { text: `# ${row.title}\n\n${htmlToMarkdown(projectWritingHtml(row.content)).trim()}\n`, title: row.title, revision };
+    if (type === 'document/pdf' && owner) {
+      const pages = await setPages({ ...await loadManuscript({ projectId: owner.id, manuscriptId: writingManuscriptId(row) }), rows: [row], map: undefined }, true);
+      if (pages) return { ...pages, title: row.title, revision };
+    }
     const { document } = buildChapterExport([row], { ...words(), projectTitle: owner?.title ?? row.title, footnoteStyle: owner?.footnoteStyle, footnotePlacement: owner?.footnotePlacement });
     const out = await publication(document, type);
     return out && { ...out, title: row.title, revision };
@@ -58,7 +72,7 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
       ...label, identifier: `urn:writers-hoard:${encodeURIComponent(id)}`, projectTitle: project.title, includeTitlePage: true, includeSynopsis: false,
       footnoteStyle: project.footnoteStyle, footnotePlacement: project.footnotePlacement,
     });
-    const out = await publication(document, type);
+    const out = (type === 'document/pdf' ? await setPages(await loadManuscript({ projectId: id, manuscriptId: 'main' })) : null) ?? await publication(document, type);
     return out && { ...out, title: project.title, revision: contentStamp(project.title, project.author ?? '', rows.map(row => [row.id, writingRevision(row)])) };
   }
   if (kind === 'translation') {

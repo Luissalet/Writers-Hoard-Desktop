@@ -25,6 +25,8 @@ export interface Project {
   manuscriptCatalog?: import('@/engines/writings/manuscripts').ManuscriptCatalog;
   /** Reading aloud with a cast: the narrator and how it is read. Each character's voice is on their card. */
   readingCast?: import('@/services/reading/types').ReadingSettings;
+  /** How each manuscript is set as a book, by manuscript id. */
+  press?: import('@/services/press/settings').PressShelf;
   id: string;
   title: string;
   mode: ProjectMode;                    // Writer type / engine preset

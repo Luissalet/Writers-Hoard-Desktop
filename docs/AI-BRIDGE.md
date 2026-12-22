@@ -3081,6 +3081,14 @@ o cuentan la escena admiten varios minutos. Todo lo que escribe se deshace con s
 
 ## Radiografía de ritmo
 
+- `wh_book_settings` (lectura) y `wh_book_set` (`settings`, con Deshacer): cómo se compone el manuscrito como libro: `design` (aldina,
+  meseta, bolsillo, ensayo, lamina), `trim`, `size`, `leading`, `open`, `dropCap`, `scene`, `running`, `notes`, preliminares, `imprint`,
+  `cover`, `pictures` (`{clave: top|page|spread}`) y `map` (`{id, spread}`); `wh_book_settings` da las claves de las ilustraciones y los mapas.
+- `wh_book_proofs` (lectura): compone el libro y devuelve las marcas de un corrector con página, capítulo y texto; `fix` en las que
+  tienen un solo arreglo. Admite `writingId`, `kinds` y `limit`.
+- `wh_book_compose` (con Deshacer): ajusta párrafos para quitar marcas de la página; `release: true` quita los ajustes. El texto no cambia.
+- `wh_book_correct` (con Deshacer): lleva al manuscrito las correcciones con `fix`, todas o las de `kinds` y `writingId`.
+- `wh_book_export`: `outputs` con `pdf`, `print`, `cover` y `epub`; devuelve las rutas de los archivos.
 - `wh_pacing` (lectura) admite `eraId`, `writingId` y `outlineId`. `scenes` (por escena: `id` = `<writingId>#<n>`,
   `quote` para encontrarla, `words`, `dialogue`/`narration`/`description` como partes de 1, `action` = verbos de acción
   por 100 palabras de prosa, `sentence` = palabras por frase, `pace` 0…1, `at` = posición 0…1 en el manuscrito),

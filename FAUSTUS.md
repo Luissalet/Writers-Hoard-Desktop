@@ -241,6 +241,42 @@ el capítulo de este beat».
   dónde aparece. Solo se escribe al pulsar «Actualizar el beat», con Deshacer.
 - **MCP.** `wh_plan_drift` (lectura) y `wh_plan_drift_apply` (escritura, con Deshacer).
 
+## El libro impreso
+
+«Maqueta», en la lista de escritos, enseña el manuscrito como libro: pliegos enfrentados, pruebas, interior, preliminares, cubierta y
+archivos. En el editor, la pestaña «Página» enseña la página donde está el cursor y se vuelve a componer al escribir.
+
+- Pulsar en la página lleva a ese párrafo del manuscrito; «Ver el libro» abre el pliego donde estás.
+- **Pruebas.** En la página: renglones abiertos o apretados, guiones seguidos, particiones feas, párrafos que acaban en una sílaba,
+  calles, viudas, huérfanas y páginas enfrentadas desiguales. En el texto: rayas, comillas, espacios, signos sin pareja y palabras
+  repetidas. «Corregir» arregla en el manuscrito las que solo tienen un arreglo posible y se deshace.
+- **Ajustar** aprieta o abre párrafos en milésimas para quitar marcas de la página. No cambia el texto; «Quitar ajustes» lo devuelve.
+- **Interiores:** Aldina, Meseta, Bolsillo, Ensayo y Lámina, con formato, cuerpo, interlínea, capitulares, notas e idioma a elegir. Cada
+  ilustración del texto puede quedarse en su sitio, abrir la página a sangre, ocuparla entera o cruzar dos; un mapa del proyecto puede ir delante.
+- **Archivos:** PDF para leer, PDF para imprenta, cubierta con lomo y EPUB 3. La familia recibe ese mismo PDF cuando pide el libro.
+- Los ajustes se guardan con el proyecto, uno por manuscrito, y se copian al duplicarlo.
+
+Herramientas: `wh_book_settings`, `wh_book_set`, `wh_book_proofs`, `wh_book_compose`, `wh_book_correct`, `wh_book_export`.
+Motor, medidas y límites: [docs/SETTING-BOOKS.md](docs/SETTING-BOOKS.md).
+
+## El libro impreso
+
+«Maqueta», junto a la cubierta en la portada del relato, enseña el manuscrito como libro: pliegos enfrentados, pruebas, interior, preliminares, cubierta y
+archivos. En el editor, la pestaña «Página» enseña la página donde está el cursor y se vuelve a componer al escribir.
+
+- Pulsar en la página lleva a ese párrafo del manuscrito; «Ver el libro» abre el pliego donde estás.
+- **Pruebas.** En la página: renglones abiertos o apretados, guiones seguidos, particiones feas, párrafos que acaban en una sílaba,
+  calles, viudas, huérfanas y páginas enfrentadas desiguales. En el texto: rayas, comillas, espacios, signos sin pareja y palabras
+  repetidas. «Corregir» arregla en el manuscrito las que solo tienen un arreglo posible y se deshace.
+- **Ajustar** aprieta o abre párrafos en milésimas para quitar marcas de la página. No cambia el texto; «Quitar ajustes» lo devuelve.
+- **Interiores:** Aldina, Meseta, Bolsillo, Ensayo y Lámina, con formato, cuerpo, interlínea, capitulares, notas e idioma a elegir. Cada
+  ilustración del texto puede quedarse en su sitio, abrir la página a sangre, ocuparla entera o cruzar dos; un mapa del proyecto puede ir delante.
+- **Archivos:** PDF para leer, PDF para imprenta, cubierta con lomo y EPUB 3. La familia recibe ese mismo PDF cuando pide el libro.
+- Los ajustes se guardan con el proyecto, uno por manuscrito, y se copian al duplicarlo.
+
+Herramientas: `wh_book_settings`, `wh_book_set`, `wh_book_proofs`, `wh_book_compose`, `wh_book_correct`, `wh_book_export`.
+Motor, medidas y límites: [docs/SETTING-BOOKS.md](docs/SETTING-BOOKS.md).
+
 ## Historia simulada del mundo
 
 Pestaña «Historia» en el panel del mapa del mundo, junto a «Comercio».

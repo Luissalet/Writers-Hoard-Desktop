@@ -27,6 +27,8 @@ import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingA
 import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
+import type { PressAnswer, PressRequest } from '../electron/press/protocol';
+
 export interface SaveResult {
   ok: boolean;
   canceled?: boolean;
@@ -400,6 +402,14 @@ export interface ElectronAPI {
     listCollection: (url: string) => Promise<ListCollectionResult>;
     cancelListCollection: () => Promise<void>;
   };
+  /** The manuscript set as a book (electron/press). */
+  press?: {
+    run: (request: PressRequest, channel?: string) => Promise<PressAnswer>;
+    /** Keep a finished file in Downloads, or where another app can read it. */
+    keep: (name: string, bytes: Uint8Array, place?: 'downloads') => Promise<{ ok: true; path: string } | { ok: false; error: string }>;
+    show: (file: string) => Promise<void>;
+  };
+
   exporter: {
     scriptToPdf: (html: string, suggestedName: string) => Promise<SaveResult>;
     writeBetaPackage: (html: string, suggestedName: string) => Promise<SaveResult>;

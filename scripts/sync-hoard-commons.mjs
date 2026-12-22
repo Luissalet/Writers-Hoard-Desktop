@@ -1,7 +1,7 @@
 // Byte-for-byte upstream copies. Never edit electron/vendor/hoard-commons by hand.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +35,14 @@ for (const [file, bytes] of entries) {
   } else {
     await writeFile(target, bytes);
   }
+}
+// The book engine: templates and fonts, the same files every app of the family sets its books with.
+const bookSource = path.join(source, 'hoard_link', 'book'), bookTarget = path.join(root, 'electron', 'vendor', 'hoard-book');
+const bookFiles = (await readdir(bookSource, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(entry => path.relative(bookSource, path.join(entry.parentPath, entry.name)));
+for (const file of bookFiles) {
+  const bytes = await readFile(path.join(bookSource, file)), target = path.join(bookTarget, file);
+  if ((await readFile(target).catch(() => Buffer.alloc(0))).equals(bytes)) continue;
+  if (check) { console.error(`Upstream drift: hoard-book/${file.split(path.sep).join('/')}`); drift = true; } else { await mkdir(path.dirname(target), { recursive: true }); await writeFile(target, bytes); }
 }
 if (drift) process.exitCode = 1;
 else console.log(`HoardLink ${version}: ${files.length} commons modules ${check ? 'verified' : 'synced'}`);

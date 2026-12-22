@@ -232,7 +232,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(copied.dataTables)copied.dataTables=copied.dataTables.map((table,index)=>({...table,rows:table.rows.map((item,rowIndex)=>({...item,cells:Object.fromEntries(project.dataTables![index].columns.map(column=>{const value=project.dataTables![index].rows[rowIndex].cells[column.id]??'';return[column.id.startsWith('property:')?column.id:remap(column.id,'column'),column.kind==='reference'&&value&&!value.startsWith('=')?remap(value,'codex'):value];}))}))}));
     return copied;
   }
-  const metadata=()=>({...sourceProject,...(sourceProject.readingCast?{readingCast:remapReadingCast(sourceProject.readingCast,continuityIds)}:{}),...metadataFor(sourceProject),...remapProjectDuplicateExtras(sourceProject,remap,entity)});
+  const metadata=()=>({...sourceProject,...(sourceProject.readingCast?{readingCast:remapReadingCast(sourceProject.readingCast,continuityIds)}:{}),...metadataFor(sourceProject),...(sourceProject.press?{press:Object.fromEntries(Object.entries(sourceProject.press).map(([id,settings])=>[id==='main'?id:remap(id,'manuscript'),settings]))}:{}),...remapProjectDuplicateExtras(sourceProject,remap,entity)});
   return {remap,entity,row,document,archive,metadata,rich};
 }
 

@@ -34,6 +34,7 @@ import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikida
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
 import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
 import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
+import type { PressAnswer, PressRequest } from './press/protocol';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 /** Result of a native "save file" flow. */
@@ -707,6 +708,12 @@ const api = {
       ipcRenderer.invoke('aibridge:renameKey', id, label),
     revokeKey: (id: string): Promise<AiBridgeKeyResult<{ key: AiBridgeKey }>> =>
       ipcRenderer.invoke('aibridge:revokeKey', id),
+  },
+  /** The manuscript set as a book (electron/press). */
+  press: {
+    run: (request: PressRequest, channel?: string): Promise<PressAnswer> => ipcRenderer.invoke('press:run', request, channel),
+    keep: (name: string, bytes: Uint8Array, place?: 'downloads'): Promise<{ ok: true; path: string } | { ok: false; error: string }> => ipcRenderer.invoke('press:keep', name, bytes, place),
+    show: (file: string): Promise<void> => ipcRenderer.invoke('press:show', file),
   },
   documents: {
     call: (request: { tool: string; args: Record<string, unknown> }) =>

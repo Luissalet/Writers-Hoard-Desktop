@@ -10,6 +10,7 @@ import { useEraNavigate } from '@/services/worldEras/navigation';
 import { lazy, Suspense, useState, useMemo, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  BookText,
   Plus,
   Ellipsis,
   Trash2,
@@ -104,6 +105,8 @@ import JudgePanel from './JudgePanel';
 import ContinuityPanel from './ContinuityPanel';
 import VoicePanel from './voice/VoicePanel';
 import ReadingBar from './reading/ReadingBar';
+import PressPanel from './press/PressPanel';
+import { pressReady } from '@/services/press/client';
 import type { DialogueAnchor } from '../voice/dialogue';
 import { mapManuscript, navigateEditorToDialogue, placeIn } from '../voice/navigation';
 import PacingPanel from './pacing/PacingPanel';
@@ -593,6 +596,8 @@ interface WritingsViewProps {
   onRefresh?: () => Promise<void>;
 }
 
+const PressView = lazy(() => import('./press/PressView'));
+
 export default function WritingsView({ projectId, writings:worldWritings, onAdd, onDelete, onRefresh }: WritingsViewProps) {
   const { t, locale } = useTranslation();
   const pane = useEnginePane();
@@ -667,6 +672,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const [showHistory, setShowHistory] = useState(false);
   const [historyInitialSnapshotId, setHistoryInitialSnapshotId] = useState<string | null>(null);
   const [showExport, setShowExport] = useState(false);
+  // The manuscript set as a book, over the list and the editor; `at` is the block it opens on.
+  const [pressAt, setPressAt] = useState<{ at?: string } | null>(null);
   const [showReadAloud, setShowReadAloud] = useState(false);
   // The reading with a cast, under the text of this chapter.
   const [readingCastFor, setReadingCastFor] = useState<string | null>(null);
@@ -1971,6 +1978,14 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     setBookMode(true);
   }, [flushSave, leaveEditor, projectId, scope.eraId, pane?.instanceId,canLeaveOwned]);
 
+  const handleOpenPress = useCallback(async (at?: string) => {
+    if (!canLeaveOwned()||!canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId)) return;
+    const saved = await flushSave();
+    if (!saved) { setPendingLeave(true); return; }
+    leaveEditor();
+    setPressAt({ at });
+  }, [flushSave, leaveEditor, projectId, scope.eraId, pane?.instanceId,canLeaveOwned]);
+
   // From the row on disk, not from the list: the book flushed the chapter a
   // moment ago, and the list is the refetch BEFORE that write — opening what
   // it holds would put the pre-flush text in the editor and, 1.2 s later,
@@ -2387,6 +2402,20 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     );
   }
 
+  // ---- The printed book ----
+  if (pressAt) {
+    return (
+      <Suspense fallback={null}>
+        <PressView
+          scope={{ projectId, eraId: scope.eraId, manuscriptId: manuscriptId ?? 'main' }}
+          startAt={pressAt.at}
+          onClose={() => setPressAt(null)}
+          onOpenPassage={(id, quote) => { setPressAt(null); handleJudgeNavigate(id, quote); }}
+        />
+      </Suspense>
+    );
+  }
+
   // ---- Reading View ----
   // A full return rather than an overlay on top of the list: the list behind it
   // would be a card per chapter — 400 of them on a finished manuscript — laid
@@ -2766,6 +2795,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       ['chapter', es ? 'Capítulo' : 'Chapter'],
       ['review', es ? 'Revisión' : 'Review'],
       ['notes', es ? 'Notas' : 'Notes'],
+      ...(pressReady() ? [['book', es ? 'Página' : 'Page'] as [InspectorTab, string]] : []),
       ...(docked ? [['lookup', es ? 'Consulta' : 'Look up'] as [InspectorTab, string]] : []),
     ];
     const inspectorTab = !docked && inspector.tab === 'lookup' ? 'chapter' : inspector.tab;
@@ -2991,6 +3021,19 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 onOpen={handleJudgeNavigate}
               />
             </div>
+            {pressReady() && <div id="wh-inspector-book" role="tabpanel" aria-labelledby="wh-inspector-tab-book" className="wh-inspector-body" hidden={inspectorTab !== 'book'}>
+              <PressPanel
+                key={`press-${openWriting.id}`}
+                active={inspectorShown && inspectorTab === 'book'}
+                scope={{ projectId, eraId: scope.eraId, manuscriptId: manuscriptId ?? 'main' }}
+                writing={openWriting}
+                content={editedContent}
+                title={editedTitle}
+                editor={liveEditor}
+                onOpenBook={(at) => void handleOpenPress(at)}
+                onOpenPassage={handleJudgeNavigate}
+              />
+            </div>}
             {docked && !focusMode && <div id="wh-inspector-lookup" role="tabpanel" aria-labelledby="wh-inspector-tab-lookup" className="wh-inspector-body" hidden={inspectorTab !== 'lookup'}>{referencePanel}</div>}
           </aside>
         </div>
@@ -3099,6 +3142,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           </dl>
           {homeSummary.lastChapterId && <button type="button" className="h-btn w-full" onClick={() => { const last = writings.find(row => row.id === homeSummary.lastChapterId); if (last) handleOpenRecent(last); }}>{es ? 'Abrir último capítulo editado' : 'Open last edited chapter'}</button>}
         </>}
+        {manuscriptOrder.length > 0 && <button type="button" className="h-btn w-full" onClick={() => setPressAt({})} title={t('press.openHint')}><BookText size={15} aria-hidden="true" />{t('press.open')}</button>}
         <button type="button" className="h-btn h-btn-0 w-full" onClick={() => openManuscript('library')}>{es ? 'Relatos' : 'Manuscripts'}</button>
         {/* What moved lately: the question the manuscript order cannot answer. */}
         <RecentlyChanged projectId={projectId} writings={writings} onOpen={handleOpenRecent} />

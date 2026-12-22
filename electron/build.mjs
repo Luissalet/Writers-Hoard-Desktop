@@ -22,7 +22,7 @@ const common = {
   format: 'cjs',
   sourcemap: true,
   logLevel: 'info',
-  external: ['electron', 'electron-updater', 'ffmpeg-static', '@huggingface/transformers'],
+  external: ['electron', 'electron-updater', 'ffmpeg-static', '@huggingface/transformers', '@myriaddreamin/typst-ts-node-compiler'],
   // The forge bundles renderer-side worldgen modules, which import shared code
   // through the same `@/` alias Vite and the test harness use.
   alias: { '@': path.join(ROOT, 'src') },
@@ -50,6 +50,7 @@ const sharedModules = link => ({
 });
 
 await Promise.all([
+  build({ ...common, entryPoints: ['electron/press/worker.ts'], outfile: 'dist-electron/press/worker.cjs' }),
   build({ ...common, entryPoints: ['electron/entityDetection/worker.ts'], outfile: 'dist-electron/entityDetection/worker.cjs' }),
   build({ ...common, entryPoints: ['electron/visualSearch/worker.ts'], outfile: 'dist-electron/visualSearch/worker.cjs' }),
   build({ ...common, ...sharedModules('electron/aibridge/hoardLink.ts'), entryPoints: ['electron/main.ts'], outfile: 'dist-electron/main.cjs' }),

@@ -109,6 +109,7 @@
 .wh-inspector{position:sticky;top:45px;height:calc(100dvh - var(--wh-above,166px));display:flex;flex-direction:column;border-left:1px solid var(--hoard-linea);background:var(--color-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
 .wh-inspector[hidden]{display:none}
 .wh-inspector .h-tabs{height:36px;align-items:stretch}
+.wh-inspector .h-tabs{padding:0 5px}.wh-inspector .h-tabs>button{padding:0 6px}.wh-inspector .h-tabs>button[aria-selected=true]::after{left:6px;right:6px}
 .wh-inspector-close{margin-left:auto;align-self:center;display:none!important}
 .wh-inspector-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:14px 12px 24px;display:flex;flex-direction:column;gap:14px}
 .wh-inspector-body[hidden]{display:none}

@@ -80,6 +80,7 @@ import { familyOpenInHub, familyRecall, type OpenDelivery } from './familyOpen';
 import type { FamilyOpenDelivery } from '../src/services/familyOpen/targets';
 import { familyCall, familyRefs } from './familyCall';
 import { readingAudio, startReading } from './readingAudio';
+import { registerPressIpc } from './press/ipc';
 import { installFamilyRoutes } from './aibridge/server';
 import { proposalRequest } from './aibridge/familyProposals';
 import { setProposalLanguage } from './aibridge/proposalWords';
@@ -1423,6 +1424,7 @@ async function syncAiBridgeNow(): Promise<void> {
 function registerIpc(): void {
   registerVoiceIpc(assertIpcSender);
   registerDocumentIpc(assertIpcSender);
+  registerPressIpc(assertIpcSender);
   registerProofingIpc(assertIpcSender);
   registerDocumentImageIpc(assertIpcSender);
   registerProjectDuplicateIpc(assertIpcSender);

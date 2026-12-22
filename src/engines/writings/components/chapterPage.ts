@@ -6,7 +6,7 @@ import type { Editor } from '@tiptap/react';
 import type { WritingStatus } from '@/types';
 import { createFocusLines, focusLinesKey } from '@/components/editor/focusLines';
 
-export type InspectorTab = 'chapter' | 'review' | 'notes' | 'lookup';
+export type InspectorTab = 'chapter' | 'review' | 'notes' | 'book' | 'lookup';
 export type PaperTone = 'light' | 'night';
 export interface FocusPrefs { dim: 'none' | 'paragraph' | 'sentence'; typewriter: boolean }
 
@@ -20,7 +20,7 @@ function useStored<T>(key: string, initial: T, valid: (value: unknown) => value 
   return [value, store];
 }
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
-const isInspector = (value: unknown): value is { open: boolean; tab: InspectorTab } => isObject(value) && typeof value.open === 'boolean' && ['chapter', 'review', 'notes', 'lookup'].includes(String(value.tab));
+const isInspector = (value: unknown): value is { open: boolean; tab: InspectorTab } => isObject(value) && typeof value.open === 'boolean' && ['chapter', 'review', 'notes', 'book', 'lookup'].includes(String(value.tab));
 const isPaper = (value: unknown): value is PaperTone => value === 'light' || value === 'night';
 const isFocus = (value: unknown): value is FocusPrefs => isObject(value) && typeof value.typewriter === 'boolean' && ['none', 'paragraph', 'sentence'].includes(String(value.dim));
 

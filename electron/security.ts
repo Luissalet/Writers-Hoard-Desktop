@@ -91,6 +91,10 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   // What the other apps have made of a card, through the hub: a few fixed routes (electron/familyWorld.ts).
   'family:world': ['main'],
   'family:worldPicture': ['main'],
+  // The manuscript set as a book (electron/press).
+  'press:run': ['main'],
+  'press:keep': ['main'],
+  'press:show': ['main'],
   'fiction:status': ['main'],
   'fiction:setModule': ['main'],
   'fiction:request': ['main'],

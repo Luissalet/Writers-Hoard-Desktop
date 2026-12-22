@@ -184,6 +184,15 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
       return { undone: true, kind, entityId: id, what: 'rehearsal' };
     } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
   }
+  if (typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && ('__press' in entry.before || '__pressCorrections' in entry.before)) {
+    const { undoCorrections, undoPress } = await import('@/services/press/ops');
+    const before = entry.before as { __press?: import('@/services/press/ops').PressReceipt; __pressCorrections?: import('@/services/press/ops').CorrectionReceipt[] };
+    try {
+      if (before.__press) await undoPress(entry.projectId, before.__press); else await undoCorrections(entry.projectId, before.__pressCorrections ?? []);
+    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
+    return { undone: true, kind, entityId, what: summary };
+  }
+
   if (entry.tool === 'wh_voice_describe' && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && '__voiceDescription' in entry.before) {
     const { revertVoiceDescription } = await import('@/services/voice/ops');
     const receipt = (entry.before as { __voiceDescription: import('@/services/voice/ops').VoiceReceipt }).__voiceDescription;

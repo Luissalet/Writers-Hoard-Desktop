@@ -2,7 +2,7 @@
    at the other, one line each. */
 .wh-home{display:grid;grid-template-columns:minmax(0,1fr);min-height:100%}
 .wh-pane-scroll:has(.wh-home){padding:0}
-.wh-home-book{display:grid;align-content:start;gap:14px;padding:16px;border-bottom:1px solid var(--hoard-linea)}
+.wh-home-book{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;padding:16px;border-bottom:1px solid var(--hoard-linea)}
 .wh-home-book .wh-reader-cover{zoom:.62;margin:0 auto;width:100%}
 .wh-home-title{font:600 19px/25px var(--hoard-serif);overflow-wrap:anywhere}
 .wh-home-blurb{font:400 14px/22px var(--hoard-serif);color:var(--color-text-muted);white-space:pre-wrap;overflow-wrap:anywhere}
