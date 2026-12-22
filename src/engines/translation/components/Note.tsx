@@ -35,7 +35,7 @@ export default function Note({ item, open, touched, onOpen, onKeep, onDiscard, o
         <span className="wh-tr-acts"><button type="button" className="h-btn h-btn-s" onClick={act(() => onRun('refresh'))}>{say('tr.old.redo')}</button><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={act(onFine)}>{say('tr.old.fine')}</button></span></div>}
       {state === 'gone' && <div className="wh-tr-part"><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say('tr.text.gone')}</b></button><span className="wh-tr-acts"><button type="button" className="h-btn h-btn-s" onClick={act(onRemove)}>{say('tr.text.goneRemove')}</button></span></div>}
       {doubts.map((doubt, d) => (
-        <div className="wh-tr-part" key={doubt.id}><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say(`tr.doubt.${doubt.kind}`)}</b>{doubt.about && <q>{plainOf(doubt.about)}</q>}{doubt.why && <span>{doubt.why}</span>}</button>
+        <div className="wh-tr-part" key={doubt.id}><button type="button" className="wh-tr-what" onClick={onOpen}><b>{say(`tr.doubt.${doubt.kind}`)}</b>{doubt.about && <q>{plainOf(doubt.about)}</q>}{doubt.why && <span data-look="content">{doubt.why}</span>}</button>
           {open && <div className="wh-tr-options">
             {doubt.options.map((option, i) => <button type="button" key={option.text} title={plainOf(option.text)} onClick={() => onOption(doubt, i)}><span><Versus from={plainOf(segment!.target)} to={plainOf(option.text)} /></span><small>{d === 0 && i < 3 && <kbd className="h-tecl">{i + 1}</kbd>}{option.note}</small></button>)}
             <button type="button" onClick={() => onOption(doubt, null)}>{say('tr.doubt.keep')}</button>

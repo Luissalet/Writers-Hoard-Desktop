@@ -22,6 +22,7 @@
 .wh-tr-chapters{min-height:0;overflow:auto;scrollbar-width:thin;padding:8px 6px;border-right:1px solid var(--hoard-linea)}
 .wh-tr-chapters .h-fila{height:27px}
 .wh-tr-chapters .h-fila>small{min-width:34px;text-align:right}
+.wh-tr-chapters .h-ins{padding:0 3px;background:none;font-variant-numeric:tabular-nums}
 .wh-tr-main{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hoard-tecla-alta) transparent;container:wh-tr-main/inline-size}
 
 /* ---- The sheet ---- */

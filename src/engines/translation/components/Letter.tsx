@@ -44,7 +44,7 @@ export default function Letter({ book, onGo }: { book: Book; onGo: (writingId: s
       <h3>{say('tr.letter.voices')}</h3>
       {charter.voices.length === 0 && <p className="h-sub">{say('tr.letter.voices.none')}</p>}
       {charter.voices.map((voice) => (
-        <div className="wh-tr-line" key={voice.characterId}><span><b>{names[voice.characterId] ?? voice.characterId}</b><small>{voice.source}</small></span>
+        <div className="wh-tr-line" key={voice.characterId}><span><b>{names[voice.characterId] ?? voice.characterId}</b><small data-look="content">{voice.source}</small></span>
           <Field value={voice.target} label={names[voice.characterId] ?? ''} lines={2} onSave={(text) => letter((now) => ({ voices: now.voices.map((v) => v.characterId === voice.characterId ? { ...v, target: text, by: 'author' } : v) }))} /></div>
       ))}
 
