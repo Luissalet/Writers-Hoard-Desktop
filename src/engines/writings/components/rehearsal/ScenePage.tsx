@@ -8,7 +8,8 @@ import { proseGroup } from '@/engines/writings/rehearsal/narrate';
 import { childrenOf, tipFrom } from '@/engines/writings/rehearsal/tree';
 import type { Beat } from '@/engines/writings/rehearsal/types';
 import { deed, happening, lineAsWritten } from '@/engines/writings/rehearsal/wall';
-import { moveTo, leaveOut } from '@/services/rehearsal/store';
+import { toast } from '@/components/common/toast';
+import { bringTurns, editRehearsal, leaveOut, moveTo } from '@/services/rehearsal/store';
 import { listed, whyBack, type RehearsalCopy } from './copy';
 import type { OpenRehearsal, SceneVoices } from './useRehearsal';
 
@@ -22,12 +23,15 @@ interface Props {
   /** Runs something that talks to the model, and shows what went wrong if it does. */
   act: (work: () => Promise<unknown>) => void;
   onTell: () => void;
+  /** Turns in hand, from any take, to be put after another. */
+  picked: readonly string[];
+  onPick: (ids: readonly string[]) => void;
 }
 
 const paragraphs = (text: string): string[] => text.split(/\n+/).filter((row) => row.trim());
 const dash = (line: string): string => /^[—–-]/.test(line.trim()) ? line : `—${line}`;
 
-export default function ScenePage({ open, voices, copy, locale, chosen, onChoose, act, onTell }: Props) {
+export default function ScenePage({ open, voices, copy, locale, chosen, onChoose, act, onTell, picked, onPick }: Props) {
   const { rehearsal, path, live, names, take } = open, page = useRef<HTMLDivElement>(null), end = useRef<HTMLDivElement>(null), follow = useRef(true);
   const cut = path.find((beat) => beat.kind === 'cut'), last = cut?.keep ? path.findIndex(({ id }) => id === cut.keep) : -1;
   const out = new Set(take.out ?? []);
@@ -48,8 +52,8 @@ export default function ScenePage({ open, voices, copy, locale, chosen, onChoose
         {rehearsal.setup.opening && <div className="wh-reh-opening" data-look="content">{paragraphs(rehearsal.setup.opening).map((row, index) => <p key={index}>{row}</p>)}</div>}
         <ol className="wh-reh-beats">
           {path.map((beat, index) => (
-            <Row key={beat.id} beat={beat} previous={path[index - 1]} after={last >= 0 && index > last && beat.kind !== 'cut'} out={out.has(beat.id)} saying={voices.saying === beat.id} chosen={chosen === beat.id} {...{ open, copy, locale, onChoose }}>
-              {chosen === beat.id && beat.kind === 'turn' && <Margin {...{ beat, open, voices, copy, locale, act }} out={out.has(beat.id)} onClose={() => onChoose(null)} />}
+            <Row key={beat.id} beat={beat} previous={path[index - 1]} after={last >= 0 && index > last && beat.kind !== 'cut'} out={out.has(beat.id)} saying={voices.saying === beat.id} chosen={chosen === beat.id} {...{ open, copy, locale, onChoose, picked }}>
+              {chosen === beat.id && beat.kind === 'turn' && <Margin {...{ beat, open, voices, copy, locale, act, onChoose, picked, onPick }} out={out.has(beat.id)} onClose={() => onChoose(null)} />}
               {beat.kind === 'cut' && beat.id === path.at(-1)?.id && live.phase === 'idle' && (
                 <div className="wh-reh-cut-do">
                   <button type="button" className="h-btn h-btn-s" onClick={onTell}>{copy.tell}</button>
@@ -74,7 +78,7 @@ function Coming({ live, names, copy, locale }: Pick<OpenRehearsal, 'live' | 'nam
   return <p className="wh-reh-coming" role="status"><span className="h-carga">{text}</span>{live.waiting > 0 && <small>{copy.waiting(live.waiting)}</small>}</p>;
 }
 
-function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose, children }: { beat: Beat; previous?: Beat; after: boolean; out: boolean; saying: boolean; chosen: boolean; children?: ReactNode } & Pick<Props, 'open' | 'copy' | 'locale' | 'onChoose'>) {
+function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose, picked, children }: { beat: Beat; previous?: Beat; after: boolean; out: boolean; saying: boolean; chosen: boolean; children?: ReactNode } & Pick<Props, 'open' | 'copy' | 'locale' | 'onChoose' | 'picked'>) {
   const { names, beats, rehearsal } = open, name = names[beat.role ?? ''] ?? '';
   if (beat.kind === 'cut') return <li className="wh-reh-cut"><span>{copy.cut}</span>{beat.why && <p>{beat.why}</p>}{children}</li>;
   if (beat.kind === 'note' || beat.kind === 'goal') return (
@@ -101,7 +105,7 @@ function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose,
         {beat.says && <span className="wh-reh-says">{dash(lineAsWritten(beat))}{beat.to?.length ? <small>{copy.whisper(listed(beat.to.map((id) => names[id]), copy.and))}</small> : null}</span>}
         {!beat.says && !beat.does && <span className="wh-reh-does">{copy.silent}</span>}
         {Object.entries(beat.others ?? {}).map(([id, row]) => row.does ? <span key={id} className="wh-reh-does">{deed(names[id], row.does)}</span> : null)}
-        {(beat.lie || beat.mended) && <small className="wh-reh-mark">{[beat.lie && copy.lieMark, beat.mended && (beat.was ? copy.mended : copy.yours)].filter(Boolean).join(' · ')}</small>}
+        {(beat.lie || beat.mended || picked.includes(beat.id)) && <small className="wh-reh-mark">{[picked.includes(beat.id) && copy.picked, beat.lie && copy.lieMark, beat.mended && (beat.was ? copy.mended : copy.yours)].filter(Boolean).join(' · ')}</small>}
       </button>
       {children}
     </li>
@@ -109,12 +113,20 @@ function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose,
 }
 
 /** Everything about one turn: what was going on inside, why it came out like that, and what the author can do with it. */
-function Margin({ beat, open, voices, copy, locale, act, out, onClose }: { beat: Beat; out: boolean; onClose: () => void } & Pick<Props, 'open' | 'voices' | 'copy' | 'locale' | 'act'>) {
+function Margin({ beat, open, voices, copy, locale, act, out, onClose, onChoose, picked, onPick }: { beat: Beat; out: boolean; onClose: () => void } & Pick<Props, 'open' | 'voices' | 'copy' | 'locale' | 'act' | 'onChoose' | 'picked' | 'onPick'>) {
   const { session, rehearsal, names, live, take, path } = open;
   const [asking, setAsking] = useState<'how' | 'lie' | 'edit' | null>(null), [text, setText] = useState(''), [says, setSays] = useState(beat.says ?? ''), [does, setDoes] = useState(beat.does ?? '');
   const busy = live.phase === 'ways' && live.moment === beat.id, playing = live.phase === 'playing', card = cardOf(beat.card), tip = path.at(-1)?.id === beat.id;
   const inner = (label: string, value?: string | number) => value !== undefined && value !== '' ? <p key={label}><i>{label}</i> {value}</p> : null;
   const done = () => { setAsking(null); setText(''); };
+  const inHand = picked.includes(beat.id), others = picked.filter((id) => id !== beat.id);
+  const put = async () => {
+    const before = { takes: rehearsal.takes, active: rehearsal.active }, made = await bringTurns(rehearsal.id, beat.id, others);
+    onPick([]);
+    if (!made.length) return;
+    onChoose(made[0].id);
+    toast.withAction('info', copy.put(made.length), { label: copy.undo, onAction: async () => { await editRehearsal(rehearsal.id, () => before); } });
+  };
   return (
     <aside className="wh-reh-margin" data-testid="rehearsal-turn" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); if (asking) done(); else onClose(); } }}>
       <div className="wh-reh-inner">
@@ -155,6 +167,8 @@ function Margin({ beat, open, voices, copy, locale, act, out, onClose }: { beat:
           {beat.says && (beat.lie ? <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => void session.lie(beat.id, undefined)}>{copy.honest}</button> : <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => { setText(''); setAsking('lie'); }}>{copy.lies}</button>)}
           <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => void session.cut(beat.id)}>{copy.cutHere}</button>
           {!tip && <button type="button" className="h-btn h-btn-0 h-btn-s" disabled={playing} onClick={() => void moveTo(rehearsal.id, beat.id, open.beats)}>{copy.backHere}</button>}
+          <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => onPick(inHand ? others : [...picked, beat.id])}>{inHand ? copy.putDown : copy.pickUp}</button>
+          {others.length > 0 && <button type="button" className="h-btn h-btn-s" disabled={playing} onClick={() => act(put)}>{copy.putHere(others.length)}</button>}
           <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => void leaveOut(rehearsal.id, take.id, beat.id, !out)}>{out ? copy.putBack : copy.leaveOut}</button>
           {beat.says && <button type="button" className="h-btn h-btn-0 h-btn-s" aria-pressed={voices.saying === beat.id} onClick={() => voices.hear(beat)}>{copy.listen}</button>}
         </div>

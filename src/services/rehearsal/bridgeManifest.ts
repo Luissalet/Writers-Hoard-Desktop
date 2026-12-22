@@ -77,9 +77,10 @@ With note ("drier", "she would not explain it") the same character does it once 
   {
     name: 'wh_rehearsal_mend',
     description: `Change one turn by hand. Undoable. says and does replace the line and the gesture; the change teaches that character how they talk from then on.
-lie marks the line as a lie (true, or what the truth is): only whoever said it knows. out leaves the turn out of the chapter.`,
+lie marks the line as a lie (true, or what the truth is): only whoever said it knows. out leaves the turn out of the chapter.
+bring puts turns of any take right after this one, in the active take; the take they come from keeps them.`,
     writes: true,
-    schema: { type: 'object', properties: { projectId: PROJECT_ID, id: ID, turn: TURN, says: s('The line, word for word.'), does: s('What can be seen.'), lie: s('The truth, "true" when it is not known, "" when it was not a lie.'), out: b('Leave it out of the chapter, or put it back.') }, required: ['id', 'turn'], additionalProperties: false },
+    schema: { type: 'object', properties: { projectId: PROJECT_ID, id: ID, turn: TURN, says: s('The line, word for word.'), does: s('What can be seen.'), lie: s('The truth, "true" when it is not known, "" when it was not a lie.'), out: b('Leave it out of the chapter, or put it back.'), bring: arr('Turn ids to put after this one, in order.') }, required: ['id', 'turn'], additionalProperties: false },
   },
   {
     name: 'wh_rehearsal_tell',

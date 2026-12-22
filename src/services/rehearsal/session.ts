@@ -3,7 +3,7 @@
 import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, review, type Craft, type Direction, type OpeningNotes, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
 import { narrate, retell, type Pages } from '@/engines/writings/rehearsal/narrate';
 import { hash, randomFrom } from '@/engines/writings/rehearsal/text';
-import { childrenOf, keptBeats, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
+import { childrenOf, keptBeats, markOf, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
 import { MANNERS, type Beat, type BeatKind, type Draft, type Manner, type Rehearsal, type Setup } from '@/engines/writings/rehearsal/types';
 import { RehearsalModelError, rehearsalModel, type ModelTrouble } from './model';
 import { addBeats, beatId, beatsOf, editRehearsal, getRehearsal, keepWays, mendBeat, moveTo, readTake } from './store';
@@ -232,7 +232,8 @@ export class RehearsalSession {
     await this.run('telling', async (craft) => {
       const { rehearsal, take, path } = await readTake(this.id, options.takeId), setup = setupOf(rehearsal), kept = keptBeats(path, take);
       draft = await narrate(take.id, { setup, kept, path, banned: rehearsal.banned }, pages, craft(`tell:${take.id}`), options.manners ?? MANNERS);
-      const made = draft;
+      const made: Draft | null = draft && { ...(draft as Draft), of: markOf(kept) };
+      draft = made;
       await editRehearsal(this.id, () => ({ draft: made }));
     });
     return draft;

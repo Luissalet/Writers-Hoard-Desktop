@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react';
 import { faultName } from '@/engines/writings/rehearsal/narrate';
 import { wordsIn } from '@/engines/writings/rehearsal/text';
+import { keptBeats, markOf } from '@/engines/writings/rehearsal/tree';
 import type { Draft, DraftParagraph } from '@/engines/writings/rehearsal/types';
 import { editRehearsal } from '@/services/rehearsal/store';
 import type { RehearsalCopy } from './copy';
@@ -19,6 +20,7 @@ export default function PagesView({ open, copy, locale, onTell, onRetell, onSend
     <div className="wh-reh-page"><article className="wh-reh-paper wh-reh-telling">{telling ? <p role="status"><span className="h-carga">{copy.telling}</span></p> : <button type="button" className="h-btn h-btn-1" onClick={onTell}>{copy.tell}</button>}
       <p>{telling ? <button type="button" className="h-btn h-btn-s" onClick={() => void session.stop()}>{copy.pause}</button> : <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={onBack}>{copy.backToScene}</button>}</p></article></div>
   );
+  const old = draft.of !== undefined && draft.of !== markOf(keptBeats(open.path, open.take));
   const pick = (version: NonNullable<Draft['versions']>[number]) => { setOut(new Set()); setChosen(null); void editRehearsal(rehearsal.id, (row) => row.draft ? { draft: { ...row.draft, manner: version.manner, paragraphs: version.paragraphs, distance: version.distance, versions: row.draft.versions?.map((other) => other.manner === row.draft!.manner ? { ...other, paragraphs: row.draft!.paragraphs } : other) } } : {}); };
   const write = (index: number, text: string) => void editRehearsal(rehearsal.id, (row) => row.draft ? { draft: { ...row.draft, paragraphs: row.draft.paragraphs.map((paragraph, at) => at === index ? { ...paragraph, text, faults: undefined } : paragraph) } } : {});
   const toggle = (index: number) => setOut((now) => { const next = new Set(now); if (next.has(index)) next.delete(index); else next.add(index); return next; });
@@ -30,6 +32,7 @@ export default function PagesView({ open, copy, locale, onTell, onRetell, onSend
         </div>
         <small>{copy.words(kept.reduce((sum, { text }) => sum + wordsIn(text).length, 0))}{draft.distance !== undefined && `, ${copy.near(Math.round((1 - draft.distance) * 100))}`}</small>
         <span className="h-crece" />
+        {old && <small role="status">{copy.oldPages}</small>}
         <button type="button" className="h-btn h-btn-0" disabled={live.phase !== 'idle'} onClick={onTell}>{copy.tellAgain}</button>
         <button type="button" className="h-btn h-btn-1" disabled={!kept.length || sending || live.phase !== 'idle'} onClick={() => onSend(kept.map(({ text }) => text))}>{copy.toChapter}</button>
       </div>

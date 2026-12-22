@@ -1,4 +1,5 @@
 // The way through the tree of beats, and what is true at the end of it.
+import { hash } from './text';
 import type { Beat, Rehearsal, Setup, Take } from './types';
 
 /** From the first beat to `head`, in order. */
@@ -100,6 +101,26 @@ export function presenceAlong(setup: Setup, path: readonly Beat[]): Array<Set<st
   });
 }
 
+/**
+ * Turns of any take put right after one of this way. What came next is copied
+ * behind them, so whichever take they were in keeps its own. `same` says which
+ * beat each copy stands for.
+ */
+export function spliced(path: readonly Beat[], after: string, picked: readonly Beat[], fresh: () => string, now: number): { beats: Beat[]; same: Map<string, string> } {
+  const at = path.findIndex(({ id }) => id === after), same = new Map<string, string>(), out: Beat[] = [];
+  const add = (beat: Beat) => { const id = fresh(); out.push({ ...beat, id, parent: out.at(-1)?.id ?? after, at: now + out.length }); return id; };
+  if (at < 0) return { beats: out, same };
+  // Where everybody was, the tension and what a reader said of it belong to the place they come from.
+  for (const beat of picked) {
+    const turn = { ...beat };
+    for (const key of ['room', 'push', 'tension', 'remark', 'spare'] as const) delete turn[key];
+    add(turn);
+  }
+  const last = out.at(-1)?.id;
+  for (const beat of path.slice(at + 1)) same.set(beat.id, add(beat.kind === 'cut' && beat.keep ? { ...beat, keep: beat.keep === after && last ? last : same.get(beat.keep) ?? beat.keep } : beat));
+  return { beats: out, same };
+}
+
 export const isTurn = (beat: Beat): boolean => beat.kind === 'turn';
 export const turnsOf = (path: readonly Beat[]): Beat[] => path.filter(isTurn);
 
@@ -110,3 +131,6 @@ export function keptBeats(path: readonly Beat[], take?: Pick<Take, 'out'>): Beat
   const out = new Set(take?.out ?? []);
   return path.slice(0, until || path.length).filter((beat) => beat.kind !== 'cut' && beat.kind !== 'note' && beat.kind !== 'goal' && !out.has(beat.id));
 }
+
+/** What a set of turns says and does, to know later whether it is still the same. */
+export const markOf = (kept: readonly Beat[]): string => String(hash(kept.map(({ role, says, does, unsaid, text, others }) => [role, says, does, unsaid, text, ...Object.values(others ?? {}).map((row) => row.does)].join('|')).join('\n')));

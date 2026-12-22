@@ -191,6 +191,8 @@ export interface Draft {
   distance?: number;
   /** Other versions made in the same go, the closest to the author first. */
   versions?: Array<{ manner: Manner; paragraphs: DraftParagraph[]; distance?: number }>;
+  /** The turns it was told from, in short: when they change, the pages say so. */
+  of?: string;
   at: number;
 }
 export const MANNERS = ['spoken', 'told', 'close'] as const;

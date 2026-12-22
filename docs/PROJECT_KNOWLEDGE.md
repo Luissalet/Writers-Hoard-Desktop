@@ -811,8 +811,8 @@ composed limits are in final verification.
 ## Scene rehearsal
 
 - `engines/writings/rehearsal/` is pure (no database, no window; the same code runs in the app, in tests and from a script):
-  `tree.ts` (a rehearsal is a tree of beats, a take is the way to its head, and `stageAt` reads who is there, what each one
-  wants and what they have been told off that way), `wall.ts` (what each character has taken in, `leaksIn` on the exact text of
+  `tree.ts` (a rehearsal is a tree of beats, a take is the way to its head, `stageAt` reads who is there, what each one
+  wants and what they have been told off that way, and `spliced` puts turns of any take after one of another), `wall.ts` (what each character has taken in, `leaksIn` on the exact text of
   every call and `slipsIn` for a line that knows too much), `prompts.ts`, `parse.ts`, `cards.ts` (one nudge per turn, dealt from
   the state of the scene and a seed), `vices.ts` and `reader.ts` (patterns and context faults; a line goes back twice at most, then
   it is trimmed), `engine.ts` (`playTurn`, `play`, `direct`, `otherWays`), `narrate.ts` and `style.ts` (pages in the author's

@@ -171,6 +171,7 @@ En el capítulo, «Más» › «Ensayar la escena» abre un ensayo desde el curs
 - Al pulsar un turno: qué ha notado y qué se guarda, «No lo diría así», «Otras maneras», «Otra vez», «Editar», «Está mintiendo», «Volver aquí» y «Dejar fuera».
 - Abajo: pasa algo (y quién lo nota), un turno que escribe el autor (lo que va entre paréntesis se hace, lo demás se dice), al oído de un personaje, quiere otra cosa, entra, sale.
 - «Tomas»: cada rama, dónde se separa y cuánto se distingue de las demás, y las medidas de la que se ve. «Para mirar» señala los turnos que no se sostienen con la escena entera a la vista; con el modelo de la casa sale solo al cortar, y se repite con «Repasar la escena».
+- «Coger» en un turno y «Poner aquí detrás» en otro montan una toma con lo mejor de varias. La toma de la que vienen se queda como estaba.
 - «Contarla» la pasa a páginas de tres maneras; se rehace, se corrige o se deja fuera cada párrafo. «Llevar al capítulo» la deja allí como propuesta.
 - El altavoz dice cada réplica con la voz de su personaje, si Boltagon está abierto.
 

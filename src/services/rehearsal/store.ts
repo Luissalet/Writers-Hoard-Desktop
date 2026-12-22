@@ -2,7 +2,7 @@
 // is only ever added or mended, so going back never loses a way already played.
 import { db } from '@/db';
 import { notifyDataChanged } from '@/engines/_shared/dataChanged';
-import { forkOf, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
+import { forkOf, pathTo, spliced, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
 import type { Beat, Rehearsal, Setup, Spot, Take } from '@/engines/writings/rehearsal/types';
 import { generateId } from '@/utils/idGenerator';
 
@@ -122,6 +122,16 @@ export async function openTake(id: string, head: string | null): Promise<Rehears
 }
 export const chooseTake = (id: string, takeId: string): Promise<Rehearsal> => editRehearsal(id, (row) => row.takes.some((take) => take.id === takeId) ? { active: takeId } : {});
 export const renameTake = (id: string, takeId: string, name: string): Promise<Rehearsal> => editRehearsal(id, (row) => ({ takes: row.takes.map((take) => take.id === takeId ? { ...take, name: name.trim() || take.name } : take) }));
+/** Put turns of any take after one of the active take, in the order given. Every other take stays as it was. */
+export async function bringTurns(id: string, after: string, turns: readonly string[]): Promise<Beat[]> {
+  const beats = await beatsOf(id), picked = turns.flatMap((turn) => beats.find((beat) => beat.id === turn && beat.kind === 'turn') ?? []);
+  const { path } = await readTake(id), made = spliced(path, after, picked, beatId, Date.now());
+  if (!picked.length || !made.beats.length) return [];
+  await keepWays(id, made.beats);
+  await editRehearsal(id, (row) => ({ takes: row.takes.map((take) => take.id === row.active ? { ...take, head: made.beats.at(-1)!.id, ...(take.out ? { out: [...take.out, ...take.out.flatMap((beat) => made.same.get(beat) ?? [])] } : {}) } : take) }));
+  return made.beats.slice(0, picked.length);
+}
+
 /** Take a take off the list. Its beats stay where they are, so putting it back is putting back the row. */
 export const dropTake = (id: string, takeId: string): Promise<Rehearsal> => editRehearsal(id, (row) => {
   if (row.takes.length < 2) return {};

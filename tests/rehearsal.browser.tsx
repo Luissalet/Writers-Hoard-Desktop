@@ -176,6 +176,25 @@ export async function testRehearsal(): Promise<string[]> {
   equal((await beatsOf(scene.rehearsal.id)).find(({ id }) => id === last.id)?.says, last.says, 'a mended line goes back to what it was');
   out.push('mending: a corrected line is a lesson for its character alone, and can be undone');
 
+  // The best of several takes: a turn of the first one, put after one of this one.
+  scene = await current();
+  const wanted = turns[8], spot = turnsOf(scene.path)[4], length = scene.path.length, first = async () => pathTo(await beatsOf(scene.rehearsal.id), scene.rehearsal.takes[0].head).map(({ id }) => id).join();
+  const whole = await first(), row = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.wh-reh-takes .h-fila')].find((el) => el.textContent?.startsWith(name))!;
+  await act(async () => { row('Toma 1').click(); await pause(); });
+  await until(() => $(`[data-beat="${wanted.id}"]`), 'the first take');
+  await act(async () => { $(`[data-beat="${wanted.id}"] .wh-reh-text`)!.click(); await pause(); });
+  await press('Coger');
+  assert($(`[data-beat="${wanted.id}"] .wh-reh-mark`)?.innerText.includes('Cogida') && !button('Poner aquí detrás'), 'in hand, and not after itself');
+  await act(async () => { row('Toma 2').click(); await pause(); });
+  await until(() => $(`[data-beat="${spot.id}"]`), 'back at the second');
+  await act(async () => { $(`[data-beat="${spot.id}"] .wh-reh-text`)!.click(); await pause(); });
+  await press('Poner aquí detrás');
+  await until(async () => (await current()).path.length === length + 1, 'one turn more');
+  const mixed = await current(), places = mixed.path.map(({ says, does }) => `${says}${does}`), at = scene.path.findIndex(({ id }) => id === spot.id);
+  equal(places, [...scene.path.slice(0, at + 1), wanted, ...scene.path.slice(at + 1)].map(({ says, does }) => `${says}${does}`), 'right there, with the rest behind it');
+  equal(await first(), whole, 'and the first take keeps it');
+  out.push('montage: a turn of one take goes into another, which goes on behind it');
+
   // Pages, and to the chapter.
   await press('Contarla');
   await until(() => document.querySelectorAll('.wh-reh-para').length >= 3, 'the pages', 20000);
@@ -194,6 +213,11 @@ export async function testRehearsal(): Promise<string[]> {
   assert(asked.at(-1)?.op !== 'withdraw' && asked.some(({ op, id }) => op === 'ready' && id === 'p1') && proposal.uri === 'hoard://writer/writing/wr-2' && proposal.changes.length === 1 && proposal.changes[0].path === 'text', 'one proposal on the chapter');
   assert(proposal.changes[0].anchor.start === chapter.length && proposal.changes[0].after.startsWith('\n\n') && proposal.changes[0].after.trim().split('\n\n').length === paragraphs - 1, 'after the last paragraph, without the one left out');
   equal((await db.writings.get('wr-2'))!.content, sceneChapters()[1].content, 'the chapter is as it was');
+  assert(!$('.wh-reh-versions')?.innerText.includes('ha cambiado'), 'the pages are those of the take');
+  const kept = turnsOf((await current()).path)[1];
+  await act(async () => { await session.mend(kept.id, { says: 'Otra cosa.' }); await pause(); });
+  await until(() => $('.wh-reh-versions')?.innerText.includes('La toma ha cambiado desde que se contó'), 'and say so when it changes');
+  await act(async () => { await session.unmend(kept.id); await pause(); });
   out.push('chapter: the pages arrive as one proposal in their place, and the text is not touched');
 
   const bundle = await removeRehearsal(scene.rehearsal.id);
@@ -252,6 +276,10 @@ export async function testRehearsalBridge(): Promise<string[]> {
   let scene = await run('wh_rehearsal_get', { id, inner: true }) as Reply & { takes: unknown[]; turns: Array<{ id: string; kept?: string }>; figures: { leaks: unknown[] } };
   equal([scene.takes.length, scene.figures.leaks.length], [1, 0], 'one take again, and nobody knows too much');
   assert(scene.turns.some(({ kept }) => kept), 'thoughts are there for whoever asks');
+  const long = (await run('wh_rehearsal_get', { id }) as Reply & { turns: unknown[] }).turns.length, mixed = await run('wh_rehearsal_mend', { id, turn: first.turns[0].id, bring: [ways.ways[1].id] });
+  equal((await run('wh_rehearsal_get', { id }) as Reply & { turns: Array<{ says?: string }> }).turns.map(({ says }) => says).indexOf(ways.ways[1].says), 1, 'a way that was not chosen goes in after the first turn');
+  equal((await undo('wh_rehearsal_mend', mixed)).undone, true, 'and out');
+  equal((await run('wh_rehearsal_get', { id }) as Reply & { turns: unknown[] }).turns.length, long, 'as it was');
   await run('wh_rehearsal_play', { id });
   const over = await run('wh_rehearsal_play', { id, reread: true }) as Reply & { doNotStand: Array<{ doesNotStand: string }> };
   equal([over.played, over.doNotStand[0].doesNotStand], [0, 'contesta demasiado bien'], 'the whole scene read');
@@ -312,6 +340,7 @@ export async function shotsRehearsal(): Promise<string[]> {
   await until(() => $('.wh-reh-cut'), 'the cut', 20000);
   const turns = turnsOf((await current()).path), pick = turns[2] as Beat;
   await act(async () => { await sessionFor(id).ways(pick.id); $(`[data-beat="${pick.id}"] .wh-reh-text`)!.click(); $(`[data-beat="${pick.id}"]`)!.scrollIntoView({ block: 'center' }); await pause(); });
+  await act(async () => { button('Coger')!.click(); await pause(); const rows = document.querySelectorAll<HTMLElement>('.wh-reh-beat .wh-reh-text'); rows[5].click(); await pause(); rows[5].scrollIntoView({ block: 'center' }); });
   await snap('3-un-turno');
   await act(async () => { $('.wh-reh-scroll')!.scrollTop = 99999; await pause(); });
   await act(async () => { await sessionFor(id).reread(); });

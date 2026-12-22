@@ -3,11 +3,13 @@
 import { type Ask } from '@/engines/writings/rehearsal/engine';
 import { chatStream } from '@/services/aiRuntime/client';
 import { BUILTIN_HUB_ID, DEFAULT_CONTEXT_TOKENS } from '@/services/aiRuntime/constants';
-import type { AiRouteSelection } from '@/services/aiRuntime/types';
+import type { AiErrorCode, AiRouteSelection } from '@/services/aiRuntime/types';
 import { getJudgeRouteInfo } from '@/services/judge/runner';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
 
-export type ModelTrouble = 'no-route' | 'remote' | 'unavailable' | 'failed';
+export type ModelTrouble = 'no-route' | 'remote' | 'off' | 'unavailable' | 'slow' | 'failed';
+/** The gateway's word for why nobody answered, where it says more than that it failed. */
+const WHY: Partial<Record<AiErrorCode, ModelTrouble>> = { 'no-model': 'off', unreachable: 'unavailable', 'model-missing': 'no-route', 'no-connection': 'no-route', 'connection-disabled': 'no-route', timeout: 'slow' };
 export class RehearsalModelError extends Error {
   readonly code: ModelTrouble;
   constructor(code: ModelTrouble, message: string) { super(message); this.name = 'RehearsalModelError'; this.code = code; }
@@ -57,7 +59,7 @@ const askThrough = (route: AiRouteSelection): Ask => (messages, { kind, temperat
     if (event.type === 'delta') text += event.text;
     else if (event.type === 'done') finish(() => resolve(text));
     else if (event.type === 'cancelled') finish(stopped);
-    else if (event.type === 'error') finish(() => reject(new RehearsalModelError(['unreachable', 'no-model', 'model-missing', 'no-connection', 'connection-disabled'].includes(event.code) ? 'unavailable' : 'failed', event.message)));
+    else if (event.type === 'error') finish(() => reject(new RehearsalModelError(WHY[event.code] ?? 'failed', event.message)));
   });
   function abort(): void { handle.cancel(); finish(stopped); }
   if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });

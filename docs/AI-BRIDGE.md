@@ -3071,7 +3071,7 @@ o cuentan la escena admiten varios minutos. Todo lo que escribe se deshace con s
 - `wh_rehearsal_direct`: `kind` `event` (`text`, `heard`), `turn` (`role`, `says`, `does`: un turno escrito a mano), `note` (`role`, `text`), `goal` (`role`, `wants`, `hides`), `enter` y `exit`.
 - `wh_rehearsal_retry`: el mismo turno otra vez con `note`, o `count` maneras distintas sin ella.
 - `wh_rehearsal_go`: `turn` vuelve a un turno o elige otra manera; `take` cambia de toma. Si deja más de un turno atrás, abre otra toma.
-- `wh_rehearsal_mend`: `says`, `does`, `lie` y `out` de un turno. Lo corregido enseña a ese personaje cómo habla.
+- `wh_rehearsal_mend`: `says`, `does`, `lie` y `out` de un turno. Lo corregido enseña a ese personaje cómo habla. `bring: [ids]` pone detrás de él turnos de cualquier toma, y la toma de la que vienen los conserva.
 - `wh_rehearsal_tell`: la toma como páginas, en `spoken`, `told` y `close`; `toLookAt` dice qué queda por mirar en cada párrafo.
 - `wh_rehearsal_to_chapter`: los párrafos elegidos, como propuesta en el capítulo.
 - `wh_rehearsal_remove`: descarta el ensayo entero.

@@ -13,7 +13,7 @@ import { actorMessages, type Message } from '../src/engines/writings/rehearsal/p
 import { askAgain, mustRepeat, readTurn, trim } from '../src/engines/writings/rehearsal/reader';
 import { styleOf, tellerOf } from '../src/engines/writings/rehearsal/style';
 import { randomFrom } from '../src/engines/writings/rehearsal/text';
-import { forkOf, keptBeats, pathTo, siblingsOf, stageAt, tipFrom } from '../src/engines/writings/rehearsal/tree';
+import { forkOf, keptBeats, pathTo, siblingsOf, spliced, stageAt, tipFrom } from '../src/engines/writings/rehearsal/tree';
 import type { Beat, Setup } from '../src/engines/writings/rehearsal/types';
 import { vicesIn } from '../src/engines/writings/rehearsal/vices';
 import { closedTo, leaksIn, seenBy, slipsIn } from '../src/engines/writings/rehearsal/wall';
@@ -169,7 +169,16 @@ export async function testTakes(): Promise<string> {
   assert.ok(!actorMessages(s, pathTo(beats, 'c'), 'm').some(({ content }) => content.includes('Me quedo en el sofá')));
   const cut: Beat = { id: 'k', parent: 'd2', at: ++n, kind: 'cut', keep: 'd' };
   assert.deepEqual(keptBeats(pathTo([...beats, cut], 'k'), { out: ['a'] }).map(({ id }) => id), [ways[0].id, 'd']);
-  return 'takes: other ways differ, branches do not know each other, the cut keeps what it says';
+  // A turn of another take, put in the middle of this one: the scene goes on behind it, and it still ends where it did.
+  const way = pathTo([...beats, cut], 'k'), next = () => `n${++n}`, put = spliced(way, 'a', [{ ...b, tension: 9, remark: 'algo' }], next, 0);
+  assert.deepEqual(put.beats.map(({ says: said, kind }) => said ?? kind), [b.says, ways[0].says, 'Pues fuera.', 'Con esta niebla no.', 'cut']);
+  assert.deepEqual([put.beats[0].parent, put.beats[0].tension, put.beats[0].remark, put.beats.at(-1)!.keep], ['a', undefined, undefined, put.same.get('d')]);
+  assert.deepEqual(keptBeats(pathTo([...beats, cut, ...put.beats], put.beats.at(-1)!.id)).map(({ says: said }) => said), [a.says, b.says, ways[0].says, 'Pues fuera.']);
+  // After the last turn that stays, it is the one that stays.
+  const end = spliced(way, 'd', [b], next, 0);
+  assert.deepEqual(keptBeats(pathTo([...beats, cut, ...end.beats], end.beats.at(-1)!.id)).map(({ says: said }) => said), [a.says, ways[0].says, 'Pues fuera.', b.says]);
+  assert.equal(spliced(way, 'nowhere', [b], next, 0).beats.length, 0);
+  return 'takes: other ways differ, branches do not know each other, the cut keeps what it says, and a turn can go from one to another';
 }
 
 export async function testDrafts(): Promise<string> {

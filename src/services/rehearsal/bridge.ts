@@ -15,7 +15,7 @@ import type { Writing } from '@/types';
 import { castOf, draftSetup, openingAt, pagesFor, readBrief } from './brief';
 import { sendToChapter } from './chapter';
 import { sessionFor, setupOf, type Interjection } from './session';
-import { chooseTake, createRehearsal, findRehearsal, getRehearsal, leaveOut, listRehearsals, moveTo, readTake, removeRehearsal, type RehearsalUndo } from './store';
+import { bringTurns, chooseTake, createRehearsal, findRehearsal, getRehearsal, leaveOut, listRehearsals, moveTo, readTake, removeRehearsal, type RehearsalUndo } from './store';
 
 type Open = Awaited<ReturnType<typeof readTake>>;
 const bad = (message: string): never => { throw new BridgeError('bad-args', message); };
@@ -161,11 +161,15 @@ export const REHEARSAL_HANDLERS = {
   async wh_rehearsal_mend(args: ToolArgs) {
     const before = await opened(args, true), { rehearsal, take } = before, turn = requireString(args, 'turn'), beat = before.beats.find(({ id }) => id === turn), session = sessionFor(rehearsal.id);
     if (!beat || beat.kind !== 'turn') throw new BridgeError('not-found', `No turn "${turn}" in this rehearsal.`);
-    const says = optString(args, 'says'), does = optString(args, 'does'), lie = optString(args, 'lie'), out = optBoolean(args, 'out');
-    if (says === undefined && does === undefined && lie === undefined && out === undefined) bad('Pass says, does, lie or out.');
+    const says = optString(args, 'says'), does = optString(args, 'does'), lie = optString(args, 'lie'), out = optBoolean(args, 'out'), bring = optStringArray(args, 'bring') ?? [];
+    if (says === undefined && does === undefined && lie === undefined && out === undefined && !bring.length) bad('Pass says, does, lie, out or bring.');
+    const lost = bring.filter((id) => !before.beats.some((row) => row.id === id && row.kind === 'turn'));
+    if (lost.length) throw new BridgeError('not-found', `No turn "${lost[0]}" in this rehearsal.`);
+    if (bring.length && !before.path.some(({ id }) => id === turn)) bad(`Turn "${turn}" is not in ${take.name}: bring puts turns after one of the active take.`);
     if (says !== undefined || does !== undefined) await session.mend(turn, { says, does });
     if (lie !== undefined) await session.lie(turn, lie === '' ? undefined : lie === 'true' ? true : lie);
     if (out !== undefined) await leaveOut(rehearsal.id, take.id, turn, out);
+    if (bring.length) { await session.stop(); await bringTurns(rehearsal.id, turn, bring); }
     const now = await readTake(rehearsal.id, take.id);
     return audited(before, [beat], { id: rehearsal.id, turn: turnRow(now, now.beats.find(({ id }) => id === turn)!, true) }, 'mended a turn');
   },

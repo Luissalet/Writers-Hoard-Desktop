@@ -60,7 +60,7 @@ function Trouble({ problem, projectId, copy, onClose }: { problem: Problem; proj
 type Side = 'scene' | 'cast' | 'takes';
 
 function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onClose }: { projectId: string; writingId: string; id: string; begin: boolean; copy: RehearsalCopy; locale: 'es' | 'en'; onOpen: (id: string, start: boolean, writingId?: string) => void; onClose: Props['onClose'] }) {
-  const open = useRehearsal(id), [problem, setProblem] = useState<Problem | null>(null), [side, setSide] = useState<Side>('scene'), [chosen, setChosen] = useState<string | null>(null);
+  const open = useRehearsal(id), [problem, setProblem] = useState<Problem | null>(null), [side, setSide] = useState<Side>('scene'), [chosen, setChosen] = useState<string | null>(null), [picked, setPicked] = useState<readonly string[]>([]);
   const [file, setFile] = useState<string | null>(null), [note, setNote] = useState<{ role: string; n: number } | null>(null), [pages, setPages] = useState(false), [sending, setSending] = useState(false);
   const eraId = open?.rehearsal.eraId, codex = useLiveQuery(() => eraId ? listEraRows<CodexEntry>({ projectId, eraId }, 'codexEntries') : db.codexEntries.where('projectId').equals(projectId).toArray(), [projectId, eraId]) ?? NO_CARDS;
   const chapter = open?.rehearsal.writingId || writingId, past = useLiveQuery(() => chapter ? listRehearsals(projectId, chapter) : [], [projectId, chapter]) ?? [], voices = useSceneVoices(open, codex);
@@ -116,7 +116,7 @@ function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onC
       <div className="wh-reh-body">
         <aside className="wh-reh-left" aria-label={copy.cast}><CastPanel {...{ open, copy, act }} onFile={(role) => { setFile(role); setSide('takes'); }} onNote={(role) => { setPages(false); setSide('scene'); setNote({ role, n: (note?.n ?? 0) + 1 }); }} /></aside>
         <main className="wh-reh-main">
-          <div className="wh-reh-scroll">{telling ? <PagesView {...{ open, copy, locale, sending }} onTell={tell} onRetell={retell} onSend={send} onBack={() => setPages(false)} /> : <ScenePage {...{ open, voices, copy, locale, chosen, act }} onChoose={setChosen} onTell={tell} />}</div>
+          <div className="wh-reh-scroll">{telling ? <PagesView {...{ open, copy, locale, sending }} onTell={tell} onRetell={retell} onSend={send} onBack={() => setPages(false)} /> : <ScenePage {...{ open, voices, copy, locale, chosen, act, picked }} onPick={setPicked} onChoose={setChosen} onTell={tell} />}</div>
           {!telling && <Composer {...{ open, copy, act, note }} />}
         </main>
         <aside className="wh-reh-right" aria-label={file ? copy.file : copy.takes}>{file ? <RoleFile key={file} {...{ open, held, copy, act }} roleId={file} onClose={() => { setFile(null); if (window.innerWidth < 1024) setSide('cast'); }} /> : <TakesPanel {...{ open, copy, act }} onChoose={(id) => { setPages(false); setSide('scene'); show(id); }} />}</aside>
