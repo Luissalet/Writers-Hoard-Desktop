@@ -48,6 +48,21 @@ export async function testChapterText(): Promise<string[]> {
   html = change('cuatro', 'cinco', tracked);
   assert(html.includes('dos ') && html.includes('data-wh-revision-kind="deletion"'), html);
 
+  // With its emphasis written out, the text is what the bridge gives to read, and a proposal can quote it.
+  const { chapterRichText } = await import('@/engines/writings/proposals/chapterText');
+  const rich = chapterRichText(HTML);
+  assert(rich.includes('se *apagó* el faro, **Inés Varela** llevaba'), rich);
+  const again = (from: string, to: string, html = HTML) => { const before = chapterRichText(html); assert(before.includes(from), `no está: ${from}`); const changed = changedChapterHtml(html, before.replace(from, to), 'rich'); assert(changed, 'sin cambio'); assert(chapterRichText(changed) === before.replace(from, to), `${from} → ${to}: ${chapterRichText(changed)}`); return changed; };
+  assert(again('*apagó*', 'encendió').includes('se encendió el faro'), 'sin la cursiva que se quita');
+  const thought = again('Final del capítulo.', 'Final del *último* capítulo.');
+  assert(thought.includes('<em>último</em>') && thought.includes('<em>apagó</em>') && thought.includes('data-footnote="Una nota"'), thought);
+  assert(changedChapterHtml(thought, rich, 'rich') === changedChapterHtml(HTML + ' ', rich + '', 'rich') || chapterRichText(changedChapterHtml(thought, rich, 'rich') ?? '') === rich, 'y vuelve letra por letra');
+  assert(again('**Inés Varela**', '*Inés* Varela').includes('<em>Inés</em> Varela'), 'cambia de negrita a cursiva');
+  const literal = '<p>Nota * con <em>dos * astros</em> y 3 * 4 * 5.</p>';
+  assert(chapterRichText(literal) === 'Nota * con dos * astros y 3 * 4 * 5.', chapterRichText(literal));
+  assert(again('3 * 4', '3 por 4', literal).includes('<em>dos * astros</em>'), 'lo que no se puede escribir con estrellas se queda');
+  out.push('la cursiva y la negrita se leen, se proponen y se deshacen letra por letra');
+
   // Random edits: the text afterwards is always the text asked for.
   let seed = 7; const random = (max: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % max; };
   const pieces = ['faro', ' ', 'la mar', '.\n\n', '—Dijo', ', ', 'él', '¿', '\n\n'];

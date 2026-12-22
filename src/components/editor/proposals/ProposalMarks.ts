@@ -14,8 +14,9 @@ import type { Editor } from '@tiptap/core';
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { diffText, type TextHunk } from '@/engines/writings/proposals/diff';
-import { readEmphasis } from '@/engines/writings/proposals/emphasis';
-import { PARAGRAPH_BREAK, positionAt, rangesOf, textMapOf, type TextMap } from '@/engines/writings/proposals/textMap';
+import { readEmphasis, type Emphasis } from '@/engines/writings/proposals/emphasis';
+import { richTextOf, type RichText } from '@/engines/writings/proposals/richText';
+import { PARAGRAPH_BREAK, positionAt, rangesOf } from '@/engines/writings/proposals/textMap';
 import type { ProposalChange } from '@/services/proposals/protocol';
 import { locate } from '@/services/proposals/locate';
 import { PROPOSAL_WRITE } from './meta';
@@ -37,47 +38,59 @@ export function passageHunks(before: string, after: string): TextHunk[] {
   return !long || 1 - Math.max(gone, put) / long >= SHARED || hunks.length <= 1 ? hunks : [{ start: 0, end: before.length, text: after }];
 }
 
-/** The proposed words, with their italics and bold and one line per new paragraph. */
-function insertedNode(text: string, active: boolean, id: string): HTMLElement {
+/** The proposed words, with their italics and bold (`marks`, in characters of `text`) and one line per new paragraph. */
+function insertedNode(text: string, marks: readonly Emphasis[], active: boolean, id: string): HTMLElement {
   const host = document.createElement('ins');
   host.className = `wh-prop-ins${active ? ' is-active' : ''}`;
   host.dataset.proposalChange = id;
   host.contentEditable = 'false';
+  let from = 0;
   text.split(PARAGRAPH_BREAK).forEach((line, index) => {
-    const target = index ? document.createElement('span') : host;
+    const target = index ? document.createElement('span') : host, to = from + line.length;
     if (index) { target.className = 'wh-prop-line'; host.append(target); }
-    const { text: plain, marks } = readEmphasis(line);
-    let at = 0;
+    let at = from;
     for (const mark of marks) {
-      target.append(plain.slice(at, mark.start));
+      const start = Math.max(at, mark.start), end = Math.min(to, mark.end);
+      if (end <= start) continue;
+      target.append(text.slice(at, start));
       const piece = document.createElement(mark.mark === 'bold' ? 'strong' : 'em');
-      piece.textContent = plain.slice(mark.start, mark.end);
+      piece.textContent = text.slice(start, end);
       target.append(piece);
-      at = mark.end;
+      at = end;
     }
-    target.append(plain.slice(at));
+    target.append(text.slice(at, to));
+    from = to + PARAGRAPH_BREAK.length;
   });
   return host;
 }
 
-function place(map: TextMap, changes: readonly ProposalChange[], active: string | null, range?: { from: number; to: number }): { placed: PlacedChange[]; decorations: Decoration[] } {
+function place(rich: RichText, changes: readonly ProposalChange[], active: string | null, range?: { from: number; to: number }): { placed: PlacedChange[]; decorations: Decoration[] } {
+  const { map } = rich;
   const placed: PlacedChange[] = [], decorations: Decoration[] = [];
   const taken: Array<{ start: number; end: number }> = [];
   for (const change of changes) {
     if (change.status !== 'pending' || change.path !== 'text' || change.op !== 'set' || typeof change.after !== 'string') continue;
-    const spot = change.anchor ? locate(map.text, change.anchor) : String(change.before ?? '') === map.text ? { start: 0, end: map.text.length } : null;
-    if (!spot || 'why' in spot || taken.some(other => other.start < spot.end && spot.start < other.end)) continue;
+    const found = change.anchor ? locate(rich.text, change.anchor) : String(change.before ?? '') === rich.text ? { start: 0, end: rich.text.length } : null;
+    if (!found || 'why' in found) continue;
+    const spot = { start: rich.toPlain(found.start), end: rich.toPlain(found.end) };
+    if (taken.some(other => other.start < spot.end && spot.start < other.end)) continue;
     if (spot.end > spot.start) taken.push(spot);
     const on = change.id === active, empty = !map.blocks.length;
     const from = empty ? range?.from ?? 0 : positionAt(map, spot.start), to = empty ? from : positionAt(map, spot.end, 'end');
     placed.push({ change, from, to: Math.max(from, to) });
     for (const piece of rangesOf(map, spot.start, spot.end)) decorations.push(Decoration.inline(piece.from, piece.to, { class: `wh-prop${on ? ' is-active' : ''}`, 'data-proposal-change': change.id }));
-    const before = map.text.slice(spot.start, spot.end);
-    for (const hunk of passageHunks(before, change.after)) {
+    const before = map.text.slice(spot.start, spot.end), after = readEmphasis(change.after, map.text), words = passageHunks(before, after.text);
+    // The same words with other emphasis: the whole passage, as it would read.
+    const hunks = words.length || change.after === rich.text.slice(found.start, found.end) ? words : [{ start: 0, end: before.length, text: after.text }];
+    let grown = 0;
+    for (const hunk of hunks) {
       for (const piece of rangesOf(map, spot.start + hunk.start, spot.start + hunk.end)) decorations.push(Decoration.inline(piece.from, piece.to, { nodeName: 'del', class: `wh-prop-del${on ? ' is-active' : ''}`, 'data-proposal-change': change.id }));
+      const start = hunk.start + grown;
+      grown += hunk.text.length - (hunk.end - hunk.start);
       if (!hunk.text) continue;
       const at = empty ? from : positionAt(map, spot.start + hunk.end, 'end');
-      decorations.push(Decoration.widget(at, () => insertedNode(hunk.text, on, change.id), { side: 1, key: `${change.id}:${hunk.start}:${on}:${hunk.text}`, ignoreSelection: true, marks: [] }));
+      const marks = after.marks.map(mark => ({ ...mark, start: Math.max(0, mark.start - start), end: Math.min(hunk.text.length, mark.end - start) })).filter(mark => mark.end > mark.start);
+      decorations.push(Decoration.widget(at, () => insertedNode(hunk.text, marks, on, change.id), { side: 1, key: `${change.id}:${hunk.start}:${on}:${hunk.text}:${marks.length}`, ignoreSelection: true, marks: [] }));
     }
   }
   return { placed, decorations };
@@ -100,7 +113,7 @@ export function createProposalMarks(options: ProposalMarksOptions): Plugin<Marks
     const draw = (state: EditorState, value: Pick<Marks, 'changes' | 'active' | 'fresh' | 'written'>): Marks => {
       const range = options.range?.(state) ?? undefined;
       if (!value.changes.length && !value.fresh.length) return { ...value, placed: [], decorations: DecorationSet.empty };
-      const { placed, decorations } = place(textMapOf(state.doc, range), value.changes, value.active, range);
+      const { placed, decorations } = place(richTextOf(state.doc, range), value.changes, value.active, range);
       for (const piece of value.fresh) if (piece.to > piece.from && piece.to <= state.doc.content.size) decorations.push(Decoration.inline(piece.from, piece.to, { class: 'wh-prop-fresh' }));
       return { ...value, placed, decorations: DecorationSet.create(state.doc, decorations) };
     };

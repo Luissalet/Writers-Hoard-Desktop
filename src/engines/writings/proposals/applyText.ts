@@ -8,11 +8,12 @@
 // Everything goes in one transaction, so one undo takes it back and the caret,
 // mapped through it, stays with the author's words.
 
-import { Fragment, Slice, type Mark, type Node as PmNode } from '@tiptap/pm/model';
+import { Fragment, Slice, type Mark, type MarkType, type Node as PmNode } from '@tiptap/pm/model';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { closeHistory } from '@tiptap/pm/history';
 import { diffText } from './diff';
-import { readEmphasis } from './emphasis';
+import { readEmphasis, type Emphasis } from './emphasis';
+import { richTextOf } from './richText';
 import { blockAt, PARAGRAPH_BREAK, positionAt, rangesOf, textMapOf, type TextMap } from './textMap';
 
 const TRACKED = new Set(['whRevisionInsertion', 'whRevisionDeletion']);
@@ -39,13 +40,14 @@ function inlineOf(doc: PmNode, line: string, marks: readonly Mark[]): PmNode[] {
 /**
  * A transaction that leaves the text of `range` reading `next`, or null when it
  * already does. The document text afterwards is exactly `next`, except that
- * *italics* and **bold** written in it become formatting.
+ * *italics* and **bold** written in it become formatting. In a 'plain' text the
+ * emphasis nobody mentions stays; a 'rich' one (richText.ts) says all of it.
  */
-export function applyTextChange(state: EditorState, next: string, range?: { from: number; to: number }): Transaction | null {
+export function applyTextChange(state: EditorState, next: string, range?: { from: number; to: number }, how: 'plain' | 'rich' = 'plain'): Transaction | null {
   const map = textMapOf(state.doc, range);
   const { text: target, marks: emphasis } = readEmphasis(next.replace(/\r\n?/g, '\n'), map.text);
   const hunks = diffText(map.text, target);
-  if (!hunks.length && !emphasis.length) return null;
+  if (!hunks.length && (how === 'rich' ? richTextOf(state.doc, range).text === next : !emphasis.length)) return null;
   const tr = closeHistory(state.tr);
   for (const hunk of [...hunks].reverse()) {
     const marks = marksFor(state.doc, map, hunk.start, hunk.end);
@@ -82,12 +84,16 @@ export function applyTextChange(state: EditorState, next: string, range?: { from
     const content = Fragment.fromArray(lines.map(line => paragraph.create(attrs, line)));
     tr.replace(from, to, lines.length === 1 ? new Slice(Fragment.fromArray(lines[0]), 0, 0) : new Slice(content, 1, 1));
   }
-  if (emphasis.length) {
-    const after = textMapOf(tr.doc, range && { from: range.from, to: tr.mapping.map(range.to) });
-    for (const { start, end, mark } of emphasis) {
-      const type = state.schema.marks[mark];
-      if (type) for (const piece of rangesOf(after, start, end)) tr.addMark(piece.from, piece.to, type.create());
+  if (emphasis.length || how === 'rich') {
+    const now = richTextOf(tr.doc, range && { from: range.from, to: tr.mapping.map(range.to) }), after = now.map;
+    const paint = (marks: readonly Emphasis[], act: (from: number, to: number, type: MarkType) => void) => {
+      for (const { start, end, mark } of marks) { const type = state.schema.marks[mark]; if (type) for (const piece of rangesOf(after, start, end)) act(piece.from, piece.to, type); }
+    };
+    if (how === 'rich') {
+      const wanted = new Set(emphasis.map(mark => JSON.stringify([mark.start, mark.end, mark.mark])));
+      paint(now.marks.filter(mark => !wanted.has(JSON.stringify([mark.start, mark.end, mark.mark]))), (from, to, type) => tr.removeMark(from, to, type));
     }
+    paint(emphasis, (from, to, type) => tr.addMark(from, to, type.create()));
   }
   return tr;
 }

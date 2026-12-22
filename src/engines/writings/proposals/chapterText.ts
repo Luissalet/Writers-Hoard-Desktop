@@ -19,6 +19,7 @@ import { SourceToolBlock } from '@/engines/local/blocks/SourceToolBlock';
 import { createRevisionExtensions } from '../revisions';
 import { createEditorialExtensions } from '../editorial';
 import { applyTextChange } from './applyText';
+import { richTextOf } from './richText';
 import { textMapOf } from './textMap';
 
 let schema: Schema | undefined;
@@ -45,12 +46,17 @@ export function serializeChapter(doc: PmNode): string {
   return host.innerHTML;
 }
 
+/** The same text with its *italics* and **bold**, as proposals quote it. */
+export function chapterRichText(html: string): string {
+  return html ? richTextOf(parseChapter(html)).text : '';
+}
+
 export function chapterPlainText(html: string): string {
   return html ? textMapOf(parseChapter(html)).text : '';
 }
 
 /** The chapter's HTML with its text changed to `next`, or null when it already reads that way. */
-export function changedChapterHtml(html: string, next: string): string | null {
-  const tr = applyTextChange(EditorState.create({ doc: parseChapter(html) }), next);
+export function changedChapterHtml(html: string, next: string, how: 'plain' | 'rich' = 'plain'): string | null {
+  const tr = applyTextChange(EditorState.create({ doc: parseChapter(html) }), next, undefined, how);
   return tr ? serializeChapter(tr.doc) : null;
 }

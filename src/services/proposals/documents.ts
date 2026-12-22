@@ -3,10 +3,10 @@
 // ============================================================================
 //
 // A chapter is { title, synopsis, text }; a card is { title, aliases, fields,
-// text }. `text` is plain: paragraphs separated by a blank line, as the editor
-// shows them. Writing goes through the operations the screens use, so a kept
-// change leaves the usual version behind, and through the open editor when the
-// chapter is on screen.
+// text }. `text` is what the bridge gives to read: paragraphs separated by a
+// blank line, with *italics* and **bold**. Writing goes through the operations
+// the screens use, so a kept change leaves the usual version behind, and
+// through the open editor when the chapter is on screen.
 
 import { db } from '@/db';
 import { updateCodexEntry } from '@/db/operations';
@@ -17,10 +17,10 @@ import { markdownToTiptapHtml } from '@/services/aiBridge/markdown';
 import { BridgeError, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import { isAliasField, readAliases, replaceAliases } from '@/services/codexReference/aliases';
 import { applyTextChange } from '@/engines/writings/proposals/applyText';
-import { changedChapterHtml, chapterPlainText, parseChapter } from '@/engines/writings/proposals/chapterText';
-import { proposedText } from '@/engines/writings/proposals/emphasis';
+import { changedChapterHtml, chapterRichText, parseChapter } from '@/engines/writings/proposals/chapterText';
 import { liveChapter, liveTitle } from '@/engines/writings/proposals/liveChapters';
-import { PARAGRAPH_BREAK, textMapOf } from '@/engines/writings/proposals/textMap';
+import { richTextOf } from '@/engines/writings/proposals/richText';
+import { PARAGRAPH_BREAK } from '@/engines/writings/proposals/textMap';
 import { sanitizeRichHtml } from '@/utils/sanitizeRichHtml';
 import { countWords } from '@/utils/text';
 import type { CodexEntry } from '@/types';
@@ -30,7 +30,7 @@ const CODEX = new Set(['character', 'place', 'codex']);
 
 function chapterText(id: string, html: string): string {
   const live = liveChapter(id);
-  return live ? textMapOf(live.editor.state.doc, live.range?.() ?? undefined).text : chapterPlainText(html);
+  return live ? richTextOf(live.editor.state.doc, live.range?.() ?? undefined).text : chapterRichText(html);
 }
 
 export async function loadProposalDocument(kind: string, id: string): Promise<Doc | null> {
@@ -42,7 +42,7 @@ export async function loadProposalDocument(kind: string, id: string): Promise<Do
     const entry = await db.codexEntries.get(id);
     if (!entry) return null;
     const fields = Object.fromEntries(Object.entries(entry.fields ?? {}).filter(([key, value]) => !isAliasField(key) && typeof value === 'string'));
-    return { title: entry.title, aliases: readAliases(entry.fields).join(', '), fields, text: chapterPlainText(entry.content) };
+    return { title: entry.title, aliases: readAliases(entry.fields).join(', '), fields, text: chapterRichText(entry.content) };
   }
   return null;
 }
@@ -56,7 +56,7 @@ async function writeChapter(id: string, path: string, value: string): Promise<vo
   if (path === 'text') {
     const live = liveChapter(id);
     if (live) {
-      const tr = applyTextChange(live.editor.state, value, live.range?.() ?? undefined);
+      const tr = applyTextChange(live.editor.state, value, live.range?.() ?? undefined, 'rich');
       // Not a step of the author's own history: it is taken back from the proposal, whole.
       if (!tr) return;
       live.editor.view.dispatch(tr.setMeta(PROPOSAL_WRITE, true).setMeta('addToHistory', false));
@@ -65,7 +65,7 @@ async function writeChapter(id: string, path: string, value: string): Promise<vo
       await live.save?.();
       return;
     }
-    const content = changedChapterHtml(row.content, value);
+    const content = changedChapterHtml(row.content, value, 'rich');
     if (content === null) return;
     const clean = sanitizeRichHtml(content);
     const done = await ops.replaceWritingWithSnapshot(id, { content: clean, wordCount: countWords(clean) }, row.updatedAt);
@@ -86,7 +86,7 @@ async function writeCard(id: string, parts: string[], value: unknown, remove: bo
   if (parts[0] === 'title' && text.trim()) changes.title = text.trim();
   else if (parts[0] === 'aliases') changes.fields = replaceAliases(entry.fields, text.split(',').map(alias => alias.trim()).filter(Boolean));
   else if (parts[0] === 'fields' && parts.length === 2) { const fields = { ...entry.fields }; if (remove) delete fields[parts[1]]; else fields[parts[1]] = text; changes.fields = fields; }
-  else if (parts[0] === 'text') { const content = changedChapterHtml(entry.content, text); if (content === null) return; changes.content = sanitizeRichHtml(content); }
+  else if (parts[0] === 'text') { const content = changedChapterHtml(entry.content, text, 'rich'); if (content === null) return; changes.content = sanitizeRichHtml(content); }
   else throw new BridgeError('bad-args', `A card has no «${parts.join('/')}».`);
   await updateCodexEntry(id, changes);
   told('codexEntries', id, entry.projectId);
@@ -116,7 +116,7 @@ export async function proposeFromCall(name: string, args: ToolArgs): Promise<{ u
     if (typeof args.title === 'string') changes.push({ path: 'title', after: args.title });
     if (typeof args.synopsis === 'string') changes.push({ path: 'synopsis', after: args.synopsis });
     if (typeof args.content === 'string') {
-      const current = String(doc.text), next = proposedText(parseChapter(sanitizeRichHtml(markdownToTiptapHtml(args.content))), current);
+      const current = String(doc.text), next = richTextOf(parseChapter(sanitizeRichHtml(markdownToTiptapHtml(args.content)))).text;
       changes.push({ path: 'text', after: name === 'wh_append_writing' ? [current, next].filter(Boolean).join(PARAGRAPH_BREAK) : next });
     }
     return { uri: `hoard://writer/writing/${encodeURIComponent(id)}`, changes };
@@ -126,11 +126,11 @@ export async function proposeFromCall(name: string, args: ToolArgs): Promise<{ u
     if (known.some(key => !allowed.has(key))) return null;
     const entry = await db.codexEntries.get(id);
     if (!entry) return null;
-    const current = chapterPlainText(entry.content), changes: Doc[] = [];
+    const changes: Doc[] = [];
     if (typeof args.title === 'string') changes.push({ path: 'title', after: args.title });
     if (Array.isArray(args.aliases)) changes.push({ path: 'aliases', after: args.aliases.join(', ') });
     if (args.fields && typeof args.fields === 'object') for (const [key, value] of Object.entries(args.fields)) if (!isAliasField(key)) changes.push({ path: `fields/${key.replaceAll('%', '%25').replaceAll('/', '%2F')}`, after: String(value) });
-    if (typeof args.content === 'string') changes.push({ path: 'text', after: proposedText(parseChapter(sanitizeRichHtml(markdownToTiptapHtml(args.content))), current) });
+    if (typeof args.content === 'string') changes.push({ path: 'text', after: richTextOf(parseChapter(sanitizeRichHtml(markdownToTiptapHtml(args.content)))).text });
     const kind = entry.type === 'character' ? 'character' : entry.type === 'location' ? 'place' : 'codex';
     return { uri: `hoard://writer/${kind}/${encodeURIComponent(id)}`, changes };
   }

@@ -21,11 +21,12 @@ export async function testChapterProposals(): Promise<string[]> {
   const { PROPOSAL_WRITE } = await import('@/components/editor/proposals/meta');
   const { applyTextChange } = await import('@/engines/writings/proposals/applyText');
   const { textMapOf } = await import('@/engines/writings/proposals/textMap');
+  const { richTextOf } = await import('@/engines/writings/proposals/richText');
   const out: string[] = [];
   const host = document.createElement('div');
   document.body.append(host);
   const editor = new Editor({ element: host, extensions: [StarterKit], content: HTML });
-  const text = () => textMapOf(editor.state.doc).text, html = editor.getHTML(), whole = text();
+  const text = () => richTextOf(editor.state.doc).text, html = editor.getHTML(), whole = text();
   const selected: string[] = [];
   let undone = 0;
   editor.registerPlugin(createProposalMarks({ range: null, onSelect: id => selected.push(id), onUndo: () => { undone += 1; return true; } }), (own, others) => [own, ...others]);
@@ -59,7 +60,7 @@ export async function testChapterProposals(): Promise<string[]> {
   // Keeping one: a transaction outside the author's own history, with the caret where it was.
   editor.state.doc.descendants((node, position) => { if (node.isText && node.text?.includes('dos veces')) spot = position + node.text.indexOf('dos veces'); });
   editor.commands.setTextSelection(spot);
-  const before = text(), tr = applyTextChange(editor.state, before.replace('«No abrir la despensa»', '«No abrir *nunca* la despensa»'));
+  const before = text(), tr = applyTextChange(editor.state, before.replace('«No abrir la despensa»', '«No abrir *nunca* la despensa»'), undefined, 'rich');
   assert(tr, 'hay algo que escribir');
   editor.view.dispatch(tr.setMeta(PROPOSAL_WRITE, true).setMeta('addToHistory', false));
   assert(editor.getHTML().includes('«No abrir <em>nunca</em> la despensa»'), editor.getHTML());

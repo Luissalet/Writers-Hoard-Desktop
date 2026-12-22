@@ -6,6 +6,7 @@ import type { ProposalChange } from '@/services/proposals/protocol';
 import { FieldProposal } from '@/components/editor/proposals/ProposalMargin';
 import { PROPOSAL_COPY } from '@/components/editor/proposals/copy';
 import { passageHunks } from '@/components/editor/proposals/ProposalMarks';
+import { readEmphasis } from '@/engines/writings/proposals/emphasis';
 import type { Review } from '@/components/editor/proposals/useReview';
 
 type Lang = 'es' | 'en';
@@ -42,7 +43,7 @@ export function CardText({ review, locale }: { review: Review; locale: Lang }) {
   const changes = review.order.filter(change => change.path === 'text' && change.op === 'set'), copy = PROPOSAL_COPY[locale];
   if (!changes.length) return null;
   return <div className="wh-card-changes">{changes.map(change => {
-    const before = String(change.before ?? ''), after = String(change.after ?? ''), pieces: React.ReactNode[] = [];
+    const before = readEmphasis(String(change.before ?? '')).text, after = readEmphasis(String(change.after ?? '')).text, pieces: React.ReactNode[] = [];
     let at = 0;
     for (const hunk of passageHunks(before, after)) {
       pieces.push(before.slice(at, hunk.start), <del key={`d${hunk.start}`} className="wh-prop-del">{before.slice(hunk.start, hunk.end)}</del>, <ins key={`i${hunk.start}`} className="wh-prop-ins">{hunk.text}</ins>);
