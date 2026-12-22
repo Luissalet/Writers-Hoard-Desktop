@@ -1395,7 +1395,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     let live=true;
     const open=()=>{
       if(!live)return;
-      deepLinkOpened.current=target.id;setActiveStatus(target.status);
+      deepLinkOpened.current=target.id;setActiveStatus(current=>current==='all'||current===target.status?current:'all');
       if(!bookMode){handleOpenWriting(target);return;}
       // The whole book is open over it: what it holds is saved first, and the chapter opens as it was left there.
       void (async()=>{await liveChapter(target.id)?.save?.();const fresh=await getWriting(target.id).catch(()=>undefined);setBookMode(false);handleOpenWriting(fresh??target);})();
@@ -2689,32 +2689,38 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         {!scope.eraId && <button type="button" onClick={prose.toggle} aria-pressed={prose.on} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={PROSE_COPY[es ? 'es' : 'en'].name} aria-label={PROSE_COPY[es ? 'es' : 'en'].name}>
           <TextSearch size={15} aria-hidden="true" />
         </button>}
-        {/* The whole book as one document, with this chapter among the rest. */}
-        <button type="button" onClick={() => void handleOpenBookFromEditor()} className="h-btn h-btn-0 h-btn-i" title={t('writings.book.hint')} aria-label={t('writings.book.hint')}>
-          <BookOpenText size={15} aria-hidden="true" />
-        </button>
-        <button type="button" onClick={() => handleRehearse('new')} disabled={!hasReadableText} className="h-btn h-btn-0 h-btn-i" title={es ? 'Ensayar la escena' : 'Rehearse the scene'} aria-label={es ? 'Ensayar la escena' : 'Rehearse the scene'}>
-          <Drama size={15} aria-hidden="true" />
-        </button>
-        {!scope.eraId && worldProject?.enabledEngines.includes('play') && <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok && canLeaveOwned()) navigate(`/project/${encodeURIComponent(projectId)}/play?after=${encodeURIComponent(openWriting.id)}`); }); }} className="h-btn h-btn-0 h-btn-i" title={es ? 'Jugar desde aquí' : 'Play on from here'} aria-label={es ? 'Jugar desde aquí' : 'Play on from here'}>
-          <DoorOpen size={15} aria-hidden="true" />
-        </button>}
-        <button type="button" onClick={() => void handleOpenParallelWorkspace({ writingId: openWriting.id })} className="h-btn h-btn-0 h-btn-i" title={t('writings.parallel.open')} aria-label={t('writings.parallel.open')}>
-          <Columns3 size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => { void flushSave().then((ok) => { if (ok) { setHistoryInitialSnapshotId(null); setShowHistory(true); } }); }}
-          className="h-btn h-btn-0 h-btn-i"
-          title={t('writings.history.title')}
-          aria-label={t('writings.history.title')}
-        >
-          <History size={15} aria-hidden="true" />
-        </button>
-        {/* The studio reads the saved rows, so the flush lands before it opens. */}
-        <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok) setShowExport(true); }); }} className="h-btn h-btn-0 h-btn-i" title={t('writings.exportThis')} aria-label={t('writings.exportThis')}>
-          <FileDown size={15} aria-hidden="true" />
-        </button>
+        {/* What is done with the chapter now and then, by its name. */}
+        <details className="wh-menu">
+          <summary className="h-btn h-btn-0 h-btn-i" title={es ? 'Más' : 'More'} aria-label={es ? 'Más' : 'More'}><Ellipsis size={15} aria-hidden="true" /></summary>
+          <div className="wh-menu-body">
+            {/* The whole book as one document, with this chapter among the rest. */}
+            <button type="button" onClick={() => void handleOpenBookFromEditor()} className="h-btn h-btn-0" title={t('writings.book.hint')}>
+              <BookOpenText size={15} aria-hidden="true" />{t('writings.book.button')}
+            </button>
+            <button type="button" onClick={() => handleRehearse('new')} disabled={!hasReadableText} className="h-btn h-btn-0" title={es ? 'Ensayar la escena' : 'Rehearse the scene'} aria-label={es ? 'Ensayar la escena' : 'Rehearse the scene'}>
+              <Drama size={15} aria-hidden="true" />{es ? 'Ensayar la escena' : 'Rehearse the scene'}
+            </button>
+            {!scope.eraId && worldProject?.enabledEngines.includes('play') && <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok && canLeaveOwned()) navigate(`/project/${encodeURIComponent(projectId)}/play?after=${encodeURIComponent(openWriting.id)}`); }); }} className="h-btn h-btn-0" title={es ? 'Jugar desde aquí' : 'Play on from here'} aria-label={es ? 'Jugar desde aquí' : 'Play on from here'}>
+              <DoorOpen size={15} aria-hidden="true" />{es ? 'Jugar desde aquí' : 'Play from here'}
+            </button>}
+            <button type="button" onClick={() => void handleOpenParallelWorkspace({ writingId: openWriting.id })} className="h-btn h-btn-0" title={t('writings.parallel.open')} aria-label={t('writings.parallel.open')}>
+              <Columns3 size={15} aria-hidden="true" />{t('writings.parallel.open')}
+            </button>
+            <button
+              type="button"
+              onClick={() => { void flushSave().then((ok) => { if (ok) { setHistoryInitialSnapshotId(null); setShowHistory(true); } }); }}
+              className="h-btn h-btn-0"
+              title={t('writings.history.title')}
+              aria-label={t('writings.history.title')}
+            >
+              <History size={15} aria-hidden="true" />{t('writings.history.title')}
+            </button>
+            {/* The studio reads the saved rows, so the flush lands before it opens. */}
+            <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok) setShowExport(true); }); }} className="h-btn h-btn-0" title={t('writings.exportThis')} aria-label={t('writings.exportThis')}>
+              <FileDown size={15} aria-hidden="true" />{t('writings.exportThis')}
+            </button>
+          </div>
+        </details>
         <span className="wh-bar-line" aria-hidden="true" />
         {/* Continuous text or sheets, and the tone of the page: reading
             preferences, so they follow the author to every chapter. */}

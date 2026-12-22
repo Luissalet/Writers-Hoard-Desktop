@@ -29,9 +29,8 @@ export default function CodexCardFaces({ entry, project, about, notes, extra = [
     </figure>;
   });
   return <div className="space-y-4" data-testid="codex-card-faces">
-    <div role="tablist" aria-label={t('codex.faces.label')} className="flex flex-wrap gap-1 border-b border-border">
-      {faces.map(item => <button key={item} type="button" role="tab" aria-selected={shown === item} data-testid={`codex-face-${item}`} onClick={() => setFace(item)}
-        className={`-mb-px rounded-t-lg border px-3 py-1.5 text-sm ${shown === item ? 'border-border border-b-transparent bg-surface text-accent-gold' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
+    <div role="tablist" aria-label={t('codex.faces.label')} className="h-tabs px-0!">
+      {faces.map(item => <button key={item} type="button" role="tab" aria-selected={shown === item} data-testid={`codex-face-${item}`} onClick={() => setFace(item)}>
         {extra.find(row => row.id === item)?.label ?? t(`codex.faces.${item}`)}{extra.find(row => row.id === item)?.badge ? <span className="ml-1.5 rounded bg-accent-gold/20 px-1 text-xs tabular-nums text-accent-gold">{extra.find(row => row.id === item)!.badge}</span> : null}{item === 'statblock' && statBlocks.length > 1 ? ` (${statBlocks.length})` : item === 'sheet' && playSheets.length > 1 ? ` (${playSheets.length})` : ''}
       </button>)}
     </div>

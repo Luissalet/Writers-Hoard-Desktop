@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import {ensureLocalRuntimeTools} from './engines/local/bootstrap'
 import { installFamilyGestures } from './services/familyGestures/install'
+import { installMenus } from './components/common/menus';
 
 // AI bridge: only the desktop shell has one, and only this window serves it.
 // Loaded dynamically so its tool table stays out of the entry chunk (the
@@ -16,6 +17,8 @@ if (typeof window !== 'undefined' && window.electronAPI?.aiBridge) {
 }
 if (window.electronAPI) installFamilyGestures()
 
+
+installMenus();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
