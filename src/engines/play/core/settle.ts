@@ -85,6 +85,8 @@ export interface Settled {
   /** The clock runs as it is: walking and waiting are not stretched. */
   exact: boolean;
   arriving: boolean;
+  /** Those of the events that nobody at the end of the walk has seen. */
+  road: string[];
   /** Nobody else noticed. */
   unseen: boolean;
 }
@@ -97,7 +99,7 @@ const REPEATABLE: ReadonlySet<ActKind> = new Set(['talk', 'go', 'wait', 'look'])
 
 export function settle(a: Adventure, s: State, r: Reading): Settled {
   const lang = a.style.lang, T = SAY[lang], hero = a.hero.name;
-  const out: Settled = { outcome: 'done', events: [], found: [], learnt: [], minutes: r.minutes, exact: r.kind === 'wait' || r.kind === 'go', arriving: false, unseen: false };
+  const out: Settled = { outcome: 'done', events: [], found: [], learnt: [], minutes: r.minutes, exact: r.kind === 'wait' || r.kind === 'go', arriving: false, road: [], unseen: false };
   const refuse = (why: string, ...events: string[]): Settled => ({ ...out, outcome: 'refused', why, events: [r.seen, ...events], minutes: 2, exact: true });
 
   if (r.law) return refuse('law', T.law(a.laws.find((law) => law.id === r.law)!.text));
@@ -114,7 +116,7 @@ export function settle(a: Adventure, s: State, r: Reading): Settled {
       if (way.blocked && r.hard === 0) {
         const door = way.blocked, moved = door.from !== s.place;
         if (moved) { arrive(s, door.from); out.arriving = true; }
-        return { ...refuse('shut', T.shut(door.name, door.locked?.how)), minutes: moved ? Math.max(2, way.minutes - door.minutes) : 2, arriving: moved };
+        return { ...refuse('shut', T.shut(door.name, door.locked?.how)), minutes: moved ? Math.max(2, way.minutes - door.minutes) : 2, arriving: moved, road: moved ? [r.seen] : [] };
       }
       out.minutes = way.minutes;
     }
@@ -155,8 +157,9 @@ export function settle(a: Adventure, s: State, r: Reading): Settled {
       }
       arrive(s, target.id);
       out.arriving = true;
-      out.events[0] = T.goes(hero, target.name, way.minutes);
-      out.events.unshift(...opened);
+      const goes = T.goes(hero, target.name, way.minutes);
+      out.road = [...(r.seen === T.goes(hero, target.name, 0) ? [] : [r.seen]), goes];
+      out.events.splice(0, 1, ...out.road.slice(0, -1), ...(r.win.text ? [] : opened), goes);
       if (r.win.text) out.events.push(r.win.text);
     } else if (r.win.text) out.events.push(r.win.text);
     for (const effect of r.win.then) if (!(effect.do === 'move' && effect.who === HERO && r.kind === 'go')) {

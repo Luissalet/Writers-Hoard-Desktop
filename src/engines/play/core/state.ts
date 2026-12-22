@@ -344,6 +344,8 @@ const holds = (a: Adventure, s: State, ending: Ending): boolean => ending.when.l
 const waits = (ending: Ending): boolean => ending.kind !== 'bad' && Boolean(ending.last);
 /** Endings within reach: everything they ask for holds, and what is left is one last thing that only the player decides. */
 export const endingsOpen = (a: Adventure, s: State): Ending[] => (s.over ? [] : a.endings.filter((ending) => waits(ending) && holds(a, s, ending)));
+/** Which of them are said aloud: a good part of the game is over by then. Whoever does it sooner, unasked, ends it all the same. */
+export const endingsOffered = (a: Adventure, s: State): Ending[] => (s.page >= Math.ceil(a.pages * 0.4) ? endingsOpen(a, s) : []);
 
 /** The ending the world is already in, if any. At the deadline there is always one. */
 export function endingNow(a: Adventure, s: State): State['over'] | undefined {

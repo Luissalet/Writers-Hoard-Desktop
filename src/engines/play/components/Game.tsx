@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/common/toast';
 import { useTranslation } from '@/i18n/useTranslation';
 import { db } from '@/db';
-import { endingsOpen } from '../core/state';
+import { endingsOffered } from '../core/state';
 import { clock } from '../core/text';
 import type { Act } from '../core/types';
 import { act as playAct, beginGame, beginIfNew, clearError, finish, forgetAhead, gamesChanged, stop, thinkAhead, usePlay } from '../runner';
@@ -99,7 +99,7 @@ export default function Game({ gameId, onClose }: { projectId: string; gameId: s
 
   const choices = !running && page && !over ? page.choices : [];
   // The story never ends by itself while there is something to decide: what would close it is one more way on.
-  const closing = !running && page && adventureNow ? endingsOpen(adventureNow, page.state)[0]?.last : undefined;
+  const closing = !running && page && adventureNow ? endingsOffered(adventureNow, page.state)[0]?.last : undefined;
   // The same keys whether one is writing or has clicked on the page to read it.
   const whole = useRef<HTMLDivElement>(null);
   useEffect(() => {

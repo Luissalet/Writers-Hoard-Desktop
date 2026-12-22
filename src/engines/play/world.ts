@@ -85,6 +85,7 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
   const ids = new Map(codex.map((entry) => [entry.id, entry]));
   const beliefs = claims.filter((claim): claim is StoryBeliefClaim => claim.kind === 'belief' && claim.status !== 'hypothesis');
   const last = until ? chapters[until - 1] : undefined;
+  const read = new Set(chapters.slice(0, until).map((row) => row.id));
   const justRead = last ? texts.get(last.id)!.slice(-1800) : '';
   /** A chapter may follow somebody else for a while: they have seen nothing of it before their name first comes up. */
   const hasCome = (entry: CodexEntry, seen: { writingId: string; quote: string }): boolean => {
@@ -104,13 +105,13 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
     const state = knowledge && last?.chapter ? stateAt(knowledge.placed, entry.id, last.chapter) : null;
     const knows = knowledge && last && close.has(entry.id) ? characterKnowledge(knowledge, entry.id, { writingId: last.id }, 14).knows.filter((row) => isTelling(row.quote) && !justRead.includes(row.quote.slice(0, 60)) && (row.how !== 'witnessed' || hasCome(entry, row))).slice(-8).map((row) => clip(row.quote, 130)) : [];
     const mine = beliefs.filter((claim) => claim.actor.entityId === entry.id);
-    const own = readPersonCard(entry, lang), lines = spoken.filter((line) => line.speakerId === entry.id);
+    const own = readPersonCard(entry, lang), lines = spoken.filter((line) => line.speakerId === entry.id && line.text.length > 12 && line.text.length < 200), heard = lines.filter((line) => read.has(line.writingId ?? ''));
     // A card tells the end of the story: whoever still speaks around this moment has not died yet, whatever it says.
     const later = own.gone && lines.length > 0;
     return {
       id: entry.id, name: entry.title, gist: own.gist, more: own.more || undefined,
       look: changedBy(entry, 'look', 'clothes', 'age') || own.look || undefined, temper: changedBy(entry, 'temper', 'role') || own.nature || undefined, drives: own.drives || undefined, speech: changedBy(entry, 'voice') || entry.voice?.description || own.speech || undefined,
-      lines: lines.filter((line) => line.text.length > 12 && line.text.length < 200).slice(-8).map((line) => line.text),
+      lines: (heard.length > 2 ? heard : lines).slice(-8).map((line) => line.text),
       relations, place: state?.location?.label, carries: state?.carries.map((item) => item.item ?? ids.get(item.itemId ?? '')?.title ?? '').filter(Boolean),
       knows: [...new Set([...(state?.knows.map((fact) => fact.fact ?? '') ?? []), ...mine.filter((claim) => claim.mode !== 'keeps-secret').map((claim) => claim.proposition), ...knows])].filter(Boolean),
       secrets: [own.secret, ...mine.filter((claim) => claim.mode === 'keeps-secret').map((claim) => claim.proposition)].filter(Boolean),
@@ -134,7 +135,7 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
     events: [...events].sort((x, y) => x.order - y.order).map((event) => ({ id: event.id, text: `${event.date ? `${event.date}: ` : ''}${event.title}. ${clip(htmlToText(event.description || ''), 220)}`, before: happenedBefore(event.title, event.description, chapters, texts, until) })),
     chapters: chapters.map((row, index) => ({ id: row.id, n: row.chapter ?? index + 1, title: row.title, gist: row.synopsis?.trim() || excerpt(texts.get(row.id)!), before: index < until })),
     ...(moment === undefined ? {} : { moment: { id: moment, label: last ? `${lang === 'en' ? 'right after' : 'justo después de'} «${last.title}»` : lang === 'en' ? 'before the first chapter' : 'antes del primer capítulo' } }),
-    recent: last ? texts.get(last.id)!.slice(-2200) : '', asides: asides(new Set(chapters.slice(0, until).map((row) => row.id)), lang),
+    recent: last ? texts.get(last.id)!.slice(-2200) : '', asides: asides(read, lang),
     style: inVoice(styleOf(all, lang, last ? texts.get(last.id)! : all), habits),
   };
 }

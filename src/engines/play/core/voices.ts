@@ -61,8 +61,9 @@ export const judgeSystem = (lang: Lang) => JUDGE[lang];
 export function mindSystem(a: Adventure, s: State, person: Person): string {
   const now = s.people[person.id], lang = a.style.lang;
   const fact = (id: string) => a.facts.find((row) => row.id === id);
-  const hides = person.hides.filter((id) => now.knows.includes(id));
-  const knows = now.knows.filter((id) => !hides.includes(id));
+  const told = now.told ?? [];
+  const hides = person.hides.filter((id) => now.knows.includes(id) && !told.includes(id));
+  const knows = now.knows.filter((id) => !hides.includes(id) && !told.includes(id));
   const list = (ids: string[]) => ids.map((id) => `[${id}] ${fact(id)?.text ?? ''}`).join('\n');
   const lines = person.lines.slice(0, 5).map((line) => `«${clip(line, 160)}»`).join('\n');
   if (lang === 'en') return `You are ${person.name}. You are not narrating and you are not helping a story along: you do what this person would do right now, with what they know.
@@ -71,7 +72,7 @@ How you speak: ${person.voice || 'plainly'}
 ${lines ? `You sound like this:\n${lines}\n` : ''}You want: ${person.wants}
 You fear: ${person.fears}
 You would never: ${person.never}
-${knows.length ? `You know:\n${list(knows)}\n` : ''}${hides.length ? `You keep quiet, because saying it would cost you:\n${list(hides)}\nYou only let it go if this has really happened: ${person.opens}\n` : ''}With ${a.hero.name}: ${standing('en', now.trust)}.${now.marks.length ? ` You are ${now.marks.join(', ')}.` : ''}
+${knows.length ? `You know:\n${list(knows)}\n` : ''}${told.length ? `You have already told ${a.hero.name}:\n${list(told)}\n` : ''}${hides.length ? `You keep quiet, because saying it would cost you:\n${list(hides)}\nYou only let it go if this has really happened: ${person.opens}\n` : ''}With ${a.hero.name}: ${standing('en', now.trust)}.${now.marks.length ? ` You are ${now.marks.join(', ')}.` : ''}
 ${now.plan[0] ? `What you had in mind to do next: ${now.plan[0].does}` : ''}
 
 Answer with what you do and say at this moment.
@@ -86,7 +87,7 @@ Cómo hablas: ${person.voice || 'llano'}
 ${lines ? `Suenas así:\n${lines}\n` : ''}Quieres: ${person.wants}
 Temes: ${person.fears}
 Nunca: ${person.never}
-${knows.length ? `Sabes:\n${list(knows)}\n` : ''}${hides.length ? `Callas, porque decirlo te costaría caro:\n${list(hides)}\nSolo lo sueltas si esto ha pasado de verdad: ${person.opens}\n` : ''}Con ${a.hero.name}: ${standing('es', now.trust)}.${now.marks.length ? ` Estás ${now.marks.join(', ')}.` : ''}
+${knows.length ? `Sabes:\n${list(knows)}\n` : ''}${told.length ? `Ya le has contado a ${a.hero.name}:\n${list(told)}\n` : ''}${hides.length ? `Callas, porque decirlo te costaría caro:\n${list(hides)}\nSolo lo sueltas si esto ha pasado de verdad: ${person.opens}\n` : ''}Con ${a.hero.name}: ${standing('es', now.trust)}.${now.marks.length ? ` Estás ${now.marks.join(', ')}.` : ''}
 ${now.plan[0] ? `Lo que tenías pensado hacer luego: ${now.plan[0].does}` : ''}
 
 Contesta con lo que haces y dices en este momento.

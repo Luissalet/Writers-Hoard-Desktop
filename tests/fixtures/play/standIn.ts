@@ -100,7 +100,7 @@ function read(user: string): Row {
 }
 
 /** Whether what happens is what a scripted attempt was about. */
-const tells = (user: string, read: Row): boolean => user.includes(String(read.seen)) || (read.kind === 'go' && read.to === 'p5' && /va hasta la casa de Práxedes/i.test(user));
+const tells = (user: string, read: Row): boolean => user.includes(String(read.seen)) || (read.kind === 'go' && read.to === 'p5' && /va hasta la casa de Práxedes|: La casa de Práxedes,[\s\S]*\n- Llega Nieves/i.test(user));
 
 function mind(system: string, user: string, count: number): Row {
   const name = /^(?:Eres|You are) ([^.\n]+)/.exec(system)?.[1] ?? '';

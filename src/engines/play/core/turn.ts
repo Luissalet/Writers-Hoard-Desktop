@@ -20,7 +20,7 @@ import { advance, allPeople, allThings, apply, callName, carried, cloneState, en
 import { clip, clock, fold, neat, overlap, pick, takeSentences } from './text';
 import { spent } from './vices';
 import { judgeSystem, mindSystem, noteSystem, pageSystem, planSystem } from './voices';
-import type { Act, Adventure, Llm, Page, Person, Reaction, Reading, State, Step } from './types';
+import type { Lang, Act, Adventure, Llm, Page, Person, Reaction, Reading, State, Step } from './types';
 
 export type Stage = 'reading' | 'people' | 'writing' | 'noting';
 export interface TurnHooks {
@@ -68,6 +68,9 @@ export async function readAttempt(a: Adventure, page: Page, input: string, llm: 
   const raw = await ask(llm, { name: 'play_read', system: judgeSystem(a.style.lang), user: judgeBrief(a, page.state, page.text, input), schema: READ, maxTokens: 1000, temperature: 0.2 }, signal);
   return readingFrom(a, page.state, raw, input);
 }
+
+/** What only the lead perceives. */
+const isOwn = (event: string, lang: Lang): boolean => event.startsWith(lang === 'en' ? 'They see this' : 'Ve esto');
 
 /** Who has something to say about it: those it is aimed at, then one witness, if it can be noticed at all. */
 function answering(a: Adventure, s: State, who: string[], result: Settled, idle: boolean): Person[] {
@@ -181,8 +184,9 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const result = settle(a, s, reading);
   const events = [...result.events];
   // Whoever is there sees it when it happens: the ones at the end of a walk, on arrival.
+  const atDoor = result.road.length ? [T.arrives(a.hero.name), ...result.events.filter((event) => !result.road.includes(event) && !isOwn(event, lang))] : [];
   const seenBy = () => {
-    if (!result.unseen) witness(a, s, s.place, [result.outcome === 'miss' ? T.tries(reading.seen) : reading.seen, reading.says ? T.says(a.hero.name, reading.says) : ''].filter(Boolean).join(' '));
+    if (!result.unseen) witness(a, s, s.place, atDoor.length ? atDoor.join(' ') : [result.outcome === 'miss' ? T.tries(reading.seen) : reading.seen, reading.says ? T.says(a.hero.name, reading.says) : ''].filter(Boolean).join(' '));
     s.log.push({ at: s.at, place: s.place, who: [HERO, ...peopleAt(a, s, s.place).map((person) => person.id)], text: result.events.slice(0, 3).join(' '), seen: true, page: s.page, kind: 'hero' });
   };
   if (!(reading.kind === 'go' && result.arriving)) seenBy();
@@ -224,7 +228,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const around = peopleAt(a, s, s.place).filter((person) => s.people[person.id].alive);
   const people = answering(a, s, result.outcome === 'refused' && result.why !== 'assumes' && result.why !== 'law' ? [] : reading.who, result, ['look', 'wait', 'other'].includes(reading.kind) && reading.hard === 0);
   const hero = a.hero.name;
-  const seen = [...result.events.filter((event) => !event.startsWith(lang === 'en' ? 'They see this' : 'Ve esto')), ...noticed];
+  const seen = [...(atDoor.length ? atDoor : result.events.filter((event) => !isOwn(event, lang))), ...noticed];
   // What lies here in sight, and what the lead is holding out.
   const reach = [...thingsAt(a, s, s.place).filter((thing) => !thing.fixed && !s.things[thing.id].hidden).map((thing) => thing.id), ...(reading.kind === 'give' || reading.kind === 'talk' ? [reading.using, reading.on] : []).filter((id): id is string => id !== undefined && id in s.things && 'hero' in s.things[id].at)];
   const answers = await Promise.all(people.map((person) => {
@@ -242,6 +246,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     // What the attempt did to them and what they make of it are the same step, not two.
     if (reaction.trust && Math.sign(now.trust - (page.state.people[reaction.who]?.trust ?? now.trust)) !== Math.sign(reaction.trust)) apply(a, s, { do: 'trust', who: reaction.who, by: reaction.trust });
     if (reaction.tells) {
+      now.told = [...new Set([...(now.told ?? []), reaction.tells])];
       // What goes down in the notebook has to be on the page.
       if (apply(a, s, { do: 'learn', who: HERO, fact: reaction.tells })) { result.learnt.push(reaction.tells); events.push(T.lets(name, a.facts.find((fact) => fact.id === reaction.tells)!.text)); }
       for (const other of peopleAt(a, s, s.place)) if (other.id !== reaction.who) apply(a, s, { do: 'learn', who: other.id, fact: reaction.tells });

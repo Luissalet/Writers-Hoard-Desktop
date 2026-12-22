@@ -13,7 +13,7 @@ import type { Adventure, Lang, Person, State } from './types';
 
 export const LABELS = {
   es: {
-    time: 'HORA', left: 'faltan', until: 'para que', here: 'AQUÍ', details: 'A la vista', exits: 'Salidas', far: 'Más lejos', closed: 'cerrada', opensWith: 'abre', otherwise: 'de otra forma',
+    time: 'HORA', left: 'faltan', until: 'para que', here: 'AQUÍ', details: 'A la vista', exits: 'Salidas', far: 'Más lejos', closed: 'cerrada', there: 'ahora allí', opensWith: 'abre', otherwise: 'de otra forma',
     present: 'PRESENTES', nobody: 'nadie', wants: 'quiere', yields: 'cede si', never: 'nunca', hides: 'calla', trust: 'con el protagonista',
     things: 'COSAS AQUÍ', hidden: 'escondida, no la ha visto', carries: 'LLEVA', nothing: 'nada', clues: 'PISTAS QUE QUEDAN AQUÍ (la persona que juega no sabe que existen)', does: 'se nota si',
     hero: 'PROTAGONISTA', traits: 'Rasgos', state: 'Estado', laws: 'LO QUE NO PUEDE PASAR EN ESTE MUNDO', threats: 'AMENAZAS', known: 'YA SABE', last: 'LO ÚLTIMO QUE SE HA LEÍDO', tried: 'YA LO INTENTÓ ASÍ Y NO SALIÓ', canEnd: 'LA HISTORIA PUEDE ACABAR YA, SI HACE ESTO', writes: 'ESCRIBE',
@@ -22,7 +22,7 @@ export const LABELS = {
     h: 'h', min: 'min', wounded: 'marcado por',
   },
   en: {
-    time: 'TIME', left: 'left', until: 'until', here: 'HERE', details: 'In sight', exits: 'Ways out', far: 'Further away', closed: 'shut', opensWith: 'opens with', otherwise: 'otherwise',
+    time: 'TIME', left: 'left', until: 'until', here: 'HERE', details: 'In sight', exits: 'Ways out', far: 'Further away', closed: 'shut', there: 'there now', opensWith: 'opens with', otherwise: 'otherwise',
     present: 'PRESENT', nobody: 'nobody', wants: 'wants', yields: 'gives in if', never: 'never', hides: 'keeps quiet', trust: 'towards the lead',
     things: 'THINGS HERE', hidden: 'hidden, not seen yet', carries: 'CARRIES', nothing: 'nothing', clues: 'CLUES LEFT HERE (the person playing does not know they exist)', does: 'noticed by',
     hero: 'LEAD CHARACTER', traits: 'Traits', state: 'State', laws: 'WHAT CANNOT HAPPEN IN THIS WORLD', threats: 'THREATS', known: 'ALREADY KNOWS', last: 'THE LAST THING READ', tried: 'ALREADY TRIED THIS WAY, FAILED', canEnd: 'THE STORY CAN END NOW, IF THEY DO THIS', writes: 'WRITES',
@@ -46,7 +46,7 @@ export function judgeBrief(a: Adventure, s: State, last: string, input: string):
   out.push(`${L.here}: [${place?.id}] ${place?.name}. ${place?.look ?? ''}`);
   const details = [...(place?.details ?? []), ...(s.added.details[s.place] ?? [])];
   if (details.length) out.push(`${L.details}: ${details.join('; ')}`);
-  out.push(`${L.exits}: ${exitsFrom(a, s, s.place, true).map((exit) => `[${exit.to}] ${exit.name} (${exit.minutes} ${L.min}${exit.closed ? `, ${L.closed}${exit.locked?.key ? `; ${L.opensWith} [${exit.locked.key}]` : ''}${exit.locked?.how ? `; ${L.otherwise}: ${exit.locked.how}` : ''}` : ''}${exit.unseen ? `, ${L.hidden}` : ''})`).join(' · ') || '—'}`);
+  out.push(`${L.exits}: ${exitsFrom(a, s, s.place, true).map((exit) => `[${exit.to}] ${exit.name} (${exit.minutes} ${L.min}${exit.closed ? `, ${L.closed}${exit.locked?.key ? `; ${L.opensWith} [${exit.locked.key}]` : ''}${exit.locked?.how ? `; ${L.otherwise}: ${exit.locked.how}` : ''}` : ''}${exit.unseen ? `, ${L.hidden}` : ''}${peopleAt(a, s, exit.to).length ? `; ${L.there}: ${peopleAt(a, s, exit.to).map((person) => person.name).join(', ')}` : ''})`).join(' · ') || '—'}`);
   const near = new Set([s.place, ...(place?.exits ?? []).map((exit) => exit.to)]);
   const walked = new Set(ground(a, s));
   const far = allPlaces(a, s).filter((row) => !near.has(row.id) && walked.has(row.id));
@@ -55,7 +55,7 @@ export function judgeBrief(a: Adventure, s: State, last: string, input: string):
   out.push(`${L.present}: ${present.length ? '' : L.nobody}`);
   for (const person of present) {
     const now = s.people[person.id];
-    out.push(`  [${person.id}] ${callName(a, s, person.id)}${now.met ? '' : ` (${person.name})`}. ${clip(person.who, 160)} ${L.wants}: ${person.wants}. ${L.yields}: ${person.opens}. ${L.never}: ${person.never}. ${L.hides}: ${person.hides.map((id) => `[${id}] ${a.facts.find((fact) => fact.id === id)?.text.replace(/[.\s]+$/, '') ?? ''}`).join(' / ') || '—'}. ${held(s, person.id).length ? `${L.has}: ${held(s, person.id).map((id) => `[${id}] ${thingById(a, s, id)?.name ?? ''}`).join(', ')}. ` : ''}${L.trust}: ${now.trust}${now.marks.length ? `. ${now.marks.join(', ')}` : ''}`);
+    out.push(`  [${person.id}] ${callName(a, s, person.id)}${now.met ? '' : ` (${person.name})`}. ${clip(person.who, 160)} ${L.wants}: ${person.wants}. ${L.yields}: ${person.opens}. ${L.never}: ${person.never}. ${L.hides}: ${person.hides.filter((id) => !(id in s.known)).map((id) => `[${id}] ${a.facts.find((fact) => fact.id === id)?.text.replace(/[.\s]+$/, '') ?? ''}`).join(' / ') || '—'}. ${held(s, person.id).length ? `${L.has}: ${held(s, person.id).map((id) => `[${id}] ${thingById(a, s, id)?.name ?? ''}`).join(', ')}. ` : ''}${L.trust}: ${now.trust}${now.marks.length ? `. ${now.marks.join(', ')}` : ''}`);
   }
   const things = thingsAt(a, s, s.place, true);
   if (things.length) out.push(`${L.things}: ${things.map((thing) => `[${thing.id}] ${thing.name}${s.things[thing.id].hidden ? ` (${L.hidden})` : ''}${thing.look ? `: ${clip(thing.look, 80)}` : ''}`).join(' · ')}`);

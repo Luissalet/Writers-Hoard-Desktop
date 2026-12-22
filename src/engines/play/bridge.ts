@@ -3,7 +3,7 @@
 import { db } from '@/db';
 import { BridgeError, optBoolean, optNumber, optString, requireString, resolveProjectForEngine, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import type { Premise } from './core/prepare';
-import { callName, carried, endingsOpen, exitsFrom, peopleAt, placeById, thingsAt } from './core/state';
+import { callName, carried, endingsOffered, exitsFrom, peopleAt, placeById, thingsAt } from './core/state';
 import { clock, pick } from './core/text';
 import { PlayError } from './core/turn';
 import { act, beginGame, gamesChanged, premisesFor, settled, startGame, take, usePlay } from './runner';
@@ -104,7 +104,7 @@ async function view(gameId: string, count: number, author: boolean) {
       open: a.facts.filter((fact) => fact.secret && !(fact.id in s.known) && proof(fact.id).length).map((fact) => ({ question: fact.question, evidence: proof(fact.id) })),
       settled: a.facts.filter((fact) => fact.secret && fact.id in s.known).map((fact) => fact.text), told: s.said.slice(-12).map((row) => `${callName(a, s, row.who)}: ${row.text}`),
     },
-    choices: page.choices, ...(endingsOpen(a, s).length ? { couldEnd: endingsOpen(a, s).map((row) => row.last) } : {}), pages: trail.length, elsewhere: pages.filter((row) => !trail.includes(row)).map((row) => ({ page: row.n, pageId: row.id, tried: row.input })).slice(0, 60),
+    choices: page.choices, ...(endingsOffered(a, s).length ? { couldEnd: endingsOffered(a, s).map((row) => row.last) } : {}), pages: trail.length, elsewhere: pages.filter((row) => !trail.includes(row)).map((row) => ({ page: row.n, pageId: row.id, tried: row.input })).slice(0, 60),
     read: count > 0 ? trail.slice(-count).map((row) => pageView(game, row)) : [],
     ...(author ? { author: {
       question: a.question, secrets: a.facts.filter((fact) => fact.secret).map((fact) => ({ text: fact.text, known: fact.id in s.known })),

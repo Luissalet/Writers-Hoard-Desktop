@@ -248,6 +248,8 @@ export interface PersonState {
   /** "herido en la mano", "borracho". */
   marks: string[];
   knows: string[];
+  /** Of those, what the hero has heard from them. */
+  told?: string[];
   met: boolean;
   /** What they have seen or been told since the start, newest last. */
   seen: Array<{ at: Minutes; text: string }>;
