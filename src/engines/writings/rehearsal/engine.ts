@@ -163,6 +163,7 @@ export async function playTurn(setup: Setup, path: readonly Beat[], craft: Craft
     const eager = [...asked].sort((a, b) => (last?.others?.[b.id]?.urge ?? 5) - (last?.others?.[a.id]?.urge ?? 5))[0];
     asked = [eager];
   }
+  if (!wanted.length) asked = likely(asked, played, stage.push, random);
   craft.watch?.({ type: 'asking', roles: asked.map(({ id }) => id) });
   const alone = asked.length === 1;
 
@@ -235,6 +236,18 @@ async function byEar(setup: Setup, path: readonly Beat[], best: Answer, spare: M
   const chosen = all[Number(/\d+/.exec(said)?.[0]) - 1] ?? best;
   spare.set(best.role.id, all.filter((row) => row !== chosen));
   return chosen;
+}
+
+const TABLE = 3;
+/** At a full table not everybody is about to speak: whoever has been spoken to, was bursting to say something or has been quiet too long. The rest hear it all the same. */
+export function likely(roles: readonly Role[], played: readonly Beat[], push: Readonly<Record<string, string>>, random: Random): Role[] {
+  if (roles.length <= TABLE) return [...roles];
+  const back = [...played].reverse(), [last] = back;
+  const score = ({ id, name }: Role): number => {
+    const since = back.findIndex((beat) => beat.role === id), quiet = since < 0 ? played.length : since, urge = back.find((beat) => beat.others?.[id]?.urge !== undefined)?.others?.[id]?.urge ?? 5;
+    return (last?.to?.includes(id) || (last?.says && isNamed(last.says, name)) ? 6 : 0) + (push[id] ? 3 : 0) + urge * 0.5 + Math.min(8, quiet) * 0.7 + random() * 3;
+  };
+  return roles.map((role) => ({ role, at: score(role) })).sort((a, b) => b.at - a.at).slice(0, TABLE).map(({ role }) => role);
 }
 
 /** The floor goes to whoever cannot wait, unless they have had it too much. */

@@ -47,18 +47,20 @@ export interface BriefSource {
   order: Map<string, number>;
   /** Who says “I” in each chapter told in the first person, by chapter. */
   tellers: Readonly<Record<string, string>>;
+  /** Lines the author put right in other rehearsals, with the page they were for. */
+  corrected: Array<{ characterId: string; writingId: string; paragraph: number; lines: NonNullable<Speech['corrected']> }>;
   narratorId?: string;
 }
 
 /** Everything a rehearsal starts from. `live` is the chapter as it is in the editor, still unsaved. */
 export async function readBrief(projectId: string, eraId?: string, options: { live?: { writingId: string; content: string }; /** Who says “I” in a chapter, when the author has just said it. */ narrator?: { writingId: string; id: string } } = {}): Promise<BriefSource> {
   const scope = { projectId, eraId }, { live } = options;
-  const [project, rows, codex, relationships, inputs] = await Promise.all([
+  const [project, rows, codex, relationships, inputs, rehearsals] = await Promise.all([
     db.projects.get(projectId),
     eraId ? listEraRows<Writing>(scope, 'writings') : db.writings.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<CodexEntry>(scope, 'codexEntries') : db.codexEntries.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<Relationship>(scope, 'relationships') : db.relationships.where('projectId').equals(projectId).toArray(),
-    readVoiceInputs(projectId, eraId),
+    readVoiceInputs(projectId, eraId), db.rehearsals.where('projectId').equals(projectId).toArray(),
   ]);
   const chaptersAsTheyAre = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;
   // In a book told in the first person, whoever tells it has been in every page of it and nobody names them.
@@ -68,6 +70,7 @@ export async function readBrief(projectId: string, eraId?: string, options: { li
   return {
     projectId, ...(eraId ? { eraId } : {}), writings, codex, relationships, voice, knowledge, guard: book.scenes.length ? leakGuard(book) : null, traits,
     order: new Map(chapters.map(({ writingId }, index) => [writingId, index])), tellers, narratorId: declared,
+    corrected: rehearsals.sort((a, b) => a.updatedAt - b.updatedAt).flatMap(({ setup, corrections, writingId, spot }) => setup.roles.flatMap(({ id, characterId }) => characterId && corrections?.[id]?.length ? [{ characterId, writingId, paragraph: spot.paragraph, lines: corrections[id] }] : [])),
   };
 }
 
@@ -181,6 +184,9 @@ export function dossierOf(source: BriefSource, card: CodexEntry, cast: readonly 
     ...(lang === 'es' && profile && ['tu', 'usted', 'vos'].includes(String(profile.addressForm)) ? { address: String(profile.addressForm) === 'tu' ? 'tú' as const : String(profile.addressForm) as 'usted' | 'vos' } : {}),
     habits: (profile?.catchphrases ?? []).filter(({ count, phrase }) => count >= 3 && phrase.split(' ').length <= 5 && !source.codex.some((row) => row.type === 'character' && isCalled(wordsIn(phrase), row))).slice(0, 4).map(({ phrase }) => phrase),
   };
+  // What the author has taught them in other scenes, none of a later page.
+  const corrected = source.corrected.filter((row) => row.characterId === entry.id && before(source, at, row)).flatMap(({ lines }) => lines).slice(-6);
+  if (corrected.length) speech.corrected = corrected;
   const others = cast.filter(({ id }) => id !== entry.id);
   return {
     kept: view.kept, secrets: view.secrets, lines: lines.length,

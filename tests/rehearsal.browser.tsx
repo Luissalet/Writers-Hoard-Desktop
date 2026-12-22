@@ -93,7 +93,7 @@ export async function testRehearsal(): Promise<string[]> {
   equal([mine.tellers['wr-1'], told.teller.person, told.teller.roleId], [julioFile.row.id, 'first', julioFile.row.id], 'it is known who says «I»');
   assert(julioFile.row.speech.samples.some((line) => line.includes('Ya veremos')) && julioFile.text.includes('montacargas') && julioFile.text.includes('primo de Orense') && !julioFile.text.includes('quien dice «yo»'), 'with their lines and what they have lived, thoughts included');
   assert(julioFile.row.saw.includes('Ana me había echado') && !martaFile.row.saw.includes('Ana') && martaFile.row.saw.includes('Lo cuenta Julio') && martaFile.row.saw.includes('Algo he picado por ahí'), `the rest see what they do and hear what they say: ${martaFile.row.saw}`);
-  assert(martaFile.text.includes('las llaves del almacén. [quien dice «yo» es Julio]') && !martaFile.text.includes('primo de Orense') && !martaFile.text.includes('Se te pegan'), `and remember it as theirs: ${martaFile.text.slice(0, 1500)}`);
+  assert(martaFile.text.includes('quien cuenta y dice «yo» es Julio, no tú.') && martaFile.text.includes('las llaves del almacén.') && !martaFile.text.includes('primo de Orense') && !martaFile.text.includes('Se te pegan'), `and remember it as theirs: ${martaFile.text.slice(0, 1500)}`);
   equal(draftSetup(await readBrief(SCENE_PROJECT, undefined, { narrator: { writingId: 'wr-2', id: martaFile.row.id } }), 'wr-2', {}).setup.teller.roleId, martaFile.row.id, 'and the author has the last word');
   await db.writings.bulkPut(sceneChapters());
   out.push('told in the first person: who says «I» is found out, has lived every page and keeps their thoughts');
@@ -198,9 +198,12 @@ export async function testRehearsal(): Promise<string[]> {
   const own = actors.calls.slice(mark).find(({ kind }) => kind === 'actor')!;
   assert(own.text.includes('Así: «Que no, coño.»') && own.text.includes('La verdad: sí que la llamó.'), 'the correction and the lie go to their owner');
   assert(!(await (async () => { const from = actors.calls.length; await act(async () => { await session.play({ turns: 1 }); }); return actors.calls.slice(from).some(({ who, text }) => who !== own.who && /sí que la llamó/.test(text)); })()), 'and to nobody else');
+  const later = draftSetup(await readBrief(SCENE_PROJECT), 'wr-2', {}).setup.roles, taught = later.find(({ id }) => id === last.role)!.speech.corrected ?? [];
+  assert(taught.some(({ to }) => to === 'Que no, coño.') && later.every(({ id, speech }) => id === last.role || !speech.corrected?.some(({ to }) => to === 'Que no, coño.')), 'and it is known in the next rehearsal of this page');
+  assert(!draftSetup(await readBrief(SCENE_PROJECT), 'wr-1', { characterIds: [last.role!] }).setup.roles[0].speech.corrected, 'but not in one of an earlier page');
   await act(async () => { await session.unmend(last.id); });
   equal((await beatsOf(scene.rehearsal.id)).find(({ id }) => id === last.id)?.says, last.says, 'a mended line goes back to what it was');
-  out.push('mending: a corrected line is a lesson for its character alone, and can be undone');
+  out.push('mending: a corrected line is a lesson for its character alone, in this rehearsal and the next, and can be undone');
 
   // The best of several takes: a turn of the first one, put after one of this one.
   scene = await current();
@@ -371,6 +374,8 @@ export async function shotsRehearsal(): Promise<string[]> {
   await act(async () => { $('.wh-reh-scroll')!.scrollTop = 99999; await pause(); });
   await act(async () => { await sessionFor(id).reread(); });
   await snap('4-corte');
+  const first = turnsOf((await current()).path).find(({ role, says }) => role === 'marta' && says)!;
+  await act(async () => { await sessionFor(id).mend(first.id, { says: 'Las once y cuarto.' }); });
   await act(async () => { $<HTMLButtonElement>('.wh-reh-name')!.click(); await pause(); });
   await act(async () => { $<HTMLElement>('.wh-reh-file section details summary')?.click(); await pause(); });
   await snap('5-ficha');

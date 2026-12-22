@@ -272,7 +272,7 @@ export class RehearsalSession {
 /** The setup as the actors get it, with what the author has mended so far. */
 export function setupOf(rehearsal: Rehearsal): Setup {
   const { setup, corrections } = rehearsal;
-  return { ...setup, roles: setup.roles.map((role) => corrections?.[role.id]?.length ? { ...role, speech: { ...role.speech, corrected: corrections[role.id] } } : role) };
+  return { ...setup, roles: setup.roles.map((role) => corrections?.[role.id]?.length ? { ...role, speech: { ...role.speech, corrected: [...(role.speech.corrected ?? []), ...corrections[role.id]] } } : role) };
 }
 
 const stopped = (signal: AbortSignal): Promise<void> => new Promise((resolve) => { if (signal.aborted) resolve(); else signal.addEventListener('abort', () => resolve(), { once: true }); });

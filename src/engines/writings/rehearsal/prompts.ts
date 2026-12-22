@@ -33,7 +33,9 @@ const HOW = { witnessed: { es: 'lo viste', en: 'you saw it' }, told: { es: 'te l
 /** One character's file: the only place their secrets are ever written down. */
 export function actorFile(setup: Setup, roleId: string): string {
   const role = setup.roles.find(({ id }) => id === roleId)!, { lang } = setup, L = LABEL[lang];
-  const memories = role.memory.map(({ text, how, by, where, teller }) => `${where ? `(${where}) ` : ''}${text.trim()}${teller ? lang === 'es' ? ` [quien dice «yo» es ${teller}]` : ` [“I” is ${teller}]` : ''}${how === 'told' && by ? ` [${HOW.told[lang]} ${by}]` : how === 'said' ? ` [${HOW.said[lang]}]` : ''}`);
+  // Whoever says “I” in the pages they remember is said once, or beside each page when it is not always the same one.
+  const tellers = new Set(role.memory.flatMap(({ teller }) => teller ?? [])), [oneTeller] = tellers.size === 1 ? tellers : [];
+  const memories = role.memory.map(({ text, how, by, where, teller }) => `${where ? `(${where}) ` : ''}${text.trim()}${teller && !oneTeller ? lang === 'es' ? ` [quien dice «yo» es ${teller}]` : ` [“I” is ${teller}]` : ''}${how === 'told' && by ? ` [${HOW.told[lang]} ${by}]` : how === 'said' ? ` [${HOW.said[lang]}]` : ''}`);
   const company = setup.roles.filter(({ id }) => id !== roleId).map((other) => `${other.name}. ${dot(role.regards[other.id] ?? '')}`.trim());
   const samples = role.speech.samples.map((line) => `— ${line}`).join('\n');
   const talk = (role.speech.exchange ?? []).map(({ by, text }) => `${by === undefined ? lang === 'es' ? 'Tú' : 'You' : by || (lang === 'es' ? 'Otra persona' : 'Somebody')}: «${text}»`).join('\n');
@@ -42,7 +44,7 @@ export function actorFile(setup: Setup, roleId: string): string {
     `Eres ${role.name}. No actúas ni cuentas una historia: estás ahí, ahora, y no sabes cómo acaba esto.`,
     part('QUIÉN ERES', role.self),
     part('CÓMO HABLAS', join(speechNotes(role, lang), samples && `Cosas que has dicho otros días:\n${samples}`, talk && `Un rato tuyo de otro día, tal como fue:\n${talk}`, (samples || talk) && 'Así hablas y así contestas. Esas frases ya están dichas: no las repitas.', corrected)),
-    part('LO QUE HAS VIVIDO', memories.length ? `Es todo lo que sabes. Lo que no esté aquí ni lo veas ahora, no lo sabes; si alguien lo da por sabido, te extraña.\n${list(memories)}` : ''),
+    part('LO QUE HAS VIVIDO', memories.length ? `Es todo lo que sabes. Lo que no esté aquí ni lo veas ahora, no lo sabes; si alguien lo da por sabido, te extraña.${oneTeller ? ` En estas páginas, quien cuenta y dice «yo» es ${oneTeller}, no tú.` : ''}\n${list(memories)}` : ''),
     part('QUIÉN HAY', list(company)),
     part('DÓNDE ESTÁS', `${dot(setup.place)}${setup.things.length ? ` Hay: ${setup.things.join(', ')}.` : ''}`),
     part('QUÉ QUIERES SACAR DE ESTO', dot(role.wants)),
@@ -53,7 +55,7 @@ ${L.noticed}: lo que te llama la atención de lo último que has visto u oído. 
 ${L.kept}: lo que piensas y no dices.
 ${L.move}: un verbo, lo que intentas hacerle a la otra persona (tantear, apretar, dar pena, despistar, pinchar, ablandar, ganar tiempo, ofrecer, humillar, echar, retener…).
 ${L.urge}: de 0 a 10, la prisa que tienes por hablar.
-${L.does}: lo que haces, como lo vería alguien desde la puerta: un solo movimiento con algo que haya en la sala, en presente y en tercera persona, sin adjetivos. Si no haces nada, «${L.none}».
+${L.does}: lo que haces, como lo vería alguien desde fuera: un solo movimiento con algo que tengas a mano, en presente y en tercera persona, sin adjetivos. Si no haces nada, «${L.none}».
 ${L.says}: lo que dices, palabra por palabra, sin acotaciones. Si te callas, «${L.none}».`,
     `CÓMO SE HABLA AQUÍ
 - No contestas siempre a lo que te preguntan: contestas a lo de antes, a otra cosa, o no contestas.
@@ -68,7 +70,7 @@ ${L.says}: lo que dices, palabra por palabra, sin acotaciones. Si te callas, «$
     `You are ${role.name}. You are not acting or telling a story: you are there, now, and you do not know how this ends.`,
     part('WHO YOU ARE', role.self),
     part('HOW YOU SPEAK', join(speechNotes(role, lang), samples && `Things you have said on other days:\n${samples}`, talk && `A moment of yours from another day, just as it was:\n${talk}`, (samples || talk) && 'That is how you talk and how you answer. Those lines have been said: do not say them again.', corrected)),
-    part('WHAT YOU HAVE LIVED', memories.length ? `This is all you know. What is not here and you do not see now, you do not know; if somebody takes it for granted, it puzzles you.\n${list(memories)}` : ''),
+    part('WHAT YOU HAVE LIVED', memories.length ? `This is all you know. What is not here and you do not see now, you do not know; if somebody takes it for granted, it puzzles you.${oneTeller ? ` In these pages, whoever tells it and says “I” is ${oneTeller}, not you.` : ''}\n${list(memories)}` : ''),
     part('WHO IS HERE', list(company)),
     part('WHERE YOU ARE', `${dot(setup.place)}${setup.things.length ? ` There is: ${setup.things.join(', ')}.` : ''}`),
     part('WHAT YOU WANT OUT OF THIS', dot(role.wants)),
@@ -79,7 +81,7 @@ ${L.noticed}: what strikes you in the last thing you saw or heard. Something con
 ${L.kept}: what you think and do not say.
 ${L.move}: one verb, what you are trying to do to the other person (test, press, draw pity, throw off, needle, soften, buy time, offer, humiliate, drive out, hold back…).
 ${L.urge}: 0 to 10, how badly you want to speak.
-${L.does}: what you do, as somebody at the door would see it: a single movement with something in the room, present tense, third person, no adjectives. If you do nothing, “${L.none}”.
+${L.does}: what you do, as somebody watching would see it: a single movement with something within reach, present tense, third person, no adjectives. If you do nothing, “${L.none}”.
 ${L.says}: what you say, word for word, no stage directions. If you keep quiet, “${L.none}”.`,
     `HOW PEOPLE TALK HERE
 - You do not always answer what you are asked: you answer the thing before, something else, or not at all.

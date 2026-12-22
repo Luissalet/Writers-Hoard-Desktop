@@ -3,7 +3,7 @@
 // scripted actor that misbehaves on purpose.
 import assert from 'node:assert/strict';
 import { DECK } from '../src/engines/writings/rehearsal/cards';
-import { cutPoint, direct, otherWays, play, playTurn, readOpening, withoutMinds, type Ask, type Craft } from '../src/engines/writings/rehearsal/engine';
+import { cutPoint, direct, likely, otherWays, play, playTurn, readOpening, withoutMinds, type Ask, type Craft } from '../src/engines/writings/rehearsal/engine';
 import { theirs } from '../src/engines/writings/rehearsal/likeness';
 import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/measure';
 import { habitsOf, narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
@@ -178,6 +178,17 @@ export async function testTakes(): Promise<string> {
   const end = spliced(way, 'd', [b], next, 0);
   assert.deepEqual(keptBeats(pathTo([...beats, cut, ...end.beats], end.beats.at(-1)!.id)).map(({ says: said }) => said), [a.says, ways[0].says, 'Pues fuera.', b.says]);
   assert.equal(spliced(way, 'nowhere', [b], next, 0).beats.length, 0);
+  // Six at a table: three are asked, the one who has been spoken to among them, and nobody is forgotten.
+  const six = ['Ana', 'Blas', 'Celia', 'Dora', 'Elías', 'Fina'].map((name) => ({ ...s.roles[0], id: name[0], name })), heard: Beat[] = [], floor = new Set<string>(), dice = randomFrom(7);
+  for (let turnAt = 0; turnAt < 24; turnAt++) {
+    const rest = six.filter(({ id }) => id !== heard.at(-1)?.role), few = likely(rest, heard, {}, dice);
+    assert.equal(few.length, 3);
+    if (turnAt % 5 === 4) assert.ok(few.some(({ name }) => heard.at(-1)!.says!.includes(name)), 'whoever is spoken to is asked');
+    const who = few[Math.floor(dice() * 3)];
+    floor.add(who.id);
+    heard.push({ id: `t${turnAt}`, parent: heard.at(-1)?.id ?? null, at: turnAt, kind: 'turn', role: who.id, says: turnAt % 5 === 3 ? `${six.find(({ id }) => id !== who.id)!.name}, pásame el pan.` : 'Está frío.' });
+  }
+  assert.equal(floor.size, 6, 'everybody speaks in the end');
   return 'takes: other ways differ, branches do not know each other, the cut keeps what it says, and a turn can go from one to another';
 }
 

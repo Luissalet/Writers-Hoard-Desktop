@@ -13,6 +13,8 @@ export default function RoleFile({ open, roleId, held, copy, act, onClose }: { o
   if (!role) return null;
   const change = (patch: Partial<Role>) => void editRehearsal(rehearsal.id, (row) => ({ setup: { ...row.setup, ...(patch.saw !== undefined ? { read: true } : {}), roles: row.setup.roles.map((other) => other.id === roleId ? { ...other, ...patch } : other) } }));
   const speech = (patch: Partial<Role['speech']>) => change({ speech: { ...role.speech, ...patch } });
+  // Put right in other rehearsals, and in this one.
+  const before = role.speech.corrected ?? [], here = rehearsal.corrections?.[roleId] ?? [];
   const how = (row: Memory) => [row.where, row.how === 'told' && row.by ? copy.told(row.by) : row.how === 'said' ? copy.saidIt : ''].filter(Boolean).join(', ');
   const text = (label: string, value: string, save: (value: string) => void, rows = 3) => (
     <label className="wh-label" key={`${roleId}:${label}`}>{label}<textarea className="h-campo" rows={rows} defaultValue={value} onBlur={(event) => { if (event.target.value !== value) save(event.target.value); }} /></label>
@@ -30,6 +32,13 @@ export default function RoleFile({ open, roleId, held, copy, act, onClose }: { o
         {!role.speech.samples.length && <button type="button" className="h-btn h-btn-s" disabled={live.phase !== 'idle'} onClick={() => act(async () => setIdeas(await session.voices(roleId)))}>{live.phase === 'preparing' ? <span className="h-carga">{copy.findVoice}</span> : copy.findVoice}</button>}
         {ideas.map((idea) => <div key={idea.name} className="wh-reh-idea"><b>{idea.name}</b><p>{idea.how}</p>{idea.lines.slice(0, 3).map((line) => <p key={line} data-look="content">—{line}</p>)}<button type="button" className="h-btn h-btn-s" onClick={() => { speech({ description: idea.how, samples: idea.lines }); setIdeas([]); }}>{copy.useVoice}</button></div>)}
       </section>
+      {(before.length > 0 || here.length > 0) && <section>
+        <h3>{copy.corrected}</h3>
+        <ul>
+          {before.map((row, index) => <li key={`b${index}`}><span data-look="content">{row.to}<small>{copy.wasSaid(row.from)}</small></span><Out copy={copy} onClick={() => speech({ corrected: before.filter((_, at) => at !== index) })} /></li>)}
+          {here.map((row, index) => <li key={`h${index}`}><span data-look="content">{row.to}<small>{copy.wasSaid(row.from)}</small></span><Out copy={copy} onClick={() => void editRehearsal(rehearsal.id, (now) => ({ corrections: { ...now.corrections, [roleId]: (now.corrections?.[roleId] ?? []).filter(({ from, to }) => from !== row.from || to !== row.to) } }))} /></li>)}
+        </ul>
+      </section>}
       {rehearsal.setup.roles.filter(({ id }) => id !== roleId).map((other) => text(`${copy.regards}: ${other.name}`, role.regards[other.id] ?? '', (value) => change({ regards: { ...role.regards, [other.id]: value } }), 2))}
       <section>
         <h3>{copy.memory}</h3>
