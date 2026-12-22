@@ -22,6 +22,7 @@ import { useLibraryGestures } from '@/services/familyGestures/useLibraryGestures
 import EmptyState from '@/components/common/EmptyState';
 import { useTranslation } from '@/i18n/useTranslation';
 import CodexReadContent from './CodexReadContent';
+import { useStoryFaces } from './story/useStoryFaces';
 import { ConfirmDialog, useDeepLinkParam } from '@/engines/_shared';
 import { deleteWithDraftCleanup } from '@/hooks/localDraftStore';
 import { codexDraftStore } from './codexDrafts';
@@ -192,6 +193,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
   // With room for both, the first card is open: the page is never half empty.
   const pane = useEnginePane(), wide = (pane?.width ?? (typeof window === 'undefined' ? 1200 : window.innerWidth)) >= 860;
   const selectedEntry = pickedEntry ?? (wide ? filtered[0] ?? null : null);
+  const storyFaces = useStoryFaces(projectId, playerView ? null : selectedEntry, scope.eraId);
   const selectedProjection = selectedEntry ? projectCodexEntry(selectedEntry, project?.codexTemplates ?? []) : undefined;
   const selectedTemplateSource = project?.codexTemplates?.find(template => template.id === selectedEntry?.templateId);
   const selectedTemplate = selectedTemplateSource ? effectiveCodexTemplate(selectedTemplateSource, project?.codexTemplates ?? []) : undefined;
@@ -348,7 +350,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
                 </div>
                 {selectedEntry.content && <div className="tiptap-editor wh-card-prose"><CodexReadContent key={`${projectId}:${scope.eraId??'base'}:${selectedEntry.id}:player`} html={playerSafeHtml(selectedEntry.content, playerBlocks)} projectId={projectId} eraId={scope.eraId} locale={locale} player /></div>}
               </div>
-            ) : <CodexCardFaces key={selectedEntry.id} entry={selectedEntry} project={project} about={<>
+            ) : <CodexCardFaces key={selectedEntry.id} entry={selectedEntry} project={project} extra={storyFaces} about={<>
             {selectedEntry.templateId && <p className="text-sm text-text-muted">{t('codex.templates.template')}: {project?.codexTemplates?.find(template => template.id === selectedEntry.templateId)?.name ?? t('codex.templates.retired')}</p>}
             {Object.entries(selectedEntry.referenceFields ?? {}).map(([key, ids]) => <div key={key}><h4 className="text-sm text-text-muted mb-1">{selectedTemplate?.referenceFieldDefinitions?.find(definition => definition.key === key)?.label ?? key}</h4><div className="flex flex-wrap gap-2">{ids.map(id => { const target = entries.find(entry => entry.id === id); return target ? <button key={id} type="button" onClick={() => setSelectedEntryId(target.id)} className="text-sm text-accent-gold underline underline-offset-2">{target.title}</button> : <span key={id} className="text-xs text-text-dim">{t('codex.fields.missingReference')}</span>; })}</div></div>)}
 

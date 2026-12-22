@@ -24,6 +24,7 @@ import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
 import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
+import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 export interface SaveResult {
@@ -483,6 +484,9 @@ export interface ElectronAPI {
     /** A spoken phrase or a file of an export, from Boltagon (electron/readingAudio.ts). */
     readingAudio?: (request: ReadingAudioRequest) => Promise<ReadingAudioResponse>;
     readingStart?: () => Promise<ReadingStartResponse>;
+    /** What the other apps have made of a card (electron/familyWorld.ts). */
+    world?: (request: WorldRequest) => Promise<WorldAnswer>;
+    worldPicture?: (uri: string, full?: boolean) => Promise<WorldPicture>;
     /** The hub asked this window to show one of this app's items (electron/familyOpen.ts). */
     onOpen: (callback: (delivery: FamilyOpenDelivery) => void) => () => void;
     /** The delivery that arrived before the renderer was listening, handed over once. */

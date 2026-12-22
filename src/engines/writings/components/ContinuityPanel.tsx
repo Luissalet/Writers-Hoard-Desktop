@@ -13,6 +13,7 @@ import { addLedgerEntry, removeLedgerEntry, revertContinuity, setIntentional, se
 import { parseCellPoint, searchWorldPlaces, type WorldPlaceHit } from '@/services/continuity/worldPlaces';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 import type { Writing } from '@/types';
+import ChapterTraits from '@/components/codex/story/ChapterTraits';
 import KnowledgeTab from './reading/KnowledgeTab';
 
 const MODES: TravelMode[] = ['foot', 'horse', 'cart', 'boat', 'ship'];
@@ -48,7 +49,7 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting, o
   const scope = useWorldEraScope(projectId);
   const { report, loading, error, refresh } = useContinuityReport(projectId, { eraId: scope.eraId });
   const [open, setOpen] = useState(true);
-  const [tab, setTab] = useState<'travel' | 'state' | 'knowledge'>('travel');
+  const [tab, setTab] = useState<'travel' | 'state' | 'knowledge' | 'traits'>('travel');
   const [undo, setUndo] = useState<Undo | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -76,8 +77,8 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting, o
       </div>
       {open && (
         <div className="space-y-3 p-3">
-          <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-deep p-1">
-            {(['travel', 'state', 'knowledge'] as const).map((id) => (
+          <div role="tablist" className="grid grid-cols-4 gap-1 rounded-lg bg-deep p-1">
+            {(['travel', 'state', 'knowledge', 'traits'] as const).map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`continuity-tab-${id}`} onClick={() => setTab(id)}
                 className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
                 {t(`continuity.tab.${id}`)}
@@ -94,6 +95,8 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting, o
           {!report ? <p className="text-[10px] text-text-dim">{t('continuity.loading')}</p>
             : tab === 'travel'
               ? <TravelTab report={report} projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onUpdateWriting={onUpdateWriting} />
+            : tab === 'traits'
+              ? <ChapterTraits projectId={projectId} eraId={scope.eraId} writingId={writing.id} titles={report.titles} onOpen={onOpenPassage} />
             : tab === 'knowledge'
               ? <KnowledgeTab projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onOpen={onOpenPassage} cursor={cursorParagraph} />
               : <StateTab report={report} projectId={projectId} eraId={scope.eraId} writing={writing} run={run} receiptUndo={receiptUndo} />}

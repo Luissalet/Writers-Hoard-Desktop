@@ -33,7 +33,8 @@ async function publication(document: PublishingDocument, type: string): Promise<
 
 async function ownerOf(row: Pick<Writing, 'projectId'>): Promise<Project | undefined> { return db.projects.get(row.projectId); }
 
-export async function familyMaterial(kind: string, id: string, type: string): Promise<FamilyMaterial | null> {
+/** `locator` is the moment of the story of a card: `at:<chapter>`. */
+export async function familyMaterial(kind: string, id: string, type: string, locator?: string | null): Promise<FamilyMaterial | null> {
   if (kind === 'writing' || kind === 'chapter') {
     const row = await db.writings.get(id);
     if (!row) return null;
@@ -67,12 +68,15 @@ export async function familyMaterial(kind: string, id: string, type: string): Pr
       const base64 = await dataUrlToPngBase64(entry.avatarOriginal || entry.avatar, 2048);
       return base64 ? { base64, title, revision } : null;
     }
-    const data = await codexDocument(entry);
+    const data = await codexDocument(entry, 12, locator);
+    if (!data) return null;
     if (type.endsWith('/json')) return { json: data, title, revision };
     if (type !== 'text/markdown') return null;
     const lines = [`# ${title}`];
     const add = (heading: string, value: unknown) => { if (typeof value === 'string' && value.trim()) lines.push('', `**${heading}.** ${value.trim()}`); };
-    add('Papel', data.role); add('Aspecto', data.appearance); add('Carácter', data.personality); add('Habla', data.speech);
+    const at = data.at as { label: { es: string } } | null | undefined;
+    if (at) lines.push('', `*${at.label.es}*`);
+    add('Papel', data.role); add('Aspecto', data.appearance); add('Ropa', data.clothes); add('Carácter', data.personality); add('Habla', data.speech);
     for (const [key, value] of Object.entries((data.fields ?? {}) as Record<string, string>)) add(key, value);
     if (typeof data.description === 'string') lines.push('', data.description);
     const quotes = (data.quotes ?? []) as Array<{ text: string }>;

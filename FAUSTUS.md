@@ -136,6 +136,21 @@ marca en el texto mientras suena.
 
 Herramientas: `wh_reading_script`, `wh_reading_set_speaker`, `wh_reading_cast`, `wh_reading_set_voice`, `wh_reading_export`.
 
+## Rasgos y mundo compartido
+
+La ficha del Codex tiene dos caras más. «En la historia» enseña los rasgos por partes (aspecto, ropa, edad, voz, carácter, papel…)
+en el capítulo que se elija, y cuándo cambia cada uno. Un cambio vale desde su capítulo, o desde su párrafo; antes sigue lo anterior.
+
+- Lo que el texto dice y la ficha no recoge sale con su frase («en la ceja izquierda tenía ahora una cicatriz»): se pone en la ficha o se descarta.
+  También en Continuidad, pestaña «Rasgos», para todo el libro.
+- «En las demás apps» reúne lo que existe de esa ficha: el retrato y la voz de lectura de aquí, y lo que han hecho las demás apps. Cada cosa dice de
+  qué momento es, si vale y, si no, qué rasgo ha cambiado y desde cuándo. Se rehace una o todas; lo nuevo llega al lado y se elige con cuál quedarse.
+- Cambiar los ojos no deja vieja la voz: cada resultado depende solo de las partes que usa.
+- Las demás apps reciben la ficha tal como es en un momento con `hoard://writer/character/{id}#at:{capítulo}` y `character/json`.
+
+Herramientas: `wh_traits`, `wh_trait_set`, `wh_trait_remove`, `wh_trait_findings`, `wh_trait_finding_decide`, `wh_world_links`, `wh_world_redo`,
+`wh_world_decide`. Para otro módulo de la app: `characterTraitsAt` en `src/services/cardTraits/store.ts`. Detalle en `docs/AI-BRIDGE.md`.
+
 ## Quién sabe qué
 
 Tercera pestaña de «Continuidad». Muestra las frases del capítulo que su personaje no podía decir, con el pasaje que lo prueba, y

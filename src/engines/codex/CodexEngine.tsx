@@ -8,6 +8,7 @@ import type { EngineComponentProps } from '@/engines/_types';
 import EngineSpinner from '@/engines/_shared/components/EngineSpinner';
 import { useCodexEntries } from './hooks';
 import CodexEntryList from '@/components/codex/CodexEntryList';
+import { rememberOwnResults } from '@/services/cardTraits/ops';
 import { saveCodexDraft } from './operations';
 import type { CodexEntry } from '@/types';
 import WikiExportControl from './WikiExportControl';
@@ -54,7 +55,7 @@ export default function CodexEngine({ projectId }: EngineComponentProps) {
       onAdd={addEntry}
       onEdit={async (id, changes, base) => {
         if (base) {
-          await saveCodexDraft(base, changes as CodexEntry, scope);
+          await rememberOwnResults(scope, base, await saveCodexDraft(base, changes as CodexEntry, scope));
           await refresh();
         } else await editEntry(id, changes);
       }}

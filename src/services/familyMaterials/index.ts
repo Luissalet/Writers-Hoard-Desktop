@@ -15,12 +15,16 @@ import type { CodexEntry, Project, WorldMap, Writing } from '@/types';
 import { GLOBAL_NOTES_SCOPE, type Note } from '@/engines/notes/types';
 import { readAliases } from '@/services/codexReference/aliases';
 import { stripHtml } from '@/utils/text';
+import { familyStages, type TraitCard } from '@/services/cardTraits/family';
+import { sharedTraitContext } from '@/services/cardTraits/store';
 import { getCodexTypeLabel, STATUS_LABEL } from './labels';
 
 export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map';
 export interface ThingRow {
   kind: ThingKind; id: string; title: string; updated: number; created: number; revision: string; summary: string;
   project: { uri: string; title: string } | null; formats?: string[]; matched?: boolean;
+  /** How a character, a place or an object changes along the story (the Hub's docs/commons/world.md). */
+  traits?: ReturnType<typeof familyStages>;
 }
 export interface ThingQuery { text?: string; since?: number | null; limit?: number; kinds?: string[] | null; id?: string | null }
 
@@ -54,11 +58,12 @@ export function codexGist(entry: Pick<CodexEntry, 'fields' | 'content'>): string
 }
 /** What makes a card another card. The portrait counts; tags and folders do not. */
 export function codexRevision(entry: CodexEntry): string {
-  return contentStamp(entry.title, entry.type, Object.entries(entry.fields ?? {}).sort(([a], [b]) => a.localeCompare(b)), entry.content, entry.voice?.description ?? '', entry.avatar ? `${entry.avatar.length}:${entry.avatar.slice(-64)}` : '');
+  return contentStamp(entry.title, entry.type, Object.entries(entry.fields ?? {}).sort(([a], [b]) => a.localeCompare(b)), entry.content, entry.voice?.description ?? '', entry.avatar ? `${entry.avatar.length}:${entry.avatar.slice(-64)}` : '',
+    ...(entry.traits?.changes?.length ? [entry.traits.changes.map(({ part, trait, value, writingId, paragraph }) => [part, trait, value, writingId, paragraph ?? null])] : []));
 }
 export const writingRevision = (row: Pick<Writing, 'title' | 'content'>): string => contentStamp(row.title, row.content);
 
-type Card = Omit<ThingRow, 'project'> & { projectId: string };
+type Card = Omit<ThingRow, 'project' | 'traits'> & { projectId: string; /** What its traits are read from, for the kinds that have them. */ card?: TraitCard };
 const cards = new Map<string, Card>();
 const cached = (kind: ThingKind, id: string, updated: number, make: () => Card): Card => {
   const key = `${kind}:${id}`, known = cards.get(key);
@@ -79,6 +84,7 @@ function codexCard(row: CodexEntry): Card {
   return {
     kind, id: row.id, title: row.title, updated: row.updatedAt, created: row.createdAt, projectId: row.projectId, revision: codexRevision(row),
     summary: clip([kind === 'codex' ? getCodexTypeLabel(row.type) : '', codexGist(row)].filter(Boolean).join(' · ')),
+    ...(['character', 'location', 'item'].includes(row.type) ? { card: { type: row.type, fields: row.fields, content: row.content, voice: row.voice, traits: row.traits } } : {}),
     formats: [...(kind === 'character' ? ['character/json'] : kind === 'place' ? ['place/json'] : ['data/json']), 'text/markdown', ...(row.avatar || row.avatarOriginal ? ['image/png'] : [])],
   };
 }
@@ -168,7 +174,11 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
     if (!query.text) { found.sort((a, b) => b.updated - a.updated); found = found.slice(0, limit); }
   }
   const owners = new Map((await db.projects.bulkGet([...new Set(found.map(card => card.projectId).filter(Boolean))])).filter((row): row is Project => !!row).map(row => [row.id, row.title]));
-  return found.map(({ projectId, ...card }) => ({ ...card, project: card.kind !== 'project' && owners.has(projectId) ? { uri: projectUri(projectId), title: owners.get(projectId)! } : null }));
+  const stories = new Map(await Promise.all([...new Set(found.filter(row => row.card).map(row => row.projectId))].map(async id => [id, await sharedTraitContext(id)] as const)));
+  return found.map(({ projectId, card, ...row }) => {
+    const traits = card ? familyStages(card, stories.get(projectId)!) : undefined;
+    return { ...row, ...(traits ? { traits } : {}), project: row.kind !== 'project' && owners.has(projectId) ? { uri: projectUri(projectId), title: owners.get(projectId)! } : null };
+  });
 }
 
 /** Brings every chapter's card up to date; only the ones that changed are read. */

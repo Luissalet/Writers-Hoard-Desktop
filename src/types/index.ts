@@ -186,6 +186,8 @@ export interface CodexEntry {
    * how they travel and the continuity findings marked as intended.
    */
   continuity?: import('@/engines/writings/continuity/types').CharacterContinuity;
+  /** How the story changes them: each trait and since which chapter (the fields say how they start). */
+  traits?: import('@/engines/codex/traits/types').CardTraits;
   /**
    * Only meaningful on `character` entries: how they speak, in prose, as the
    * author kept it from the voice profile (the statistics are computed, not stored).

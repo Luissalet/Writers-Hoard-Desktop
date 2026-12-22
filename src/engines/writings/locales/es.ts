@@ -233,6 +233,7 @@ export default {
   'alike.swaps': 'Frases que podría decir el otro',
   'alike.saidBy': '{name}',
   'continuity.tab.knowledge': 'Quién sabe qué',
+  'continuity.tab.traits': 'Rasgos',
   'knows.upTo': 'Hasta',
   'knows.here': 'El cursor',
   'knows.chapterEnd': 'Fin del capítulo',

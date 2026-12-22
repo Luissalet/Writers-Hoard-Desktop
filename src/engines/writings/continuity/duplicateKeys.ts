@@ -3,6 +3,7 @@
 // (travel legs and state findings) and the story events kept in a world's edit
 // list. These rewrite both with the duplicate's id lookups; an id the lookup
 // does not know stays as it is.
+import type { CardTraits } from '@/engines/codex/traits/types';
 import type { ReadingSettings } from '@/services/reading/types';
 import type { SpeakerMark } from '../voice/dialogue';
 import type { CharacterContinuity } from './types';
@@ -94,6 +95,17 @@ export function remapContinuity(continuity: CharacterContinuity | undefined, ids
       ...(line.place ? { place: { ...line.place, ...(line.place.worldId ? { worldId: ids.world(line.place.worldId) ?? line.place.worldId } : {}), ...(line.place.entryId ? { entryId: codex(line.place.entryId) } : {}) } } : {}),
     })) } : {}),
     ...(continuity.intentional ? { intentional: remapIntentionalMarks(continuity.intentional, ids) as Record<string, string> } : {}),
+  };
+}
+
+/** How the story changes a card, on the copy's own chapters. A change of a chapter the copy does not have is left out. */
+export function remapTraits(traits: CardTraits | undefined, ids: Pick<DuplicateIdLookups, 'writing'>): CardTraits | undefined {
+  if (!traits) return traits;
+  const { changes, portrait, reading, ...rest } = traits;
+  const moved = <T extends { writingId?: string }>(made: T): T => (made.writingId ? { ...made, writingId: ids.writing(made.writingId) } : made);
+  return {
+    ...rest, ...(changes ? { changes: changes.flatMap((change) => { const writingId = ids.writing(change.writingId); return writingId ? [{ ...change, writingId }] : []; }) } : {}),
+    ...(portrait ? { portrait: moved(portrait) } : {}), ...(reading ? { reading: moved(reading) } : {}),
   };
 }
 

@@ -225,6 +225,8 @@ export async function whUpdateCodexEntry(args: ToolArgs): Promise<unknown> {
   if (changes.content !== undefined) before.content = entry.content;
   const eraId = optString(args, 'eraId');
   if (eraId) await saveCodexDraft(entry, { ...entry, ...changes }, { projectId: entry.projectId, eraId }); else await updateCodexEntry(entry.id, changes);
+  const { rememberOwnResults } = await import('@/services/cardTraits/ops'), { readCard } = await import('@/services/cardTraits/store');
+  await rememberOwnResults({ projectId: entry.projectId, eraId }, entry, await readCard({ projectId: entry.projectId, eraId }, entry.id));
   return withAudit(
     { id: entry.id, updated: Object.keys(changes), fields: changes.fields ?? entry.fields },
     {

@@ -33,6 +33,7 @@ import type { GeocodeResponse } from '@/engines/real-atlas/geocode';
 import type { WikidataRequest, WikidataResponse } from '@/engines/inquiry/wikidata';
 import type { FamilySearchRequest, FamilySearchResponse } from '@/engines/inquiry/familySearch';
 import type { FamilyCallRequest, FamilyCallResponse, FamilyRefsRequest, ReadingAudioRequest, ReadingAudioResponse, ReadingStartResponse } from '@/services/familyBridge/protocol';
+import type { WorldAnswer, WorldPicture, WorldRequest } from '@/services/cardTraits/world';
 import type { FamilyOpenDelivery, FamilyOpenRequest, FamilyOpenResponse, FamilyRecallRequest, FamilyRecallResponse } from '@/services/familyOpen/targets';
 
 /** Result of a native "save file" flow. */
@@ -599,6 +600,9 @@ const api = {
     // Audio of the reading with a cast (electron/readingAudio.ts).
     readingAudio: (request: ReadingAudioRequest): Promise<ReadingAudioResponse> => ipcRenderer.invoke('family:readingAudio', request),
     readingStart: (): Promise<ReadingStartResponse> => ipcRenderer.invoke('family:readingStart'),
+    // What the other apps have made of a card (electron/familyWorld.ts).
+    world: (request: WorldRequest): Promise<WorldAnswer> => ipcRenderer.invoke('family:world', request),
+    worldPicture: (uri: string, full?: boolean): Promise<WorldPicture> => ipcRenderer.invoke('family:worldPicture', uri, full === true),
     // The hub asked this window to show one of this app's items (electron/familyOpen.ts).
     onOpen: (callback: (delivery: FamilyOpenDelivery) => void): (() => void) => {
       const listener = (_event: unknown, delivery: FamilyOpenDelivery) => callback(delivery);

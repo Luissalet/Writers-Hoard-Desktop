@@ -127,7 +127,7 @@ async function filed(node: unknown): Promise<unknown> {
   return out;
 }
 
-interface Ref { kind: string; id: string }
+interface Ref { kind: string; id: string; locator?: string | null }
 const own = (kind: string) => kind === 'chapter' ? 'writing' : kind;
 
 export function installFamilyMaterials(table: RouteTable, manifest: string): void {
@@ -140,7 +140,7 @@ export function installFamilyMaterials(table: RouteTable, manifest: string): voi
       return view && { ...view, blocks: await filed(view.blocks) };
     },
     material: async (ref: Ref, type: string) => {
-      const got = await ask<{ text?: string; json?: unknown; base64?: string; print?: string; title?: string; revision?: string } | null>('__family_material', { kind: own(ref.kind), id: ref.id, type }, 120_000);
+      const got = await ask<{ text?: string; json?: unknown; base64?: string; print?: string; title?: string; revision?: string } | null>('__family_material', { kind: own(ref.kind), id: ref.id, type, locator: ref.locator ?? null }, 120_000);
       if (!got) return null;
       const more = { ...(got.title ? { title: got.title } : {}), ...(got.revision ? { revision: got.revision } : {}), type };
       if (got.text !== undefined) return { ...more, text: got.text };

@@ -7,6 +7,8 @@ import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import { mutateEraRows, readEraRow } from '@/services/worldEras/store';
 import { eraWritingOperations } from '@/services/worldEras/writings';
 import type { WorldEraScope } from '@/services/worldEras/types';
+import { madeNow } from '@/engines/codex/traits/model';
+import { traitContext } from '@/services/cardTraits/store';
 import type { CodexEntry } from '@/types';
 import type { ReadingSettings, SpeakerReceipt, VoiceChoice, VoiceChoiceReceipt } from './types';
 
@@ -74,12 +76,16 @@ export function normalizeChoice(input: VoiceChoice | null | undefined): VoiceCho
 }
 
 async function changeVoice(projectId: string, characterId: string, eraId: string | undefined, change: (current: VoiceChoice | undefined) => VoiceChoice | undefined): Promise<VoiceChoiceReceipt> {
+  const context = await traitContext({ projectId, eraId });
   const receipt = await db.transaction('rw', eraId ? db.tables : [db.codexEntries], async () => {
     const entry = eraId ? await readEraRow<CodexEntry>({ projectId, eraId }, 'codexEntries', characterId) : await db.codexEntries.get(characterId);
     if (!entry || entry.projectId !== projectId) throw new Error(`No Codex card "${characterId}" in this project.`);
     if (entry.type !== 'character') throw new Error(`"${entry.title}" is not a character card.`);
     const after = change(entry.readingVoice);
-    const changes = { readingVoice: after, updatedAt: Date.now() };
+    // The voice is chosen for how they are today: a later change of the voice, the age or the temper will tell.
+    const reading = after && !same(entry.readingVoice, after) ? madeNow(entry, 'reading', context) : after ? entry.traits?.reading : undefined;
+    const traits = same(reading, entry.traits?.reading) ? entry.traits : { ...entry.traits, reading };
+    const changes = { readingVoice: after, ...(same(traits, entry.traits) ? {} : { traits }), updatedAt: Date.now() };
     if (eraId) await mutateEraRows({ projectId, eraId }, [{ table: 'codexEntries', id: characterId, changes }]);
     else await db.codexEntries.update(characterId, changes);
     return { characterId, before: entry.readingVoice, after, ...(eraId ? { eraId } : {}) };

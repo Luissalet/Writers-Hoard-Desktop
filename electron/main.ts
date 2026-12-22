@@ -82,6 +82,7 @@ import { familyCall, familyRefs } from './familyCall';
 import { readingAudio, startReading } from './readingAudio';
 import { installFamilyRoutes } from './aibridge/server';
 import { proposalRequest } from './aibridge/familyProposals';
+import { familyWorld, familyWorldPicture } from './familyWorld';
 import { closeFiction, configureFiction, fictionService, isFictionRunning } from './fiction/service';
 import { closePublishing, configurePublishing, publishingService, isPublishingRunning } from './publishing/service';
 import { registerVoiceIpc, configureVoice, closeVoice } from './media/register';
@@ -2082,6 +2083,15 @@ function registerIpc(): void {
   ipcMain.handle('family:call', (event, request: unknown) => {
     assertIpcSender(event, 'family:call');
     return familyCall(request);
+  });
+  // What the other apps have made of a character, a place or an object (electron/familyWorld.ts).
+  ipcMain.handle('family:world', (event, request: unknown) => {
+    assertIpcSender(event, 'family:world');
+    return familyWorld(request);
+  });
+  ipcMain.handle('family:worldPicture', (event, uri: unknown, full: unknown) => {
+    assertIpcSender(event, 'family:worldPicture');
+    return familyWorldPicture(uri, full === true);
   });
   // Phrases and exports of the reading with a cast (electron/readingAudio.ts).
   ipcMain.handle('family:readingAudio', (event, request: unknown) => {

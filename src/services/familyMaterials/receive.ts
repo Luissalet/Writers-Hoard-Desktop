@@ -18,6 +18,8 @@ import { replaceAliases } from '@/services/codexReference/aliases';
 import { generateId } from '@/utils/idGenerator';
 import { sanitizeRichHtml } from '@/utils/sanitizeRichHtml';
 import { markdownToTiptapHtml } from '@/services/aiBridge/markdown';
+import { START } from '@/engines/codex/traits/types';
+import { settleOwnResult } from '@/services/cardTraits/ops';
 import type { CodexEntry, InspirationImage } from '@/types';
 
 const IMAGE = /^data:image\/(?:png|jpe?g|webp|gif|avif);base64,/;
@@ -60,7 +62,7 @@ export async function whReceiveImage(args: ToolArgs): Promise<unknown> {
   if (entryId && !entry) throw new BridgeError('not-found', `No codex entry with id "${entryId}".`);
   if (entry) assertRowInScope(args, entry.projectId);
   const projectId = entry?.projectId ?? await resolveProjectForEngine(args, 'gallery');
-  const name = optString(args, 'name')?.trim() || entry?.title || '';
+  const name = optString(args, 'name')?.trim() || entry?.title || '', at = optString(args, 'at')?.trim();
   const image = await fileImage(projectId, dataUrl, name, optStringArray(args, 'tags') ?? [], entry?.id);
   const portrait = entry && (optBoolean(args, 'portrait') ?? !entry.avatar);
   if (!entry || !portrait) {
@@ -74,6 +76,7 @@ export async function whReceiveImage(args: ToolArgs): Promise<unknown> {
   }
   const before = { avatar: entry.avatar ?? '', avatarOriginal: entry.avatar ?? '' };
   await updateCodexEntry(entry.id, { avatar: await portraitOf(dataUrl), avatarOriginal: dataUrl });
+  await settleOwnResult({ projectId }, entry.id, 'portrait', at && at !== START ? at : undefined);
   return withAudit({ id: entry.id, imageId: image.id, title: entry.title, portrait: true }, { projectId, entityId: entry.id, kind: 'update', table: 'codexEntries', summary: `changed the portrait of "${entry.title}"`, before });
 }
 

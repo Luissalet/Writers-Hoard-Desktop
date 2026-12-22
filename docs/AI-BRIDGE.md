@@ -2988,6 +2988,28 @@ familia). Admiten `eraId`. Las que escriben se deshacen con su recibo.
 
 El sexo del personaje sale del campo de la ficha y, si no lo tiene, de su nombre, su oficio o cómo lo llaman («la farera»).
 
+## Rasgos y mundo compartido
+
+Las partes son `look`, `clothes`, `age`, `voice`, `temper`, `role`, `mood`, `layout` y `other`. Los rasgos del principio salen de los campos de
+la ficha; los cambios se guardan aparte (`CodexEntry.traits.changes`), cada uno desde un capítulo y, si se sabe, desde un párrafo. Admiten `eraId`.
+Las que escriben se deshacen con su recibo.
+
+- `wh_traits` (lectura): `entryId` y, para un punto de la historia, `writingId` (`start` es el principio) y `paragraph`. `traits` trae
+  `{part, trait, value, since?, changeId?}`; `stages`, qué cambia y en qué capítulo.
+- `wh_trait_set`: `entryId`, `trait` y `value`. Sin `writingId` cambia cómo empieza (el campo de la ficha); con él, vale desde ese capítulo.
+  Un `value` vacío dice que ya no lo tiene. `part` hace falta si el nombre del rasgo no la deja clara; `quote` guarda la frase que lo cuenta.
+- `wh_trait_remove`: `entryId` y `changeId`.
+- `wh_trait_findings` (lectura): lo que el texto dice y la ficha no recoge, con `quote`, `writingId`, `paragraph` y `known` (lo que pone la ficha).
+  `entryId` o `writingId` lo limitan; `dismissed: true` trae también lo descartado.
+- `wh_trait_finding_decide`: `findingId` y `keep`; `value` si se quiere con otras palabras.
+- `wh_world_links` (lectura): lo que las demás apps han hecho de la ficha: `made` con `at`, `state` (`ok`, `old`, `until`, `replaced`), `why` y `offer`,
+  y `can_make`, lo que aún se puede hacer. Necesita el Hub.
+- `wh_world_redo`: `id` de un resultado, y `at` para otro momento. Llega como oferta, sin tocar el que hay.
+- `wh_world_decide`: `id` y `keep` (el nuevo o el de antes); `action: accept` da por bueno el que hay y `action: undo` vuelve atrás.
+
+`wh_receive_image` admite `at` (el capítulo del que es el retrato). `__family_things` da `traits.stages` en cada ficha y `__family_material` lee el
+momento de `#at:`.
+
 ## Quién sabe qué
 
 - `wh_knowledge` (lectura): `characterId` y, para parar en una página, `writingId` y `paragraph`. `knows` trae cada pasaje con

@@ -13,7 +13,11 @@ import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
 import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import { stripHtml } from '@/utils/text';
 import type { CodexEntry, Writing } from '@/types';
-import { codexGist, codexKind, codexRevision, projectUri } from './index';
+import { ageOf, readNumber } from '@/engines/codex/traits/model';
+import { phrase, traitsAnswer } from '@/services/cardTraits/family';
+import { traitContext } from '@/services/cardTraits/store';
+import { readVoiceGender } from '@/engines/writings/voice/dialogue';
+import { codexGist, codexKind, codexRevision, contentStamp, projectUri } from './index';
 import { fieldLabel } from './labels';
 
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -45,8 +49,12 @@ export async function appearances(entry: CodexEntry, writings?: Writing[]): Prom
   });
 }
 
-export async function codexDocument(entry: CodexEntry, maxQuotes = 12): Promise<Record<string, unknown>> {
-  const kind = codexKind(entry);
+/** The card at a moment of the story (`at:<chapter>`; absent, the latest). Null when there is no such chapter. */
+export async function codexDocument(entry: CodexEntry, maxQuotes = 12, locator?: string | null): Promise<Record<string, unknown> | null> {
+  const kind = codexKind(entry), context = await traitContext({ projectId: entry.projectId });
+  const now = traitsAnswer(entry, locator, context, value => contentStamp(value));
+  if (!now) return null;
+  const reached = now.at ? new Set(context.moments.filter(row => row.order <= now.at!.order).map(row => row.writingId)) : null;
   const project = await db.projects.get(entry.projectId);
   const pick = (test: RegExp) => Object.entries(entry.fields ?? {}).filter(([key, value]) => typeof value === 'string' && value.trim() && test.test(fold(key)));
   const joined = (rows: Array<[string, string]>) => rows.length === 1 ? rows[0][1].trim() : rows.map(([key, value]) => `${fieldLabel(key).es}: ${value.trim()}`).join('\n');
@@ -58,12 +66,18 @@ export async function codexDocument(entry: CodexEntry, maxQuotes = 12): Promise<
   if (kind === 'character') {
     const { buildVoiceReport } = await import('@/services/voice/report');
     const report = await buildVoiceReport(entry.projectId);
-    quotes = report.lines.filter(line => line.speakerId === entry.id && line.text.length > 8).slice(0, maxQuotes).map(line => ({ text: line.text, chapter: report.sources[line.writingId ?? line.sceneId ?? ''] ?? '' }));
+    quotes = report.lines.filter(line => line.speakerId === entry.id && line.text.length > 8 && (!reached || !line.writingId || reached.has(line.writingId))).slice(0, maxQuotes).map(line => ({ text: line.text, chapter: report.sources[line.writingId ?? line.sceneId ?? ''] ?? '' }));
   }
   const drop = <T extends Record<string, unknown>>(value: T) => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== '' && !(Array.isArray(item) && !item.length) && !(item && typeof item === 'object' && !Array.isArray(item) && !Object.keys(item).length)));
+  // What the story has changed is said as it is at that moment; what it has not, in the author's own words.
+  const said = (part: 'look' | 'temper' | 'voice' | 'role', own: string | undefined) => now.changed.has(part) ? phrase(now.rows, [part]) || undefined : own;
+  const gender = kind === 'character' ? readVoiceGender(entry.fields ?? {}) : undefined;
+  const age = now.values.age ? readNumber(Object.values(now.values.age)[0]) : ageOf(entry);
   return drop({
-    v: 1, kind: kind === 'codex' ? entry.type : kind, name: entry.title, aliases: readAliases(entry.fields), role, summary: codexGist(entry),
-    description: entry.content ? htmlToMarkdown(entry.content).trim() : undefined, appearance, personality, speech: entry.voice?.description || spoken, quotes, fields, tags: entry.tags,
+    v: 1, kind: kind === 'codex' ? entry.type : kind, name: entry.title, aliases: readAliases(entry.fields), role: said('role', role), summary: codexGist(entry),
+    description: entry.content ? htmlToMarkdown(entry.content).trim() : undefined, appearance: said('look', appearance), clothes: phrase(now.rows, ['clothes']) || undefined,
+    personality: said('temper', personality), speech: said('voice', entry.voice?.description || spoken), age: age ?? undefined,
+    sex: gender === 'feminine' ? 'f' : gender === 'masculine' ? 'm' : undefined, at: now.at, traits: now.traits, quotes, fields, tags: entry.tags,
     relations: kind === 'character' ? await characterRelations(entry) : undefined, appears_in: await appearances(entry),
     project: project ? { uri: projectUri(project.id), title: project.title } : undefined,
     uri: `hoard://writer/${kind}/${encodeURIComponent(entry.id)}`, revision: codexRevision(entry),

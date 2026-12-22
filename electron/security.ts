@@ -87,6 +87,9 @@ const IPC_CHANNEL_ROLES: Readonly<Record<string, readonly InternalRendererRole[]
   // The audio of the reading with a cast, and starting the app that speaks it (electron/readingAudio.ts).
   'family:readingAudio': ['main'],
   'family:readingStart': ['main'],
+  // What the other apps have made of a card, through the hub: a few fixed routes (electron/familyWorld.ts).
+  'family:world': ['main'],
+  'family:worldPicture': ['main'],
   'fiction:status': ['main'],
   'fiction:setModule': ['main'],
   'fiction:request': ['main'],

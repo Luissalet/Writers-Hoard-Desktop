@@ -145,6 +145,14 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     return { undone: true, kind, entityId, what: summary };
   }
 
+  if (typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && '__traits' in entry.before) {
+    const { undoTraits } = await import('@/services/cardTraits/ops');
+    try {
+      await undoTraits(entry.projectId, (entry.before as { __traits: import('@/services/cardTraits/ops').TraitReceipt }).__traits);
+    } catch (error) { throw new BridgeError('cannot-undo', error instanceof Error ? error.message : String(error)); }
+    return { undone: true, kind, entityId, what: summary };
+  }
+
   if (entry.tool === 'wh_pacing_set_tension' && typeof entry.projectId === 'string' && entry.before && typeof entry.before === 'object' && '__sceneTension' in entry.before) {
     const { undoSceneTension } = await import('@/services/pacing/tensionOps');
     const receipt = (entry.before as { __sceneTension: import('@/services/pacing/tensionOps').SceneTensionReceipt }).__sceneTension;

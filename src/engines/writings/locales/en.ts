@@ -233,6 +233,7 @@ export default {
   'alike.swaps': 'Lines the other could say',
   'alike.saidBy': '{name}',
   'continuity.tab.knowledge': 'Who knows what',
+  'continuity.tab.traits': 'Traits',
   'knows.upTo': 'Up to',
   'knows.here': 'The cursor',
   'knows.chapterEnd': 'End of the chapter',

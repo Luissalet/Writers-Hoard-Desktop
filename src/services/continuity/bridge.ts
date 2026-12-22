@@ -9,6 +9,7 @@ import { buildContinuityReport, characterStateAt, dayText, type ContinuityReport
 import { addLedgerEntry, removeLedgerEntry, setIntentional, setTravelMode, type ContinuityReceipt } from './ledgerOps';
 import { VOICE_HANDLERS } from '@/services/voice/bridge';
 import { READING_HANDLERS } from '@/services/reading/bridge';
+import { TRAIT_HANDLERS } from '@/services/cardTraits/bridge';
 import { PACING_HANDLERS } from '@/services/pacing/bridge';
 import { PLAN_DRIFT_HANDLERS } from '@/services/planDrift/bridge';
 
@@ -131,6 +132,7 @@ export const CONTINUITY_HANDLERS = {
   // The novelist checks that read the manuscript beside continuity.
   ...VOICE_HANDLERS,
   ...READING_HANDLERS,
+  ...TRAIT_HANDLERS,
   ...PACING_HANDLERS,
   ...PLAN_DRIFT_HANDLERS,
 };

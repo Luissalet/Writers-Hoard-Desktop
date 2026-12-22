@@ -4,6 +4,7 @@ import { VOICE_TOOLS } from '@/services/voice/bridgeManifest';
 import { PACING_TOOLS } from '@/services/pacing/bridgeManifest';
 import { PLAN_DRIFT_TOOLS } from '@/services/planDrift/bridgeManifest';
 import { READING_TOOLS } from '@/services/reading/bridgeManifest';
+import { TRAIT_TOOLS } from '@/services/cardTraits/bridgeManifest';
 
 const CHARACTER = s('Codex id of a character card.');
 const ERA = s('Named era; omit for Shared base.');
@@ -67,4 +68,5 @@ Intended means the author meant it (magic, an ellipsis). findingId is a leg id f
   ...PACING_TOOLS,
   ...PLAN_DRIFT_TOOLS,
   ...READING_TOOLS,
+  ...TRAIT_TOOLS,
 ];

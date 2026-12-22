@@ -7,7 +7,7 @@ import {validateWritingOwner,assertWritingOwnerUnchanged} from '@/engines/writin
 import { encodeManuscriptSource, decodeManuscriptSources, cloneManuscriptSource, cloneManuscriptWritingSource } from '@/engines/writings/manuscriptReview/portability';
 import { validateCodexOptionLists } from '@/engines/codex/optionListTypes';
 import {validateLocalToolBlockRichContent} from '@/engines/local/blocks/types';
-import { remapContinuity, remapReadingCast, remapSpeakers, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
+import { remapContinuity, remapReadingCast, remapSpeakers, remapTraits, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
 import {remapToolDockLayout,validateToolDockWritingMetadata} from '@/engines/writings/toolDock/types';
 import { preserveLegacyProjectMetadata, preserveLegacyWritingToolDock, preserveLegacyEraWritingToolDock, validateProjectArchiveMetadata } from '@/services/projectArchiveMetadata';
 import { decodeDocumentHistory, validateDocumentHistory, cloneDocumentHistory } from '@/services/documentHistory/portability';
@@ -832,6 +832,7 @@ export async function importProjectData(
     for (const e of data.codexEntries || []) {
       await db.codexEntries.add({ ...e, id: remap(e.id, 'codex'), projectId: newProjectId,
         ...(e.continuity ? { continuity: remapContinuity(e.continuity, ownIds) } : {}),
+        ...(e.traits ? { traits: remapTraits(e.traits, ownIds) } : {}),
         content: richContent(e.content),
         templateId: e.templateId ? remap(e.templateId, 'template') : undefined,
         referenceFields: e.referenceFields ? Object.fromEntries(Object.entries(e.referenceFields).map(([key, ids]) => [key, ids.filter(id => data.codexEntries?.some(entry => entry.id === id)).map(id => remap(id, 'codex'))])) : undefined,
