@@ -132,7 +132,7 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
   const total = proposals.filter(proposal => proposal.changes.some(change => waiting.includes(change))).reduce((sum, proposal) => sum + proposal.changes.length, 0);
   return {
     proposals, order, placed, active: waiting.find(change => change.id === active) ?? null, busy: state.busy, error: state.error,
-    total: total || closed?.total || 0, waiting: waiting.length, decided: (total || closed?.total || 0) - waiting.length, writing: proposals.some(proposal => proposal.status === 'open' && now - Date.parse(proposal.updated_at) < STILL_MS),
+    total: total || closed?.total || 0, waiting: waiting.length, decided: (total || closed?.total || 0) - waiting.length, writing: proposals.some(proposal => proposal.status === 'open' && proposal.changes.some(change => waiting.includes(change)) && now - Date.parse(proposal.updated_at) < STILL_MS),
     loaded: state.loaded, select, step, keep: ids => decide(ids, 'keep'), discard: ids => decide(ids, 'discard'), undo, canUndo: undoable > 0,
     dismiss: () => { last.current = []; setUndoable(0); setClosed(null); },
   };
