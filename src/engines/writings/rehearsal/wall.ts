@@ -147,6 +147,8 @@ export function leaksIn(sent: string, setup: Setup, path: readonly Beat[], roleI
   return out;
 }
 
+/** Names anybody swears by. */
+const SWORN = new Set(['dios', 'jesus', 'virgen', 'cristo', 'god', 'christ', 'lord']);
 /** Words of a line that give away something closed to whoever says it, with whose it was. */
 export function slipsIn(line: string, setup: Setup, path: readonly Beat[], roleId: string): Array<Leak & { names: boolean }> {
   const role = setup.roles.find(({ id }) => id === roleId);
@@ -158,7 +160,8 @@ export function slipsIn(line: string, setup: Setup, path: readonly Beat[], roleI
     const theirs = new Set(meaning(text));
     const both = [...said].filter(([stem]) => theirs.has(stem)).map(([, word]) => word);
     // A name nobody has said in front of them is enough on its own.
-    const names = both.some((word) => /^\p{Lu}/u.test(word) && new RegExp(`\\p{L}[^.!?…]*\\s${word}(?!\\p{L})`, 'u').test(text));
-    return both.length >= 2 || names ? [{ words: both.join(', '), of, what, names }] : [];
+    const names = both.some((word) => /^\p{Lu}/u.test(word) && !SWORN.has(fold(word)) && new RegExp(`\\p{L}[^.!?…]*\\s${word}(?!\\p{L})`, 'u').test(text));
+    // Two words of a secret are no accident; two of some page the other one remembers often are.
+    return both.length >= (what === 'memory' ? 3 : 2) || names ? [{ words: both.join(', '), of, what, names }] : [];
   });
 }
