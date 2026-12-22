@@ -23,7 +23,7 @@ import { languageName } from '@/services/translation/languages';
 import type { Translation } from '@/services/translation/types';
 import { getCodexTypeLabel, STATUS_LABEL } from './labels';
 
-export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'reading' | 'translation' | 'play';
+export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'world' | 'relief' | 'reading' | 'translation' | 'play';
 export interface ThingRow {
   kind: ThingKind; id: string; title: string; updated: number; created: number; revision: string; summary: string;
   project: { uri: string; title: string } | null; formats?: string[]; matched?: boolean;
@@ -32,7 +32,7 @@ export interface ThingRow {
 }
 export interface ThingQuery { text?: string; since?: number | null; limit?: number; kinds?: string[] | null; id?: string | null }
 
-export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'reading', 'project', 'translation', 'play'];
+export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'world', 'relief', 'reading', 'project', 'translation', 'play'];
 
 /** 64 bits of a text, as hex. Not for secrets: it only says whether two contents are the same. */
 export function contentStamp(...parts: unknown[]): string {
@@ -67,7 +67,7 @@ export function codexRevision(entry: CodexEntry): string {
 }
 export const writingRevision = (row: Pick<Writing, 'title' | 'content'>): string => contentStamp(row.title, row.content);
 
-type Card = Omit<ThingRow, 'project' | 'traits'> & { projectId: string; /** What its traits are read from, for the kinds that have them. */ card?: TraitCard };
+export type Card = Omit<ThingRow, 'project' | 'traits'> & { projectId: string; /** What its traits are read from, for the kinds that have them. */ card?: TraitCard };
 const cards = new Map<string, Card>();
 const cached = (kind: ThingKind, id: string, updated: number, make: () => Card): Card => {
   const key = `${kind}:${id}`, known = cards.get(key);
@@ -100,7 +100,7 @@ function mapCard(row: WorldMap): Card {
   return {
     kind: 'map', id: row.id, title: row.title, updated: row.updatedAt, created: row.createdAt, projectId: row.projectId,
     revision: contentStamp(row.title, row.features ?? [], row.backgroundImage ? `${row.backgroundImage.length}:${row.backgroundImage.slice(-64)}` : ''),
-    summary: row.widthKm ? `${row.widthKm.toLocaleString('es-ES')} km de ancho` : '', formats: row.backgroundImage ? ['image/png'] : [],
+    summary: row.widthKm ? `${row.widthKm.toLocaleString('es-ES')} km de ancho` : '', formats: row.backgroundImage ? ['image/png', 'place/relief'] : [],
   };
 }
 
@@ -134,6 +134,8 @@ export async function readingCards(only?: string): Promise<Card[]> {
     return [{ kind: 'reading' as const, id: `${row.projectId}:${row.manuscriptId}`, title: `Lectura beta de ${book}`, updated: read.at, created: read.at, projectId: row.projectId, revision: contentStamp(read.at, read.readers, read.scenes, row.dismissed), summary: `${read.readers === 1 ? '1 lector' : `${read.readers} lectores`} · ${read.scenes === 1 ? '1 escena' : `${read.scenes} escenas`}` }];
   });
 }
+/** Worlds and their printed models bring the map engine's own types with them: loaded when asked for. */
+const reliefs = async () => ({ ...await import('./reliefs'), allReliefs: (await import('@/engines/worldgen/relief/store')).allReliefs });
 
 interface Source { table: 'writings' | 'codexEntries' | 'notes'; kind: ThingKind; card: (row: never) => Card }
 const INDEXED: Source[] = [
@@ -187,7 +189,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
   let found: Card[] = [];
   if (query.id) {
     const id = query.id;
-    const [writing, entry, note, map, project, translation, game] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id), db.translations.get(id), db.playGames.get(id)]);
+    const [writing, entry, note, map, project, translation, game, world, models] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id), db.translations.get(id), db.playGames.get(id), db.generatedWorlds.get(id), wants('relief') ? reliefs().then(each => each.allReliefs(id).then(found => Promise.all(found.map(each.reliefCard)))) : []]);
     if (translation) found.push(...await translationCards([translation]));
     if (game) found.push(await gameCard(game));
     if (writing) found.push(writingCard(writing));
@@ -195,6 +197,8 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
     if (note) found.push(noteCard(note));
     if (map) found.push(mapCard(map));
     if (id.includes(':')) found.push(...await readingCards(id));
+    if (world) found.push((await reliefs()).worldCard(world));
+    found.push(...models);
     if (project) { await refreshWritings(); found.push(await projectCard(project)); }
     found = found.filter(card => wants(card.kind));
   } else {
@@ -205,6 +209,8 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
       ...INDEXED.filter(source => source.kind === 'codex' ? ['character', 'place', 'codex'].some(wants) : wants(source.kind)).map(source => recent(source, since, each, wants)),
       wants('map') ? db.worldMaps.toCollection().primaryKeys().then(async ids => (await db.worldMaps.bulkGet(ids as string[])).filter((row): row is WorldMap => !!row).map(row => cached('map', row.id, row.updatedAt, () => mapCard(row)))) : [],
       wants('reading') ? readingCards() : [],
+      wants('world') ? Promise.all([reliefs(), db.generatedWorlds.toCollection().primaryKeys()]).then(async ([own, ids]) => (await db.generatedWorlds.bulkGet(ids as string[])).flatMap(row => row ? [cached('world', row.id, row.updatedAt, () => own.worldCard(row))] : [])) : [],
+      wants('relief') ? reliefs().then(own => own.reliefCards()) : [],
       wants('project') ? refreshWritings().then(() => db.projects.toArray()).then(rows => Promise.all(rows.map(projectCard))) : [],
       wants('translation') ? db.translations.toArray().then(translationCards) : [],
       wants('play') ? db.playGames.toArray().then(rows => Promise.all(rows.map(gameCard))) : [],

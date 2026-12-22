@@ -865,6 +865,12 @@ En el Generador de Mundos se puede guardar una perspectiva fechada de una cultur
 
 Faustus lista orígenes y láminas, guarda, exporta, inserta y elimina láminas por el puente (seis herramientas `wh_*_in_world_map*` y `wh_list_cartographers`); guardar, eliminar e insertar se deshacen con wh_undo.
 
+## Maquetas en relieve
+
+En el Generador de Mundos, «Maquetas en relieve» recorta un trozo del mundo (isla, rectángulo, círculo o hexágonos), enseña el relieve antes de hacerlo y guarda la receta con el mundo. Vulcan hace la pieza a través del Hub; el linaje del Hub dice si el mundo ha cambiado desde entonces, y se rehace con un botón. La familia ve cada receta como `hoard://writer/relief/ID`; un mundo y un mapa clásico con imagen también salen en `place/relief`.
+
+Por el puente: `wh_list_relief_models` (con `state`, lo hecho y si se ha quedado viejo), `wh_save_relief_model`, `wh_make_relief_model` y `wh_remove_relief_model`; guardar y eliminar se deshacen con wh_undo.
+
 ## Portada local de mapas generados —2365
 
 World Generator permite elegir una imagen local de archivo o Galería para la tarjeta del mapa, cambiarla, quitarla y Deshacer. La portada es independiente de thumbnail: cuando no hay una elegida, la colección utiliza la vista generada disponible. La copia conserva sus bytes aunque cambie o se borre el original de Galería. No genera ni abre terreno ni modifica el lienzo, las exportaciones cartográficas o Reader.

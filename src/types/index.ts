@@ -411,6 +411,8 @@ export interface WorldMap {
   id: string;
   projectId: string;
   title: string;
+  /** Recipes of the printed models cut from this map. */
+  reliefModels?: import('@/engines/worldgen/relief/types').ReliefModel[];
   backgroundImage?: string; // base64
   /** Local vector annotations travel with the map in archives and backups. */
   features?: MapFeature[];

@@ -398,6 +398,13 @@ The plate uses cartography themes and exports SVG, PNG and single-page PDF. The
 Codex backlink follows the linked entry in the same era. Local manuscript
 insertion places a raster copy at the start of a chapter.
 
+Printed relief models are recipes kept in the world row (`reliefModels`, modules
+in src/engines/worldgen/relief): a crop, the modeller's options and optionally
+the story. `source.ts` builds the `place/relief` package from a regional sheet,
+`fromPicture.ts` proposes a relief for a drawn map, `store.ts` computes the
+revision from the edits that fall on the piece, and `made.ts` asks the family
+Hub to make the solid and whether it is still current.
+
 The world viewport is shared across 2D, 3D, and regional sheets. Semantic zoom
 uses planetary, continental, regional, and local tiers with hysteresis,
 deterministic label decluttering, and tier-specific feature budgets. Close

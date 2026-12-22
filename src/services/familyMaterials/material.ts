@@ -121,6 +121,7 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
     const told = await gameMarkdown(id);
     return told && (type === 'text/markdown' || type === 'text/plain') ? { text: told.text, title: told.title, revision: contentStamp(told.text) } : null;
   }
+  if (kind === 'world' || kind === 'relief' || (kind === 'map' && type === 'place/relief')) return (await import('./reliefs')).reliefMaterial(kind as 'world' | 'relief' | 'map', id, type);
   if (kind === 'map') {
     const map = await db.worldMaps.get(id);
     const base64 = type === 'image/png' ? await dataUrlToPngBase64(map?.backgroundImage, 8192) : null;

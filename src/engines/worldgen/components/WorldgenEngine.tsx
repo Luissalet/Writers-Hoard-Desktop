@@ -27,6 +27,7 @@ import WorldCoverPanel from './WorldCoverPanel';
 import { worldCoverCopy } from '../worldCoverCopy';
 
 const InWorldMapPanel = lazy(() => import('../inWorldMaps/InWorldMapPanel'));
+const ReliefPanel = lazy(() => import('../relief/ReliefPanel'));
 
 export default function WorldgenEngine({ projectId }: EngineComponentProps) {
   const scope = useWorldEraScope(projectId);
@@ -228,6 +229,7 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
           <Suspense fallback={null}>
             <InWorldMapPanel key={worldRuntimeKey(activeWorld.id, scope.eraId)} scope={scope} row={activeWorld}
               target={activeWorld.inWorldMaps?.some(map => map.id === requestedPlate) ? requestedPlate : null} clearTarget={dismissPlateTarget} />
+            <ReliefPanel key={`relief:${worldRuntimeKey(activeWorld.id, scope.eraId)}`} scope={scope} row={activeWorld} />
           </Suspense>
           <WorldView
             key={worldRuntimeKey(activeWorld.id, scope.eraId)}

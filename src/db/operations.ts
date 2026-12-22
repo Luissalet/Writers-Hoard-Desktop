@@ -977,6 +977,7 @@ export async function importProjectData(
       ...(world.inWorldMaps && { inWorldMaps: world.inWorldMaps.map(map => ({
         ...map, ...(map.entryId && { entryId: remap(map.entryId, 'codex') }),
       })) }),
+      ...(world.reliefModels && { reliefModels: world.reliefModels.map(model => ({ ...model, id: remap(model.id, 'relief') })) }),
     });
     for (const point of data.worldWaypoints ?? []) await db.worldWaypoints.add({ ...point, id: remap(point.id, 'waypoint'), worldId: remap(point.worldId, 'world'), projectId: newProjectId });
     if (eraAssets.length) await db.worldEraAssets.bulkAdd(eraAssets.map(asset => ({ ...asset, id: remap(asset.id, 'era-asset'), projectId: newProjectId })));

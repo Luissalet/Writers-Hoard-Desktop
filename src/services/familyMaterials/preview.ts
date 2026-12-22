@@ -65,6 +65,7 @@ export async function familyPreview(kind: string, id: string): Promise<{ title: 
     const head = await headOf(game);
     return { title: game.title, blocks: [text(told.last, 'plain'), facts([[both('Eres', 'You are'), game.adventure.hero.name], [both('Empieza', 'Starts'), game.momentLabel], [both('Página', 'Page'), head?.n], [both('Final', 'Ending'), head?.state.over?.title]])].filter((block): block is PreviewBlock => !!block) };
   }
+  if (kind === 'world' || kind === 'relief') return (await import('./reliefs')).reliefPreview(kind, id);
   if (kind === 'map') {
     const map = await db.worldMaps.get(id);
     if (!map) return null;

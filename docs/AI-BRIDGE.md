@@ -1991,6 +1991,14 @@ Seis herramientas del Generador de Mundos para las láminas de cartógrafo, regi
 - wh_export_in_world_map devuelve PNG, SVG o PDF completos en base64, junto con el reparto de conocimiento, el número de rutas y los nombres conocidos. locale elige castellano o inglés. El PDF contiene la lámina rasterizada. El SVG conserva geometría y texto.
 - wh_insert_in_world_map inserta la lámina PNG al principio de writingId dentro del proyecto. wh_remove_in_world_map elimina la lámina del mundo. Con wh_undo se restaura la lámina afectada en su época o se retira la imagen insertada del capítulo.
 
+## Maquetas en relieve
+
+Cuatro herramientas del Generador de Mundos para imprimir un trozo del mundo. La receta se guarda en el mundo; la pieza la hace Vulcan a través del Hub.
+
+- wh_save_relief_model crea o cambia (con modelId) una receta. crop elige el trozo: shape island, rect, circle o hexes, centrado en place (el nombre de una población) o en x e y, con widthKm, heightKm, marginKm o hexes. Sin crop, la tierra de la mayor población. options lleva tamaño, relieve, colores, lo que se ve, nombres, peana y losetas; null devuelve una opción a su valor propio. story añade los viajes hasta un capítulo y las nubes sobre lo desconocido.
+- wh_make_relief_model la hace, o la rehace si el mundo ha cambiado, y contesta enseguida. wh_list_relief_models con state dice cómo va, qué hay hecho y si se ha quedado viejo.
+- wh_remove_relief_model quita la receta; lo ya hecho se queda en Vulcan. Guardar y quitar se deshacen con wh_undo.
+
 ## 28. Mapas: aspecto, viaje, medidas, épocas y rótulos (Ágora 1095)
 
 Cada capacidad nueva de los mapas tiene su herramienta, con validación, ámbito

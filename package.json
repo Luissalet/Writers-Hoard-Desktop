@@ -50,6 +50,7 @@
     "test:worldcalendar": "node scripts/run-world-calendar-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/world-calendar-ui.browser.tsx testWorldCalendarUi 250000",
     "test:worldgen": "electron scripts/run-focused-browser-tests.cjs tests/worldgen-study.browser.ts testWorldgenStudy",
     "test:worldgen:large": "electron scripts/run-focused-browser-tests.cjs tests/worldgen-large-lifecycle.browser.ts testWorldgenLargeLifecycle 120000",
+    "test:relief": "electron scripts/run-focused-browser-tests.cjs tests/relief-models.browser.ts testReliefModels 400000",
     "test:inworldmaps": "electron scripts/run-focused-browser-tests.cjs tests/in-world-maps.browser.ts testInWorldMapsBridge 400000",
     "test:evidence-draft": "electron scripts/run-focused-browser-tests.cjs tests/evidence-draft.browser.ts testEvidenceDraft 240000",
     "test:evidencepack": "electron scripts/run-focused-browser-tests.cjs tests/evidence-pack.browser.ts testEvidencePackBridge 300000",

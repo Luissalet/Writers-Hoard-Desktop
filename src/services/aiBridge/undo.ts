@@ -121,6 +121,10 @@ export async function undoAuditEntry(args: ToolArgs): Promise<UndoResult> {
     const { undoInWorldMapAudit } = await import('@/engines/worldgen/inWorldMaps/bridgeUndo');
     return undoInWorldMapAudit(entry);
   }
+  if (['wh_save_relief_model', 'wh_remove_relief_model'].includes(String(entry.tool))) {
+    const { undoReliefAudit } = await import('@/engines/worldgen/relief/bridgeUndo');
+    return undoReliefAudit(entry);
+  }
   if (entry.tool === 'wh_dictionary_archive') {
     const archiveId = entry.before && typeof entry.before === 'object' ? (entry.before as Record<string, unknown>).__dictionaryArchive : undefined;
     const archive = typeof archiveId === 'string' ? await db.documentArchives.get(archiveId) : undefined;

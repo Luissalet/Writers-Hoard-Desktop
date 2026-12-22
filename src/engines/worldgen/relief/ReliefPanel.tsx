@@ -1,0 +1,242 @@
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer } from 'react';
+import { Box } from 'lucide-react';
+import Modal from '@/components/common/Modal';
+import { useTranslation } from '@/i18n/useTranslation';
+import type { WorldEraScope } from '@/services/worldEras/types';
+import { generateId } from '@/utils/idGenerator';
+import { renderCartoCanvas } from '../cartography/texture';
+import { themeById } from '../cartography/theme';
+import type { CartographerSource } from '../inWorldMaps/source';
+import { kmPerWorldCell } from '../region/terrain';
+import type { GeneratedWorld } from '../types';
+import { reliefCopy } from './copy';
+import { CROP_KM, cropFrame, cropRings, insideWorld, islandBox, type ReliefCrop } from './crop';
+import { busy as underWay, madeOf, makeRelief, makingState, type MadeModel, type Making } from './made';
+import type { ReliefPackage } from './pack';
+import { firstCrop, openReliefWorld, packWorldRelief, plainModel } from './source';
+import { changeRelief, normalizeModel, ReliefError } from './store';
+import { RELIEF_THEMES, type ReliefModel, type ReliefOptions } from './types';
+import { drawRelief } from './view';
+
+const MAP_W = 1200;
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const tidy = (value: number) => value >= 200 ? Math.round(value / 10) * 10 : Math.round(value);
+
+export default function ReliefPanel({ scope, row }: { scope: WorldEraScope; row: GeneratedWorld }) {
+  const { locale } = useTranslation(), copy = reliefCopy[locale];
+  const [open, setOpen] = useState(false), [active, setActive] = useState<string | null>(null);
+  const check = useRef<() => boolean>(() => true);
+  const models = row.reliefModels ?? [], current = models.find(model => model.id === active) ?? null;
+  const leave = (next: () => void) => { if (check.current()) next(); };
+  return <>
+    <button type="button" className="h-btn" onClick={() => { setActive(models[0]?.id ?? null); setOpen(true); }} data-testid="relief-models">
+      <Box size={15} aria-hidden="true" />{copy.title}{!!models.length && <small>{models.length}</small>}
+    </button>
+    <Modal open={open} onClose={() => leave(() => setOpen(false))} title={copy.title} fullscreen>
+      {open && <div className="flex h-[min(80vh,900px)] flex-col">
+        {!!models.length && <nav className="flex flex-wrap items-center gap-2 px-4 py-2" aria-label={copy.title}>
+          {models.map(model => <button type="button" key={model.id} className="h-btn h-btn-0" aria-pressed={model.id === active} data-hoard-thing={`hoard://writer/relief/${encodeURIComponent(model.id)}`} data-hoard-type="place" data-hoard-title={model.title}
+            onClick={() => { if (model.id !== active) leave(() => setActive(model.id)); }}>{model.title}</button>)}
+          <button type="button" className="h-btn h-btn-0" aria-pressed={!active} onClick={() => { if (active) leave(() => setActive(null)); }}>{copy.fresh}</button>
+        </nav>}
+        {/* A model just saved reaches the row a moment later: the editor stays as it is until then. */}
+        <Editor key={current?.id ?? 'new'} scope={scope} row={row} saved={current} check={check} onSaved={setActive} />
+      </div>}
+    </Modal>
+  </>;
+}
+
+function Editor({ scope, row, saved, check, onSaved }: { scope: WorldEraScope; row: GeneratedWorld; saved: ReliefModel | null; check: React.RefObject<() => boolean>; onSaved: (id: string | null) => void }) {
+  const { locale } = useTranslation(), copy = reliefCopy[locale];
+  const [world] = useState(row), [source, setSource] = useState<CartographerSource>(), [stage, setStage] = useState<string>(copy.forging);
+  const [draft, setDraft] = useState<ReliefModel | null>(saved), [base, setBase] = useState(saved);
+  const [pack, setPack] = useState<ReliefPackage>(), [reading, setReading] = useState(false), [note, setNote] = useState('');
+  const [made, setMade] = useState<MadeModel | null>(null), [making, setMaking] = useState<Making | null>(null), [hubOff, setHubOff] = useState(false), [working, setWorking] = useState(false);
+  const relief = useRef<HTMLCanvasElement>(null), projectId = scope.projectId, eraId = scope.eraId;
+  const dirty = !!draft && !!base && JSON.stringify({ ...draft, updatedAt: 0 }) !== JSON.stringify({ ...base, updatedAt: 0 });
+
+  useEffect(() => { check.current = () => !dirty || window.confirm(copy.discard); return () => { check.current = () => true; }; }, [check, copy.discard, dirty]);
+
+  useEffect(() => {
+    let alive = true, timer: number | undefined;
+    const load = async () => {
+      try {
+        const found = await openReliefWorld(world, { projectId, eraId });
+        if (!alive) return;
+        setSource(found); setStage('');
+        setDraft(known => { if (known) return known; const plain = plainModel(generateId('relief'), world.title, firstCrop(found)); setBase(plain); return plain; });
+      } catch (error) {
+        if (!alive) return;
+        if (error instanceof ReliefError && error.code === 'pending') timer = window.setTimeout(() => void load(), 1400); else setStage(copy.failed);
+      }
+    };
+    timer = window.setTimeout(() => void load(), 25);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [world, projectId, eraId, copy.failed]);
+
+  // The preview: a light sheet of the piece, read again when the piece changes and drawn again when its look does.
+  const cropKey = JSON.stringify([draft?.crop, draft?.story]);
+  useEffect(() => {
+    if (!source || !draft) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      setReading(true); setNote('');
+      packWorldRelief(world, { projectId, eraId }, draft, { source, cells: 320 }).then(found => { if (alive) setPack(found); }, () => { if (alive) setNote(draft.crop.shape === 'island' ? copy.noLand : copy.failed); }).finally(() => { if (alive) setReading(false); });
+    }, 350);
+    return () => { alive = false; window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the piece and the story change the sheet
+  }, [source, world, projectId, eraId, cropKey]);
+  useEffect(() => {
+    const canvas = relief.current;
+    if (!canvas || !pack || !draft) return;
+    const box = canvas.getBoundingClientRect(), ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(320, Math.round(box.width * ratio)); canvas.height = Math.max(240, Math.round(box.height * ratio));
+    const size = draft.options.size_mm ?? 180;
+    drawRelief(canvas, pack, { theme: draft.options.theme, forests: draft.options.forests, places: draft.options.places !== 'none', ...(draft.options.relief_mm !== undefined ? { lift: draft.options.relief_mm / size } : {}) });
+  }, [pack, draft]);
+
+  const savedId = saved?.id, savedAt = saved?.updatedAt;
+  const refresh = useCallback(async () => {
+    if (!savedId) return;
+    try { const state = await madeOf(savedId); setMade(state.made); setMaking(state.making); setHubOff(false); } catch { setHubOff(true); }
+  }, [savedId]);
+  useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh, savedAt]);
+  useEffect(() => {
+    if (!making || !underWay(making)) return;
+    const timer = window.setTimeout(() => { makingState(making.id).then(next => { if (underWay(next) || next.state !== 'done') setMaking(next); else { setMaking(null); void refresh(); } }, () => setHubOff(true)); }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [making, refresh]);
+
+  async function save(): Promise<ReliefModel | null> {
+    if (!draft) return null;
+    try {
+      const after = normalizeModel({ ...draft, title: draft.title.trim() || world.title, updatedAt: Date.now() });
+      await changeRelief({ kind: 'world', id: row.id }, scope, { id: after.id, before: saved, after });
+      setDraft(after); setBase(after); setNote(copy.saved); check.current = () => true; onSaved(after.id);
+      return after;
+    } catch (error) { setNote(error instanceof ReliefError && error.code === 'conflict' ? copy.conflict : error instanceof Error ? error.message : copy.failed); return null; }
+  }
+  async function make() {
+    setWorking(true);
+    try {
+      const model = !saved || dirty ? await save() : saved;
+      if (model) { setMaking(await makeRelief(model.id, model.title)); setHubOff(false); }
+    } catch (error) { if (error instanceof ReliefError && error.message === 'hub') setHubOff(true); else setNote(error instanceof Error ? `${copy.makeFailed}: ${error.message}` : copy.makeFailed); }
+    finally { setWorking(false); }
+  }
+  async function remove() {
+    if (!saved || !window.confirm(copy.removeAsk)) return;
+    try { await changeRelief({ kind: 'world', id: row.id }, scope, { id: saved.id, before: saved, after: null }); check.current = () => true; onSaved(null); } catch { setNote(copy.conflict); }
+  }
+
+  if (!source || !draft) return <p className="p-6" role="status"><span className={stage === copy.failed ? '' : 'h-carga'}>{stage}</span></p>;
+  const setCrop = (next: ReliefCrop) => setDraft({ ...draft, crop: insideWorld(source.world.data, next, kmPerWorldCell(source.world.data)) });
+  const patch = (options: Partial<ReliefOptions>) => setDraft({ ...draft, options: { ...draft.options, ...options } });
+  const { options, crop } = draft, inWork = working || underWay(making);
+  const toggle = (key: 'forests' | 'rivers' | 'roads' | 'borders' | 'compass', fallback: boolean) => <label key={key} className="h-dato"><span>{copy[key]}</span><input type="checkbox" className="h-int" checked={options[key] ?? fallback} onChange={event => patch({ [key]: event.target.checked })} /></label>;
+  const choice = <T extends string>(label: string, value: T, names: Record<T, string>, set: (value: T) => void) => <label className="h-dato"><span>{label}</span><select className="h-sel" value={value} onChange={event => set(event.target.value as T)}>{(Object.keys(names) as T[]).map(key => <option key={key} value={key}>{names[key]}</option>)}</select></label>;
+  const slide = (label: string, value: number, min: number, max: number, text: string, set: (value: number) => void) => <label className="h-dato"><span>{label}</span><span className="flex min-w-0 items-center gap-2"><input type="range" className="h-des min-w-0 flex-1" style={{ width: 0 }} min={min} max={max} value={value} onChange={event => set(Number(event.target.value))} /><small className="w-16 shrink-0 text-right tabular-nums">{text}</small></span></label>;
+  // Kilometres go from a village to a continent: the slider moves by proportion.
+  const kmSlide = (label: string, km: number, set: (km: number) => void) => slide(label, Math.round(Math.log(km / CROP_KM.min) / Math.log(CROP_KM.max / CROP_KM.min) * 1000), 0, 1000, `${km.toLocaleString(locale === 'es' ? 'es-ES' : 'en-GB')} km`, value => set(clamp(tidy(CROP_KM.min * (CROP_KM.max / CROP_KM.min) ** (value / 1000)), CROP_KM.min, CROP_KM.max)));
+  return <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:overflow-hidden" data-testid="relief-editor">
+    <div className="grid min-h-[480px] grid-rows-2 gap-px lg:min-h-0">
+      <CropMap source={source} world={world} crop={crop} onCrop={setCrop} label={copy.map} />
+      <div className="relative min-h-0">
+        {made && !dirty && !made.outdated ? createElement('hoard-preview', { uri: made.uri, style: { display: 'block', height: '100%' } })
+          : <canvas ref={relief} className="h-full w-full" role="img" aria-label={copy.preview} data-testid="relief-preview" />}
+        {reading && <span className="h-carga absolute left-3 top-2" role="status">{copy.reading}</span>}
+      </div>
+    </div>
+    <aside className="flex min-h-0 flex-col">
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+        <label className="h-dato"><span>{copy.name}</span><input className="h-campo" maxLength={120} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
+        {choice(copy.shape, crop.shape, copy.shapes, shape => setCrop(reshape(source, crop, shape)))}
+        {crop.shape === 'island' ? slide(copy.margin, crop.marginKm, 0, 500, `${Math.round(crop.marginKm)} km`, marginKm => setCrop({ ...crop, marginKm })) : kmSlide(copy.width, crop.widthKm, widthKm => setCrop({ ...crop, widthKm }))}
+        {crop.shape === 'rect' && kmSlide(copy.height, crop.heightKm, heightKm => setCrop({ ...crop, heightKm }))}
+        {slide(copy.size, options.size_mm ?? 180, 80, 600, `${options.size_mm ?? 180} mm`, size_mm => patch({ size_mm: Math.round(size_mm / 5) * 5 }))}
+        {slide(copy.relief, options.relief_mm ?? 0, 0, 60, options.relief_mm ? `${options.relief_mm} mm` : copy.auto, value => patch({ relief_mm: value || undefined }))}
+        {choice(copy.theme, options.theme ?? 'natural', Object.fromEntries(RELIEF_THEMES.map(theme => [theme, copy.themes[theme]])) as Record<(typeof RELIEF_THEMES)[number], string>, theme => patch({ theme }))}
+        <label className="h-dato"><span>{copy.mono}</span><input type="checkbox" className="h-int" checked={options.color === 'mono'} onChange={event => patch({ color: event.target.checked ? 'mono' : 'color' })} /></label>
+        {toggle('forests', true)}{toggle('rivers', true)}{toggle('roads', true)}{toggle('borders', false)}{toggle('compass', true)}
+        {choice(copy.places, options.places === 'towns' ? 'auto' : options.places ?? 'auto', copy.placesOf, places => patch({ places }))}
+        {choice(copy.names, options.names ?? 'raised', copy.namesOf, names => patch({ names }))}
+        {choice(copy.base, options.base ?? 'plinth', copy.bases, value => patch({ base: value }))}
+        {options.base !== 'none' && <><label className="h-dato"><span>{copy.baseTitle}</span><input className="h-campo" maxLength={80} placeholder={world.title} value={options.title ?? ''} onChange={event => patch({ title: event.target.value || undefined })} /></label>
+          <label className="h-dato"><span>{copy.baseLine}</span><input className="h-campo" maxLength={120} value={options.subtitle ?? ''} onChange={event => patch({ subtitle: event.target.value || undefined })} /></label></>}
+      </div>
+      <div className="space-y-2 border-t border-border p-3">
+        {made?.outdated && !inWork && <div className="h-aviso" role="status">{copy.old}</div>}
+        {hubOff && <div className="h-error" role="alert">{copy.hubOff}</div>}
+        {making?.state === 'failed' && <div className="h-error" role="alert">{copy.makeFailed}{making.error ? `: ${making.error}` : ''}</div>}
+        <div role="status">{inWork ? <span className="h-carga">{copy.making}</span> : note}</div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="h-btn h-btn-1" disabled={inWork} onClick={() => void make()}>{made ? copy.remake : copy.make}</button>
+          <button type="button" className="h-btn" disabled={inWork || (!!saved && !dirty)} onClick={() => void save()}>{copy.save}</button>
+          {made && <button type="button" className="h-btn" onClick={() => window.hoardGestures?.preview?.(made.uri)}>{copy.view}</button>}
+          {saved && <button type="button" className="h-btn h-btn-0 h-btn-x" disabled={inWork} onClick={() => void remove()}>{copy.remove}</button>}
+        </div>
+      </div>
+    </aside>
+  </div>;
+}
+
+/** Another shape over the same ground, about the same size. */
+function reshape(source: CartographerSource, crop: ReliefCrop, shape: ReliefCrop['shape']): ReliefCrop {
+  const { data } = source.world, km = kmPerWorldCell(data);
+  let frame: { cx: number; cy: number; widthKm: number; heightKm: number };
+  try { frame = cropFrame(data, crop, km); } catch { frame = { cx: crop.x, cy: crop.y, widthKm: 1000, heightKm: 700 }; }
+  const width = clamp(tidy(frame.widthKm), CROP_KM.min, CROP_KM.max), x = frame.cx, y = frame.cy;
+  if (shape === 'rect') return { shape, x, y, widthKm: width, heightKm: clamp(tidy(frame.heightKm), CROP_KM.min, CROP_KM.max) };
+  if (shape === 'circle') return { shape, x, y, widthKm: width };
+  if (shape === 'hexes') return { shape, x, y, widthKm: clamp(tidy(frame.widthKm / 3), CROP_KM.min, CROP_KM.max), hexes: [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] };
+  const town = [...source.world.geo.settlements].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  return { shape: 'island', x: town ? town.x + 0.5 : x, y: town ? town.y + 0.5 : y, marginKm: Math.round(frame.widthKm * 0.02) };
+}
+
+function CropMap({ source, world, crop, onCrop, label }: { source: CartographerSource; world: GeneratedWorld; crop: ReliefCrop; onCrop: (crop: ReliefCrop) => void; label: string }) {
+  const { data, geo } = source.world, height = Math.round(MAP_W * data.height / data.width), km = kmPerWorldCell(data), scale = MAP_W / data.width;
+  const canvas = useRef<HTMLCanvasElement>(null), svg = useRef<SVGSVGElement>(null), grip = useRef<{ dx: number; dy: number } | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const target = canvas.current?.getContext('2d'); if (!target) return;
+      const drawn = renderCartoCanvas(data, { theme: themeById(world.presentation?.theme ?? 'relief'), width: MAP_W, height, geography: geo, layers: { roads: false } });
+      target.drawImage(drawn, 0, 0); drawn.width = drawn.height = 0;
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [data, geo, height, world.presentation?.theme]);
+  const shape = useMemo(() => {
+    if (crop.shape === 'island') { const box = islandBox(data, crop.x, crop.y); return box ? [[[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]]] : []; }
+    const frame = cropFrame(data, crop, km);
+    return cropRings(crop, frame).map(ring => ring.map(([x, y]) => [frame.cx + (x - frame.widthKm / 2) / km, frame.cy + (y - frame.heightKm / 2) / km]));
+  }, [crop, data, km]);
+  const at = (event: { clientX: number; clientY: number }) => { const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return { x: point.x / scale, y: point.y / scale }; };
+  const move = (event: ReactPointer) => { if (!grip.current || crop.shape === 'island') return; const p = at(event); onCrop({ ...crop, x: (p.x + grip.current.dx + data.width) % data.width, y: clamp(p.y + grip.current.dy, 0, data.height) }); };
+  const down = (event: ReactPointer) => {
+    const p = at(event);
+    if (crop.shape === 'island') { onCrop({ ...crop, x: p.x, y: p.y }); return; }
+    const near = Math.hypot(p.x - crop.x, p.y - crop.y) * km < ('hexes' in crop ? crop.widthKm * 2 : crop.widthKm * 0.6);
+    grip.current = near ? { dx: crop.x - p.x, dy: crop.y - p.y } : { dx: 0, dy: 0 };
+    event.currentTarget.setPointerCapture(event.pointerId); if (!near) move(event);
+  };
+  const resize = (factor: number) => {
+    if (crop.shape === 'island') return;
+    const widthKm = clamp(tidy(crop.widthKm * factor), CROP_KM.min, CROP_KM.max);
+    onCrop(crop.shape === 'rect' ? { ...crop, widthKm, heightKm: clamp(tidy(crop.heightKm * factor), CROP_KM.min, CROP_KM.max) } : { ...crop, widthKm });
+  };
+  const nudge = (event: React.KeyboardEvent) => {
+    const step = data.width / 200, [dx, dy] = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, [number, number]>)[event.key] ?? [0, 0];
+    if (event.key === '+' || event.key === '-') { event.preventDefault(); resize(event.key === '+' ? 1.08 : 1 / 1.08); }
+    if (!dx && !dy) return;
+    event.preventDefault(); onCrop({ ...crop, x: (crop.x + dx + data.width) % data.width, y: clamp(crop.y + dy, 0, data.height) });
+  };
+  const outline = shape.map(ring => `M${ring.map(([x, y]) => `${(x * scale).toFixed(1)} ${(y * scale).toFixed(1)}`).join('L')}Z`).join('');
+  return <div className="relative flex min-h-0 items-center justify-center overflow-hidden">
+    <div className="relative max-h-full max-w-full" style={{ aspectRatio: `${MAP_W} / ${height}`, height: '100%' }}>
+      <canvas ref={canvas} width={MAP_W} height={height} className="absolute inset-0 h-full w-full" />
+      <svg ref={svg} viewBox={`0 0 ${MAP_W} ${height}`} className="absolute inset-0 h-full w-full touch-none focus-visible:outline-accent-gold" style={{ cursor: crop.shape === 'island' ? 'crosshair' : 'move' }} tabIndex={0} role="application" aria-label={label} data-testid="relief-crop"
+        onPointerDown={down} onPointerMove={move} onPointerUp={() => { grip.current = null; }} onWheel={event => resize(event.deltaY < 0 ? 1.08 : 1 / 1.08)} onKeyDown={nudge}>
+        <path d={`M0 0H${MAP_W}V${height}H0Z${outline}`} fillRule="evenodd" fill="rgba(12,12,11,.5)" /><path d={outline} fill="none" stroke="var(--hoard-ambar, #d9a441)" strokeWidth={2.5} strokeLinejoin="round" strokeDasharray={crop.shape === 'island' ? '6 5' : undefined} />
+      </svg>
+    </div>
+  </div>;
+}
