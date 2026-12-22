@@ -19,7 +19,8 @@ import { codexGist } from '@/services/familyMaterials';
 import { fieldLabel } from '@/services/familyMaterials/labels';
 import { voiceBrief } from '@/services/prose/voice';
 import { languageOf } from '@/services/reading/chapter';
-import { buildVoiceReport, type VoiceReport } from '@/services/voice/report';
+import { extractDialogue } from '@/engines/writings/voice/dialogue';
+import { voiceCharacters, voiceSource } from '@/services/voice/report';
 import type { StoryBeliefClaim, StoryWorldRuleClaim } from '@/services/storyState/types';
 import { useLocaleStore } from '@/stores/localeStore';
 import type { CodexEntry, Writing } from '@/types';
@@ -59,8 +60,10 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
   const all = chapters.map((row) => texts.get(row.id)!).join('\n\n');
   const lang: Lang = languageOf(all || `${project.description} ${codex.slice(0, 12).map((entry) => codexGist(entry)).join(' ')}`, useLocaleStore.getState().locale === 'en' ? 'en' : 'es');
   const until = moment === undefined ? chapters.length : moment === null ? 0 : chapters.findIndex((row) => row.id === moment) + 1;
-  const [voices, knowledge, story, habits] = await Promise.all([
-    buildVoiceReport(projectId).catch((): VoiceReport | null => null),
+  // How they speak shows in the chapters around the moment as well as in the whole book, and is heard a good deal sooner.
+  const near = chapters.slice(Math.max(0, until - 14), Math.max(until, 14));
+  const spoken = extractDialogue(near.map((row) => voiceSource(row, project.readingCast?.narratorId)), voiceCharacters(codex));
+  const [knowledge, story, habits] = await Promise.all([
     until ? buildKnowledgeReport(projectId).catch((): KnowledgeReport | null => null) : null,
     traitContextFrom(chapters, { projectId }).catch((): TraitContext | null => null),
     voiceBrief(projectId, '', { examples: 0, max: 1600 }).catch(() => ''),
@@ -79,30 +82,33 @@ export async function readWorld(projectId: string, moment?: string | null): Prom
     const first = fold(entry.title).split(' ')[0];
     if (entry.type === 'character' && first.length > 3) names.push(first);
     return folded.reduce((sum, text, index) => {
-      const times = names.length ? Math.max(...names.map((name) => text.split(name).length - 1)) : 0;
+      const times = names.reduce((most, name) => Math.max(most, timesIn(text, name, 20)), 0);
       const near = Math.abs(index - (until - 1));
-      return sum + Math.min(times, 20) * (near <= 1 ? 3 : near <= 4 ? 1.5 : 1);
+      return sum + times * (near <= 1 ? 3 : near <= 4 ? 1.5 : 1);
     }, 0);
   };
   const ids = new Map(codex.map((entry) => [entry.id, entry]));
   const beliefs = claims.filter((claim): claim is StoryBeliefClaim => claim.kind === 'belief' && claim.status !== 'hypothesis');
   const last = until ? chapters[until - 1] : undefined;
-  const people: DigestPerson[] = codex.filter((entry) => entry.type === 'character').map((entry) => {
+  const cast = codex.filter((entry) => entry.type === 'character').map((entry) => ({ entry, weight: weightOf(entry) }));
+  // What each one knows is worked out for those who may come into a game, not for everybody who has a card.
+  const close = new Set([...cast].sort((x, y) => y.weight - x.weight).slice(0, 30).map((row) => row.entry.id));
+  const people: DigestPerson[] = cast.map(({ entry, weight }) => {
     const relations = relationships.filter((row) => row.entityAId === entry.id || row.entityBId === entry.id).map((row) => {
       const other = ids.get(row.entityAId === entry.id ? row.entityBId : row.entityAId)?.title ?? (row.entityAId === entry.id ? row.entityBName : row.entityAName);
       return `${other} (${[row.label || row.kind, row.state === 'secret' ? (lang === 'en' ? 'secret' : 'en secreto') : '', clip(row.notes ?? '', 90)].filter(Boolean).join(', ')})`;
     });
     const state = knowledge && last?.chapter ? stateAt(knowledge.placed, entry.id, last.chapter) : null;
-    const knows = knowledge && last ? characterKnowledge(knowledge, entry.id, { writingId: last.id }, 8).knows.map((row) => clip(row.quote, 130)) : [];
+    const knows = knowledge && last && close.has(entry.id) ? characterKnowledge(knowledge, entry.id, { writingId: last.id }, 8).knows.map((row) => clip(row.quote, 130)) : [];
     const mine = beliefs.filter((claim) => claim.actor.entityId === entry.id);
     return {
       id: entry.id, name: entry.title, gist: [codexGist(entry), clip(htmlToText(entry.content), 500)].filter(Boolean).join(' '),
       look: changedBy(entry, 'look', 'clothes', 'age') || pick(entry, LOOK) || undefined, temper: changedBy(entry, 'temper', 'role') || pick(entry, NATURE) || undefined, speech: changedBy(entry, 'voice') || entry.voice?.description || pick(entry, SPEECH) || undefined,
-      lines: (voices?.lines ?? []).filter((line) => line.speakerId === entry.id && line.text.length > 12 && line.text.length < 200).slice(0, 8).map((line) => line.text),
+      lines: spoken.filter((line) => line.speakerId === entry.id && line.text.length > 12 && line.text.length < 200).slice(-8).map((line) => line.text),
       relations, place: state?.location?.label, carries: state?.carries.map((item) => item.item ?? ids.get(item.itemId ?? '')?.title ?? '').filter(Boolean),
       knows: [...new Set([...(state?.knows.map((fact) => fact.fact ?? '') ?? []), ...mine.filter((claim) => claim.mode !== 'keeps-secret').map((claim) => claim.proposition), ...knows])].filter(Boolean),
       secrets: [pick(entry, SECRET), ...mine.filter((claim) => claim.mode === 'keeps-secret').map((claim) => claim.proposition)].filter(Boolean),
-      condition: [state?.condition?.text, changedBy(entry, 'mood', 'other')].filter(Boolean).join('; ') || undefined, dead: state ? !state.alive : false, weight: weightOf(entry) + relations.length,
+      condition: [state?.condition?.text, changedBy(entry, 'mood', 'other')].filter(Boolean).join('; ') || undefined, dead: state ? !state.alive : false, weight: weight + relations.length,
     };
   });
   const card = (entry: CodexEntry): DigestCard => ({ id: entry.id, name: entry.title, kind: entry.type, gist: [codexGist(entry), clip(htmlToText(entry.content), 300)].filter(Boolean).join(' ') || Object.entries(entry.fields ?? {}).slice(0, 4).map(([key, value]) => `${fieldLabel(key)[lang]}: ${value}`).join('. '), weight: weightOf(entry) });
@@ -129,6 +135,13 @@ const inVoice = (style: Style, habits: string): Style => {
   const rows = habits.split('\n').filter((row) => row.startsWith('- ')).map((row) => row.slice(2).trim());
   return rows.length ? { ...style, notes: rows.join(' ') } : style;
 };
+
+/** How often it is there, counting no further than `most`. */
+function timesIn(text: string, word: string, most: number): number {
+  let times = 0;
+  for (let at = text.indexOf(word); at >= 0 && times < most; at = text.indexOf(word, at + word.length)) times += 1;
+  return times;
+}
 
 /** A dated event is behind us unless a later chapter is the one that tells it. */
 function happenedBefore(title: string, description: string, chapters: readonly Writing[], texts: ReadonlyMap<string, string>, until: number): boolean {
