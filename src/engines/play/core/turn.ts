@@ -180,8 +180,12 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const before = { place: s.place, clues: Object.keys(s.clues).length, known: Object.keys(s.known).length, trust: JSON.stringify(Object.values(s.people).map((row) => row.trust)), things: JSON.stringify(s.things) };
   const result = settle(a, s, reading);
   const events = [...result.events];
-  if (!result.unseen) witness(a, s, s.place, [result.outcome === 'miss' ? T.tries(reading.seen) : reading.seen, reading.says ? T.says(a.hero.name, reading.says) : ''].filter(Boolean).join(' '));
-  s.log.push({ at: s.at, place: s.place, who: [HERO, ...peopleAt(a, s, s.place).map((person) => person.id)], text: result.events.slice(0, 3).join(' '), seen: true, page: s.page, kind: 'hero' });
+  // Whoever is there sees it when it happens: the ones at the end of a walk, on arrival.
+  const seenBy = () => {
+    if (!result.unseen) witness(a, s, s.place, [result.outcome === 'miss' ? T.tries(reading.seen) : reading.seen, reading.says ? T.says(a.hero.name, reading.says) : ''].filter(Boolean).join(' '));
+    s.log.push({ at: s.at, place: s.place, who: [HERO, ...peopleAt(a, s, s.place).map((person) => person.id)], text: result.events.slice(0, 3).join(' '), seen: true, page: s.page, kind: 'hero' });
+  };
+  if (!(reading.kind === 'go' && result.arriving)) seenBy();
 
   // Walking takes its time before arriving; the rest, while it is done.
   const natural = result.outcome === 'price' && !result.exact ? result.minutes * 1.3 : result.minutes;
@@ -206,6 +210,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     s.place = '';
     const passed = pass(minutes);
     s.place = arrivedAt;
+    seenBy();
     noticed.push(...passed.noticed);
     // Walking takes what it takes; late in a game, arriving takes a while too, or it would not end when it was meant to.
     const linger = s.page > a.pages * 0.6 ? Math.min(a.end - s.at, pace(a, s, 5) - minutes) : 0;
@@ -221,7 +226,7 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
   const hero = a.hero.name;
   const seen = [...result.events.filter((event) => !event.startsWith(lang === 'en' ? 'They see this' : 'Ve esto')), ...noticed];
   // What lies here in sight, and what the lead is holding out.
-  const reach = [...thingsAt(a, s, s.place).filter((thing) => !thing.fixed && !s.things[thing.id].hidden).map((thing) => thing.id), ...[reading.using, reading.on].filter((id): id is string => id !== undefined && id in s.things && 'hero' in s.things[id].at)];
+  const reach = [...thingsAt(a, s, s.place).filter((thing) => !thing.fixed && !s.things[thing.id].hidden).map((thing) => thing.id), ...(reading.kind === 'give' || reading.kind === 'talk' ? [reading.using, reading.on] : []).filter((id): id is string => id !== undefined && id in s.things && 'hero' in s.things[id].at)];
   const answers = await Promise.all(people.map((person) => {
     const aimed = reading.who.includes(person.id) && reading.hard > 0;
     const verdict = !aimed ? '' : [
@@ -237,7 +242,8 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     // What the attempt did to them and what they make of it are the same step, not two.
     if (reaction.trust && Math.sign(now.trust - (page.state.people[reaction.who]?.trust ?? now.trust)) !== Math.sign(reaction.trust)) apply(a, s, { do: 'trust', who: reaction.who, by: reaction.trust });
     if (reaction.tells) {
-      if (apply(a, s, { do: 'learn', who: HERO, fact: reaction.tells })) result.learnt.push(reaction.tells);
+      // What goes down in the notebook has to be on the page.
+      if (apply(a, s, { do: 'learn', who: HERO, fact: reaction.tells })) { result.learnt.push(reaction.tells); events.push(T.lets(name, a.facts.find((fact) => fact.id === reaction.tells)!.text)); }
       for (const other of peopleAt(a, s, s.place)) if (other.id !== reaction.who) apply(a, s, { do: 'learn', who: other.id, fact: reaction.tells });
     }
     if (reaction.claims) s.said = [...s.said, { at: s.at, page: s.page, who: reaction.who, text: reaction.claims, ...(reaction.lies ? { lie: true } : {}) }].slice(-60);
@@ -250,6 +256,8 @@ export async function playTurn(a: Adventure, page: Page, trail: readonly Page[],
     if (reaction.rethink) lost.add(reaction.who);
   }
   if (!(reading.kind === 'go' && result.arriving) && reading.kind !== 'wait') notice(pass(minutes));
+  // The clock can run more than the gesture asks for: whoever reads has to notice it too.
+  if (reading.kind !== 'go' && reading.kind !== 'wait' && s.at - page.state.at - reading.minutes >= 20) events.push(T.passes(clock(s.at, lang)));
   noticed.push(...settleThreats(a, s));
   events.push(...noticed.filter((text, index, all) => all.indexOf(text) === index && !events.includes(text)).slice(0, 4));
 

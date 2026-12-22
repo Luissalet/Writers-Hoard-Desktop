@@ -333,7 +333,7 @@ export function pace(a: Adventure, s: State, natural: number): number {
   const average = left / pagesLeft;
   // 8 minutes is what an ordinary action takes when nobody is in a hurry.
   const stretched = Math.round((Math.max(0, natural) / 8) * average);
-  return natural <= 0 ? 0 : Math.max(1, Math.min(Math.round(average * 2.5), stretched));
+  return natural <= 0 ? 0 : Math.max(1, Math.min(Math.round(average * 1.6), stretched));
 }
 
 export function happened(s: State, happening: Omit<Happening, 'at' | 'page'>): void {

@@ -7,6 +7,7 @@
 // nothing causes. Each one is mended here by the plainest means, and what was
 // mended is reported so that it can be read (and tested).
 import { check, freshState, HERO } from './state';
+import { overlap } from './text';
 import type { Adventure, Condition, Effect, Place } from './types';
 
 export interface Audited { adventure: Adventure; mended: string[]; fatal: string[] }
@@ -100,6 +101,14 @@ export function audit(input: Adventure): Audited {
     const kept = ending.when.filter(possible);
     if (kept.length !== ending.when.length) { mended.push(`conditions of ${ending.id}`); ending.when = kept; }
   }
+  // What shows only when somebody looks for it is not told at first sight.
+  const quiet = <T extends { id: string; look: string }>(row: T, clues: typeof a.clues) => {
+    const parts = row.look.split(/(?<=[.;])\s+/), kept = parts.filter((part) => !clues.some((clue) => overlap(part, clue.shows) >= 0.5 || overlap(clue.shows, part) >= 0.5));
+    if (kept.length && kept.length < parts.length) { row.look = kept.join(' ').replace(/;$/, '.'); mended.push(`look of ${row.id}`); }
+  };
+  for (const person of a.people) quiet(person, a.clues.filter((clue) => 'person' in clue.at && clue.at.person === person.id));
+  for (const thing of a.things) quiet(thing, a.clues.filter((clue) => 'thing' in clue.at && clue.at.thing === thing.id));
+  for (const row of a.places) quiet(row, a.clues.filter((clue) => 'place' in clue.at && clue.at.place === row.id));
   const start = freshState(a, 1);
   a.endings = a.endings.filter((ending) => {
     const already = ending.when.length > 0 && ending.when.every((condition) => check(a, start, condition));

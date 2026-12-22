@@ -56,7 +56,8 @@ const ARTICLE = /^(?:el|la|los|las|the) /;
 export function plainWalk(a: Adventure, s: State, input: string): Reading | null {
   const said = WALKS.exec(fold(input)), name = (said?.[1] ?? said?.[2] ?? '').replace(ARTICLE, '');
   if (!name) return null;
-  const known = [...ground(a, s).map((id) => ({ id, name: placeById(a, s, id)?.name ?? '' })), ...exitsFrom(a, s, s.place).map((exit) => ({ id: exit.to, name: exit.name }))];
+  // A place goes by its name and by what it is called from the ones next to it.
+  const known = ground(a, s).flatMap((id) => [{ id, name: placeById(a, s, id)?.name ?? '' }, ...exitsFrom(a, s, id).map((exit) => ({ id: exit.to, name: exit.name }))]);
   const to = [...new Set(known.filter((row) => fold(row.name).replace(ARTICLE, '') === name).map((row) => row.id))];
   if (to.length !== 1 || to[0] === s.place) return null;
   const way = route(a, s, to[0]);
@@ -146,15 +147,16 @@ export function settle(a: Adventure, s: State, r: Reading): Settled {
 
   if (worked) {
     if (way) {
-      const target = placeById(a, s, r.to!)!;
+      const target = placeById(a, s, r.to!)!, opened: string[] = [];
       for (const door of [...way.opens, ...(way.blocked ? [way.blocked] : [])]) {
         apply(a, s, { do: 'open', place: door.from, to: door.to });
         const key = door.locked?.key ? thingById(a, s, door.locked.key)?.name : undefined;
-        if (key && !way.blocked) out.events.push(T.opens(hero, door.name, key));
+        if (key && !way.blocked) opened.push(T.opens(hero, door.name, key));
       }
       arrive(s, target.id);
       out.arriving = true;
       out.events[0] = T.goes(hero, target.name, way.minutes);
+      out.events.unshift(...opened);
       if (r.win.text) out.events.push(r.win.text);
     } else if (r.win.text) out.events.push(r.win.text);
     for (const effect of r.win.then) if (!(effect.do === 'move' && effect.who === HERO && r.kind === 'go')) {
