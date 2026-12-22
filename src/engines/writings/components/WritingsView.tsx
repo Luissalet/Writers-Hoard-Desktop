@@ -11,6 +11,7 @@ import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } fro
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
+  Ellipsis,
   Trash2,
   Lightbulb,
   PenLine,
@@ -75,6 +76,8 @@ import FocusChrome from './FocusChrome';
 import FocusControls from './FocusControls';
 import { statusName, useFocusPage, useFocusPrefs, useInspector, useMarginFits, usePaperTone, useViewportWidth, type InspectorTab } from './chapterPage';
 import './chapterPage.css';
+import './homePage.css';
+import '@/components/codex/codexPage.css';
 import ProposalMargin, { FieldProposal, ProposalBar, ProposalSheet } from '@/components/editor/proposals/ProposalMargin';
 import { useReview } from '@/components/editor/proposals/useReview';
 import { registerLiveTitle } from '../proposals/liveChapters';
@@ -173,9 +176,9 @@ import { ReadAloudPanel } from '@/components/read-aloud';
 import { writingToReadAloudBlocks, type ReadAloudNoteAnchor } from '@/services/readAloud';
 
 const STATUS_CONFIG: Record<WritingStatus, { icon: typeof Lightbulb; color: string; bg: string }> = {
-  idea: { icon: Lightbulb, color: '#d4a843', bg: 'rgba(212, 168, 67, 0.12)' },
-  draft: { icon: PenLine, color: '#4a7ec4', bg: 'rgba(74, 126, 196, 0.12)' },
-  finished: { icon: CheckCircle2, color: '#4a9e6d', bg: 'rgba(74, 158, 109, 0.12)' },
+  idea: { icon: Lightbulb, color: 'var(--color-text-muted)', bg: 'var(--hoard-pasar)' },
+  draft: { icon: PenLine, color: 'var(--color-text-muted)', bg: 'var(--hoard-pasar)' },
+  finished: { icon: CheckCircle2, color: 'var(--color-text-muted)', bg: 'var(--hoard-pasar)' },
 };
 
 /**
@@ -595,7 +598,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // Drafts stays the landing tab. "All" is new, and making it the default
   // would move the ground under every author who already knows where their
   // work in progress is.
-  const [activeStatus, setActiveStatus] = useState<StatusFilter>('draft');
+  const [activeStatus, setActiveStatus] = useState<StatusFilter>('all');
   const [showCoverage, setShowCoverage] = useState(false);
   const [manuscriptView, setManuscriptView] = useState<ManuscriptViewMode>('list');
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -2994,183 +2997,82 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   }
 
   // ---- List View ----
+  const es = locale === 'es';
+  const views = [['list', List, es ? 'Lista' : 'List'], ['binder', Rows3, es ? 'Índice' : 'Binder'], ['kanban', Columns3, es ? 'Tablero' : 'Kanban']] as const;
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-center gap-3"><h1 className="mr-auto min-w-0 break-words font-serif text-2xl text-text-primary">{projectTitle}</h1><button className="min-h-9 rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:border-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold" onClick={()=>openManuscript('library')}>{locale==='es'?'Relatos':'Manuscripts'}</button></header>
-      {project&&homeSummary&&<section aria-label={locale==='es'?'Resumen del relato':'Manuscript overview'} className="flex flex-col gap-5 border-b border-border pb-5 sm:flex-row sm:items-center">
-        <div className="w-full shrink-0 sm:w-64"><ReaderBookCover title={projectTitle} artwork={project.coverImage} cover={safeReaderPresentation(project.readerPresentation).cover} locale={locale}/></div>
-        <div className="min-w-0 flex-1 space-y-3">
-          {project.author&&<p className="break-words text-sm text-text-primary">{project.author}</p>}
-          {project.blurb&&<p className="max-w-prose whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted">{project.blurb}</p>}
-          <p className="text-sm text-text-muted">{homeSummary.chapterCount.toLocaleString(locale)} {homeSummary.chapterCount===1?(locale==='es'?'capítulo':'chapter'):(locale==='es'?'capítulos':'chapters')} · {homeSummary.wordCount.toLocaleString(locale)} {locale==='es'?'palabras':'words'}</p>
-          <p className="text-xs text-text-muted">{locale==='es'?'Última edición de capítulos':'Chapters last updated'}: {homeSummary.lastChapterUpdatedAt===null?(locale==='es'?'Sin capítulos disponibles':'No available chapters'):!homeUpdatedIso?(locale==='es'?'Fecha no disponible':'Date unavailable'):<time dateTime={homeUpdatedIso}>{new Date(homeSummary.lastChapterUpdatedAt).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short'})}</time>}</p>
-          {homeSummary.lastChapterId&&<button type="button" className="min-h-9 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold" onClick={()=>{const last=writings.find(row=>row.id===homeSummary.lastChapterId);if(last)handleOpenRecent(last);}}>{locale==='es'?'Abrir último capítulo editado':'Open last edited chapter'}</button>}
-        </div>
-      </section>}
-      {worldProject&&manuscriptMetadata(worldProject,manuscriptId).archivedAt&&<p className="text-sm text-text-muted">{locale==='es'?'Relato archivado. Sus capítulos siguen disponibles; puedes restaurarlo desde Relatos.':'Archived manuscript. Its chapters remain available; restore it from Manuscripts.'}</p>}
-      {/* Getting Started checklist — auto-hides outside essentials mode */}
-      <GettingStartedChecklist projectId={projectId} />
+    <div className="wh-home">
+      <aside className="wh-home-book" aria-label={es ? 'Resumen del relato' : 'Manuscript overview'}>
+        {project && homeSummary && <>
+          <ReaderBookCover title={projectTitle} artwork={project.coverImage} cover={safeReaderPresentation(project.readerPresentation).cover} locale={locale} />
+          <div>
+            <h1 className="wh-home-title">{projectTitle}</h1>
+            {project.author && <p className="text-text-muted">{project.author}</p>}
+          </div>
+          {project.blurb && <p className="wh-home-blurb">{project.blurb}</p>}
+          <dl className="wh-home-facts">
+            <div><dt>{homeSummary.chapterCount === 1 ? (es ? 'Capítulo' : 'Chapter') : (es ? 'Capítulos' : 'Chapters')}</dt><dd>{homeSummary.chapterCount.toLocaleString(locale)}</dd></div>
+            <div><dt>{es ? 'Palabras' : 'Words'}</dt><dd>{homeSummary.wordCount.toLocaleString(locale)}</dd></div>
+            <div><dt>{es ? 'Última edición' : 'Last edited'}</dt><dd>{homeSummary.lastChapterUpdatedAt === null ? '—' : !homeUpdatedIso ? (es ? 'Fecha no disponible' : 'Date unavailable') : <time dateTime={homeUpdatedIso}>{new Date(homeSummary.lastChapterUpdatedAt).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>}</dd></div>
+          </dl>
+          {homeSummary.lastChapterId && <button type="button" className="h-btn w-full" onClick={() => { const last = writings.find(row => row.id === homeSummary.lastChapterId); if (last) handleOpenRecent(last); }}>{es ? 'Abrir último capítulo editado' : 'Open last edited chapter'}</button>}
+        </>}
+        <button type="button" className="h-btn h-btn-0 w-full" onClick={() => openManuscript('library')}>{es ? 'Relatos' : 'Manuscripts'}</button>
+        {/* What moved lately: the question the manuscript order cannot answer. */}
+        <RecentlyChanged projectId={projectId} writings={writings} onOpen={handleOpenRecent} />
+      </aside>
 
-      {/* Status tabs, with "All" first: the manuscript in reading order, the
-          one list where marking chapter 3 finished leaves it beside 2 and 4.
-          Wrapping since the manuscript-import control joined the row: on a
-          narrow window the last button must move to a second line rather than
-          off the edge of the panel. */}
-      <div className="flex flex-wrap items-center gap-2">
-        {LIST_TABS.map(([st, cfg]) => {
-          const Icon = cfg.icon;
-          return (
-            <button
-              key={st}
-              onClick={() => setActiveStatus(st)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition ${
-                activeStatus === st
-                  ? 'font-semibold border'
-                  : 'text-text-muted hover:text-text-primary hover:bg-elevated border border-transparent'
-              }`}
-              style={activeStatus === st ? { color: cfg.color, backgroundColor: cfg.bg, borderColor: `${cfg.color}30` } : {}}
-            >
-              <Icon size={16} />
-              {st === 'all' ? t('common.all') : statusLabel(st)}
-              <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full ${
-                activeStatus === st ? 'opacity-80' : 'bg-elevated'
-              }`}>
-                {counts[st]}
-              </span>
-            </button>
-          );
-        })}
-
-        <div className="flex-1" />
-
-        {/* Same Writing rows: list, binder (ordered spine) or kanban by status. */}
-        <div className="flex items-center rounded-lg border border-border p-0.5">
-          {(
-            [
-              ['list', List, 'List'],
-              ['binder', Rows3, 'Binder'],
-              ['kanban', Columns3, 'Kanban'],
-            ] as const
-          ).map(([mode, Icon, label]) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setManuscriptView(mode)}
-              className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-xs transition ${
-                manuscriptView === mode
-                  ? 'bg-accent-gold/20 text-accent-gold'
-                  : 'text-text-muted hover:text-text-primary'
-              }`}
-              title={`${label} view of the same writings`}
-              aria-pressed={manuscriptView === mode}
-            >
-              <Icon size={14} />
-              {label}
+      <div className="wh-home-main">
+      <div className="wh-home-tools">
+        {/* "All" first: the manuscript in reading order, the one list where
+            marking chapter 3 finished leaves it beside 2 and 4. */}
+        <div className="h-seg" role="group" aria-label={es ? 'Estado' : 'Status'}>
+          {LIST_TABS.map(([st]) => (
+            <button key={st} type="button" onClick={() => setActiveStatus(st)} aria-pressed={activeStatus === st}>
+              {st === 'all' ? t('common.all') : statusLabel(st)} <span className="text-text-dim">{counts[st]}</span>
             </button>
           ))}
         </div>
-
+        {/* Same Writing rows: list, binder (ordered spine) or kanban by status. */}
+        <div className="h-seg" role="group" aria-label={es ? 'Vista' : 'View'}>
+          {views.map(([mode, Icon, name]) => (
+            <button key={mode} type="button" onClick={() => setManuscriptView(mode)} title={name} aria-label={name} aria-pressed={manuscriptView === mode}><Icon size={14} aria-hidden="true" /></button>
+          ))}
+        </div>
+        <span className="flex-1" />
         {/* The same sprint control the editor carries. A sprint runs across the
             whole project, so walking back to the list to open another chapter
             must not be where the countdown disappears. */}
         <SprintControl projectId={projectId} getProjectWords={getProjectWords} />
-
-        <button
-          onClick={() => setShowCoverage(true)}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition"
-          title="Character×chapter coverage and timeline evidence"
-        >
-          <Grid3x3 size={16} />
-          Coverage
-        </button>
-
         {/* Read what is in this tab, in manuscript order, as one scroll. */}
-        <button
-          onClick={handleReadList}
-          disabled={filtered.length === 0}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition disabled:opacity-40 disabled:hover:text-text-muted disabled:hover:border-border"
-          title={t('writings.reading.hint')}
-        >
-          <BookOpen size={16} />
-          {t('writings.reading.button')}
-        </button>
-
-        {/* Every numbered chapter as one document. */}
-        <button
-          onClick={() => setBookMode(true)}
-          disabled={manuscriptOrder.length === 0}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition disabled:opacity-40 disabled:hover:text-text-muted disabled:hover:border-border"
-          title={t('writings.book.hint')}
-        >
-          <BookOpenText size={16} />
-          {t('writings.book.button')}
-        </button>
-
-        {/* The way in for a book that already exists — a .docx, a folder of
-            Markdown chapters, or the whole thing pasted. Never disabled: an
-            empty project is the case it was built for. */}
-        <button
-          onClick={() => setShowManuscriptImport(true)}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition"
-          title={t('writings.manuscriptImport.hint')}
-        >
-          <BookUp size={16} />
-          {t('writings.manuscriptImport.button')}
-        </button>
-
-        {/* The tidy-up an import leaves behind: it appends its chapters after
-            the highest number the project already used, so a novel brought
-            into six scratch drafts arrives as 7..46. Sits beside the import
-            button because that is where the writer will be looking for it, and
-            disables itself the moment the book already reads 1..n. */}
-        <button
-          onClick={() => setConfirmRenumber(true)}
-          disabled={orderBusy || renumberPlan.length === 0}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition disabled:opacity-40 disabled:hover:text-text-muted disabled:hover:border-border"
-          title={t('writings.chapterOrder.renumberHint')}
-        >
-          <ListOrdered size={16} />
-          {t('writings.chapterOrder.renumber')}
-        </button>
-
-        <button
-          onClick={() => setShowCompile(true)}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition"
-          title={t('writings.compile.hint')}
-        >
-          <BookDown size={16} />
-          {t('writings.compile.button')}
-        </button>
-
-        <button type="button" onClick={()=>setShowPublishedEditions(true)} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted transition hover:border-accent-gold/40 hover:text-accent-gold">
-          <BookOpen size={16}/>{locale==='es'?'Ediciones publicadas':'Published editions'}
-        </button>
-
-        <button
-          onClick={() => setShowGooglePicker(true)}
-          className="flex items-center gap-1.5 px-3 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-blue-400 hover:border-blue-400/30 transition"
-        >
-          <Cloud size={16} />
-          {t('writings.googleDocs')}
-        </button>
-
-        <button
-          onClick={() => { setNewStatus(newWritingStatus); setShowCreateForm(true); }}
-          data-tour="writings-new"
-          className="flex items-center gap-1.5 px-4 py-2 bg-accent-gold text-deep font-semibold text-sm rounded-lg hover:bg-accent-amber transition"
-        >
-          <Plus size={16} />
-          {t('writings.newWriting')}
-        </button>
+        <button type="button" onClick={handleReadList} disabled={filtered.length === 0} className="h-btn h-btn-0" title={t('writings.reading.hint')}><BookOpen size={15} aria-hidden="true" />{t('writings.reading.button')}</button>
+        <button type="button" onClick={() => setShowCompile(true)} className="h-btn h-btn-0" title={t('writings.compile.hint')}><BookDown size={15} aria-hidden="true" />{t('writings.compile.button')}</button>
+        <details className="wh-menu">
+          <summary className="h-btn h-btn-0 h-btn-i" title={es ? 'Más' : 'More'} aria-label={es ? 'Más' : 'More'}><Ellipsis size={15} aria-hidden="true" /></summary>
+          <div className="wh-menu-body">
+            {/* Every numbered chapter as one document. */}
+            <button type="button" onClick={() => setBookMode(true)} disabled={manuscriptOrder.length === 0} className="h-btn h-btn-0" title={t('writings.book.hint')}><BookOpenText size={15} aria-hidden="true" />{t('writings.book.button')}</button>
+            {/* The way in for a book that already exists. Never disabled: an
+                empty project is the case it was built for. */}
+            <button type="button" onClick={() => setShowManuscriptImport(true)} className="h-btn h-btn-0" title={t('writings.manuscriptImport.hint')}><BookUp size={15} aria-hidden="true" />{t('writings.manuscriptImport.button')}</button>
+            {/* The tidy-up an import leaves behind; it disables itself the
+                moment the book already reads 1..n. */}
+            <button type="button" onClick={() => setConfirmRenumber(true)} disabled={orderBusy || renumberPlan.length === 0} className="h-btn h-btn-0" title={t('writings.chapterOrder.renumberHint')}><ListOrdered size={15} aria-hidden="true" />{t('writings.chapterOrder.renumber')}</button>
+            <button type="button" onClick={() => setShowCoverage(true)} className="h-btn h-btn-0" title={es ? 'Personajes por capítulo y pruebas en la cronología' : 'Character×chapter coverage and timeline evidence'}><Grid3x3 size={15} aria-hidden="true" />{es ? 'Cobertura' : 'Coverage'}</button>
+            <button type="button" onClick={() => setShowPublishedEditions(true)} className="h-btn h-btn-0"><BookOpen size={15} aria-hidden="true" />{es ? 'Ediciones publicadas' : 'Published editions'}</button>
+            <button type="button" onClick={() => setShowGooglePicker(true)} className="h-btn h-btn-0"><Cloud size={15} aria-hidden="true" />{t('writings.googleDocs')}</button>
+          </div>
+        </details>
+        <button type="button" onClick={() => { setNewStatus(newWritingStatus); setShowCreateForm(true); }} data-tour="writings-new" className="h-btn h-btn-1"><Plus size={14} aria-hidden="true" />{t('writings.newWriting')}</button>
       </div>
-
-      {/* What moved lately — the question the manuscript order cannot answer. */}
-      <RecentlyChanged projectId={projectId} writings={writings} onOpen={handleOpenRecent} />
+      <div className="wh-home-rows">
+      {worldProject&&manuscriptMetadata(worldProject,manuscriptId).archivedAt&&<p className="p-3 text-sm text-text-muted">{locale==='es'?'Relato archivado. Sus capítulos siguen disponibles; puedes restaurarlo desde Relatos.':'Archived manuscript. Its chapters remain available; restore it from Manuscripts.'}</p>}
+      {/* Getting Started checklist — auto-hides outside essentials mode */}
+      <GettingStartedChecklist projectId={projectId} />
 
       {/* List */}
       {filtered.length === 0 && (
         <EmptyState
-          icon={<FileText size={40} />}
+          icon={<FileText size={28} />}
           title={
             activeStatus === 'all'
               ? t('writings.noWritings')
@@ -3197,11 +3099,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           page. Sits under the empty list, where a writer holding a finished
           .docx is looking. */}
       {filtered.length === 0 && (
-        <div className="flex flex-col items-center gap-2 -mt-8 pb-4 text-center">
+        <div className="flex flex-col items-center gap-2 pb-4 text-center">
           <p className="text-sm text-text-muted">{t('writings.manuscriptImport.emptyPrompt')}</p>
           <button
             onClick={() => setShowManuscriptImport(true)}
-            className="flex items-center gap-1.5 px-4 py-2 border border-border text-text-muted text-sm rounded-lg hover:text-accent-gold hover:border-accent-gold/40 transition"
+            className="h-btn"
           >
             <BookUp size={16} />
             {t('writings.manuscriptImport.button')}
@@ -3219,8 +3121,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 ? column.cards
                 : column.cards.filter((c) => c.status === activeStatus);
             return (
-              <div key={column.status} className="rounded-xl border border-border bg-surface/60 p-3">
-                <div className="mb-2 flex items-center gap-2 text-sm font-medium" style={{ color: cfg.color }}>
+              <div key={column.status} className="min-w-0 p-1">
+                <div className="mb-2 flex items-center gap-2 px-2 text-sm font-semibold text-text-primary">
                   <Icon size={14} />
                   {statusLabel(column.status)}
                   <span className="text-xs text-text-muted">({cards.length})</span>
@@ -3234,13 +3136,14 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                         const row = writings.find((w) => w.id === card.id);
                         if (row) handleOpenWriting(row);
                       }}
-                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm hover:border-accent-gold/40"
+                      data-hoard-thing={`hoard://writer/writing/${encodeURIComponent(card.id)}`} data-hoard-type="document/docx" data-hoard-title={card.title}
+                      className="w-full rounded bg-surface px-3 py-2 text-left text-sm hover:bg-elevated"
                     >
                       <div className="font-medium text-text-primary">
                         {card.chapter != null ? `${card.chapter}. ` : ''}
                         {card.title}
                       </div>
-                      <div className="text-xs text-text-muted">{card.wordCount} words</div>
+                      <div className="text-xs text-text-muted">{card.wordCount.toLocaleString(locale)} {t('writings.words')}</div>
                     </button>
                   ))}
                 </div>
@@ -3251,20 +3154,21 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       )}
 
       {manuscriptView === 'binder' && filtered.length > 0 && (
-        <div className="rounded-xl border border-border bg-surface/40 p-3">
-          <ol className="space-y-1">
+        <div>
+          <ol>
             {filtered.map((writing) => (
               <li key={writing.id}>
                 <button
                   type="button"
                   onClick={() => handleOpenWriting(writing)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-elevated"
+                  data-hoard-thing={`hoard://writer/writing/${encodeURIComponent(writing.id)}`} data-hoard-type="document/docx" data-hoard-title={writing.title}
+                  className="h-fila"
                 >
                   <span className="w-8 shrink-0 text-xs text-text-muted">
                     {writing.chapter != null ? writing.chapter : '—'}
                   </span>
                   <span className="flex-1 text-text-primary">{writing.title}</span>
-                  <span className="text-xs" style={{ color: STATUS_CONFIG[writing.status].color }}>
+                  <span className="text-xs text-text-dim">
                     {statusLabel(writing.status)}
                   </span>
                 </button>
@@ -3275,9 +3179,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       )}
 
       {manuscriptView === 'list' && filtered.length > 0 && (
-        <div className="space-y-2">
+        <div>
           <AnimatePresence>
-            {filtered.map((writing, i) => {
+            {filtered.map((writing) => {
               const cfg = STATUS_CONFIG[writing.status];
               // Where this chapter sits in the whole book. `undefined` for a
               // writing that carries no number: an idea with no chapter is not
@@ -3299,10 +3203,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                     setDraggingChapter(null); setChapterDropAt(null);
                     if (id && id !== writing.id && chapterAt !== undefined) void handlePlaceChapter(id, chapterAt);
                   }}
-                  className={`w-full p-4 bg-surface border rounded-xl hover:border-accent-gold/40 transition group flex items-start gap-4 ${chapterDropAt === writing.id ? 'border-accent-gold' : 'border-border'} ${draggingChapter === writing.id ? 'opacity-50' : ''}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.03 }}
+                  className={`wh-chapter-row group ${chapterDropAt === writing.id ? 'is-drop' : ''} ${draggingChapter === writing.id ? 'opacity-50' : ''}`}
+                  initial={false}
                 >
                   {/* Reordering, without a drag. Dim rather than hidden until
                       hover, unlike the actions on the right: these arrows are
@@ -3311,7 +3213,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                       that opens the chapter — a button does not nest — so they
                       sit before it, against the number they change. */}
                   {chapterAt !== undefined && (
-                    <div className="flex flex-col items-center flex-shrink-0 -mr-2 -my-1 cursor-grab"
+                    <div className="wh-chapter-grip"
                       draggable={!orderBusy}
                       data-testid={`chapter-grip-${writing.id}`}
                       title={t('writings.chapterOrder.drag')}
@@ -3323,9 +3225,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                         disabled={orderBusy || chapterAt === 0}
                         title={t('writings.chapterOrder.moveUp')}
                         aria-label={t('writings.chapterOrder.moveUp')}
-                        className="p-1 rounded text-text-dim opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 transition hover:bg-elevated hover:text-accent-gold disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-text-dim"
+                        className=""
                       >
-                        <ChevronUp size={14} />
+                        <ChevronUp size={12} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
@@ -3333,9 +3235,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                         disabled={orderBusy || chapterAt === manuscriptOrder.length - 1}
                         title={t('writings.chapterOrder.moveDown')}
                         aria-label={t('writings.chapterOrder.moveDown')}
-                        className="p-1 rounded text-text-dim opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 transition hover:bg-elevated hover:text-accent-gold disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-text-dim"
+                        className=""
                       >
-                        <ChevronDown size={14} />
+                        <ChevronDown size={12} aria-hidden="true" />
                       </button>
                     </div>
                   )}
@@ -3343,72 +3245,36 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                   <button
                     type="button"
                     onClick={() => handleOpenWriting(writing)}
-                    className="flex flex-1 min-w-0 items-start gap-4 text-left"
+                    className="wh-chapter-open"
+                    data-hoard-thing={`hoard://writer/writing/${encodeURIComponent(writing.id)}`}
+                    data-hoard-type="document/docx"
+                    data-hoard-title={writing.title || t('writings.untitled')}
                   >
-                    {/* Chapter number or icon */}
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: cfg.bg }}>
-                      {writing.chapter !== undefined ? (
-                        <span className="font-serif font-bold text-sm" style={{ color: cfg.color }}>
-                          {writing.chapter}
-                        </span>
-                      ) : (
-                        <cfg.icon size={18} style={{ color: cfg.color }} />
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      {writing.kicker && (
-                        <span data-testid="chapter-kicker" className="block text-[10px] uppercase tracking-wider text-accent-gold">{writing.kicker}</span>
-                      )}
-                      <h3 className="font-serif font-bold text-text-primary group-hover:text-accent-gold transition truncate">
-                        {writing.title}
-                      </h3>
-                      <div className="flex items-center gap-3 mt-1">
-                        {writing.synopsis && (
-                          <p className="text-xs text-text-muted truncate max-w-xs">{writing.synopsis}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-2 flex-wrap">
-                        <span className="text-[10px] text-text-dim">
-                          {writing.wordCount.toLocaleString()} {t('writings.words')}
-                        </span>
-                        <span className="text-[10px] text-text-dim">
-                          {t('writings.updated')} {new Date(writing.updatedAt).toLocaleDateString()}
-                        </span>
-                        {chapterWorldLabel(worldCalendar, writing) && (
-                          <span data-testid="chapter-world-date-badge" className="text-[10px] px-1.5 py-0.5 bg-elevated rounded text-accent-gold">
-                            {chapterWorldLabel(worldCalendar, writing)}
-                          </span>
-                        )}
-                        {writing.isGoogleDoc && (
-                          <GoogleDocBadge compact />
-                        )}
-                        {writing.heldBack && (
-                          <span data-testid="chapter-held-back-badge" title={t('writings.heldBack.hint')} className="text-[10px] px-1.5 py-0.5 rounded border border-border text-text-muted">
-                            {t('writings.heldBack.badge')}
-                          </span>
-                        )}
-                        {writing.tags.length > 0 && (
-                          <div className="flex gap-1">
-                            {writing.tags.filter(t => t !== 'google-doc').slice(0, 3).map(tag => (
-                              <span key={tag} className="text-[10px] px-1.5 py-0.5 bg-elevated rounded text-text-dim">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    <span className="wh-chapter-n">{writing.chapter ?? ''}</span>
+                    <span className="wh-chapter-name">
+                      {writing.kicker && <span data-testid="chapter-kicker" className="text-text-dim">{writing.kicker} </span>}
+                      <b>{writing.title || t('writings.untitled')}</b>
+                      {writing.synopsis && <span className="wh-chapter-synopsis">{writing.synopsis}</span>}
+                    </span>
+                    <span className="wh-chapter-flags">
+                      {chapterWorldLabel(worldCalendar, writing) && <span data-testid="chapter-world-date-badge" className="h-ins">{chapterWorldLabel(worldCalendar, writing)}</span>}
+                      {writing.isGoogleDoc && <GoogleDocBadge compact />}
+                      {writing.heldBack && <span data-testid="chapter-held-back-badge" title={t('writings.heldBack.hint')} className="h-ins">{t('writings.heldBack.badge')}</span>}
+                      {writing.tags.filter(tag => tag !== 'google-doc').slice(0, 3).map(tag => <span key={tag} className="h-ins">{tag}</span>)}
+                    </span>
+                    <span className="wh-chapter-num" title={t('writings.words')}>{writing.wordCount.toLocaleString(locale)}</span>
+                    <time className="wh-chapter-when" dateTime={new Date(writing.updatedAt).toISOString()} title={`${t('writings.updated')} ${new Date(writing.updatedAt).toLocaleString(locale)}`}>{new Date(writing.updatedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</time>
+                    <span className="wh-chapter-state" title={statusLabel(writing.status)}><cfg.icon size={14} aria-hidden="true" /><span className="sr-only">{statusLabel(writing.status)}</span></span>
                   </button>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition relative">
+                  <div className="wh-chapter-acts">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setCardMenuId(cardMenuId === writing.id ? null : writing.id);
                       }}
-                      className="p-1.5 hover:bg-elevated rounded-lg transition"
+                      className="h-btn h-btn-0 h-btn-i"
                       title={t('writings.cardActions')}
                       aria-label={t('writings.cardActions')}
                     >
@@ -3416,10 +3282,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); setPendingDeleteId(writing.id); }}
-                      className="p-1.5 hover:bg-danger/20 rounded-lg transition"
+                      className="h-btn h-btn-0 h-btn-i"
                       title={t('common.delete')}
                     >
-                      <Trash2 size={14} className="text-danger" />
+                      <Trash2 size={14} aria-hidden="true" />
                     </button>
 
                     {/* Status action popover */}
@@ -3540,6 +3406,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           </AnimatePresence>
         </div>
       )}
+      </div>
+      </div>
 
       {/* Create Modal */}
       <Modal open={showCreateForm} onClose={() => setShowCreateForm(false)} title={t('writings.newWriting')}>

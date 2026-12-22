@@ -1,0 +1,46 @@
+/* The cards: a list you can run through and, beside it, the card as a page. */
+.wh-codex{display:grid;grid-template-columns:minmax(0,1fr);height:100%;min-height:0;--wh-ink-soft:var(--hoard-tinta-3);--wh-ins:var(--hoard-acento-tinta);--wh-ins-bg:var(--hoard-acento-velo);--wh-del:var(--hoard-quitado)}
+.wh-pane-scroll:has(.wh-codex){padding:0;overflow:hidden}
+.wh-codex-list{display:flex;flex-direction:column;min-width:0;min-height:0}
+.wh-codex-tools{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px}
+.wh-codex-tools+.wh-codex-tools{min-height:36px;padding-bottom:8px;border-bottom:1px solid var(--hoard-linea)}
+.wh-codex-rows{padding:6px}
+.wh-codex-kind{display:flex;justify-content:space-between;padding:12px 8px 4px;font-size:var(--hoard-f1);font-weight:600;color:var(--hoard-tinta-3)}.wh-codex-kind span{font-weight:400}
+section:first-child>.wh-codex-kind{padding-top:4px}
+.wh-codex-row{height:34px}.wh-codex-row:focus-visible{outline-offset:-2px}
+.wh-codex-face{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:3px;object-fit:cover;color:var(--hoard-tinta-3);background:var(--hoard-pasar)}
+.wh-codex-card{display:none;background:var(--color-surface);min-width:0}
+.wh-codex[data-open]>.wh-codex-list{display:none}.wh-codex[data-open]>.wh-codex-card{display:block}
+.wh-card-head{display:flex;align-items:flex-start;gap:16px;max-width:860px;padding:24px 28px 0}
+.wh-card-portrait{flex:none;width:112px;aspect-ratio:1;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--hoard-linea)}
+.wh-card-portrait[data-layout=portrait]{width:112px;aspect-ratio:2/3}.wh-card-portrait[data-layout=landscape]{width:176px;aspect-ratio:16/10}
+.wh-card-portrait img{width:100%;height:100%;object-fit:cover}
+.wh-card-name{font:600 24px/30px var(--hoard-serif);color:var(--hoard-tinta);overflow-wrap:anywhere}
+.wh-card-kind{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px;color:var(--hoard-tinta-3)}.wh-card-kind span{margin-left:8px;color:var(--hoard-tinta-2)}
+.wh-card-acts{display:flex;align-items:center;gap:4px;flex:none}
+.wh-card-body{max-width:860px;padding:18px 28px 48px;display:grid;gap:18px}
+.wh-card-fields{display:grid;gap:9px;margin:0}
+.wh-card-fields>div{display:grid;grid-template-columns:148px minmax(0,1fr);gap:16px}
+.wh-card-fields>div>:first-child{color:var(--hoard-tinta-3)}
+.wh-card-fields>div>:last-child{margin:0;color:var(--hoard-tinta);max-width:64ch;overflow-wrap:anywhere}
+.wh-card-prose{font-family:var(--hoard-serif)}.wh-card-prose .ProseMirror,.wh-card-prose>*{padding:0!important;margin:0!important;min-height:0!important;font-size:15.5px;line-height:26px;max-width:66ch!important}
+.wh-card-changes{display:grid;gap:12px}
+.wh-card-change{display:grid;gap:4px;padding-left:10px;border-left:2px solid var(--hoard-linea-suave);max-width:66ch;cursor:pointer}.wh-card-change[data-active]{border-left-color:var(--hoard-acento)}
+.wh-card-change p{font:400 15.5px/26px var(--hoard-serif)}.wh-card-change .wh-note-actions{margin:2px 0 0}
+.wh-codex .wh-field-proposal{margin:4px 0 0;padding-left:9px;border-left:2px solid var(--hoard-linea-suave);cursor:pointer}.wh-codex .wh-field-proposal[data-active]{border-left-color:var(--hoard-acento)}
+.wh-codex .wh-field-proposal .wh-prop-ins{font:400 var(--hoard-f2)/20px var(--hoard-sans);box-decoration-break:clone}
+.wh-codex .wh-proposal-bar{top:0}
+.wh-pane-scroll{container:wh-pane / inline-size}
+@container wh-pane (min-width:860px){
+  .wh-codex{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}
+  .wh-codex>.wh-codex-list,.wh-codex[data-open]>.wh-codex-list{display:flex;border-right:1px solid var(--hoard-linea)}
+  .wh-codex>.wh-codex-card{display:block}.wh-card-back{display:none!important}
+}
+@container wh-pane (max-width:560px){.wh-card-head{flex-wrap:wrap;padding:14px 14px 0;gap:10px}.wh-card-body{padding:14px 14px 40px}.wh-card-acts{order:-1;margin-left:auto}.wh-card-back{order:-2}.wh-card-fields>div{grid-template-columns:minmax(0,1fr);gap:0}.wh-codex-row{height:44px}}
+
+/* A menu that hangs from its button. */
+.wh-menu{position:relative}
+.wh-menu>summary{list-style:none}.wh-menu>summary::-webkit-details-marker{display:none}
+.wh-menu>summary[data-on]{color:var(--hoard-acento-tinta)}.wh-menu[open]>summary{background:var(--hoard-elegido);color:var(--hoard-tinta)}
+.wh-menu-body{position:absolute;z-index:30;top:calc(100% + 4px);right:0;min-width:216px;max-height:min(70vh,560px);overflow:auto;padding:4px;display:grid;border-radius:var(--hoard-r3);background:var(--hoard-alza);box-shadow:var(--hoard-s3)}
+.wh-menu-body .h-btn{justify-content:flex-start;width:100%}

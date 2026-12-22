@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { NavLink, useLocation, useParams } from 'react-router-dom';
+import { useNarrow } from '@/hooks/useNarrow';
 import {
   Home,
   ChevronLeft,
@@ -27,7 +28,10 @@ const WorldMarkdownExportModal = lazy(() => import('@/components/project/WorldMa
 export default function Sidebar() {
   const focusChrome=useWorkspaceFocusChrome();
   const { t, locale } = useTranslation();
-  const { sidebarOpen, sidebarHidden, toggleSidebar, setShowEngineManager } = useAppStore();
+  const { sidebarOpen: open, sidebarHidden: tucked, sidebarOver, setSidebarOver, toggleSidebar, setShowEngineManager } = useAppStore();
+  const narrow = useNarrow(), sidebarOpen = narrow || open, sidebarHidden = narrow ? !sidebarOver : tucked;
+  const { pathname } = useLocation();
+  useEffect(() => { setSidebarOver(false); }, [pathname, setSidebarOver]);
   const { id: projectId } = useParams<{ id?: string }>();
 
   // Fetch project data to get dynamic engine list
@@ -75,8 +79,11 @@ export default function Sidebar() {
     // eye cannot see out of the Tab order too. The top bar owns the way back
     // (and Mod+Shift+B), because a button on a sidebar that is not there
     // is no button at all.
+    <>
+    {narrow && sidebarOver && <div className="app-sidebar-veil" aria-hidden="true" onClick={() => setSidebarOver(false)} />}
     <aside
       data-tour="sidebar"
+      data-over={(narrow && sidebarOver) || undefined}
       {...focusChrome}
       inert={sidebarHidden || focusChrome.inert}
       aria-hidden={sidebarHidden || focusChrome['aria-hidden']}
@@ -255,5 +262,6 @@ export default function Sidebar() {
         {sidebarOpen ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
       </button>
     </aside>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Clock } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { Writing } from '@/types';
 import { useTranslation } from '@/i18n/useTranslation';
 import { shiftLocalDateKey, toLocalDateKey } from '@/engines/writing-stats/date';
@@ -82,23 +82,18 @@ export default function RecentlyChanged({ projectId, writings, onOpen }: Recentl
           ? t('writings.recent.yesterday')
           : moment.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
     const time = moment.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    return `${day} · ${time}`;
+    return `${day}, ${time}`;
   };
 
-  const chipClass = 'rounded-lg border px-2 py-0.5 text-[11px] transition';
-  const activeChip = 'border-accent-gold bg-accent-gold/10 text-accent-gold';
-  const idleChip = 'border-border text-text-muted hover:border-accent-gold hover:text-accent-gold';
-
   return (
-    <section className="rounded-xl border border-border bg-surface/60 px-3 py-2.5">
+    <section className="border-t border-[var(--hoard-linea-suave)] pt-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
-          className="flex items-center gap-1.5 text-xs font-semibold text-text-primary transition hover:text-accent-gold"
+          className="flex items-center gap-1.5 text-sm font-semibold text-text-primary"
         >
-          <Clock size={13} className="text-accent-gold" />
           {t('writings.recent.title')}
           <ChevronDown
             size={13}
@@ -107,33 +102,23 @@ export default function RecentlyChanged({ projectId, writings, onOpen }: Recentl
         </button>
 
         {changed.length > 0 && (
-          <span className="rounded-full bg-elevated px-1.5 py-0.5 text-[10px] text-text-dim">
+          <span className="text-xs text-text-dim">
             {changed.length.toLocaleString(locale)}
           </span>
         )}
 
         <div className="flex-1" />
 
-        <div className="flex items-center gap-1">
-          {CHANGE_WINDOWS.map((window) => (
-            <button
-              key={window}
-              type="button"
-              onClick={() => setActiveWindow(window)}
-              aria-pressed={window === activeWindow}
-              className={`${chipClass} ${window === activeWindow ? activeChip : idleChip}`}
-            >
-              {windowLabel(window)}
-            </button>
-          ))}
-        </div>
+        <select className="h-sel h-6! w-auto! text-xs" aria-label={t('writings.recent.title')} value={activeWindow} onChange={(event) => setActiveWindow(event.target.value as ChangeWindow)}>
+          {CHANGE_WINDOWS.map((window) => <option key={window} value={window}>{windowLabel(window)}</option>)}
+        </select>
       </div>
 
       {expanded && (
         changed.length === 0 ? (
           <p className="mt-2 text-xs text-text-dim">{t('writings.recent.empty')}</p>
         ) : (
-          <div className="mt-2 max-h-56 space-y-0.5 overflow-y-auto pr-1">
+          <div className="-mx-2 mt-1">
             {changed.map((writing) => {
               const delta = deltas.get(writing.id);
               return (
@@ -142,41 +127,33 @@ export default function RecentlyChanged({ projectId, writings, onOpen }: Recentl
                   type="button"
                   onClick={() => onOpen(writing)}
                   title={t('common.open')}
-                  className="flex w-full items-center gap-3 rounded-lg border border-transparent px-2 py-1.5 text-left transition hover:border-accent-gold/30 hover:bg-elevated"
+                  className="h-fila"
                 >
-                  <span className="w-5 flex-shrink-0 text-right text-[10px] tabular-nums text-text-dim">
-                    {writing.chapter ?? ''}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-text-primary">
+                  <span className="min-w-0 flex-1 truncate text-text-primary" title={whenLabel(writing.updatedAt)}>
                     {writing.title || t('writings.untitled')}
                   </span>
                   {delta === undefined ? (
                     <span
                       title={t('writings.recent.deltaUnknown')}
-                      className="w-24 flex-shrink-0 text-right text-[11px] text-text-dim"
+                      className="flex-shrink-0 text-xs text-text-dim"
                     >
                       —
                     </span>
                   ) : delta === 0 ? (
                     <span
                       title={t('writings.recent.deltaHint')}
-                      className="w-24 flex-shrink-0 truncate text-right text-[11px] text-text-dim"
+                      className="flex-shrink-0 truncate text-xs text-text-dim"
                     >
                       {t('writings.recent.deltaNone')}
                     </span>
                   ) : (
                     <span
                       title={t('writings.recent.deltaHint')}
-                      className={`w-24 flex-shrink-0 truncate text-right text-[11px] tabular-nums ${
-                        delta > 0 ? 'text-accent-gold' : 'text-text-muted'
-                      }`}
+                      className="flex-shrink-0 text-xs tabular-nums text-text-muted"
                     >
-                      {`${delta > 0 ? '+' : ''}${delta.toLocaleString(locale)} ${t('writings.words')}`}
+                      {`${delta > 0 ? '+' : ''}${delta.toLocaleString(locale)}`}
                     </span>
                   )}
-                  <span className="w-28 flex-shrink-0 text-right text-[10px] text-text-dim">
-                    {whenLabel(writing.updatedAt)}
-                  </span>
                 </button>
               );
             })}

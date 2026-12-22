@@ -52,9 +52,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.wh-strip > span.flex-1 { flex: 1 1 0; }
+.wh-strip > * { flex: none; }
 .wh-strip-group {
   display: flex;
-  min-width: 0;
   align-items: center;
   gap: 2px;
 }
@@ -101,8 +102,8 @@
   width: min(34rem, calc(100cqw - 16px));
 }
 .wh-strip-more { max-width: 14rem; }
-@container (max-width: 1100px) { .wh-strip-more { display: none; } }
-@container (max-width: 860px) { .wh-strip-label { display: none; } .wh-strip-select { max-width: 8rem; } }
+@container (max-width: 1240px) { .wh-strip-more { display: none; } }
+@container (max-width: 900px) { .wh-strip-label { display: none; } .wh-strip-select { max-width: 8rem; } }
 @media (max-width: 760px) {
   .wh-strip { height: 44px; padding: 0 4px; }
   .wh-strip-fold > summary { height: 40px; }
@@ -337,13 +338,9 @@ button:disabled { cursor: not-allowed; }
 ::selection { background: color-mix(in srgb, var(--hoard-acento) 34%, transparent); color: inherit; }
 input, textarea { caret-color: var(--color-accent-gold); }
 
-@media (max-width: 800px) {
-  .app-sidebar { width: 60px; }
-  /* Hidden stays hidden on a narrow window too. */
-  .app-sidebar[inert] { width: 0; }
-  .app-sidebar span { display: none; }
-  .app-sidebar > div:first-child { padding-inline: 14px; }
-}
+/* On a phone the sidebar comes over the page and leaves with the choice. */
+.app-sidebar-veil { position: fixed; inset: 40px 0 0; z-index: 48; background: var(--hoard-velo); }
+.app-sidebar[data-over] { position: fixed; top: 40px; bottom: 0; left: 0; z-index: 49; height: auto; box-shadow: var(--hoard-s3); }
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {

@@ -131,6 +131,9 @@ interface AppState {
   sidebarOpen: boolean;
   /** The sidebar is off screen entirely — not even the icon rail. */
   sidebarHidden: boolean;
+  /** On a phone, over the page and only for a moment: it is not kept. */
+  sidebarOver: boolean;
+  setSidebarOver: (over: boolean) => void;
   sidebarLoaded: boolean;
   searchOpen: boolean;
   currentProjectId: string | null;
@@ -174,6 +177,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   motion: 'system',
   motionLoaded: false,
   look: readLook(),
+  sidebarOver: false,
+  setSidebarOver: (sidebarOver) => set({ sidebarOver }),
   toggleSidebar: () => {
     const open = !get().sidebarOpen;
     set({ sidebarOpen: open, sidebarLoaded: true });

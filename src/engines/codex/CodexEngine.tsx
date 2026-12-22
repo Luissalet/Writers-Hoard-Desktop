@@ -1,7 +1,8 @@
 import { useEraNavigate } from '@/services/worldEras/navigation';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 import { lazy, Suspense, useState } from 'react';
-import { LayoutGrid, Network, Wand2 } from 'lucide-react';
+import { Wand2 } from 'lucide-react';
+import '@/components/codex/codexPage.css';
 import Modal from '@/components/common/Modal';
 import type { EngineComponentProps } from '@/engines/_types';
 import EngineSpinner from '@/engines/_shared/components/EngineSpinner';
@@ -30,22 +31,26 @@ export default function CodexEngine({ projectId }: EngineComponentProps) {
 
   if (loading) return <EngineSpinner />;
 
+  const views = <div className="h-seg" role="group" aria-label={copy.title} data-tour="codex-view-toggle">
+    <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')} data-testid="codex-show-cards">{copy.cards}</button>
+    <button type="button" aria-pressed={view === 'graph'} onClick={() => setView('graph')} data-testid="codex-show-graph">{copy.graph}</button>
+  </div>;
+  const more = <>
+    {!scope.eraId && <button type="button" onClick={() => setNames(true)} className="h-btn h-btn-0" data-testid="codex-name-generator"><Wand2 size={15} aria-hidden="true" />{locale === 'es' ? 'Generar un nombre' : 'Generate a name'}</button>}
+    <WikiExportControl key={`wiki-${projectId}`} projectId={projectId} entries={entries} />
+  </>;
+
   return (
-    <div className={graphExpanded ? 'h-full min-h-0' : 'space-y-4'}>
-    <div hidden={graphExpanded} inert={graphExpanded} className="flex flex-wrap items-center gap-2 [&[hidden]]:hidden" role="group" aria-label={copy.title} data-tour="codex-view-toggle">
-      <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm ${view === 'cards' ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-elevated'}`} data-testid="codex-show-cards"><LayoutGrid size={16} />{copy.cards}</button>
-      <button type="button" aria-pressed={view === 'graph'} onClick={() => setView('graph')} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm ${view === 'graph' ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-muted hover:bg-elevated'}`} data-testid="codex-show-graph"><Network size={16} />{copy.graph}</button>
-          {!scope.eraId && <button type="button" onClick={() => setNames(true)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:bg-elevated" data-testid="codex-name-generator"><Wand2 size={16} />{locale === 'es' ? 'Generar un nombre' : 'Generate a name'}</button>}
-    </div>
+    <div className={view === 'graph' ? graphExpanded ? 'h-full min-h-0' : 'space-y-3' : 'contents'}>
+    {view === 'graph' && <div hidden={graphExpanded} inert={graphExpanded} className="wh-codex-tools px-0! [&[hidden]]:hidden">{views}<span className="flex-1" /><details className="wh-menu wh-menu-end"><summary className="h-btn h-btn-0">{locale === 'es' ? 'Más' : 'More'}</summary><div className="wh-menu-body">{more}</div></details></div>}
     <Modal open={names} onClose={() => { setNames(false); void refresh(); }} title={locale === 'es' ? 'Generar un nombre' : 'Generate a name'} wide><Suspense fallback={null}><NameGenerator projectId={projectId} locale={locale === 'en' ? 'en' : 'es'} onOpenCard={id => { setNames(false); void refresh().then(() => { setFocusEntryId(id); setView('cards'); navigate(`/project/${projectId}/codex?entry=${encodeURIComponent(id)}`); }); }} /></Suspense></Modal>
-    <div hidden={graphExpanded} inert={graphExpanded}>
-      <WikiExportControl key={`wiki-${projectId}`} projectId={projectId} entries={entries} />
-    </div>
     {view === 'graph' ? <Suspense fallback={<EngineSpinner />}><WorldGraphPane projectId={projectId} entries={entries} onOpenEntry={id => { setFocusEntryId(id); setView('cards'); navigate(`/project/${projectId}/codex?entry=${encodeURIComponent(id)}`); }} /></Suspense> : <CodexEntryList
       key={projectId}
       projectId={projectId}
       entries={entries}
       focusEntryId={focusEntryId}
+      views={views}
+      more={more}
       onAdd={addEntry}
       onEdit={async (id, changes, base) => {
         if (base) {

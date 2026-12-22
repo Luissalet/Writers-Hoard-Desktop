@@ -69,7 +69,7 @@ function CockpitNavigation({
     <div className="space-y-2">
       <nav
         aria-label={t('projectCockpit.navigation.groups')}
-        className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1 sm:grid-cols-4"
+        className="h-tabs px-0! max-sm:overflow-x-auto"
       >
         {COCKPIT_GROUPS.map((group) => {
           const Icon = groupIcons[group.id];
@@ -79,12 +79,11 @@ function CockpitNavigation({
               key={group.id}
               type="button"
               aria-pressed={active}
+              aria-selected={active}
               onClick={() => {
                 if (!active) onSelect(group.defaultTab);
               }}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${
-                active ? 'bg-elevated text-accent-gold' : 'text-text-muted hover:text-text-primary'
-              }`}
+              className="inline-flex! items-center gap-2"
             >
               <Icon size={15} aria-hidden="true" />
               <span>{t(group.labelKey)}</span>
@@ -101,7 +100,7 @@ function CockpitNavigation({
           id="cockpit-view-select"
           value={activeTab}
           onChange={(event) => onSelect(event.target.value as CockpitTab)}
-          className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
+          className="h-sel"
         >
           {activeGroup.tabs.map((tab) => (
             <option key={tab} value={tab}>{t(COCKPIT_TAB_LABEL_KEYS[tab])}</option>
@@ -111,7 +110,7 @@ function CockpitNavigation({
 
       <nav
         aria-label={t('projectCockpit.navigation.views')}
-        className="hidden flex-wrap gap-1 rounded-lg border border-border/70 bg-surface/60 p-1 sm:flex"
+        className="h-seg max-sm:hidden!"
       >
         {activeGroup.tabs.map((tab) => {
           const active = activeTab === tab;
@@ -120,10 +119,8 @@ function CockpitNavigation({
               key={tab}
               type="button"
               aria-current={active ? 'page' : undefined}
+              aria-pressed={active}
               onClick={() => onSelect(tab)}
-              className={`min-h-10 rounded-md px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${
-                active ? 'bg-elevated font-medium text-accent-gold' : 'text-text-muted hover:text-text-primary'
-              }`}
             >
               {t(COCKPIT_TAB_LABEL_KEYS[tab])}
             </button>
@@ -142,21 +139,20 @@ function StatCard({ label, value, detail, onClick }: {
 }) {
   const body = (
     <>
-      <div className="text-xl font-semibold tabular-nums text-text-primary">{value}</div>
-      <div className="mt-1 text-sm text-text-muted">{label}</div>
-      {detail && <div className="mt-2 text-xs text-text-dim">{detail}</div>}
+      <span className="font-semibold tabular-nums text-text-primary">{value}</span>{' '}
+      <span className="text-sm text-text-muted" title={detail}>{label}</span>
     </>
   );
   // A card that leads somewhere has to be reachable by keyboard and say so on
   // hover; a plain figure stays a plain figure.
   if (!onClick) {
-    return <div className="px-3 py-2">{body}</div>;
+    return <div className="px-2 py-1">{body}</div>;
   }
   return (
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-3 py-2 text-left transition hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
+      className="rounded px-2 py-1 text-left hover:bg-elevated"
     >
       {body}
     </button>
@@ -240,7 +236,7 @@ function Overview({
   const { t, locale } = useTranslation();
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-x-5 gap-y-3 border-y border-border py-4 sm:grid-cols-4 xl:grid-cols-7">
+      <div className="-mx-2 flex flex-wrap gap-x-4 gap-y-1">
         {/* How big is the book. Already computed for Supervise → Intelligence;
             it was the one number the Overview never showed. */}
         <StatCard

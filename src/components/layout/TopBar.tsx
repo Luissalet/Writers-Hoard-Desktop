@@ -15,6 +15,7 @@ import { tourCopy } from '@/components/tutorial/tourCopy';
 import { COMMAND_CENTRE_SHORTCUT, FAMILY_MEMORY_SHORTCUT, SIDEBAR_SHORTCUT, shortcutCaps } from '@/components/common/shortcuts';
 
 import { useTitleBarSlot } from './titleBarSlot';
+import { useNarrow } from '@/hooks/useNarrow';
 
 interface TopBarProps {
   title?: string;
@@ -25,7 +26,9 @@ export default function TopBar({ title, subtitle }: TopBarProps) {
   const focusChrome=useWorkspaceFocusChrome();
   const slot = useTitleBarSlot();
   const { t, locale } = useTranslation();
-  const { setSearchOpen, sidebarHidden, toggleSidebarHidden } = useAppStore();
+  const { setSearchOpen, sidebarHidden: tucked, toggleSidebarHidden: tuck, sidebarOver, setSidebarOver } = useAppStore();
+  const narrow = useNarrow(), sidebarHidden = narrow ? !sidebarOver : tucked;
+  const toggleSidebarHidden = () => { if (narrow) setSidebarOver(!sidebarOver); else tuck(); };
   const [showSettings, setShowSettings] = useState(false);
   // The ⌘/Ctrl label used to be worked out here. It now comes from the
   // shortcuts table, so this badge cannot say one key while the palette
