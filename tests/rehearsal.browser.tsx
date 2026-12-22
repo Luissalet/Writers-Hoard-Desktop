@@ -8,7 +8,7 @@ import { db } from '@/db';
 import RehearsalView, { type RehearsalStart } from '@/engines/writings/components/rehearsal/RehearsalView';
 import { figuresOf } from '@/engines/writings/rehearsal/measure';
 import { actorFile } from '@/engines/writings/rehearsal/prompts';
-import { pathTo, turnsOf } from '@/engines/writings/rehearsal/tree';
+import { keptBeats, pathTo, turnsOf } from '@/engines/writings/rehearsal/tree';
 import type { Beat } from '@/engines/writings/rehearsal/types';
 import { chapterPlainText } from '@/engines/writings/proposals/chapterText';
 import { getAllBackupStrategies } from '@/engines/_shared/backupRegistry';
@@ -22,7 +22,7 @@ import { duplicateProject, previewProjectDuplicate } from '@/services/projectDup
 import { draftSetup, presentIn, readBrief } from '@/services/rehearsal/brief';
 import { RehearsalModelError, setRehearsalModel } from '@/services/rehearsal/model';
 import { sessionFor } from '@/services/rehearsal/session';
-import { beatsOf, getRehearsal, listRehearsals, readTake, removeRehearsal, restoreRehearsal } from '@/services/rehearsal/store';
+import { beatsOf, getRehearsal, listRehearsals, moveTo, readTake, removeRehearsal, restoreRehearsal } from '@/services/rehearsal/store';
 import { useLocaleStore } from '@/stores/localeStore';
 import { pretendActors, SCENE_PROJECT, sceneCards, sceneChapters, sceneProject, type PretendActors } from './fixtures/pretendActors';
 import '@/index.css';
@@ -234,7 +234,19 @@ export async function testRehearsal(): Promise<string[]> {
   const mixed = await current(), places = mixed.path.map(({ says, does }) => `${says}${does}`), at = scene.path.findIndex(({ id }) => id === spot.id);
   equal(places, [...scene.path.slice(0, at + 1), wanted, ...scene.path.slice(at + 1)].map(({ says, does }) => `${says}${does}`), 'right there, with the rest behind it');
   equal(await first(), whole, 'and the first take keeps it');
-  out.push('montage: a turn of one take goes into another, which goes on behind it');
+  // Side by side: what they share is said once, and a turn can be picked up from either.
+  await press('Leer al lado: Toma 1');
+  await until(() => document.querySelectorAll('.wh-reh-two section').length === 2, 'both takes');
+  const two = $('.wh-reh-two')!, columns = [...two.querySelectorAll('section')].map((el) => el.querySelectorAll('li').length), keptOf = (path: Beat[], take: { out?: string[] }) => keptBeats(path, take).length, now = await current(), firstTake = now.rehearsal.takes[0];
+  equal(two.querySelector('.wh-reh-shared p')?.textContent, '3 turnos iguales en las dos', 'they part at the fourth');
+  equal(columns, [keptOf(now.path, now.take) - 3, keptOf(pathTo(now.beats, firstTake.head), firstTake) - 3], 'the rest of each');
+  await act(async () => { two.querySelectorAll<HTMLButtonElement>('section:nth-of-type(2) .wh-reh-text')[1].click(); await pause(); });
+  assert(two.querySelector('section:nth-of-type(2) [aria-pressed=true]')?.textContent?.includes('Cogida'), 'one in hand');
+  await act(async () => { two.querySelector<HTMLButtonElement>('section:nth-of-type(2) [aria-pressed=true]')!.click(); await pause(); });
+  await press('Quedarme con esta', two.querySelector('section')!);
+  await until(() => !$('.wh-reh-two') && $('.wh-reh-beats'), 'back to the scene');
+  equal((await current()).take.name, 'Toma 2', 'with the one chosen');
+  out.push('montage: a turn of one take goes into another, which goes on behind it, and two takes are read side by side');
 
   // Pages, and to the chapter.
   await press('Contarla');
@@ -417,6 +429,14 @@ export async function shotsRehearsal(): Promise<string[]> {
   await act(async () => { $<HTMLElement>('.wh-reh-file section details summary')?.click(); await pause(); });
   await snap('5-ficha');
   await act(async () => { $<HTMLButtonElement>('.wh-reh-file header button')!.click(); await pause(); });
+  await act(async () => { const { path, beats } = await current(), third = turnsOf(path)[3], way = beats.find((beat) => beat.parent === third.parent && beat.id !== third.id && beat.role === third.role) ?? third; await moveTo(id, way.id, beats); await sessionFor(id).play({ turns: 6 }); await pause(); });
+  await press('Leer al lado: Toma 1');
+  await until(() => $('.wh-reh-two'), 'two takes');
+  await snap('11-dos-tomas');
+  await window.size?.(390, 844);
+  await snap('12-dos-tomas-movil');
+  await window.size?.(1440, 900);
+  await press('Quedarme con esta', document.querySelectorAll('.wh-reh-two section')[1]);
   theme('light');
   await act(async () => { $('.wh-reh-scroll')!.scrollTop = 0; await pause(); });
   await snap('6-claro');

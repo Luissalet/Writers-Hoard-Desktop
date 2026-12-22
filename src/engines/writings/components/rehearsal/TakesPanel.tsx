@@ -1,6 +1,6 @@
 // The takes of a scene, where each one parts from the others and how it came out.
 import { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Columns2, X } from 'lucide-react';
 import { toast } from '@/components/common/toast';
 import { apart, figuresOf } from '@/engines/writings/rehearsal/measure';
 import { forkOf, pathTo, turnsOf } from '@/engines/writings/rehearsal/tree';
@@ -11,7 +11,7 @@ import type { OpenRehearsal } from './useRehearsal';
 
 const pct = (share: number): string => `${Math.round(share * 100)} %`;
 
-export default function TakesPanel({ open, copy, act, onChoose }: { open: OpenRehearsal; copy: RehearsalCopy; act: (work: () => Promise<unknown>) => void; onChoose: (beat: string) => void }) {
+export default function TakesPanel({ open, copy, act, against, onAgainst, onChoose }: { open: OpenRehearsal; copy: RehearsalCopy; /** The take being read beside this one. */ against: string | null; onAgainst: (take: string | null) => void; act: (work: () => Promise<unknown>) => void; onChoose: (beat: string) => void }) {
   const { rehearsal, beats, path, take, live, session } = open, turns = turnsOf(path), remarks = turns.flatMap(({ id, role, remark }, index) => remark ? [{ id, n: index + 1, name: open.names[role ?? ''] ?? '', remark }] : []), [naming, setNaming] = useState<string | null>(null);
   const figures = useMemo(() => figuresOf(rehearsal.setup, path), [rehearsal.setup, path]);
   const rows = useMemo(() => rehearsal.takes.map((row, index) => {
@@ -35,6 +35,7 @@ export default function TakesPanel({ open, copy, act, onChoose }: { open: OpenRe
           <li key={row.id} data-on={row.id === take.id || undefined}>
             {naming === row.id ? <input className="h-campo" autoFocus defaultValue={row.name} aria-label={copy.rename} onBlur={(event) => { void renameTake(rehearsal.id, row.id, event.target.value); setNaming(null); }} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.stopPropagation(); setNaming(null); } }} />
               : <button type="button" className="h-fila" aria-pressed={row.id === take.id} title={copy.rename} onClick={() => void chooseTake(rehearsal.id, row.id)} onDoubleClick={() => setNaming(row.id)}><span className="h-crece">{row.name}</span><small>{copy.turns(turns)}{cut ? `, ${copy.cutAt}` : ''}</small></button>}
+            {row.id !== take.id && <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={against === row.id} aria-label={`${copy.compare}: ${row.name}`} title={copy.compare} onClick={() => onAgainst(against === row.id ? null : row.id)}><Columns2 size={14} aria-hidden="true" /></button>}
             {rows.length > 1 && <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={copy.drop} title={copy.drop} onClick={() => drop(row.id, row.name)}><X size={13} aria-hidden="true" /></button>}
             {near && row.id === take.id && <p>{copy.since(from, near)}{far !== null && `. ${copy.same(Math.round(far * 100), near)}`}</p>}
           </li>
