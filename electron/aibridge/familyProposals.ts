@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { app } from 'electron';
 import type { BridgeTool } from '@/services/aiBridge/schema';
 import { BRIDGE_TOOLS } from '@/services/aiBridge/manifest';
+import { proposalSays } from './proposalWords';
 import type { ProposalRequest } from '@/services/proposals/protocol';
 // @ts-expect-error Upstream ships pure JavaScript without TypeScript declarations.
 import * as shared from '../vendor/hoard-commons/fam-proposals.js';
@@ -89,6 +90,7 @@ export function proposalsEngine(): Engine {
       return { ...(outcome.result && typeof outcome.result === 'object' ? outcome.result as Json : { result: outcome.result }), auditIndex: outcome.auditIndex };
     },
     propose: (name: string, args: Json) => ask('__proposal_propose', { name, args }),
+    says: proposalSays,
   });
   engine = made;
   return made;

@@ -82,6 +82,7 @@ import { familyCall, familyRefs } from './familyCall';
 import { readingAudio, startReading } from './readingAudio';
 import { installFamilyRoutes } from './aibridge/server';
 import { proposalRequest } from './aibridge/familyProposals';
+import { setProposalLanguage } from './aibridge/proposalWords';
 import { familyWorld, familyWorldPicture } from './familyWorld';
 import { closeFiction, configureFiction, fictionService, isFictionRunning } from './fiction/service';
 import { closePublishing, configurePublishing, publishingService, isPublishingRunning } from './publishing/service';
@@ -1958,6 +1959,7 @@ function registerIpc(): void {
       projectTitle: typeof ctx?.projectTitle === 'string' ? ctx.projectTitle : null,
       locale: typeof ctx?.locale === 'string' ? ctx.locale : 'es',
     };
+    setProposalLanguage(quickNoteContext.locale);
   });
 
   ipcMain.handle('quick-note:get-context', (event): QuickNoteContext => {

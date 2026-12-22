@@ -35,6 +35,9 @@ const TYPES: Record<string, TakenFact['type']> = { character: 'character', perso
 /** A fact of the book does not know it was played. */
 const PLAYED = /\b(?:partida|quien juega|jugador|tirada|the game|the player|dice roll)\b/iu;
 
+/** Where a fact comes from, unless it names a page that is not among the ones read. */
+const cited = (why: string, pages: ReadonlySet<number>): string => ([...why.matchAll(/\b(?:p[áa]g(?:ina)?s?|pages?|pp?)\.?\s*(\d+)/giu)].some((found) => !pages.has(Number(found[1]))) ? '' : why);
+
 /** The pages as they are told to whoever turns them into something else. */
 export function pagesText(a: Adventure, pages: readonly Page[]): string {
   const lang = a.style.lang, name = a.hero.name;
@@ -84,7 +87,7 @@ export async function readNews(a: Adventure, pages: readonly Page[], cards: read
   const facts: TakenFact[] = [];
   for (const value of Array.isArray(raw.facts) ? raw.facts : []) {
     const row = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
-    const text = asText(row.text, 320), why = asText(row.why, 160), about = pick(cards, asText(row.about, 80)), name = asText(row.name, 80);
+    const text = asText(row.text, 320), why = cited(asText(row.why, 160), from), about = pick(cards, asText(row.about, 80)), name = asText(row.name, 80);
     if (!text || PLAYED.test(text) || facts.some((other) => overlap(text, other.text) > 0.75) || lies.some((lie) => overlap(lie.text, text) > 0.7)) continue;
     if (about && overlap(text, about.gist) > 0.8) continue;
     const said = String(row.kind);
