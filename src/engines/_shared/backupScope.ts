@@ -76,6 +76,7 @@ const ENGINE_TABLES: Readonly<Record<string, readonly string[]>> = {
   media: ['localMediaAssets'],
   notes: ['notes'],
   outline: ['outlines', 'outlineBeats'],
+  play: ['playGames', 'playPages'],
   'project-tools': [
     'entityLinks',
     'citations',
@@ -138,6 +139,10 @@ const nestedEngine = (field: string): ((row: Row) => readonly string[]) =>
 const allEntityTables = [...new Set(Object.values(ENGINE_TABLES).flat())];
 
 const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
+  playPages: [
+    { label: 'gameId', values: one('gameId'), targets: fixed('playGames'), contained: true },
+    { label: 'parent', values: one('parent'), targets: fixed('playPages'), contained: true },
+  ],
   annotationReferences: [
     { label: 'annotationId', values: one('annotationId'), targets: fixed('annotations'), contained: true },
     { label: 'targetEntityId', values: one('targetEntityId'), targets: byEngine('targetEngineId'), contained: false },

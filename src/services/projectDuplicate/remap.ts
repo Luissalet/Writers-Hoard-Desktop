@@ -61,6 +61,8 @@ const refs:Record<string,Record<string,string>>={
   localMediaAssets:{'linkedEntryIds.*':'codexEntries'},genealogyLinks:{from:'codexEntries',to:'codexEntries',linkId:'genealogy-link'},
   translations:{'skip.*':'writings','terms.*.codexId':'codexEntries','charter.voices.*.characterId':'codexEntries','charter.address.*.from':'codexEntries','charter.address.*.to':'codexEntries','charter.address.*.stages.*.writingId':'writings'},
   translatedChapters:{translationId:'translations',writingId:'writings'},
+  playGames:{head:'playPages',moment:'writings','premise.hero':'codexEntries','premise.moment':'writings','adventure.hero.card':'codexEntries','adventure.people.*.card':'codexEntries','adventure.places.*.card':'codexEntries','adventure.things.*.card':'codexEntries'},
+  playPages:{gameId:'playGames',parent:'playPages'},
 };
 const richFields:Record<string,string[]>={codexEntries:['content'],writings:['content'],writingSnapshots:['content'],boardNodes:['richContent'],diaryEntries:['content'],biographyFacts:['content'],snapshots:['htmlContent']};
 const object=(value:unknown):value is Row=>!!value&&typeof value==='object'&&!Array.isArray(value)&&!(value instanceof Blob);

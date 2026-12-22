@@ -91,7 +91,8 @@
   "x-family": {
     "news": [
       {"id": "cast-reading", "since": "2026-12-22", "says": {"es": "Tu novela se lee en voz alta con una voz distinta para cada personaje", "en": "Your novel is read aloud with a different voice for each character"}, "try": {"ask": {"es": "Haz un audio del último capítulo de mi novela, con una voz por personaje", "en": "Make an audio of the last chapter of my novel, with a voice for each character"}}, "words": "leer escuchar audiolibro voces capitulo narrador reparto dialogos"},
-      {"id": "who-knows-what", "since": "2026-12-22", "says": {"es": "Avisa cuando un personaje dice algo que todavía no podía saber, y enseña dónde se cuenta", "en": "It warns when a character says something they could not know yet, and shows where it is told"}, "try": {"ask": {"es": "¿Dice alguien en mi novela algo que no podía saber?", "en": "Does anybody in my novel say something they could not know?"}}, "words": "continuidad secreto error trama personaje sabe contradiccion"}
+      {"id": "who-knows-what", "since": "2026-12-22", "says": {"es": "Avisa cuando un personaje dice algo que todavía no podía saber, y enseña dónde se cuenta", "en": "It warns when a character says something they could not know yet, and shows where it is told"}, "try": {"ask": {"es": "¿Dice alguien en mi novela algo que no podía saber?", "en": "Does anybody in my novel say something they could not know?"}}, "words": "continuidad secreto error trama personaje sabe contradiccion"},
+      {"id": "play-your-novel", "since": "2026-12-22", "says": {"es": "Tu novela se puede jugar: eres uno de sus personajes y los demás tienen sus propios planes", "en": "Your novel can be played: you are one of its characters, and the others have plans of their own"}, "try": {"ask": {"es": "Empieza una partida dentro de mi novela", "en": "Start a game inside my novel"}}, "words": "jugar partida aventura novela personaje mundo dados escena rol"}
     ],
     "materials": {
       "v": 1,
@@ -103,7 +104,8 @@
         {"kind": "note", "type": "text", "label": {"es": "Nota", "en": "Note"}, "formats": ["text/markdown", "text/plain"]},
         {"kind": "map", "type": "image", "label": {"es": "Mapa", "en": "Map"}, "formats": ["image/png"]},
         {"kind": "project", "type": "document", "label": {"es": "Libro", "en": "Book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]},
-        {"kind": "translation", "type": "document", "label": {"es": "Libro traducido", "en": "Translated book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]}
+        {"kind": "translation", "type": "document", "label": {"es": "Libro traducido", "en": "Translated book"}, "formats": ["document/epub", "document/docx", "document/pdf", "text/markdown"]},
+        {"kind": "play", "type": "game", "label": {"es": "Partida", "en": "Game"}, "formats": ["text/markdown", "text/plain"]}
       ],
       "accepts": [
         {"id": "chapter", "type": ["text/markdown", "text/plain"], "into": "project", "tool": "wh_create_writing", "args": {"projectId": "$into", "title": "$title", "content": "$text"}, "gives": {"kind": "writing", "id": "id"}, "does": {"es": "Crea un capítulo del libro con el texto", "en": "Creates a chapter of the book with the text"}, "time": "seconds"},
@@ -172,7 +174,8 @@
       {"uri": "hoard://writer/seed/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/citation/{id}", "path": "/#/open?uri={uri}"},
       {"uri": "hoard://writer/rehearsal/{id}", "path": "/#/open?uri={uri}"},
-      {"uri": "hoard://writer/translation/{id}", "path": "/#/open?uri={uri}"}
+      {"uri": "hoard://writer/translation/{id}", "path": "/#/open?uri={uri}"},
+      {"uri": "hoard://writer/play/{id}", "path": "/#/open?uri={uri}"}
     ],
     "copilot": {
       "contract_version": "1.0",

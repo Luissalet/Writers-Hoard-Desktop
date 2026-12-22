@@ -31,6 +31,7 @@ import '@/engines/inquiry';
 import '@/engines/beta-reading';
 import '@/engines/translation';
 import '@/engines/fiction';
+import '@/engines/play';
 import '@/engines/dictionary';
 import '@/engines/model-viewer';
 import '@/engines/tables';

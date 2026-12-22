@@ -13,6 +13,8 @@
 import { db } from '@/db';
 import type { CodexEntry, Project, WorldMap, Writing } from '@/types';
 import { GLOBAL_NOTES_SCOPE, type Note } from '@/engines/notes/types';
+import { gameLine, headOf } from '@/engines/play/family';
+import type { PlayGame } from '@/engines/play/types';
 import { readAliases } from '@/services/codexReference/aliases';
 import { stripHtml } from '@/utils/text';
 import { familyStages, type TraitCard } from '@/services/cardTraits/family';
@@ -21,7 +23,7 @@ import { languageName } from '@/services/translation/languages';
 import type { Translation } from '@/services/translation/types';
 import { getCodexTypeLabel, STATUS_LABEL } from './labels';
 
-export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'translation';
+export type ThingKind = 'writing' | 'project' | 'character' | 'place' | 'codex' | 'note' | 'map' | 'translation' | 'play';
 export interface ThingRow {
   kind: ThingKind; id: string; title: string; updated: number; created: number; revision: string; summary: string;
   project: { uri: string; title: string } | null; formats?: string[]; matched?: boolean;
@@ -30,7 +32,7 @@ export interface ThingRow {
 }
 export interface ThingQuery { text?: string; since?: number | null; limit?: number; kinds?: string[] | null; id?: string | null }
 
-export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'project', 'translation'];
+export const KINDS: readonly ThingKind[] = ['writing', 'character', 'place', 'codex', 'note', 'map', 'project', 'translation', 'play'];
 
 /** 64 bits of a text, as hex. Not for secrets: it only says whether two contents are the same. */
 export function contentStamp(...parts: unknown[]): string {
@@ -116,6 +118,11 @@ async function translationCards(rows: readonly Translation[]): Promise<Card[]> {
   }))).flat();
 }
 
+/** A game is played inside this app: it is as recent as its last page. */
+async function gameCard(row: PlayGame): Promise<Card> {
+  return { kind: 'play', id: row.id, title: row.title, updated: row.updatedAt, created: row.createdAt, projectId: row.projectId, revision: contentStamp(row.title, row.head ?? ''), summary: gameLine(row, await headOf(row)) };
+}
+
 interface Source { table: 'writings' | 'codexEntries' | 'notes'; kind: ThingKind; card: (row: never) => Card }
 const INDEXED: Source[] = [
   { table: 'writings', kind: 'writing', card: writingCard as Source['card'] },
@@ -168,8 +175,9 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
   let found: Card[] = [];
   if (query.id) {
     const id = query.id;
-    const [writing, entry, note, map, project, translation] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id), db.translations.get(id)]);
+    const [writing, entry, note, map, project, translation, game] = await Promise.all([db.writings.get(id), db.codexEntries.get(id), db.notes.get(id), db.worldMaps.get(id), db.projects.get(id), db.translations.get(id), db.playGames.get(id)]);
     if (translation) found.push(...await translationCards([translation]));
+    if (game) found.push(await gameCard(game));
     if (writing) found.push(writingCard(writing));
     if (entry) found.push(codexCard(entry));
     if (note) found.push(noteCard(note));
@@ -185,6 +193,7 @@ export async function familyThings(query: ThingQuery): Promise<ThingRow[]> {
       wants('map') ? db.worldMaps.toCollection().primaryKeys().then(async ids => (await db.worldMaps.bulkGet(ids as string[])).filter((row): row is WorldMap => !!row).map(row => cached('map', row.id, row.updatedAt, () => mapCard(row)))) : [],
       wants('project') ? refreshWritings().then(() => db.projects.toArray()).then(rows => Promise.all(rows.map(projectCard))) : [],
       wants('translation') ? db.translations.toArray().then(translationCards) : [],
+      wants('play') ? db.playGames.toArray().then(rows => Promise.all(rows.map(gameCard))) : [],
     ]);
     found = parts.flat();
     if (since) found = found.filter(card => card.updated >= since);

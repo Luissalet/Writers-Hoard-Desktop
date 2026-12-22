@@ -43,7 +43,6 @@
     "test:traits": "node scripts/run-continuity-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/card-traits.browser.tsx testCardTraits 250000",
     "test:rehearsal": "node scripts/run-rehearsal-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/rehearsal.browser.tsx testRehearsal 250000 && electron scripts/run-focused-browser-tests.cjs tests/rehearsal.browser.tsx testRehearsalBridge 250000",
     "test:translation": "electron scripts/run-focused-browser-tests.cjs tests/translation.browser.tsx testTranslationText && electron scripts/run-focused-browser-tests.cjs tests/translation.browser.tsx testTranslation 120000 && electron scripts/run-focused-browser-tests.cjs tests/translation-bridge.browser.tsx testTranslationBridge 180000 && electron scripts/run-focused-browser-tests.cjs tests/translation-screen.browser.tsx testTranslationScreen 180000",
-    "test:rehearsal": "node scripts/run-rehearsal-tests.mjs",
     "test:play": "node scripts/run-play-tests.mjs",
     "test:reading": "node scripts/run-continuity-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/reading.browser.tsx testReading 250000",
     "test:worldcalendar": "node scripts/run-world-calendar-tests.mjs && electron scripts/run-focused-browser-tests.cjs tests/world-calendar-ui.browser.tsx testWorldCalendarUi 250000",

@@ -38,6 +38,8 @@ export async function loadProposalDocument(kind: string, id: string): Promise<Do
     const row = await db.writings.get(id);
     return row ? { title: liveTitle(id)?.read() ?? row.title, synopsis: row.synopsis ?? '', text: chapterText(id, row.content) } : null;
   }
+  // A game changes nothing of its own: what comes out of it is proposed for chapters and cards.
+  if (kind === 'play') { const game = await db.playGames.get(id); return game ? { title: game.title } : null; }
   if (CODEX.has(kind)) {
     const entry = await db.codexEntries.get(id);
     if (!entry) return null;

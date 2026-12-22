@@ -31,6 +31,8 @@ interface Engine {
   kind: (name: string, how: Json) => Engine;
   tools: (list: Json[], how: Json) => Engine;
   plan: (name: string, args: Json, who: Who) => (() => Promise<Json>) | null;
+  open: (uri: string, request: string, more: Json) => Promise<Json>;
+  add: (id: string, changes: Json[]) => Promise<Json>;
   hasTool: (name: string) => boolean;
   callTool: (name: string, args: Json, who: { agent?: string; session?: string }) => Promise<Json>;
   catalog: () => Array<{ name: string; description: string; inputSchema: Json; annotations: { readOnlyHint: boolean } }>;
@@ -65,7 +67,7 @@ export function proposalsEngine(): Engine {
     app: 'writer', dataDir: app.getPath('userData'),
     emit: (type: string, data: Json) => { emitFamilyEvent(type, data); host?.changed({ type, ...data }); },
   });
-  for (const kind of ['writing', 'character', 'place', 'codex']) {
+  for (const kind of ['writing', 'character', 'place', 'codex', 'play']) {
     made.kind(kind, {
       load: (id: string) => ask('__proposal_load', { kind, id }),
       apply: (ref: Ref, value: unknown) => ask('__proposal_apply', { kind, id: ref.id, path: ref.path, parts: ref.parts, value, remove: value === undefined }),
@@ -103,6 +105,19 @@ export function installFamilyProposals(table: RouteTable, given: ProposalHost): 
   (shared as { installProposals: (app: RouteTable, proposals: Engine) => void }).installProposals(table, proposalsEngine());
 }
 
+/** A proposal the window has written: opened, filled and handed over in one go, or not at all. */
+async function makeWhole(made: Engine, request: Extract<ProposalRequest, { op: 'make' }>): Promise<Json> {
+  const { id } = await made.open(request.uri, request.request, { title: request.title ?? '', agent: request.agent ?? '' }) as { id: string };
+  try {
+    for (const item of request.items) {
+      if ('tool' in item) await made.plan(item.tool, { ...item.arguments }, { write: true, mode: 'propose', proposal: id, reason: item.reason })?.();
+      else await made.add(id, [{ ...item }]);
+    }
+    await made.ready(id, request.summary);
+  } catch (error) { await made.withdraw(id); throw error; }
+  return made.get(id);
+}
+
 /** What the window asks about its own proposals (`proposals:call`). */
 export async function proposalRequest(raw: unknown): Promise<unknown> {
   const request = (raw && typeof raw === 'object' ? raw : {}) as ProposalRequest;
@@ -114,6 +129,7 @@ export async function proposalRequest(raw: unknown): Promise<unknown> {
         return { ok: true, proposals: request.full ? await Promise.all(listed.proposals.map(row => made.get(row.id))) : listed.proposals };
       }
       case 'get': return await made.get(String(request.id));
+      case 'make': return await makeWhole(made, request);
       case 'decide': return await made.decide(String(request.id), { keep: request.keep, discard: request.discard, by: 'person' });
       case 'undo': return await made.undo(String(request.id), request.changes);
       case 'withdraw': return await made.withdraw(String(request.id));

@@ -7,6 +7,7 @@ import { projectWritingHtml } from '@/engines/writings/revisionProjection';
 import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
 import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import type { CodexEntry } from '@/types';
+import { gameMarkdown, headOf } from '@/engines/play/family';
 import { characterRelations } from './character';
 import { both, fieldLabel, getCodexTypeLabel, STATUS_LABEL, type Both } from './labels';
 
@@ -56,6 +57,12 @@ export async function familyPreview(kind: string, id: string): Promise<{ title: 
     const note = await db.notes.get(id);
     if (!note) return null;
     return { title: note.title ?? '', blocks: [picture(note.cover, note.title ?? ''), text(note.richHtml ? htmlToMarkdown(note.richHtml).trim() : note.text, note.richHtml ? 'markdown' : 'plain')].filter((block): block is PreviewBlock => !!block) };
+  }
+  if (kind === 'play') {
+    const [game, told] = [await db.playGames.get(id), await gameMarkdown(id)];
+    if (!game || !told) return null;
+    const head = await headOf(game);
+    return { title: game.title, blocks: [text(told.last, 'plain'), facts([[both('Eres', 'You are'), game.adventure.hero.name], [both('Empieza', 'Starts'), game.momentLabel], [both('Página', 'Page'), head?.n], [both('Final', 'Ending'), head?.state.over?.title]])].filter((block): block is PreviewBlock => !!block) };
   }
   if (kind === 'map') {
     const map = await db.worldMaps.get(id);

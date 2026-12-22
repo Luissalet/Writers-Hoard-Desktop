@@ -41,6 +41,7 @@ Es además el plugin Writer de la familia Hoard. Absorbe como módulos independi
 
 **Mesa de juego y ficción interactiva**
 - Fichas de personaje de D&D 5e, Daggerheart y La llamada de Cthulhu 7e, compendio SRD 5.2 sin conexión, encuentros y seguimiento de combate, bandeja de dados, generadores de nombres y reglas por mesa.
+- Juega tu novela: sé uno de sus personajes durante diez, veinte o cuarenta minutos. Lo que intentas con tus palabras puede fallar, los demás siguen con sus planes, los secretos salen si los buscas, se puede volver a cualquier página y lo que te guste vuelve al libro como propuesta. Ver [docs/PLAY.md](docs/PLAY.md).
 - Ficción interactiva: mundos, continuidad, sesiones, dados, hilos, relojes, narración, voz e ilustraciones, cada uno con su propio interruptor. Ver [docs/FICTION.md](docs/FICTION.md).
 
 **Investigación**

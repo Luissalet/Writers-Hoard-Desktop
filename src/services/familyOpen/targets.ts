@@ -71,7 +71,7 @@ export type FamilyOpenTarget =
   | { kind: 'story-world'; route: '/fiction'; exact: false };
 
 export interface WriterItemPlace {
-  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations' | 'rehearsals' | 'translations';
+  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations' | 'rehearsals' | 'translations' | 'playGames';
   engine: string;
   /** The query parameter that engine reads to open one item. */
   param: string;
@@ -96,6 +96,7 @@ export const WRITER_ITEMS: Readonly<Record<string, WriterItemPlace>> = {
   storyboard: { table: 'storyboards', engine: 'storyboard', param: 'entity' },
   biography: { table: 'biographies', engine: 'biography', param: 'bio' },
   seed: { table: 'seeds', engine: 'seeds', param: 'seed' },
+  play: { table: 'playGames', engine: 'play', param: 'play' },
   citation: { table: 'citations', engine: 'overview', param: 'citation' },
   rehearsal: { table: 'rehearsals', engine: 'writings', param: 'rehearsal' },
   translation: { table: 'translations', engine: 'translation', param: 'translation' },

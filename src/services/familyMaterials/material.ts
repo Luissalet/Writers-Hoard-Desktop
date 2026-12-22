@@ -11,6 +11,7 @@ import { selectManuscriptWritings } from '@/engines/writings/manuscripts';
 import { composePublishingDocument, type PublishingDocument } from '@/engines/writings/publishingDocument';
 import { projectWritingHtml } from '@/engines/writings/revisionProjection';
 import { useLocaleStore } from '@/stores/localeStore';
+import { gameMarkdown } from '@/engines/play/family';
 import type { Project, Writing } from '@/types';
 import { codexDocument } from './character';
 import { codexRevision, contentStamp, writingRevision } from './index';
@@ -96,6 +97,10 @@ export async function familyMaterial(kind: string, id: string, type: string, loc
     if (!note) return null;
     if (type === 'text/plain') return { text: note.text };
     return { text: note.richHtml ? htmlToMarkdown(note.richHtml) : note.text };
+  }
+  if (kind === 'play') {
+    const told = await gameMarkdown(id);
+    return told && (type === 'text/markdown' || type === 'text/plain') ? { text: told.text, title: told.title, revision: contentStamp(told.text) } : null;
   }
   if (kind === 'map') {
     const map = await db.worldMaps.get(id);

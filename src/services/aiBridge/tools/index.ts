@@ -54,6 +54,7 @@ import { BOARD_CANVAS_HANDLERS } from '@/engines/board/canvasBridge';
 import { WORKSPACE_APPEARANCE_HANDLERS } from '@/services/workspaceAppearance/bridge';
 import { WORKSPACE_THEME_HANDLERS } from '@/services/workspaceAppearance/themeBridge';
 import { LOCAL_TOOL_HANDLERS } from '@/engines/local/bridge';
+import { PLAY_HANDLERS } from '@/engines/play/bridge';
 import { RELATION_TREE_HANDLERS } from '@/engines/genealogy/treeBridge';
 import { DOCUMENT_HISTORY_HANDLERS } from '@/services/documentHistory/bridge';
 import { MODEL_READER_WIKI_HANDLERS } from './modelReaderWiki';
@@ -391,6 +392,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...WORKSPACE_APPEARANCE_HANDLERS,
   ...WORKSPACE_THEME_HANDLERS,
   ...LOCAL_TOOL_HANDLERS,
+  ...PLAY_HANDLERS,
   ...RELATION_TREE_HANDLERS,
   ...DOCUMENT_HISTORY_HANDLERS,
   ...MODEL_READER_WIKI_HANDLERS,

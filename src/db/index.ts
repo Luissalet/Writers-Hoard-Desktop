@@ -77,7 +77,7 @@ import { migrateLegacyBoards } from './legacyBoardMigration';
 import { migrateGenealogyLinkV36toV37 } from '@/engines/genealogy/genealogyStore';
 
 /** Single source of truth for migration and compatibility tests. */
-export const CURRENT_DB_VERSION = 49;
+export const CURRENT_DB_VERSION = 50;
 
 export class WritersHoardDB extends Dexie {
   localToolPackages!: Table<import('@/engines/local/runtimeTypes').LocalRuntimePackageRow>;
@@ -177,6 +177,8 @@ export class WritersHoardDB extends Dexie {
   localMediaAssets!: Table<LocalMediaAsset>;
   translations!: Table<import('@/services/translation/types').Translation>;
   translatedChapters!: Table<import('@/services/translation/types').TranslatedChapter>;
+  playGames!: Table<import('@/engines/play/types').PlayGame>;
+  playPages!: Table<import('@/engines/play/types').PlayPage>;
 
   constructor() {
     super('WritersHoardDB');
@@ -1079,6 +1081,16 @@ export class WritersHoardDB extends Dexie {
       translations: 'id, projectId, updatedAt',
       translatedChapters: 'id, projectId, writingId, translationId, [translationId+updatedAt]',
     });
+    // Games played inside a project's world: the prepared adventure and one row per page, each with the state of its world.
+    // A novel that has people and chapters can be played from the start.
+    this.version(50).stores({
+      playGames: 'id, projectId, updatedAt',
+      playPages: 'id, projectId, gameId, parent',
+    }).upgrade(tx => tx.table('projects').toCollection().modify((project: Project) => {
+      if (!project.enabledEngines?.includes('codex') || !project.enabledEngines.includes('writings') || project.enabledEngines.includes('play')) return;
+      project.enabledEngines = [...project.enabledEngines, 'play'];
+      project.engineOrder = [...(project.engineOrder ?? []).filter(id => id !== 'play'), 'play'];
+    }));
 
     installDocumentHistory(this);
   }

@@ -47,6 +47,8 @@ export async function seedDuplicateFamilies(projectId:string){
   betaReaders:{manuscriptId:'main',name:'Synthetic reader'},betaReadings:{manuscriptId:'main',readerId:id('betaReaders'),writingId:W},betaTalks:{manuscriptId:'main',readerId:id('betaReaders'),writingId:W,quotes:[{writingId:W,text:'same'}]},betaReadingStates:{manuscriptId:'main'},
   translations:{source:'es',target:'en-US',title:'Arrival',charter:{narrator:'',tense:'',units:'',keep:'',notes:'',dialogue:'double',address:[{id:`${C}>${C}`,from:C,to:C,stages:[{form:'tu',writingId:W,paragraph:0,quote:'same',count:2}],target:'',by:'proposal'}],voices:[{characterId:C,source:'',target:'',by:'proposal'}]},terms:[{id:'same',source:'Iria',target:'Iria',kind:'person',rule:'keep',by:'proposal',codexId:C}]},
   translatedChapters:{id:`${id('translations')}:${W}`,translationId:id('translations'),writingId:W,segments:[{id:'same',role:'text',source:'Literal same',target:'Literally the same'}]},
+  playGames:{title:'One night',adventure:{v:1,title:'One night',hero:{name:'Iria',card:C},people:[],places:[],things:[]},mended:[],premise:{title:'One night',hero:C,moment:W},moment:W,momentLabel:'After chapter 1',seed:7,head:id('playPages'),status:'playing'},
+  playPages:{gameId:id('playGames'),parent:null,n:1,input:null,act:null,text:'Literal same page',choices:[],state:{at:0,place:'p1'},at:1},
  };
  const resource=await prepareAssetFile(new File(['{"fixture":true}'],'Fixture.json',{type:'application/json'}),'data',projectId);
  rows.localToolAssetFiles={...resource,id:id('localToolAssetFiles'),createdAt:1};

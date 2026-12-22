@@ -41,6 +41,7 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 
 **Tabletop and interactive fiction**
 - Character sheets for D&D 5e, Daggerheart and Call of Cthulhu 7e, an offline SRD 5.2 compendium, encounters and a fight tracker, a dice tray, name generators and per-table rules.
+- Play your novel: be one of its characters for ten, twenty or forty minutes. What you try in your own words can fail, everybody else goes on with their own plans, secrets come out if you look for them, every page can be returned to, and what you like goes back to the book as a proposal. See [docs/PLAY.md](docs/PLAY.md).
 - Interactive fiction: worlds, continuity, sessions, dice, threads, clocks, narration, voice and illustrations, each behind its own switch. See [docs/FICTION.md](docs/FICTION.md).
 
 **Investigation**

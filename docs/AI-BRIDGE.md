@@ -518,6 +518,11 @@ no cumpliste), `wh_create_seed`, `wh_update_seed`, `wh_add_payoff`. El estado
 se **calcula** con `computeSeedStatus`, no se lee de la fila: una semilla sin
 payoff y sin cortar sale `orphaned` aunque guarde `planted`.
 
+**Partidas (`story`)**: `wh_play_openings`, `wh_play_start`, `wh_play_list`,
+`wh_play_read`, `wh_play_act`, `wh_play_return`, `wh_play_take`. Se juega
+dentro de la novela y lo que sale vuelve como propuesta. Ver
+[PLAY.md](PLAY.md).
+
 **Biografía (`people`)** — `wh_list_biographies`, `wh_get_biography`,
 `wh_create_biography`, `wh_add_biography_fact`, `wh_update_biography_fact`.
 El `confidence` importa: es lo que separa investigación de ficción.

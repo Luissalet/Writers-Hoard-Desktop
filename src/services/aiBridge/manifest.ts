@@ -93,6 +93,7 @@ import {
   WORLDGEN_TOOLS,
   WORLD_COVER_TOOLS,
 } from './manifestEngines';
+import { PLAY_TOOLS } from '@/engines/play/manifest';
 import { INQUIRY_TOOLS, SOURCE_TOOLS } from './manifestInquiry';
 import { FAMILY_TOOLS } from './manifestFamily';
 import { EVIDENCE_DRAFT_TOOLS } from './manifestEvidenceDraft';
@@ -135,7 +136,7 @@ export const BRIDGE_ENGINE_IDS = [
   'dialog-scene', 'character-arc', 'relationships', 'seeds', 'biography',
   'board', 'gallery', 'maps', 'storyboard', 'video-planner', 'annotations',
   'pov-audit', 'writing-stats', 'image-studio', 'worldgen', 'real-atlas', 'inquiry',
-  'beta-reading', 'translation',
+  'beta-reading', 'translation', 'play',
   'genealogy',
   'fiction',
   'dictionary', 'model-viewer', 'tables', 'media', 'character-sheets', 'archive', 'radar',
@@ -1556,6 +1557,7 @@ export const BRIDGE_TOOLS: BridgeTool[] = [
   ...grouped('writing', inEngine('writings', SPRINT_TOOLS)),
   ...grouped('writing', PUBLISHING_PROFILE_TOOLS),
   ...grouped('story', inEngine('seeds', SEED_TOOLS)),
+  ...grouped('story', inEngine('play', PLAY_TOOLS)),
   ...grouped('story', inEngine('character-arc', ARC_TOOLS)),
   ...grouped('script', inEngine('dialog-scene', inEra(DIALOG_TOOLS))),
   ...grouped('visual', inEngine('board', [...inEra(BOARD_TOOLS), ...BOARD_CANVAS_TOOLS])),
