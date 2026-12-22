@@ -6,6 +6,7 @@ import { BUILTIN_HUB_ID, HUB_MODEL_ID } from '@/services/aiRuntime/constants';
 import type { AiChatRequest, AiRouteSelection } from '@/services/aiRuntime/types';
 import { localFallbackRoute } from '@/services/aiService';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
+import { looseJson } from './core/json';
 import { PlayError } from './core/turn';
 import type { Llm } from './core/types';
 
@@ -52,22 +53,8 @@ function stream(request: AiChatRequest, onText: (piece: string) => void, signal?
   });
 }
 
-/** The first whole JSON object in an answer, fenced or not. */
-export function looseJson(text: string): unknown {
-  const clean = text.replace(/<think>[\s\S]*?<\/think>/g, '');
-  try { return JSON.parse(clean); } catch { /* look for it inside */ }
-  for (let at = clean.indexOf('{'); at >= 0; at = clean.indexOf('{', at + 1)) {
-    let depth = 0, quoted = false;
-    for (let to = at; to < clean.length; to += 1) {
-      const char = clean[to];
-      if (quoted) { if (char === '\\') to += 1; else if (char === '"') quoted = false; continue; }
-      if (char === '"') quoted = true;
-      else if (char === '{') depth += 1;
-      else if (char === '}' && (depth -= 1) === 0) { try { return JSON.parse(clean.slice(at, to + 1)); } catch { break; } }
-    }
-  }
-  return undefined;
-}
+/** What the call is for, as the family's model queue counts it. */
+const taskOf = (name: string) => name.replaceAll('_', '-');
 
 export const appLlm: Llm = {
   async json(call, signal) {
@@ -75,7 +62,7 @@ export const appLlm: Llm = {
     // Other servers get the shape in words; the Hub passes it on as a schema and says it too.
     const system = hub ? call.system : `${call.system}\n\nAnswer with one JSON object only, with exactly this shape:\n${JSON.stringify(call.schema)}`;
     const { text, cut } = await stream({
-      ...route, messages: [{ role: 'system', content: system }, { role: 'user', content: call.user }], maxTokens: call.maxTokens, temperature: call.temperature, effort: call.effort ?? 'off', json: call.schema,
+      ...route, messages: [{ role: 'system', content: system }, { role: 'user', content: call.user }], maxTokens: call.maxTokens, temperature: call.temperature, effort: call.effort ?? 'off', json: call.schema, task: taskOf(call.name),
     }, () => undefined, signal);
     const value = looseJson(text);
     if (value === undefined) throw new PlayError('model', cut ? 'The answer was cut short.' : 'The answer was not readable.');
@@ -83,7 +70,7 @@ export const appLlm: Llm = {
   },
   async prose(call, onText, signal) {
     const route = await playRoute();
-    const { text } = await stream({ ...route, messages: [{ role: 'system', content: call.system }, { role: 'user', content: call.user }], maxTokens: call.maxTokens, temperature: call.temperature, effort: 'off' }, onText, signal);
+    const { text } = await stream({ ...route, messages: [{ role: 'system', content: call.system }, { role: 'user', content: call.user }], maxTokens: call.maxTokens, temperature: call.temperature, effort: 'off', task: taskOf(call.name) }, onText, signal);
     return text;
   },
 };

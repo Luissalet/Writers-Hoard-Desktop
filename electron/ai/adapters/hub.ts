@@ -111,6 +111,7 @@ async function chat(
   };
   if (req.temperature !== undefined) body.temperature = req.temperature;
   if (req.json !== undefined) body.json = req.json;
+  if (req.task) body.task = req.task;
   if (req.tools?.length) {
     body.tools = req.tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } }));
   }

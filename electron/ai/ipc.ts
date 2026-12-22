@@ -105,6 +105,7 @@ function asChatRequest(value: unknown): AiChatRequest | null {
     contextTokens: typeof value.contextTokens === 'number' ? value.contextTokens : undefined,
     disableThinking: typeof value.disableThinking === 'boolean' ? value.disableThinking : undefined,
     effort: EFFORTS.has(value.effort as string) ? value.effort as AiChatRequest['effort'] : undefined,
+    task: typeof value.task === 'string' && /^[a-z0-9-]{1,60}$/.test(value.task) ? value.task : undefined,
     json: value.json === true ? true : isRecord(value.json) ? value.json : undefined,
     releaseAfter: value.releaseAfter === true ? true : undefined,
   };
