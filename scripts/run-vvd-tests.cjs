@@ -545,6 +545,7 @@ const suites = [
   ['wiki-curation.browser.tsx', 'testWikiCuration'],
   ['project-home.browser.tsx', 'testProjectHome'],
   ['project-front.browser.tsx', 'testProjectFront'],
+  ['outline-tree.browser.ts', 'testOutlineTree'],
   ['project-quick-create-engines.browser.tsx', 'testProjectQuickCreateEngines'],
   ['project-quick-create-engines.browser.tsx', 'testProjectQuickCreateHomeEra'],
   ['campaign-quick-wins.browser.tsx', 'testCampaignQuickWins'],

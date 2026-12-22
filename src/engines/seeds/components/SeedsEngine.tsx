@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { Fragment, useState, useMemo } from 'react';
 import { Sprout, Plus, Trash2, Target, ArrowRight, ArrowLeft } from 'lucide-react';
 import EmptyState from '@/components/common/EmptyState';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -23,6 +23,7 @@ import { useWritings } from '@/engines/writings/hooks';
 import { useScenes } from '@/engines/dialog-scene/hooks';
 import { useAllProjectBeats } from '@/engines/outline/hooks';
 import { getSeedsCopy } from '../copy';
+import './seeds.css';
 import SourceLinks, { type SeedSourceCatalog } from './SourceLinks';
 
 // ---------------------------------------------------------------------------
@@ -100,40 +101,16 @@ export default function SeedsEngine({ projectId }: EngineComponentProps) {
   const paidCount = seeds.filter(
     (s) => computeSeedStatus(s, payoffsBySeed.get(s.id) ?? []) === 'paid',
   ).length;
-  const orphanCount = seeds.filter(
-    (s) => computeSeedStatus(s, payoffsBySeed.get(s.id) ?? []) === 'orphaned',
-  ).length;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="text-base font-serif font-semibold text-text-primary flex items-center gap-2">
-          <Sprout size={15} className="text-accent-gold" />
-          {t('seeds.title')}
-        </h2>
-        <button
-          onClick={() => setShowNew(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-accent-gold/10 text-accent-gold rounded-lg hover:bg-accent-gold/20 transition"
-        >
-          <Plus size={14} />
-          {t('seeds.newSeed')}
-        </button>
-      </div>
-
-      {/* Totals */}
-      <div className="grid grid-cols-3 gap-2">
-        <StatCard label={t('seeds.stats.total')} value={totalSeeds} color="text-accent-gold" />
-        <StatCard label={t('seeds.stats.paid')} value={paidCount} color="text-green-400" />
-        <StatCard label={t('seeds.stats.orphans')} value={orphanCount} color="text-amber-400" />
-      </div>
-
-      {/* Filters */}
-      <div className="flex items-center gap-2 flex-wrap text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto font-semibold text-text-primary">{t('seeds.title')}<small className="ml-2 text-[length:inherit] font-normal text-text-dim">{t('seeds.debt').replace('{total}', String(totalSeeds)).replace('{paid}', String(paidCount))}</small></h2>
         <select
           aria-label={t('seeds.filter.allKinds')}
           value={filterKind}
           onChange={(e) => setFilterKind(e.target.value as SeedKind | '')}
-          className="px-2.5 py-1.5 bg-elevated border border-border rounded-lg text-text-primary outline-none focus:border-accent-gold transition cursor-pointer"
+          className="h-sel w-auto!"
         >
           <option value="">{t('seeds.filter.allKinds')}</option>
           {(Object.entries(SEED_KIND_CONFIG) as [SeedKind, { labelKey: string }][]).map(([k, v]) => (
@@ -144,14 +121,15 @@ export default function SeedsEngine({ projectId }: EngineComponentProps) {
           aria-label={t('seeds.filter.allStatuses')}
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as SeedStatus | '')}
-          className="px-2.5 py-1.5 bg-elevated border border-border rounded-lg text-text-primary outline-none focus:border-accent-gold transition cursor-pointer"
+          className="h-sel w-auto!"
         >
           <option value="">{t('seeds.filter.allStatuses')}</option>
           {DERIVED_SEED_STATUSES.map((k) => (
             <option key={k} value={k}>{t(SEED_STATUS_CONFIG[k].labelKey)}</option>
           ))}
         </select>
-        {(filterKind || filterStatus) && <button type="button" onClick={() => { setFilterKind(''); setFilterStatus(''); }} className="rounded px-2 py-1 text-accent-gold hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent-gold">{copy.reset}</button>}
+        {(filterKind || filterStatus) && <button type="button" onClick={() => { setFilterKind(''); setFilterStatus(''); }} className="h-btn h-btn-0">{copy.reset}</button>}
+        <button type="button" onClick={() => setShowNew(true)} className="h-btn h-btn-1"><Plus size={14} aria-hidden="true" />{t('seeds.newSeed')}</button>
       </div>
 
       {showNew && (
@@ -185,7 +163,7 @@ export default function SeedsEngine({ projectId }: EngineComponentProps) {
           </div>
         )
       ) : (
-        <div className="space-y-2">
+        <div className="wh-seeds">
           {filteredSeeds.map((seed) => (
             <SeedCard
               key={seed.id}
@@ -223,17 +201,22 @@ export default function SeedsEngine({ projectId }: EngineComponentProps) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// StatCard
-// ---------------------------------------------------------------------------
-
-function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="border border-border rounded-xl bg-surface/50 p-3 text-center">
-      <div className={`text-2xl font-serif font-semibold ${color}`}>{value}</div>
-      <div className="text-[11px] text-text-dim uppercase tracking-wide">{label}</div>
-    </div>
-  );
+/**
+ * From where it is planted to where it is paid, over the length of the story.
+ * A debt runs on to the end: a seed nobody has paid is seen without reading it.
+ */
+function SeedReach({ seed, payoffs, label }: { seed: Seed; payoffs: Payoff[]; label: string }) {
+  const at = (value: number | undefined) => Math.min(100, Math.max(0, value ?? 0));
+  const paid = payoffs.map(payoff => payoff.paidAt).filter((value): value is number => value !== undefined).map(at), from = seed.plantedAt === undefined ? undefined : at(seed.plantedAt);
+  const open = payoffs.length === 0 && seed.status !== 'cut', to = open ? 100 : Math.max(from ?? 0, ...paid);
+  return <span className="wh-seed-reach" role="img" aria-label={[label, from === undefined ? '' : `${from} %`, ...paid.map(value => `${value} %`)].filter(Boolean).join(', ')} title={label} data-open={open || undefined}>
+    {from !== undefined && <>
+      <i style={{ left: `${from}%`, width: `${Math.max(0, to - from)}%` }} />
+      <b style={{ left: `${from}%`, background: seed.color }} />
+      <small style={{ left: `${from}%` }}>{from} %</small>
+    </>}
+    {paid.map((value, index) => <Fragment key={index}><b data-paid style={{ left: `${value}%` }} /><small style={{ left: `${value}%` }}>{value} %</small></Fragment>)}
+  </span>;
 }
 
 // ---------------------------------------------------------------------------
@@ -255,64 +238,24 @@ function SeedCard({
   onDelete: () => void;
   onPaidOff: (payoff: Payoff) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [picking, setPicking] = useState(false);
   const status = computeSeedStatus(seed, payoffs);
   const kindCfg = SEED_KIND_CONFIG[seed.kind];
   const statusCfg = SEED_STATUS_CONFIG[status];
   return (
-    <div className="group border border-border rounded-xl bg-elevated/40 hover:border-accent-gold/40 transition overflow-hidden">
-      <div className="flex items-stretch">
-        <div className="w-1" style={{ backgroundColor: seed.color ?? kindCfg.color }} />
-        <button onClick={onOpen} className="flex-1 min-w-0 text-left p-3 space-y-1">
-          <div className="flex items-center gap-2">
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold tracking-wide"
-              style={{ backgroundColor: `${kindCfg.color}20`, color: kindCfg.color }}
-            >
-              {t(kindCfg.labelKey)}
-            </span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded ${statusCfg.color}`}>
-              {t(statusCfg.labelKey)}
-            </span>
-            {seed.plantedAt !== undefined && (
-              <span className="text-[10px] text-text-dim">@ {seed.plantedAt}%</span>
-            )}
-            <h3 className="text-sm font-semibold text-text-primary truncate flex-1">{seed.title}</h3>
-          </div>
-          {seed.description && <p className="text-xs text-text-dim line-clamp-2">{seed.description}</p>}
-          {payoffs.length > 0 && (
-            <div className="flex items-center gap-1 text-[11px] text-green-400">
-              <Target size={10} />
-              <span>
-                {t(payoffs.length === 1 ? 'seeds.payoffCountOne' : 'seeds.payoffCount').replace(
-                  '{count}',
-                  payoffs.length.toLocaleString(),
-                )}
-              </span>
-            </div>
-          )}
+    <div className="wh-seed">
+      <div className="wh-seed-row">
+        <button type="button" onClick={onOpen} className="wh-seed-open">
+          <strong>{seed.title}</strong>
+          <span>{seed.description || t(kindCfg.labelKey)}</span>
         </button>
-        {/* The one action the orphan badge is asking for, so it stays lit
-            rather than waiting for a hover the way Delete does. */}
-        {status === 'orphaned' && (
-          <button
-            onClick={() => setPicking((open) => !open)}
-            className={`flex items-center gap-1 px-2.5 text-[11px] whitespace-nowrap transition ${
-              picking ? 'bg-green-500/20 text-green-400' : 'text-green-400/70 hover:bg-green-500/10 hover:text-green-400'
-            }`}
-          >
-            <Target size={11} />
-            {t('seeds.payoff.markPaid')}
-          </button>
-        )}
-        <button
-          onClick={onDelete}
-          className="px-2 text-text-dim opacity-0 group-hover:opacity-100 hover:text-danger hover:bg-danger/10 transition"
-          title={t('common.delete')}
-        >
-          <Trash2 size={13} />
-        </button>
+        <SeedReach seed={seed} payoffs={payoffs} label={`${t(kindCfg.labelKey)}, ${t(statusCfg.labelKey).toLocaleLowerCase(locale)}`} />
+        {/* The one thing an open seed asks for, so it is always in sight. */}
+        {status === 'orphaned'
+          ? <button type="button" onClick={() => setPicking((open) => !open)} aria-pressed={picking} className="h-btn h-btn-0"><Target size={14} aria-hidden="true" />{t('seeds.payoff.markPaid')}</button>
+          : <span className="wh-seed-state">{payoffs.length > 1 ? t('seeds.payoffCount').replace('{count}', payoffs.length.toLocaleString(locale)) : t(statusCfg.labelKey)}</span>}
+        <button type="button" onClick={onDelete} className="h-btn h-btn-0 h-btn-i h-btn-x wh-seed-del" title={t('common.delete')} aria-label={t('common.delete')}><Trash2 size={14} aria-hidden="true" /></button>
       </div>
       {picking && (
         <PayoffTargetPicker

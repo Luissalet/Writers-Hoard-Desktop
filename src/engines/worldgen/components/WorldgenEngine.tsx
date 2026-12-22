@@ -191,6 +191,19 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
       navigate(pathname + '?' + query);
     }}>
     {({ requestChange: guard }) => { guardRef.current = guard; return <div className="space-y-4" data-testid="worldgen-engine">
+      <CollectionDashboard
+        icon={Mountain}
+        title={t('worldgen.yourWorlds')}
+        itemNoun={t('worldgen.itemNoun')}
+        items={worlds}
+        activeId={activeWorldId}
+        onSelect={id => { void requestChange(() => setActiveWorldId(id)); }}
+        onCreate={handleCreate}
+        onDelete={handleDelete}
+        placeholder={t('worldgenEngine.namePlaceholder')}
+        preview={item => item.coverImage || item.thumbnail ? { src: item.coverImage || item.thumbnail!, alt: worldCoverCopy(locale).preview(item.title) } : null}
+      />
+
       {loading && worlds.length === 0 && <EngineSpinner />}
       {error && <ReadErrorNotice onRetry={refresh} retrying={refetching} />}
       {worlds.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3">
@@ -246,18 +259,6 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
         </>
       )}
 
-      <CollectionDashboard
-        icon={Mountain}
-        title={t('worldgen.yourWorlds')}
-        itemNoun={t('worldgen.itemNoun')}
-        items={worlds}
-        activeId={activeWorldId}
-        onSelect={id => { void requestChange(() => setActiveWorldId(id)); }}
-        onCreate={handleCreate}
-        onDelete={handleDelete}
-        placeholder={t('worldgenEngine.namePlaceholder')}
-        preview={item => item.coverImage || item.thumbnail ? { src: item.coverImage || item.thumbnail!, alt: worldCoverCopy(locale).preview(item.title) } : null}
-      />
     </div>; }}
     </MapToolWorkspace>
   );

@@ -6,7 +6,7 @@ import { useWorldEraScope, useEraRows } from '@/services/worldEras/hooks';
 import type { Writing } from '@/types';
 import { useEraNavigate } from '@/services/worldEras/navigation';
 import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { Clock, List, Layers, Globe, CalendarDays } from 'lucide-react';
+import { Clock, Flag, Globe } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { EngineComponentProps } from '@/engines/_types';
 import { useAutoSelect, useEnsureDefault, EngineSpinner, CollectionDashboard, ConfirmDialog, useDeepLinkParam } from '@/engines/_shared';
@@ -261,64 +261,48 @@ export default function TimelineEngine({ projectId }: EngineComponentProps) {
 
   return (
     <div className="space-y-4">
-      {/* View Mode Toggle */}
-      <div className="flex items-center gap-2">
-        <div data-tour="timeline-view-toggle" className="flex items-center gap-0.5 p-0.5 bg-elevated rounded-lg border border-border">
-          <button
-            onClick={() => setViewMode('swimlane')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-              viewMode === 'swimlane'
-                ? 'bg-accent-gold/20 text-accent-gold font-semibold'
-                : 'text-text-muted hover:text-text-primary'
-            }`}
-          >
-            <Layers size={13} />
-            {t('timeline.viewSwimLanes')}
-          </button>
-          <button
-            onClick={() => setViewMode('list')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-              viewMode === 'list'
-                ? 'bg-accent-gold/20 text-accent-gold font-semibold'
-                : 'text-text-muted hover:text-text-primary'
-            }`}
-          >
-            <List size={13} />
-            {t('timeline.viewList')}
-          </button>
-          <button
-            data-testid="timeline-view-calendar"
-            onClick={() => setViewMode('calendar')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md transition ${
-              viewMode === 'calendar'
-                ? 'bg-accent-gold/20 text-accent-gold font-semibold'
-                : 'text-text-muted hover:text-text-primary'
-            }`}
-          >
-            <CalendarDays size={13} />
-            {t('timeline.viewCalendar')}
-          </button>
+      <div className="wh-plan-top">
+        <CollectionDashboard
+          tourAnchor="timeline-list"
+          icon={Clock}
+          title={t('timeline.yourTimelines')}
+          itemNoun={t('timeline.itemNoun')}
+          items={timelines}
+          activeId={activeTimelineId}
+          onSelect={setActiveTimelineId}
+          onCreate={handleCreateTimeline}
+          onDelete={handleDeleteTimeline}
+          placeholder={t('timeline.namePlaceholder')}
+        />
+        <div data-tour="timeline-view-toggle" role="group" aria-label={t('timeline.view.label')} className="h-seg">
+          <button type="button" aria-pressed={viewMode === 'swimlane'} onClick={() => setViewMode('swimlane')}>{t('timeline.viewSwimLanes')}</button>
+          <button type="button" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}>{t('timeline.viewList')}</button>
+          <button type="button" aria-pressed={viewMode === 'calendar'} data-testid="timeline-view-calendar" onClick={() => setViewMode('calendar')}>{t('timeline.viewCalendar')}</button>
         </div>
+      </div>
+
+      <div className="-mx-2 flex flex-wrap items-center gap-0.5">
         <button
           type="button"
           onClick={() => { setCalendarScope('project'); setCalendarOpen(true); }}
           data-testid="world-calendar-open"
           data-tour="timeline-calendar"
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border text-text-muted hover:text-text-primary transition"
+          className="h-btn h-btn-0"
           title={worldCalendar ? worldCalendar.calendar.name : t('timeline.world.noCalendar')}
         >
           <Globe size={13} aria-hidden="true" />
           {t('timeline.world.openEditor')}{worldCalendar ? ` · ${worldCalendar.calendar.name}` : ''}
         </button>
-        {activeTimeline && <button type="button" data-testid="timeline-settings-open" className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border text-accent-gold" onClick={() => { setCalendarScope('timeline'); setCalendarOpen(true); }}><Clock size={13} />{t('timeline.settings.open')} · {activeTimeline.title}</button>}
+        {activeTimeline && <button type="button" data-testid="timeline-settings-open" className="h-btn h-btn-0" title={activeTimeline.title} onClick={() => { setCalendarScope('timeline'); setCalendarOpen(true); }}><Clock size={14} aria-hidden="true" />{t('timeline.settings.open')}</button>}
+        {activeTimeline && <button type="button" data-testid="timeline-banners-open" className="h-btn h-btn-0" title={activeTimeline.title} onClick={()=>setBannerTimelineId(activeTimeline.id)}><Flag size={14} aria-hidden="true" />{t('timeline.banners.catalog')}</button>}
+        {bannerReceipt&&<button type="button" className="h-btn" onClick={async()=>{try{await undoBannerChange(scope,bannerReceipt);setBannerReceipt(undefined);setBannerError(false);refreshActiveEvents();refreshAllEvents();}catch{setBannerError(true);}}}>{t('timeline.banners.undo')}</button>}
         {viewMode === 'swimlane' && timelines.length > 1 && (
-          <span className="text-[10px] text-text-dim">
-            {t('timeline.statsTimelines').replace('{count}', String(timelines.length))} · {t('timeline.statsEvents').replace('{count}', String(allEvents.length))} · {t('timeline.statsConnections').replace('{count}', String(connections.length))}
+          <span className="ml-auto px-2 text-text-dim">
+            {t('timeline.statsTimelines').replace('{count}', String(timelines.length))}, {t('timeline.statsEvents').replace('{count}', String(allEvents.length))}, {t('timeline.statsConnections').replace('{count}', String(connections.length))}
           </span>
         )}
       </div>
 
-      {activeTimeline&&<div className="flex flex-wrap items-center gap-2"><button type="button" data-testid="timeline-banners-open" className="min-h-9 rounded-lg border border-border px-3 py-2 text-sm text-accent-gold" onClick={()=>setBannerTimelineId(activeTimeline.id)}>{t('timeline.banners.catalog')} · {activeTimeline.title}</button>{bannerReceipt&&<button type="button" className="min-h-9 rounded-lg border border-border px-3 py-2 text-sm" onClick={async()=>{try{await undoBannerChange(scope,bannerReceipt);setBannerReceipt(undefined);setBannerError(false);refreshActiveEvents();refreshAllEvents();}catch{setBannerError(true);}}}>{t('timeline.banners.undo')}</button>}</div>}
       {(bannerError||bannerRead?.error)&&<p role="alert" className="text-sm text-danger">{t('timeline.banners.error')}</p>}
       {bannerTimelineId&&timelines.find(row=>row.id===bannerTimelineId)&&<BannerPresetEditor key={contextKey+bannerTimelineId} scope={scope} timeline={timelines.find(row=>row.id===bannerTimelineId)!} timelines={timelines} onTimelineChange={setBannerTimelineId} onClose={()=>setBannerTimelineId(null)} onChanged={()=>{refreshActiveEvents();refreshAllEvents();}}/>}
       {/* Active view */}
@@ -363,19 +347,6 @@ export default function TimelineEngine({ projectId }: EngineComponentProps) {
       )}
 
       <WorldCalendarEditor key={`${calendarScope}:${calendarScope === 'timeline' ? activeTimelineId : 'project'}`} projectId={projectId} open={calendarOpen} onClose={() => setCalendarOpen(false)} resolved={calendarScope === 'timeline' ? timelineCalendar : worldCalendar} timeline={calendarScope === 'timeline' ? activeTimeline : undefined} />
-
-      <CollectionDashboard
-        tourAnchor="timeline-list"
-        icon={Clock}
-        title={t('timeline.yourTimelines')}
-        itemNoun={t('timeline.itemNoun')}
-        items={timelines}
-        activeId={activeTimelineId}
-        onSelect={setActiveTimelineId}
-        onCreate={handleCreateTimeline}
-        onDelete={handleDeleteTimeline}
-        placeholder={t('timeline.namePlaceholder')}
-      />
 
       <ConfirmDialog
         open={pendingDelete !== null}

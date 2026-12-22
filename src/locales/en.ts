@@ -1413,6 +1413,7 @@ const en = {
   'projectCard.noDescription': 'No description yet',
 
   // ── Timeline Engine ──
+  'timeline.view.label': 'View',
   'timeline.yourTimelines': 'Your Timelines',
   'timeline.defaultName': 'Main Timeline',
   'timeline.namePlaceholder': 'Timeline name...',
@@ -1591,6 +1592,12 @@ const en = {
   'mapsEngine.openWorld': 'Open world',
 
   // ── Outline Engine ──
+  'outline.itemNoun': 'Outline',
+  'outline.beat.addInside': 'Add inside',
+  'outline.beat.name': 'Beat name',
+  'outline.beat.keys': 'Enter, next line. Tab, inside the one above. Shift+Tab, back out.',
+  'shared.dashboard.more': 'More',
+  'shared.dashboard.delete': 'Delete “{name}”',
   'outline.yourOutlines': 'Your Outlines',
   'outline.defaultName': 'New Outline',
   'outline.namePlaceholder': 'Outline name...',
@@ -2286,6 +2293,7 @@ const en = {
 
   // ── Seeds & Payoffs Engine ──
   'seeds.title': 'Seeds & Payoffs',
+  'seeds.debt': '{paid} of {total} paid',
   'seeds.newSeed': 'New Seed',
   'seeds.empty': 'No seeds yet. Plant foreshadowing, Chekhov\'s guns, or callbacks here.',
   'seeds.empty.title': 'Nothing planted yet',

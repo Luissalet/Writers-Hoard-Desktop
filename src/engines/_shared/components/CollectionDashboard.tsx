@@ -1,14 +1,20 @@
+// The documents of a tool — its outlines, its timelines, its maps — as one row
+// of names over the one that is open, with what makes a new one at the end.
+
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Ellipsis, Plus, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import NewItemForm from './NewItemForm';
 import ConfirmDialog from './ConfirmDialog';
 import { useTranslation } from '@/i18n/useTranslation';
 
+/** Past this many names a row stops being read at a glance, and a list does it better. */
+const ROW = 8;
+
 export interface CollectionDashboardProps<T extends { id: string; title: string; createdAt: number }> {
-  /** Lucide icon component for the header and cards */
+  /** What stands for the kind of document where there are none yet. */
   icon: LucideIcon;
-  /** Section title, e.g. "Your Maps", "Your Timelines" */
+  /** What the row holds, e.g. "Your Maps", "Your Timelines": its accessible name. */
   title: string;
   /** Noun for the item type, e.g. "Map", "Timeline", "Board" */
   itemNoun: string;
@@ -19,148 +25,74 @@ export interface CollectionDashboardProps<T extends { id: string; title: string;
   /** Called when user selects an item */
   onSelect: (id: string) => void;
   /** Called when user creates a new item. Receives the trimmed name string. */
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string) => Promise<void> | void;
   /** Called when user deletes an item */
   onDelete: (id: string) => Promise<void>;
   /** Placeholder for the new item input */
   placeholder?: string;
   /** Optional guided-tour anchor (`data-tour`) for this list. */
   tourAnchor?: string;
+  /** A figure or a word beside the name: how many beats, that it is a session. */
+  note?: (item: T) => string | undefined;
+  /** What is lost with it, said before deleting; the plain question without it. */
+  deleteMessage?: (item: T) => string;
+  /** Whether the last one can go too; a tool that always keeps one open says no. */
+  mayEmpty?: boolean;
   /** Optional document preview; only callers with an image surface opt in. */
   preview?: (item: T) => { src: string; alt: string } | null | undefined;
 }
 
 export default function CollectionDashboard<T extends { id: string; title: string; createdAt: number }>({
-  icon: Icon,
-  title,
-  itemNoun,
-  items,
-  activeId,
-  onSelect,
-  onCreate,
-  onDelete,
-  placeholder,
-  tourAnchor,
-  preview,
+  icon: Icon, title, itemNoun, items, activeId, onSelect, onCreate, onDelete, placeholder, tourAnchor, note, deleteMessage, mayEmpty = false, preview,
 }: CollectionDashboardProps<T>) {
   const { t } = useTranslation();
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState('');
-  // `pendingDeleteId` drives a React-owned confirmation dialog. We deliberately
-  // do NOT use native `window.confirm()` here: it can be auto-dismissed (and on
-  // some browser/OS combinations auto-resolved as confirmed) when the tab is
-  // suspended and resumed — which has caused real data loss. See
-  // `tasks/lessons.md`.
+  // A dialog of our own and never `window.confirm()`: a browser may answer that
+  // one by itself when the tab is put to sleep, and has deleted things that way.
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
-  const effectivePlaceholder = placeholder ?? t('shared.dashboard.namePlaceholder');
-
-  const handleCreate = async () => {
-    if (newName.trim()) {
-      await onCreate(newName.trim());
-      setNewName('');
-      setShowNew(false);
-    }
+  const create = async () => {
+    if (!newName.trim()) return;
+    await onCreate(newName.trim());
+    setNewName('');
+    setShowNew(false);
   };
-
-  const pendingItem = pendingDeleteId ? items.find(i => i.id === pendingDeleteId) ?? null : null;
-  const deleteMessage = pendingItem
-    ? t('shared.dashboard.deleteConfirm')
-        .replace('{item}', itemNoun)
-        .replace('{name}', pendingItem.title)
-    : '';
-
-  const confirmDelete = async () => {
-    if (!pendingDeleteId) return;
-    const id = pendingDeleteId;
-    setPendingDeleteId(null);
-    await onDelete(id);
-  };
+  const pending = items.find(item => item.id === pendingDeleteId) ?? null, active = items.find(item => item.id === activeId);
+  const named = (item: T) => [item.title, note?.(item)].filter(Boolean).join(', ');
 
   return (
-    <div data-tour={tourAnchor} className="border border-border rounded-xl bg-surface/50 p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
-          <Icon size={14} className="text-accent-gold" />
-          {title}
-        </h3>
-        {showNew ? (
-          <NewItemForm
-            variant="compact"
-            value={newName}
-            onChange={setNewName}
-            placeholder={effectivePlaceholder}
-            onConfirm={handleCreate}
-            onCancel={() => {
-              setShowNew(false);
-              setNewName('');
-            }}
-          />
-        ) : (
-          <button
-            onClick={() => setShowNew(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-accent-gold/10 text-accent-gold rounded-lg hover:bg-accent-gold/20 transition"
-          >
-            <Plus size={13} />
-            {t('shared.dashboard.newItem').replace('{item}', itemNoun)}
-          </button>
-        )}
-      </div>
-
-      {items.length === 0 ? (
-        <p className="text-sm text-text-dim text-center py-4">
-          {t('shared.dashboard.empty').replace('{item}', itemNoun.toLowerCase())}
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-          {items.map(item => {
-            const isActive = item.id === activeId;
-            const image = preview?.(item);
-            return (
-              <div
-                key={item.id}
-                className={`group relative rounded-lg border-2 transition cursor-pointer ${
-                  isActive ? 'border-accent-gold bg-accent-gold/10' : 'border-border bg-elevated hover:border-accent-gold/40'
-                }`}
-              >
-                <button onClick={() => onSelect(item.id)} className="w-full text-left p-3">
-                  {image?.src && <img src={image.src} alt={image.alt} className="mb-2 h-24 w-full rounded object-cover" data-testid="collection-preview" data-item-id={item.id} />}
-                  <div className="flex items-center gap-2 mb-1">
-                    <Icon size={12} className={isActive ? 'text-accent-gold' : 'text-text-dim'} />
-                    <span
-                      className={`text-sm font-serif font-semibold truncate ${
-                        isActive ? 'text-accent-gold' : 'text-text-primary'
-                      }`}
-                    >
-                      {item.title}
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-text-dim">{new Date(item.createdAt).toLocaleDateString()}</p>
-                </button>
-                {items.length > 1 && (
-                  <button
-                    onClick={e => {
-                      e.stopPropagation();
-                      setPendingDeleteId(item.id);
-                    }}
-                    className="absolute top-1.5 right-1.5 p-1 rounded-full opacity-0 group-hover:opacity-100 text-text-dim hover:text-danger hover:bg-danger/10 transition"
-                    title={t('shared.dashboard.deleteItem').replace('{item}', itemNoun)}
-                  >
-                    <Trash2 size={11} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+    <div data-tour={tourAnchor} className="wh-docs">
+      {items.length === 0 && <p className="flex items-center gap-2 text-text-muted"><Icon size={15} aria-hidden="true" />{t('shared.dashboard.empty').replace('{item}', itemNoun.toLocaleLowerCase())}</p>}
+      {items.length > ROW
+        ? <select className="h-sel" aria-label={title} value={activeId} onChange={event => onSelect(event.target.value)}>
+            {items.map(item => <option key={item.id} value={item.id}>{named(item)}</option>)}
+          </select>
+        : items.length > 0 && <div role="group" aria-label={title} className="wh-docs-row">
+            {items.map(item => {
+              const image = preview?.(item), extra = note?.(item);
+              return <button key={item.id} type="button" className="h-btn h-btn-0" aria-pressed={item.id === activeId} title={new Date(item.createdAt).toLocaleDateString()} onClick={() => onSelect(item.id)}>
+                {image?.src && <img src={image.src} alt={image.alt} data-testid="collection-preview" data-item-id={item.id} />}
+                <span>{item.title}</span>{extra && <small>{extra}</small>}
+              </button>;
+            })}
+          </div>}
+      {active && (items.length > 1 || mayEmpty) && <details className="wh-menu">
+        <summary className="h-btn h-btn-0 h-btn-i" title={t('shared.dashboard.more')} aria-label={t('shared.dashboard.more')}><Ellipsis size={15} aria-hidden="true" /></summary>
+        <div className="wh-menu-body">
+          <button type="button" className="h-btn h-btn-0 h-btn-x" title={t('shared.dashboard.deleteItem').replace('{item}', itemNoun)} onClick={() => setPendingDeleteId(active.id)}><Trash2 size={15} aria-hidden="true" />{t('shared.dashboard.delete').replace('{name}', active.title)}</button>
         </div>
-      )}
+      </details>}
+      {showNew
+        ? <NewItemForm variant="compact" value={newName} onChange={setNewName} placeholder={placeholder ?? t('shared.dashboard.namePlaceholder')} onConfirm={() => void create()} onCancel={() => { setShowNew(false); setNewName(''); }} />
+        : <button type="button" className="h-btn h-btn-0" onClick={() => setShowNew(true)}><Plus size={14} aria-hidden="true" />{t('shared.dashboard.newItem').replace('{item}', itemNoun.toLocaleLowerCase())}</button>}
 
       <ConfirmDialog
-        open={pendingItem !== null}
+        open={pending !== null}
         destructive
-        title={t('shared.dashboard.deleteItem').replace('{item}', itemNoun)}
-        message={deleteMessage}
-        onConfirm={confirmDelete}
+        title={t('shared.dashboard.deleteItem').replace('{item}', itemNoun.toLocaleLowerCase())}
+        message={pending ? deleteMessage?.(pending) ?? t('shared.dashboard.deleteConfirm').replace('{item}', itemNoun.toLocaleLowerCase()).replace('{name}', pending.title) : ''}
+        onConfirm={async () => { const id = pendingDeleteId; setPendingDeleteId(null); if (id) await onDelete(id); }}
         onCancel={() => setPendingDeleteId(null)}
       />
     </div>

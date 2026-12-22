@@ -1036,6 +1036,11 @@ input, textarea { caret-color: var(--color-accent-gold); }
 }
 
 /* A menu that hangs from its button. */
+/* The documents of a tool, by name, over the one that is open. */
+.wh-plan-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.wh-docs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0;margin-left:-8px}
+.wh-docs-row{display:flex;flex-wrap:wrap;gap:2px;min-width:0}.wh-docs-row .h-btn{max-width:260px}.wh-docs-row .h-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wh-docs-row small{font-size:var(--hoard-f1);font-weight:400;color:var(--hoard-tinta-3)}.wh-docs-row img{width:36px;height:22px;margin-left:-4px;object-fit:cover;border-radius:2px}
 .wh-menu{position:relative}
 .wh-menu>summary{list-style:none}.wh-menu>summary::-webkit-details-marker{display:none}
 .wh-menu>summary[data-on]{color:var(--hoard-acento-tinta)}.wh-menu[open]>summary{background:var(--hoard-elegido);color:var(--hoard-tinta)}
