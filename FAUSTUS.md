@@ -963,7 +963,7 @@ En Cuaderno vinculado, **Lista para revisar** marca apuntes temporalmente en cad
 
 ## Partidas dentro de la novela
 
-Para jugar con el autor o probar una situación de su mundo: `wh_play_openings` propone comienzos, `wh_play_start` prepara uno y `wh_play_act` hace lo que intenta su personaje. Cuéntale la página tal como llega (`read[0].text`) y ofrécele las tres `choices`; no añadas hechos ni reveles lo que solo sale con `author: true`. `wh_play_take` propone páginas a la novela sin escribirlas: las conserva o descarta el autor. Detalle en `docs/PLAY.md`.
+Para jugar con el autor o probar una situación de su mundo: `wh_play_openings` propone comienzos, `wh_play_start` prepara uno y `wh_play_act` hace lo que intenta su personaje. Cuéntale la página tal como llega (`read[0].text`) y ofrécele las tres `choices`, y `couldEnd` cuando llegue: es lo que cierra la historia, y decide él; no añadas hechos ni reveles lo que solo sale con `author: true`. `wh_play_take` propone páginas a la novela sin escribirlas: las conserva o descarta el autor. Detalle en `docs/PLAY.md`.
 
 ## Skills for the agents that connect
 

@@ -34,7 +34,7 @@ Elige páginas (las marcadas, por defecto) y qué sacar de ellas: una escena con
 | `wh_play_start` | prepara uno (`opening`) y escribe la primera página |
 | `wh_play_list` | partidas del proyecto y por dónde van |
 | `wh_play_read` | lo que ve quien juega; `last` páginas; `author: true` añade lo oculto |
-| `wh_play_act` | hace algo (`does`) y devuelve la página nueva |
+| `wh_play_act` | hace algo (`does`) y devuelve la página nueva; `couldEnd`, si llega, es lo que la cerraría |
 | `wh_play_return` | vuelve a una página (`page` o `pageId`) |
 | `wh_play_take` | propone páginas a la novela; devuelve el id de la propuesta |
 
