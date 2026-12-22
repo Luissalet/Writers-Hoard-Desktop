@@ -8,6 +8,7 @@ import { clock, pick } from './core/text';
 import { PlayError } from './core/turn';
 import { act, beginGame, gamesChanged, premisesFor, settled, startGame, take, usePlay } from './runner';
 import { gamePages, getGame, listGames, trailTo, turnTo } from './store';
+import { gameUri } from './take';
 import type { PlayGame, PlayPage } from './types';
 
 /** The openings last proposed for each project, to start one by its number. */
@@ -65,7 +66,7 @@ async function list(args: ToolArgs) {
     projectId: project, ...(preparing ? { preparing: { title: preparing.title, step: preparing.step } } : {}),
     games: games.map((game) => {
       const page = heads.get(game.id);
-      return { gameId: game.id, title: game.title, you: game.adventure.hero.name, startsAt: game.momentLabel, page: page?.n ?? 0, time: page ? clock(page.state.at, game.adventure.style.lang) : null, status: page?.state.over ? 'over' : page ? 'playing' : 'ready', ...(page?.state.over ? { ending: page.state.over.title } : {}), updatedAt: game.updatedAt };
+      return { gameId: game.id, uri: gameUri(game.id), title: game.title, you: game.adventure.hero.name, startsAt: game.momentLabel, page: page?.n ?? 0, time: page ? clock(page.state.at, game.adventure.style.lang) : null, status: page?.state.over ? 'over' : page ? 'playing' : 'ready', ...(page?.state.over ? { ending: page.state.over.title } : {}), updatedAt: game.updatedAt };
     }),
   };
 }
@@ -92,10 +93,10 @@ async function view(gameId: string, count: number, author: boolean) {
   const [game, pages] = await Promise.all([getGame(gameId), gamePages(gameId)]);
   if (!game) throw new BridgeError('not-found', 'That game does not exist (wh_play_list).');
   const trail = trailTo(pages, game.head), page = trail[trail.length - 1], a = game.adventure, lang = a.style.lang;
-  if (!page) return { gameId, title: game.title, status: 'ready', premise: a.premise, you: a.hero.name };
+  if (!page) return { gameId, uri: gameUri(gameId), title: game.title, status: 'ready', premise: a.premise, you: a.hero.name };
   const s = page.state, place = placeById(a, s, s.place), proof = (fact: string) => a.clues.filter((clue) => clue.fact === fact && clue.id in s.clues).map((clue) => clue.shows);
   return {
-    gameId, title: game.title, status: s.over ? 'over' : 'playing', you: `${a.hero.name}. ${a.hero.who}`, wants: a.hero.wants, time: clock(s.at, lang), deadline: `${clock(a.end, lang)}: ${a.deadline}`,
+    gameId, uri: gameUri(gameId), title: game.title, status: s.over ? 'over' : 'playing', you: `${a.hero.name}. ${a.hero.who}`, wants: a.hero.wants, time: clock(s.at, lang), deadline: `${clock(a.end, lang)}: ${a.deadline}`,
     place: { name: place?.name, look: place?.look, details: detailsOf(a, s) },
     people: peopleAt(a, s, s.place).map((person) => ({ name: callName(a, s, person.id), ...(s.people[person.id].alive ? {} : { dead: true }), ...(s.people[person.id].marks.length ? { marks: s.people[person.id].marks } : {}) })),
     ways: exitsFrom(a, s, s.place).map((exit) => ({ to: exit.name, minutes: exit.minutes, ...(exit.closed ? { closed: true } : {}) })),
@@ -139,7 +140,7 @@ async function takeOut(args: ToolArgs) {
   const trail = trailTo(await gamePages(game.id), game.head), chosen = numbers ? trail.filter((page) => numbers.includes(page.n)).map((page) => page.id) : null;
   if (chosen && !chosen.length) throw new BridgeError('bad-args', `Those pages are not on the way being read (1 to ${trail.length}).`);
   const taken = await told(() => take(game.id, chosen, { scene: optBoolean(args, 'scene') !== false, asPlayed: optBoolean(args, 'asPlayed') === true, to: optString(args, 'chapterId') ?? null, facts: optBoolean(args, 'facts') !== false, idea: optBoolean(args, 'idea') !== false }));
-  return { gameId: game.id, ...(taken.proposal ? { proposal: taken.proposal, waiting: true } : { waiting: false }), title: taken.title, scene: taken.scene, facts: taken.facts.map((fact) => ({ kind: fact.kind, text: fact.text, why: fact.why })), idea: taken.idea };
+  return { gameId: game.id, uri: gameUri(game.id), ...(taken.proposal ? { proposal: taken.proposal, waiting: true } : { waiting: false }), title: taken.title, scene: taken.scene, facts: taken.facts.map((fact) => ({ kind: fact.kind, text: fact.text, why: fact.why })), idea: taken.idea };
 }
 
 export const PLAY_HANDLERS = { wh_play_openings: openings, wh_play_start: start, wh_play_list: list, wh_play_read: read, wh_play_act: doIt, wh_play_return: goBack, wh_play_take: takeOut };
