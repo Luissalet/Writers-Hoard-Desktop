@@ -297,6 +297,7 @@ export async function testRehearsal(): Promise<string[]> {
   await act(async () => { await sessionFor(scene.rehearsal.id).play({ turns: 2 }); });
   scene = await current();
   assert(scene.rehearsal.setup.read && scene.rehearsal.setup.place && scene.rehearsal.setup.things.length > 5 && turnsOf(scene.path).length === 3 && turnsOf(scene.path)[0].says === 'Firma aquí.', 'read on the first turn there is somebody for');
+  assert(scene.rehearsal.setup.roles.every(({ wants }) => wants), 'and nobody is left without something to want');
   out.push('nobody to play it: it is kept, written by hand, and read when there is');
   await act(async () => { root?.unmount(); });
   setRehearsalModel(null);

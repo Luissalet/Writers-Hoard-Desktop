@@ -34,8 +34,8 @@ export default function CastPanel({ open, copy, act, onFile, onNote }: Props) {
               {thinking ? <span className="h-carga" aria-label={copy.thinking(role.name)} /> : urge !== undefined && live.phase === 'playing' ? <span className="wh-reh-urge" aria-hidden="true" style={{ ['--v' as string]: urge / 10 }} /> : !here ? <small>{path.length ? copy.out : copy.later2}</small> : null}
               <RoleMenu role={role} here={here} {...{ open, copy, act, onFile, onNote }} />
             </header>
-            <Line label={copy.wants} hint={copy.wantsHint} value={stage.wants[role.id]} onSave={(wants) => void change(role, { wants })} copy={copy} />
-            <Line label={copy.hides} hint={copy.hidesHint} value={stage.hides[role.id]} onSave={(hides) => void change(role, { hides })} copy={copy} />
+            <Line label={copy.wants} hint={copy.wantsHint} none={copy.noWant} value={stage.wants[role.id]} onSave={(wants) => void change(role, { wants })} copy={copy} />
+            <Line label={copy.hides} hint={copy.hidesHint} none={copy.noSecret} value={stage.hides[role.id]} onSave={(hides) => void change(role, { hides })} copy={copy} />
             {here && stage.room[role.id] && <p><i>{copy.at}</i> {stage.room[role.id]}</p>}
             {inner?.kept && <p><i>{copy.kept}</i> {inner.kept}</p>}
           </li>
@@ -46,7 +46,7 @@ export default function CastPanel({ open, copy, act, onFile, onNote }: Props) {
 }
 
 /** One line that turns into a field when it is pressed. */
-export function Line({ label, value, hint, onSave, copy }: { label: string; value: string; hint: string; onSave: (value: string) => void; copy: RehearsalCopy }) {
+export function Line({ label, value, hint, none, onSave, copy }: { label: string; value: string; hint: string; /** Said when there is nothing. */ none: string; onSave: (value: string) => void; copy: RehearsalCopy }) {
   const [text, setText] = useState<string | null>(null);
   const save = () => { if (text !== null && text.trim() !== value) onSave(text.trim()); setText(null); };
   if (text !== null) return (
@@ -56,7 +56,7 @@ export function Line({ label, value, hint, onSave, copy }: { label: string; valu
         onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); save(); } if (event.key === 'Escape') { event.stopPropagation(); setText(null); } }} />
     </label>
   );
-  return <button type="button" className="wh-reh-line" title={copy.edit} onClick={() => setText(value)}><i>{label}</i> <span data-empty={!value || undefined}>{value || hint}</span></button>;
+  return <button type="button" className="wh-reh-line" title={copy.edit} onClick={() => setText(value)}><i>{label}</i> <span data-empty={!value || undefined}>{value || none}</span></button>;
 }
 
 function RoleMenu({ role, here, open, copy, act, onFile, onNote }: { role: Role; here: boolean } & Props) {
