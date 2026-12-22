@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 // Nobody watches this folder: what is written here does not reload a window open from its sources.
-const cache = path.join(root, 'node_modules', '.cache', 'writers-hoard'), next = path.join(cache, 'window'), old = path.join(cache, 'window-old');
+const cache = path.join(root, 'node_modules', '.cache', 'writers-hoard'), next = path.join(cache, `window-${process.pid}`), old = path.join(cache, `before-${process.pid}`);
 const receipt = path.join(cache, 'built.json');
 /** What the window is made of, besides the modules it imports from other folders. */
 const ALWAYS = ['src', 'public', 'index.html', 'quick-note.html', 'vite.config.ts', 'package-lock.json', 'tsconfig.app.json', 'scripts/build-renderer.mjs'];
@@ -40,12 +40,22 @@ export async function rendererIsBuilt() {
   } catch { return false; }
 }
 
+/** Each build has its own folder, so opening the app twice does not mix two of them; what a stopped one left goes. */
+async function clearAbandoned() {
+  for (const name of await fs.readdir(cache)) {
+    const pid = Number(/^(?:window|before)-?(\d*)$/.exec(name)?.[1] ?? NaN);
+    if (Number.isNaN(pid)) continue;
+    try { if (pid && pid !== process.pid) { process.kill(pid, 0); continue; } } catch (error) { if (error.code === 'EPERM') continue; }
+    await fs.rm(path.join(cache, name), { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
 export async function buildRenderer() {
   process.env.NODE_ENV = 'production';
   const { build } = await import('vite');
   const seen = new Set(), before = await marks([]);
   await fs.mkdir(cache, { recursive: true });
-  await fs.rm(next, { recursive: true, force: true });
+  await clearAbandoned();
   await build({
     root, configFile: path.join(root, 'vite.config.ts'), base: './', logLevel: 'error',
     build: { outDir: next, emptyOutDir: true },
