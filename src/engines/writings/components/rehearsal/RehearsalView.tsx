@@ -93,7 +93,8 @@ function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onC
   };
   const remove = () => void session.stop().then(() => removeRehearsal(id)).then((bundle) => { onClose(rehearsal.writingId); toast.withAction('info', copy.removed, { label: copy.undo, onAction: () => restoreRehearsal(bundle) }); });
   const telling = pages || live.phase === 'telling';
-  const move = (step: number) => { const rows = open.path.filter(({ kind }) => kind === 'turn'), at = rows.findIndex((beat) => beat.id === chosen), next = rows[at < 0 ? step > 0 ? 0 : rows.length - 1 : Math.max(0, Math.min(rows.length - 1, at + step))]; if (next) { setChosen(next.id); requestAnimationFrame(() => document.querySelector(`[data-beat="${CSS.escape(next.id)}"]`)?.scrollIntoView({ block: 'nearest' })); } };
+  const show = (id: string) => { setChosen(id); requestAnimationFrame(() => document.querySelector(`[data-beat="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })); };
+  const move = (step: number) => { const rows = open.path.filter(({ kind }) => kind === 'turn'), at = rows.findIndex((beat) => beat.id === chosen), next = rows[at < 0 ? step > 0 ? 0 : rows.length - 1 : Math.max(0, Math.min(rows.length - 1, at + step))]; if (next) show(next.id); };
 
   return (
     <div className="wh-reh-frame" data-testid="rehearsal" data-side={side} onKeyDown={(event) => {
@@ -119,7 +120,7 @@ function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onC
           <div className="wh-reh-scroll">{telling ? <PagesView {...{ open, copy, locale, sending }} onTell={tell} onRetell={retell} onSend={send} onBack={() => setPages(false)} /> : <ScenePage {...{ open, voices, copy, locale, chosen, act }} onChoose={setChosen} onTell={tell} />}</div>
           {!telling && <Composer {...{ open, copy, act, note }} />}
         </main>
-        <aside className="wh-reh-right" aria-label={file ? copy.file : copy.takes}>{file ? <RoleFile key={file} {...{ open, held, copy, act }} roleId={file} onClose={() => { setFile(null); if (window.innerWidth < 1024) setSide('cast'); }} /> : <TakesPanel {...{ open, copy }} />}</aside>
+        <aside className="wh-reh-right" aria-label={file ? copy.file : copy.takes}>{file ? <RoleFile key={file} {...{ open, held, copy, act }} roleId={file} onClose={() => { setFile(null); if (window.innerWidth < 1024) setSide('cast'); }} /> : <TakesPanel {...{ open, copy, act }} onChoose={(id) => { setPages(false); setSide('scene'); show(id); }} />}</aside>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@
 // scene runs in the app, in a test or from a script against a real server.
 import { cardOf, deal, moodOf, MOVES, type Card } from './cards';
 import { byName, declines, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
-import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
+import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, reviewMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
 import { askAgain, mustRepeat, readTurn, trim } from './reader';
 import { theirs } from './likeness';
 import { around, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
@@ -230,7 +230,7 @@ function worthOf(setup: Setup, path: readonly Beat[], { role, reaction, card, li
 async function byEar(setup: Setup, path: readonly Beat[], best: Answer, spare: Map<string, Answer[]>, craft: Craft): Promise<Answer> {
   const others = (spare.get(best.role.id) ?? []).filter((other) => alike(asBeat(best), asBeat(other)) < 0.8), all = [best, ...others];
   if (!others.length) return best;
-  const said = await craft.ask(pickMessages(setup, path, best.role.id, all.map(({ reaction }) => reaction)), { kind: 'pick', temperature: 0, maxTokens: 6, signal: craft.signal }).catch((error: unknown) => { if (craft.signal?.aborted) throw error; return ''; });
+  const said = await craft.ask(pickMessages(setup, path, best.role.id, all.map(({ reaction }) => reaction)), { kind: 'pick', temperature: 0, maxTokens: 12, signal: craft.signal }).catch((error: unknown) => { if (craft.signal?.aborted) throw error; return ''; });
   const chosen = all[Number(/\d+/.exec(said)?.[0]) - 1] ?? best;
   spare.set(best.role.id, all.filter((row) => row !== chosen));
   return chosen;
@@ -274,6 +274,19 @@ export async function direct(setup: Setup, path: readonly Beat[], craft: Craft, 
     ...(Number.isFinite(tension) ? { tension: Math.max(0, Math.min(10, tension)) } : {}), ...(Object.keys(room).length ? { room } : {}), ...(Object.keys(push).length ? { push } : {}),
     ...((wants && enough) || over ? { cut: { keep: keep.id, why: textOf(answer.motivo ?? answer.why).slice(0, 160) } } : {}),
   };
+}
+
+/** Somebody reads the scene whole and says which turns do not stand. Empty when it cannot be read, or when all of them do. */
+export async function review(setup: Setup, path: readonly Beat[], craft: Craft): Promise<Array<{ beatId: string; why: string }>> {
+  const shown = path.filter((beat) => !['cut', 'note', 'goal'].includes(beat.kind));
+  if (turnsOf(shown).length < 4) return [];
+  const answer = readObject(await craft.ask(reviewMessages(setup, path), { kind: 'director', temperature: 0.2, maxTokens: 400, signal: craft.signal })), rows = answer?.flojos ?? answer?.weak;
+  const out = new Map<string, string>();
+  for (const row of Array.isArray(rows) ? rows as Array<Record<string, unknown> | null> : []) {
+    const beat = shown[Number(row?.turno ?? row?.turn) - 1], why = textOf(row?.porque ?? row?.why).replace(/[.\s]+$/, '').slice(0, 160);
+    if (beat?.kind === 'turn' && why && !out.has(beat.id) && out.size < 4) out.set(beat.id, why);
+  }
+  return [...out].map(([beatId, why]) => ({ beatId, why }));
 }
 
 /** When the director is worth asking: every few turns, and whenever somebody comes, goes or something happens. */

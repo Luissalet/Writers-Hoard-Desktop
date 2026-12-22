@@ -85,6 +85,7 @@ export function pretendActors(options: Partial<Pick<PretendActors, 'delay' | 'cu
       if (made.tired === who && !told) return reply(TIRED);
       return reply(list[(again ? own - 1 : own) % list.length]);
     }
+    if (system.startsWith('Lees para una editorial')) return JSON.stringify({ flojos: [{ turno: 3, porque: 'contesta demasiado bien' }, { turno: 5, porque: 'el sobre ya estaba en la mesa' }, { turno: 90, porque: 'no existe' }] });
     if (kind === 'director') {
       const turns = [...last.matchAll(/^\d+\. /gm)].length;
       return JSON.stringify({ tension: Math.min(9, 2 + Math.floor(turns / 2)), sala: { Marta: 'junto al fregadero, con el sobre', Julio: 'sentado, con el pie en la maleta' }, vueltas: false, cartas: {}, corta: turns >= made.cutAt, ultimo: turns, motivo: turns >= made.cutAt ? 'Nadie ha firmado y el móvil está dentro de la maleta' : '' });

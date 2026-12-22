@@ -3059,7 +3059,7 @@ o cuentan la escena admiten varios minutos. Todo lo que escribe se deshace con s
 - `wh_rehearsal_suggest` (lectura): tres parejas de `wants` y `hides` por personaje, enfrentadas entre sí.
 - `wh_rehearsal_get` (lectura): turnos, quién está, qué quiere ahora cada uno, tomas y medidas. `inner: true` añade lo que piensan, el
   empujón de cada turno y lo que se devolvió. `what: "file"` con `role` da la ficha entera de un personaje tal como se le manda.
-- `wh_rehearsal_play`: `turns` limita cuántos; sin él llega hasta el corte. `role` da la palabra a uno; `note` es solo para ese turno.
+- `wh_rehearsal_play`: `turns` limita cuántos; sin él llega hasta el corte. `role` da la palabra a uno; `note` es solo para ese turno. `reread` no juega: repasa la escena entera y dice qué turnos no se sostienen (`doNotStand`).
 - `wh_rehearsal_direct`: `kind` `event` (`text`, `heard`), `turn` (`role`, `says`, `does`: un turno escrito a mano), `note` (`role`, `text`), `goal` (`role`, `wants`, `hides`), `enter` y `exit`.
 - `wh_rehearsal_retry`: el mismo turno otra vez con `note`, o `count` maneras distintas sin ella.
 - `wh_rehearsal_go`: `turn` vuelve a un turno o elige otra manera; `take` cambia de toma. Si deja más de un turno atrás, abre otra toma.

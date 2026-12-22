@@ -2,7 +2,7 @@
 // character, with their file and what they have taken in; the director and the
 // narrator see everything and never speak for anybody.
 import { DECK, type Card } from './cards';
-import { deed, namesOf, seenBy } from './wall';
+import { deed, lineAsWritten, namesOf, seenBy } from './wall';
 import { stageAt } from './tree';
 import type { Beat, Inner, Lang, Manner, Role, Setup } from './types';
 
@@ -183,7 +183,7 @@ export function fullScript(setup: Setup, path: readonly Beat[], options: { inner
     const own = options.inner || beat.role === options.tellerId ? beat.inner : beat.others?.[options.tellerId ?? ''];
     const rows = [
       beat.does ? deed(name, beat.does) : '',
-      beat.says ? `${name}${beat.to?.length ? ` (${es ? 'bajo, a' : 'low, to'} ${beat.to.map((id) => names[id]).join(', ')})` : ''}: «${beat.says}${beat.unsaid ? '—' : ''}»` : beat.does ? '' : `${name} ${es ? 'no dice nada.' : 'says nothing.'}`,
+      beat.says ? `${name}${beat.to?.length ? ` (${es ? 'bajo, a' : 'low, to'} ${beat.to.map((id) => names[id]).join(', ')})` : ''}: «${lineAsWritten(beat)}»` : beat.does ? '' : `${name} ${es ? 'no dice nada.' : 'says nothing.'}`,
       ...Object.entries(beat.others ?? {}).flatMap(([id, row]) => row.does ? [deed(names[id], row.does)] : []),
       own?.kept ? `(${options.inner ? name : names[options.tellerId ?? ''] } ${es ? 'piensa' : 'thinks'}: ${own.kept})` : '',
       options.tellerId && own?.noticed ? `(${names[options.tellerId]} ${es ? 'se fija en' : 'notices'}: ${own.noticed})` : '',
@@ -233,6 +233,37 @@ export function directorMessages(setup: Setup, path: readonly Beat[], earliest: 
 - cut: true as soon as somebody has got or lost what they wanted, or done something that cannot be undone, and before anybody comments on it. Not before turn ${earliest}.
 - last: if you cut, the last turn that stays. It must leave something open. If a turn explains, says goodbye or sums up, cut before it.
 - why: why there, twelve words at most.` },
+  ];
+}
+
+/** The scene from end to end before a reader who wants to close the book: what only shows with everything in sight. */
+export function reviewMessages(setup: Setup, path: readonly Beat[]): Message[] {
+  const es = setup.lang === 'es', voices = setup.roles.map(({ name, speech }) => `- ${name}. ${dot(speech.description)}`).join('\n');
+  if (es) return [
+    { role: 'system', content: 'Lees para una editorial y casi nada te convence. No reescribes ni halagas: señalas. Contestas solo con un objeto JSON.' },
+    { role: 'user', content: `CÓMO HABLA CADA UNO\n${voices}\n\nLA ESCENA\n${fullScript(setup, path)}\n\n¿En qué turnos se nota que esto lo ha escrito alguien? Como mucho cuatro, los peores; ninguno si no los hay:
+{"flojos": [{"turno": 0, "porque": ""}]}
+
+Mira, por este orden:
+- una frase que no diría nadie, o que cierra demasiado bien;
+- alguien que habla como otro;
+- una cosa que cambia de sitio sola, o que alguien hace dos veces;
+- dos turnos hechos con el mismo molde;
+- una respuesta que solo está para que la siguiente luzca.
+- porque: hasta diez palabras, sobre ese turno y no en general.` },
+  ];
+  return [
+    { role: 'system', content: 'You read for a publisher and hardly anything convinces you. You do not rewrite or flatter: you point. You answer only with a JSON object.' },
+    { role: 'user', content: `HOW EACH ONE TALKS\n${voices}\n\nTHE SCENE\n${fullScript(setup, path)}\n\nIn which turns does it show that somebody wrote this? Four at most, the worst; none if there are none:
+{"weak": [{"turn": 0, "why": ""}]}
+
+Look, in this order, for:
+- a line nobody would say, or that closes too neatly;
+- somebody who talks like somebody else;
+- a thing that changes place by itself, or that somebody does twice;
+- two turns made in the same mould;
+- an answer that is only there for the next one to shine.
+- why: ten words at most, about that turn and not in general.` },
   ];
 }
 

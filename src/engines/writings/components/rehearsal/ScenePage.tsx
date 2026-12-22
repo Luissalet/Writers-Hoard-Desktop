@@ -7,7 +7,7 @@ import { cardOf } from '@/engines/writings/rehearsal/cards';
 import { proseGroup } from '@/engines/writings/rehearsal/narrate';
 import { childrenOf, tipFrom } from '@/engines/writings/rehearsal/tree';
 import type { Beat } from '@/engines/writings/rehearsal/types';
-import { deed, happening } from '@/engines/writings/rehearsal/wall';
+import { deed, happening, lineAsWritten } from '@/engines/writings/rehearsal/wall';
 import { moveTo, leaveOut } from '@/services/rehearsal/store';
 import { listed, whyBack, type RehearsalCopy } from './copy';
 import type { OpenRehearsal, SceneVoices } from './useRehearsal';
@@ -98,7 +98,7 @@ function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose,
       </div>
       <button type="button" className="wh-reh-text" data-look="content" aria-expanded={chosen} onClick={choose}>
         {beat.does && <span className="wh-reh-does">{beat.does}</span>}
-        {beat.says && <span className="wh-reh-says">{dash(beat.says)}{beat.unsaid !== undefined && '—'}{beat.to?.length ? <small>{copy.whisper(listed(beat.to.map((id) => names[id]), copy.and))}</small> : null}</span>}
+        {beat.says && <span className="wh-reh-says">{dash(lineAsWritten(beat))}{beat.to?.length ? <small>{copy.whisper(listed(beat.to.map((id) => names[id]), copy.and))}</small> : null}</span>}
         {!beat.says && !beat.does && <span className="wh-reh-does">{copy.silent}</span>}
         {Object.entries(beat.others ?? {}).map(([id, row]) => row.does ? <span key={id} className="wh-reh-does">{deed(names[id], row.does)}</span> : null)}
         {(beat.lie || beat.mended) && <small className="wh-reh-mark">{[beat.lie && copy.lieMark, beat.mended && (beat.was ? copy.mended : copy.yours)].filter(Boolean).join(' · ')}</small>}
@@ -126,6 +126,7 @@ function Margin({ beat, open, voices, copy, locale, act, out, onClose }: { beat:
         {card && inner(copy.card, card.name[locale])}
         {inner(copy.asked, beat.asked)}
         {typeof beat.lie === 'string' && inner(copy.truth, beat.lie)}
+        {inner(copy.faultsTitle, beat.remark)}
       </div>
       {beat.returned?.length ? <details><summary>{copy.returned}: {beat.returned.length}</summary>{beat.returned.map((row, index) => <p key={index}><s>{row.says || row.does}</s><br />{row.faults.slice(0, 3).map(({ id, quote }) => `${proseGroup(id).name[locale]}: «${quote}»`).join('. ')}</p>)}</details> : null}
       {beat.was && <details><summary>{copy.original}</summary><p>{[beat.was.does, beat.was.says && dash(beat.was.says)].filter(Boolean).join(' ')}</p><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => void session.unmend(beat.id)}>{copy.undo}</button></details>}

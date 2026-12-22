@@ -1,6 +1,6 @@
 // A rehearsal under way. The screen and the bridge share one per rehearsal, so
 // whatever starts it, everybody sees the same scene go on and can stop it.
-import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, type Craft, type Direction, type OpeningNotes, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
+import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, review, type Craft, type Direction, type OpeningNotes, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
 import { narrate, retell, type Pages } from '@/engines/writings/rehearsal/narrate';
 import { hash, randomFrom } from '@/engines/writings/rehearsal/text';
 import { childrenOf, keptBeats, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
@@ -19,6 +19,8 @@ export interface LiveRehearsal {
   /** Whose line has just been sent back, and why. */
   back: { role: string; faults: string[] } | null;
   directing: boolean;
+  /** Somebody is reading the scene whole. */
+  reading: boolean;
   /** The moment being played other ways. */
   moment: string | null;
   trouble: Trouble | null;
@@ -27,7 +29,7 @@ export interface LiveRehearsal {
   /** Thrown in while the scene runs, waiting for the turn to end. */
   waiting: number;
 }
-const QUIET: LiveRehearsal = { phase: 'idle', asking: [], ready: {}, back: null, directing: false, moment: null, paragraph: null, trouble: null, waiting: 0 };
+const QUIET: LiveRehearsal = { phase: 'idle', asking: [], ready: {}, back: null, directing: false, reading: false, moment: null, paragraph: null, trouble: null, waiting: 0 };
 
 /** `turn` is one the author writes for somebody, with `says` and `does`. */
 export type Interjection = Pick<Beat, 'text' | 'role' | 'heard' | 'wants' | 'hides' | 'says' | 'does'> & { kind: Exclude<BeatKind, 'cut'> };
@@ -102,13 +104,13 @@ export class RehearsalSession {
         return added;
       };
       const steps = play(setup, path, craft(`${setup.seed}:${head}:${childrenOf(beats, head).length}`), { turns, order, between, hold });
-      let coming = steps.next();
+      let coming = steps.next(), cut = false;
       for (;;) {
         const { value: step, done } = await coming;
         if (done || signal.aborted) break;
         if (step.type === 'beats') { await addBeats(this.id, step.beats); this.set({ asking: [], ready: {}, back: null }); }
         else if (step.type === 'direction') { await mendBeat(this.id, step.beatId, directed(step.direction)); this.set({ directing: false }); }
-        else await addBeats(this.id, [step.beat]);
+        else { await addBeats(this.id, [step.beat]); cut = true; }
         // The next turn is thought out while this one is being heard.
         coming = steps.next();
         coming.catch(() => undefined);
@@ -117,7 +119,24 @@ export class RehearsalSession {
       if (signal.aborted) return;
       const left = this.queue.length ? await between((await readTake(this.id)).path.at(-1)?.id ?? null) : [];
       if (left.length) this.set({ waiting: 0 });
+      // With the family's model at hand the scene is read whole as soon as it ends.
+      if (cut && craft('').pick) { this.set({ phase: 'idle', asking: [], reading: true }); await this.remark(craft).catch((error: unknown) => { if (signal.aborted) throw error; }); }
     });
+  }
+
+  /** What a reader of the whole scene would stop at. Said beside each turn; nothing is changed. */
+  async reread(): Promise<number> {
+    let found = 0;
+    await this.run('idle', async (craft) => { this.set({ reading: true }); found = await this.remark(craft); });
+    return found;
+  }
+  private async remark(craft: (salt: string) => Craft): Promise<number> {
+    const { rehearsal, path, take } = await readTake(this.id), kept = keptBeats(path, take), rows = await review(setupOf(rehearsal), kept, craft('review'));
+    for (const beat of path) {
+      const why = rows.find(({ beatId: id }) => id === beat.id)?.why;
+      if (beat.remark !== why) await mendBeat(this.id, beat.id, { remark: why });
+    }
+    return rows.length;
   }
 
   /** What the author throws in. While the scene runs it waits for the turn to end; if not, it is there at once. */
@@ -227,7 +246,7 @@ export class RehearsalSession {
     const beats = await beatsOf(this.id), row = beats.find(({ id }) => id === beat);
     if (!row) return;
     const says = patch.says?.trim(), does = patch.does?.trim();
-    await mendBeat(this.id, beat, { ...(says !== undefined ? { says, unsaid: undefined } : {}), ...(does !== undefined ? { does } : {}), mended: true, was: row.was ?? { says: row.says, does: row.does }, returned: row.returned });
+    await mendBeat(this.id, beat, { ...(says !== undefined ? { says, unsaid: undefined } : {}), ...(does !== undefined ? { does } : {}), mended: true, remark: undefined, was: row.was ?? { says: row.says, does: row.does }, returned: row.returned });
     if (row.role && says && row.says && says !== row.says) await editRehearsal(this.id, (r) => ({ corrections: { ...r.corrections, [row.role!]: [...(r.corrections?.[row.role!] ?? []).filter(({ from }) => from !== (row.was?.says ?? row.says)), { from: row.was?.says ?? row.says!, to: says }].slice(-12) } }));
   }
   async unmend(beat: string): Promise<void> {

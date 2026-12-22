@@ -45,9 +45,10 @@ inner adds what each one noticed and kept to themselves, which no other characte
   {
     name: 'wh_rehearsal_play',
     description: `Let the scene go on. Undoable. Each character is played by a call of its own that carries only their file and what they have seen and heard; a director keeps the rhythm and cuts when somebody has won or lost.
-turns limits how many are played; without it the scene runs until the cut. role gives the floor to one of them, note tells only that one how to play this turn. A line with stock phrases, borrowed knowledge or tired gestures is sent back before anybody hears it. Returns the new turns.`,
+turns limits how many are played; without it the scene runs until the cut. role gives the floor to one of them, note tells only that one how to play this turn. A line with stock phrases, borrowed knowledge or tired gestures is sent back before anybody hears it. Returns the new turns.
+reread plays nothing: a reader goes over the whole scene and says which turns do not stand, and why. It happens by itself after a cut when the family's model plays.`,
     writes: true, timeoutMs: LONG,
-    schema: { type: 'object', properties: { projectId: PROJECT_ID, id: ID, turns: n('Turns to play.', { type: 'integer', minimum: 1, maximum: 40 }), role: ROLE, note: s('For this one turn, in the ear of role.') }, required: ['id'], additionalProperties: false },
+    schema: { type: 'object', properties: { projectId: PROJECT_ID, id: ID, turns: n('Turns to play.', { type: 'integer', minimum: 1, maximum: 40 }), role: ROLE, note: s('For this one turn, in the ear of role.'), reread: b('Go over the scene as it is instead of playing.') }, required: ['id'], additionalProperties: false },
   },
   {
     name: 'wh_rehearsal_direct',

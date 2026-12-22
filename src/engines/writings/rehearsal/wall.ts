@@ -17,6 +17,8 @@ export interface Seen {
 const closed = (text: string): string => /[.!?…:»"”—-]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
 const upper = (text: string): string => text.replace(/^(\P{L}*)(\p{L})/u, (_, lead: string, first: string) => lead + first.toUpperCase());
 
+/** A line as it is written down: cut short by somebody it ends in a dash, left halfway in an ellipsis. */
+export const lineAsWritten = ({ says = '', unsaid }: Pick<Beat, 'says' | 'unsaid'>): string => unsaid !== undefined ? `${says}—` : says && !/[.!?…—»"”]$/.test(says) ? `${says}…` : says;
 /** What happens in the scene, as a sentence of its own. */
 export const happening = (text: string): string => closed(upper(text.trim()));
 

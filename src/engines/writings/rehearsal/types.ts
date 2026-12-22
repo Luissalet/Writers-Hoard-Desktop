@@ -120,6 +120,8 @@ export interface Beat {
   /** It is a lie, and they know it: what is true, when the author says so. */
   lie?: string | true;
   returned?: Returned[];
+  /** What a reader of the whole scene has against this turn. */
+  remark?: string;
   /** Other good ways this moment came out, kept for whoever asks for them. */
   spare?: Array<{ says: string; does: string; inner: Inner; card?: string }>;
   /** What happens (event), or what the author tells one of them (note). */

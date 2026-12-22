@@ -11,8 +11,8 @@ import type { OpenRehearsal } from './useRehearsal';
 
 const pct = (share: number): string => `${Math.round(share * 100)} %`;
 
-export default function TakesPanel({ open, copy }: { open: OpenRehearsal; copy: RehearsalCopy }) {
-  const { rehearsal, beats, path, take } = open, [naming, setNaming] = useState<string | null>(null);
+export default function TakesPanel({ open, copy, act, onChoose }: { open: OpenRehearsal; copy: RehearsalCopy; act: (work: () => Promise<unknown>) => void; onChoose: (beat: string) => void }) {
+  const { rehearsal, beats, path, take, live, session } = open, turns = turnsOf(path), remarks = turns.flatMap(({ id, role, remark }, index) => remark ? [{ id, n: index + 1, name: open.names[role ?? ''] ?? '', remark }] : []), [naming, setNaming] = useState<string | null>(null);
   const figures = useMemo(() => figuresOf(rehearsal.setup, path), [rehearsal.setup, path]);
   const rows = useMemo(() => rehearsal.takes.map((row, index) => {
     // Each take is told against the earlier one it shares most with.
@@ -40,7 +40,12 @@ export default function TakesPanel({ open, copy }: { open: OpenRehearsal; copy: 
           </li>
         ))}
       </ul>
-      {turnsOf(path).length > 1 && <section>
+      {(turns.length > 3 || live.reading) && <section>
+        <h3>{copy.faultsTitle}</h3>
+        {remarks.map(({ id, n, name, remark }) => <button key={id} type="button" className="wh-reh-remark" onClick={() => onChoose(id)}><b>{n}. {name}</b> {remark}</button>)}
+        {live.reading ? <p role="status"><span className="h-carga">{copy.rereading}</span></p> : <button type="button" className="h-btn h-btn-0 h-btn-s" disabled={live.phase !== 'idle'} onClick={() => act(() => session.reread())}>{copy.reread}</button>}
+      </section>}
+      {turns.length > 1 && <section>
         <h3>{copy.figures}</h3>
         <dl>{measures.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         <Tension path={path} label={copy.tension} />

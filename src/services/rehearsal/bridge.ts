@@ -54,7 +54,7 @@ function turnRow({ rehearsal, beats, path }: Open, beat: Beat, inner: boolean) {
   return {
     id: beat.id, ...(order ? { n: order } : {}), who: names[beat.role!], ...(beat.does ? { does: beat.does } : {}), ...(beat.says ? { says: beat.says + (beat.unsaid !== undefined ? '—' : '') } : {}), ...(beat.to?.length ? { toOnly: beat.to.map((id) => names[id]) } : {}),
     ...(Object.values(beat.others ?? {}).some(({ does }) => does) ? { meanwhile: Object.entries(beat.others!).flatMap(([id, row]) => row.does ? [deed(names[id], row.does)] : []) } : {}),
-    ...(ways.length > 1 ? { otherWays: ways.filter(({ id }) => id !== beat.id).map(({ id }) => id) } : {}), ...(beat.mended ? { mended: true } : {}), ...(beat.lie ? { lie: beat.lie } : {}),
+    ...(ways.length > 1 ? { otherWays: ways.filter(({ id }) => id !== beat.id).map(({ id }) => id) } : {}), ...(beat.mended ? { mended: true } : {}), ...(beat.lie ? { lie: beat.lie } : {}), ...(beat.remark ? { doesNotStand: beat.remark } : {}),
     ...(inner ? {
       noticed: beat.inner?.noticed, kept: beat.inner?.kept, aim: beat.inner?.move, ...(beat.unsaid !== undefined ? { wasGoingToSay: beat.unsaid } : {}), ...(beat.card ? { nudge: cardOf(beat.card)?.name.en } : {}),
       ...(beat.others ? { others: Object.fromEntries(Object.entries(beat.others).map(([id, row]) => [names[id], { noticed: row.noticed, kept: row.kept }])) } : {}),
@@ -118,6 +118,11 @@ export const REHEARSAL_HANDLERS = {
   async wh_rehearsal_play(args: ToolArgs) {
     const before = await opened(args, true), { rehearsal } = before, session = sessionFor(rehearsal.id), wanted = optString(args, 'role'), role = wanted ? roleNamed(rehearsal, wanted) : undefined, note = optString(args, 'note');
     if (note && !role) bad('A note for one turn needs role: whose ear it is for.');
+    if (optBoolean(args, 'reread')) {
+      await asBridge(session.reread());
+      const now = await readTake(rehearsal.id);
+      return audited(before, before.path, { id: rehearsal.id, played: 0, doNotStand: turnsOf(now.path).filter(({ remark }) => remark).map((beat) => turnRow(now, beat, false)) }, 'read the scene whole');
+    }
     if (!before.path.length && (!rehearsal.setup.place || !rehearsal.setup.things.length)) await asBridge(session.prepare());
     await asBridge(session.play({ turns: optNumber(args, 'turns') ?? (role ? 1 : undefined), ...(role || note ? { order: { ...(role ? { roleId: role.id } : {}), ...(note ? { note } : {}) } } : {}) }));
     const { now, fresh } = await playedSince(rehearsal.id, before), cut = now.path.at(-1)?.kind === 'cut';

@@ -106,6 +106,15 @@ export async function testRehearsal(): Promise<string[]> {
   assert($('.wh-reh-cut') && button('Contarla'), 'the cut is on the page');
   out.push(`played: ${turns.length} turns on its own to the cut, ${actors.calls.filter(({ kind }) => kind === 'actor').length} calls with one file each, ${figures.returned} lines sent back`);
 
+  // Read whole: what does not stand is said beside its turn, and nothing changes.
+  await press('Repasar la escena');
+  await until(() => document.querySelectorAll('.wh-reh-remark').length === 2, 'two remarks');
+  equal(turnsOf((await current()).path).map(({ says, remark }) => remark ? says : null).filter(Boolean).length, 2, 'kept with their turns');
+  await act(async () => { $('.wh-reh-remark')!.click(); await pause(); });
+  assert($('[data-testid="rehearsal-turn"]')?.innerText.includes('contesta demasiado bien'), 'and it is there with the turn in hand');
+  await act(async () => { $('[data-chosen] .wh-reh-text')!.click(); await pause(); });
+  out.push('reader: goes over the whole scene and points at the turns that do not stand');
+
   // One turn in hand: its inside, other ways, and the take following the one chosen.
   const fourth = turns[3];
   await act(async () => { $(`[data-beat="${fourth.id}"] .wh-reh-text`)!.click(); await pause(); });
@@ -227,6 +236,8 @@ export async function testRehearsalBridge(): Promise<string[]> {
   equal([scene.takes.length, scene.figures.leaks.length], [1, 0], 'one take again, and nobody knows too much');
   assert(scene.turns.some(({ kept }) => kept), 'thoughts are there for whoever asks');
   await run('wh_rehearsal_play', { id });
+  const over = await run('wh_rehearsal_play', { id, reread: true }) as Reply & { doNotStand: Array<{ doesNotStand: string }> };
+  equal([over.played, over.doNotStand[0].doesNotStand], [0, 'contesta demasiado bien'], 'the whole scene read');
   const told = await run('wh_rehearsal_tell', { id, manners: ['told'] }) as Reply & { versions: Array<{ manner: string; paragraphs: Array<{ n: number; text: string }> }> };
   equal([told.versions.length, told.versions[0].manner], [1, 'told'], 'told one way');
   const sent = await run('wh_rehearsal_to_chapter', { id, paragraphs: [0, 1] }) as Reply & { revisionIds: string[] };
@@ -279,15 +290,17 @@ export async function shotsRehearsal(): Promise<string[]> {
   const id = (await current()).rehearsal.id;
   await act(async () => { await sessionFor(id).stop(); });
   actors.delay = 0;
-  await act(async () => { await sessionFor(id).interject({ kind: 'event', text: 'suena el telefonillo, dos veces' }); await sessionFor(id).interject({ kind: 'note', role: 'julio', text: 'que no se te note lo de Ana' }); });
+  await act(async () => { await sessionFor(id).interject({ kind: 'event', text: 'suena el telefonillo, dos veces' }); await sessionFor(id).interject({ kind: 'note', role: 'julio', text: 'que no se te note lo de Ana' }); await sessionFor(id).interject({ kind: 'turn', role: 'marta', says: '¿Esperas a alguien?', does: 'mira el telefonillo' }); });
   await act(async () => { await sessionFor(id).play(); });
   await until(() => $('.wh-reh-cut'), 'the cut', 20000);
   const turns = turnsOf((await current()).path), pick = turns[2] as Beat;
   await act(async () => { await sessionFor(id).ways(pick.id); $(`[data-beat="${pick.id}"] .wh-reh-text`)!.click(); $(`[data-beat="${pick.id}"]`)!.scrollIntoView({ block: 'center' }); await pause(); });
   await snap('3-un-turno');
   await act(async () => { $('.wh-reh-scroll')!.scrollTop = 99999; await pause(); });
+  await act(async () => { await sessionFor(id).reread(); });
   await snap('4-corte');
   await act(async () => { $<HTMLButtonElement>('.wh-reh-name')!.click(); await pause(); });
+  await act(async () => { $<HTMLElement>('.wh-reh-file section details summary')?.click(); await pause(); });
   await snap('5-ficha');
   await act(async () => { $<HTMLButtonElement>('.wh-reh-file header button')!.click(); await pause(); });
   theme('light');
