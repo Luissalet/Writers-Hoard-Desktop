@@ -50,11 +50,18 @@ export function useMarginFits(root: RefObject<HTMLElement | null>, main: RefObje
       element.toggleAttribute('data-roomy', !sheets && element.clientWidth >= 1224);
       // The panel beside the page fills what is left under the window's own bars.
       const scroller = root.current?.closest<HTMLElement>('.wh-pane-scroll');
-      if (scroller) root.current!.style.setProperty('--wh-above', `${Math.round(scroller.getBoundingClientRect().top + window.innerHeight - scroller.getBoundingClientRect().bottom) + 45}px`);
+      if (!scroller || !root.current) return;
+      // A narrow pane keeps the bar in one line without its words; what sticks under it goes by its real height.
+      root.current.toggleAttribute('data-tight', root.current.clientWidth < 900);
+      const bar = bars?.offsetHeight || 45, box = scroller.getBoundingClientRect();
+      root.current.style.setProperty('--wh-bar', `${bar}px`);
+      root.current.style.setProperty('--wh-above', `${Math.round(box.top + window.innerHeight - box.bottom) + bar}px`);
     };
+    const bars = root.current?.querySelector<HTMLElement>('.wh-chapter-top');
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(element);
+    if (bars) watch.observe(bars);
     watch.observe(document.body);
     return () => watch.disconnect();
   }, [root, main, writingId, sheets]);
