@@ -74,6 +74,26 @@ export async function testChapterProposals(): Promise<string[]> {
   assert(undone === 1, 'después de escribir, Ctrl+Z vuelve a ser del autor');
   out.push('conservar escribe con formato, sin mover el cursor, y Ctrl+Z lo deshace');
 
+  // The decision is worked out from a reading, and the author goes on writing until it comes back.
+  const { rememberReading, applyOverMeanwhile, MeanwhileError } = await import('@/engines/writings/proposals/meanwhile');
+  const typed = (where: string, letters: string) => { editor.state.doc.descendants((node, position) => { if (node.isText && node.text?.includes(where)) spot = position + node.text.indexOf(where) + where.length; }); for (const letter of letters) { editor.commands.insertContentAt(spot, letter); spot += letter.length; } };
+  editor.commands.setContent(HTML);
+  const read = text(); rememberReading('w1', editor, read);
+  typed('Esperó.', ' Contó hasta diez: ñ, á, 🙂.');
+  const kept = applyOverMeanwhile('w1', editor, read.replace('La luz se movió dos veces.', 'La luz *no* se movió más.').replace('once días', 'doce días'));
+  assert(kept, 'hay algo que escribir'); editor.view.dispatch(kept.setMeta('addToHistory', false));
+  assert(text() === read.replace('Esperó.', 'Esperó. Contó hasta diez: ñ, á, 🙂.').replace('La luz se movió dos veces.', 'La luz *no* se movió más.').replace('once días', 'doce días'), text());
+  // Two readings, one before and one after some words: the change goes with the one it was made from.
+  const first = text(); rememberReading('w1', editor, first); typed('Decía:', ' otra vez,'); rememberReading('w1', editor, text()); typed('Decía:', ' ay,');
+  const again = applyOverMeanwhile('w1', editor, first.replace('El', 'El')); assert(!again || again.steps.length === 0, 'nada que cambiar no quita nada');
+  const back = applyOverMeanwhile('w1', editor, first.replace('doce días', 'once días')); assert(back, 'vuelve'); editor.view.dispatch(back);
+  assert(text().includes('Decía: ay, otra vez,') && text().includes('once días'), text());
+  // Inside the very words it takes out: it is not written, and the page stays as it is.
+  const same = text(); rememberReading('w1', editor, same); typed('No abrir', ' jamás'); const now = text();
+  let refused = false; try { applyOverMeanwhile('w1', editor, same.replace('No abrir la despensa', 'Cierra')); } catch (error) { refused = error instanceof MeanwhileError; }
+  assert(refused && text() === now && now.includes('No abrir jamás la despensa'), `${refused} ${text()}`);
+  out.push('lo que se teclea mientras se conserva una propuesta no se pierde');
+
   const small = passageHunks('Inés subió despacio la escalera.', 'Inés subió la escalera.');
   assert(small.length === 1 && small[0].text === '' && small[0].end - small[0].start === 'despacio '.length, JSON.stringify(small));
   const other = passageHunks('El perro ladraba en la plaza.', 'Nadie supo nunca quién había sido.');

@@ -16,7 +16,7 @@ import { eraWritingOperations } from '@/services/worldEras/writings';
 import { markdownToTiptapHtml } from '@/services/aiBridge/markdown';
 import { BridgeError, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import { isAliasField, readAliases, replaceAliases } from '@/services/codexReference/aliases';
-import { applyTextChange } from '@/engines/writings/proposals/applyText';
+import { applyOverMeanwhile, MeanwhileError, nearestReading, rememberReading } from '@/engines/writings/proposals/meanwhile';
 import { changedChapterHtml, chapterRichText, parseChapter } from '@/engines/writings/proposals/chapterText';
 import { liveChapter, liveTitle } from '@/engines/writings/proposals/liveChapters';
 import { richTextOf } from '@/engines/writings/proposals/richText';
@@ -30,8 +30,20 @@ const CODEX = new Set(['character', 'place', 'codex']);
 
 function chapterText(id: string, html: string): string {
   const live = liveChapter(id);
-  return live ? richTextOf(live.editor.state.doc, live.range?.() ?? undefined).text : chapterRichText(html);
+  if (!live) return chapterRichText(html);
+  const range = live.range?.() ?? undefined, { text } = richTextOf(live.editor.state.doc, range);
+  rememberReading(id, live.editor, text, range);
+  return text;
 }
+
+// A card is written whole too: what was read of it lately, to notice that the author has saved it meanwhile.
+const cardsRead = new Map<string, Array<{ text: string; at: number }>>();
+function cardText(id: string, html: string): string {
+  const text = chapterRichText(html), now = Date.now();
+  cardsRead.set(id, [...(cardsRead.get(id) ?? []).filter(read => read.text !== text && now - read.at < 120_000).slice(-5), { text, at: now }]);
+  return text;
+}
+const MEANWHILE = 'The author has written there while the change was being made.';
 
 export async function loadProposalDocument(kind: string, id: string): Promise<Doc | null> {
   if (kind === 'writing') {
@@ -44,7 +56,7 @@ export async function loadProposalDocument(kind: string, id: string): Promise<Do
     const entry = await db.codexEntries.get(id);
     if (!entry) return null;
     const fields = Object.fromEntries(Object.entries(entry.fields ?? {}).filter(([key, value]) => !isAliasField(key) && typeof value === 'string'));
-    return { title: entry.title, aliases: readAliases(entry.fields).join(', '), fields, text: chapterRichText(entry.content) };
+    return { title: entry.title, aliases: readAliases(entry.fields).join(', '), fields, text: cardText(id, entry.content) };
   }
   return null;
 }
@@ -69,7 +81,8 @@ async function writeChapter(id: string, path: string, value: string): Promise<vo
   if (path === 'text') {
     const live = liveChapter(id);
     if (live) {
-      const tr = applyTextChange(live.editor.state, value, live.range?.() ?? undefined, 'rich');
+      let tr;
+      try { tr = applyOverMeanwhile(id, live.editor, value, live.range?.() ?? undefined); } catch (error) { throw error instanceof MeanwhileError ? new BridgeError('conflict', MEANWHILE) : error; }
       // Not a step of the author's own history: it is taken back from the proposal, whole.
       if (!tr) return;
       live.editor.view.dispatch(tr.setMeta(PROPOSAL_WRITE, true).setMeta('addToHistory', false));
@@ -99,7 +112,11 @@ async function writeCard(id: string, parts: string[], value: unknown, remove: bo
   if (parts[0] === 'title' && text.trim()) changes.title = text.trim();
   else if (parts[0] === 'aliases') changes.fields = replaceAliases(entry.fields, text.split(',').map(alias => alias.trim()).filter(Boolean));
   else if (parts[0] === 'fields' && parts.length === 2) { const fields = { ...entry.fields }; if (remove) delete fields[parts[1]]; else fields[parts[1]] = text; changes.fields = fields; }
-  else if (parts[0] === 'text') { const content = changedChapterHtml(entry.content, text, 'rich'); if (content === null) return; changes.content = sanitizeRichHtml(content); }
+  else if (parts[0] === 'text') {
+    const read = nearestReading(cardsRead.get(id) ?? [], text);
+    if (read && read.text !== chapterRichText(entry.content)) throw new BridgeError('conflict', MEANWHILE);
+    const content = changedChapterHtml(entry.content, text, 'rich'); if (content === null) return; changes.content = sanitizeRichHtml(content);
+  }
   else throw new BridgeError('bad-args', `A card has no «${parts.join('/')}».`);
   await updateCodexEntry(id, changes);
   told('codexEntries', id, entry.projectId);
