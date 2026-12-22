@@ -6,6 +6,8 @@ import type { WorldEraScope } from '@/services/worldEras/types';
 import { generateId } from '@/utils/idGenerator';
 import { renderCartoCanvas } from '../cartography/texture';
 import { themeById } from '../cartography/theme';
+import { fogChapters } from '../core/readerFog';
+import { storyEventsFrom } from '../core/storyEvents';
 import type { CartographerSource } from '../inWorldMaps/source';
 import { kmPerWorldCell } from '../region/terrain';
 import type { GeneratedWorld } from '../types';
@@ -132,6 +134,8 @@ function Editor({ scope, row, saved, check, onSaved, onRemoved }: { scope: World
     try { await changeRelief({ kind: 'world', id: row.id }, scope, { id: saved.id, before: saved, after: null }); check.current = () => true; onRemoved(); } catch { setNote(copy.conflict); }
   }
 
+  const chapters = useMemo(() => source ? [...new Set([...fogChapters(source.edits), ...storyEventsFrom(source.edits).flatMap(event => event.chapter === undefined ? [] : [event.chapter])])].sort((a, b) => a - b) : [], [source]);
+
   if (!source || !draft) return <p className="p-6" role="status"><span className={stage === copy.failed ? '' : 'h-carga'}>{stage}</span></p>;
   const setCrop = (next: ReliefCrop) => setDraft({ ...draft, crop: insideWorld(source.world.data, next, kmPerWorldCell(source.world.data)) });
   const patch = (options: Partial<ReliefOptions>) => setDraft({ ...draft, options: { ...draft.options, ...options } });
@@ -164,6 +168,12 @@ function Editor({ scope, row, saved, check, onSaved, onRemoved }: { scope: World
         {choice(copy.places, options.places === 'towns' ? 'auto' : options.places ?? 'auto', copy.placesOf, places => patch({ places }))}
         {choice(copy.names, options.names ?? 'raised', copy.namesOf, names => patch({ names }))}
         {choice(copy.base, options.base ?? 'plinth', copy.bases, value => patch({ base: value }))}
+        {(chapters.length > 0 || draft.story) && <>
+          <label className="h-dato"><span>{copy.story}</span><select className="h-sel" data-testid="relief-story" value={!draft.story ? 'none' : draft.story.chapter ?? 'all'} onChange={event => { const { story, ...rest } = draft, { value } = event.target; setDraft(value === 'none' ? rest : { ...rest, story: { chapter: value === 'all' ? null : Number(value), fog: story?.fog ?? true } }); }}>
+            <option value="none">{copy.noStory}</option>{chapters.map(chapter => <option key={chapter} value={chapter}>{copy.until} {chapter}</option>)}<option value="all">{copy.wholeStory}</option></select></label>
+          {draft.story && <>{choice(copy.trail, options.trail ?? 'cord', copy.trails, trail => patch({ trail }))}
+            <label className="h-dato"><span>{copy.fog}</span><input type="checkbox" className="h-int" checked={draft.story.fog} onChange={event => setDraft({ ...draft, story: { chapter: draft.story!.chapter, fog: event.target.checked } })} /></label></>}
+        </>}
         {options.base !== 'none' && <><label className="h-dato"><span>{copy.baseTitle}</span><input className="h-campo" maxLength={80} placeholder={world.title} value={options.title ?? ''} onChange={event => patch({ title: event.target.value || undefined })} /></label>
           <label className="h-dato"><span>{copy.baseLine}</span><input className="h-campo" maxLength={120} value={options.subtitle ?? ''} onChange={event => patch({ subtitle: event.target.value || undefined })} /></label></>}
       </div>

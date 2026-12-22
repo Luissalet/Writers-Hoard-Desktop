@@ -95,7 +95,7 @@ export function drawRelief(canvas: HTMLCanvasElement, pack: ReliefPackage, optio
   }
   context.putImageData(picture, 0, 0);
   const at = (x: number, y: number): [number, number] | null => {
-    const gx = Math.floor(x / widthKm * W), gy = Math.floor(y / heightKm * H); if (gx < 0 || gy < 0 || gx >= W || gy >= H || !mask[gy * W + gx]) return null;
+    const gx = Math.floor(x / widthKm * W), gy = Math.floor(y / heightKm * H); if (gx < 0 || gy < 0 || gx >= W || gy >= H || !mask[gy * W + gx] || (fog && !fog[gy * W + gx])) return null;
     return [ox + (gx - x0 + 0.5) * scale, oy + (gy - y0 + 0.5) * lean * scale - height[gy * W + gx] * stand * scale];
   };
   const trace = (points: readonly (readonly [number, number])[], color: string, wide: number) => { context.strokeStyle = color; context.lineWidth = Math.max(1, wide * cw / 900); context.lineJoin = context.lineCap = 'round'; context.beginPath(); let on = false; for (const [x, y] of points) { const spot = at(x, y); if (!spot) { on = false; continue; } if (on) context.lineTo(...spot); else context.moveTo(...spot); on = true; } context.stroke(); };
