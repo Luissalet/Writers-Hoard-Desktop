@@ -63,7 +63,7 @@ div:has(> .wp) { padding: 0 !important; overflow: hidden; container: wp / inline
 .wp-row > .wp-text, .wp-head > h1 { grid-column: 2; background: var(--hoard-papel-2, #e2e0d9); color: var(--hoard-papel-tinta, #232321); padding: 8px 56px 6px; }
 .wp-text { font: 400 17px/29px var(--hoard-serif, Georgia, serif); text-wrap: pretty; hyphens: auto; overflow-wrap: break-word; }
 .wp-text p + p { text-indent: 1.4em; }
-.wp-text p[data-sounding] { background: color-mix(in srgb, var(--hoard-acento, #edb74c) 22%, transparent); }
+.wp-text p[data-sounding] { scroll-margin: 32px 0; background: color-mix(in srgb, var(--hoard-acento, #edb74c) 22%, transparent); }
 .wp-head > h1 { padding-top: 46px; padding-bottom: 18px; border-radius: 2px 2px 0 0; font: 500 21px/28px var(--hoard-serif, Georgia, serif); }
 .wp-tail > .wp-text { min-height: 72px; border-radius: 0 0 2px 2px; margin-bottom: 28px; }
 .wp-order { color: var(--hoard-tinta); overflow-wrap: anywhere; }

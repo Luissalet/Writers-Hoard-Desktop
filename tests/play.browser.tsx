@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { db } from '@/db';
 import { digestText } from '@/engines/play/core/digest';
 import PlayEngine from '@/engines/play/components/PlayEngine';
+import { Prose } from '@/engines/play/components/Prose';
 import { isWriting, settled, usePlay, usePlayModel } from '@/engines/play/runner';
 import { gamePages, trailTo } from '@/engines/play/store';
 import { readWorld } from '@/engines/play/world';
@@ -126,6 +127,11 @@ export async function testPlay(): Promise<string[]> {
   assert(spoken.some((line) => line.voice === 'narra'), 'the narrator has a voice');
   await press('Leer en voz alta, cada uno con su voz');
   setFamilyTransport(null);
+  const box = document.body.appendChild(document.createElement('div')), side = createRoot(box);
+  box.style.cssText = 'position:fixed;inset:0 auto auto 0;width:300px;height:160px;overflow:auto';
+  await act(async () => { side.render(<Prose text={Array.from({ length: 40 }, (_, index) => `Línea ${index}.`).join('\n')} sounding={30} />); });
+  await until(() => { const [row, view] = [box.querySelector('[data-sounding]')!.getBoundingClientRect(), box.getBoundingClientRect()]; return row.top >= view.top && row.bottom <= view.bottom; }, 'what sounds is in sight');
+  await act(async () => { side.unmount(); }); box.remove();
   out.push('A page is read aloud, each line by whoever says it');
 
   await press('Camino');
