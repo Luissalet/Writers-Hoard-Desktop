@@ -48,6 +48,14 @@ export function pretendNote(messages: readonly ChatMessage[]): Record<string, un
   return { happened: `Una escena que empieza «${lines[0].text.split(/\s+/).slice(0, 10).join(' ')}».`, people, ...note, pull, why: pull === 'drags' ? 'Me pesa.' : 'Sigo.' };
 }
 
+/** What this reader says when asked, from the pages the prompt lets them turn back to. */
+export function pretendAnswer(messages: readonly ChatMessage[]): Record<string, unknown> {
+  const user = messages.find(({ role }) => role === 'user')!.content, question = /# La pregunta\n([^\n]*)/.exec(user)?.[1] ?? '';
+  const lines = Array.from(user.matchAll(/^\[(\d+)\] (.*)$/gm), (m) => ({ n: Number(m[1]), text: m[2] }));
+  const wanted = question.toLowerCase().match(/\p{L}{5,}/gu) ?? [], line = lines.find(({ text }) => wanted.some((word) => text.toLowerCase().includes(word))) ?? lines[0];
+  return /no lo has leído todavía/.test(user) ? { answer: 'Hasta ahí no he llegado.', quotes: [] } : { answer: 'Por lo que hace, no por lo que dice.', quotes: line ? [{ n: line.n, quote: line.text.split(/\s+/).slice(0, 7).join(' ') }] : [] };
+}
+
 export interface PretendOptions {
   /** Spoil the answer of some calls, by their number from 0. */
   spoil?: (call: number, log: Omit<PretendLog, 'answer'>, note: Record<string, unknown>) => string | undefined;

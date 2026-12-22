@@ -1,0 +1,59 @@
+// The book read by the group: the two lines on top, what happened to them on the
+// left and the text with their notes.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePaneNavigate } from '@/engines/_shared/usePaneNavigate';
+import type { Finding, Place } from '@/services/readers/findings';
+import { dismissFinding, type ReadersView } from '@/services/readers/store';
+import type { RunState } from '@/services/readers/session';
+import BookPages, { type PagesHandle } from './BookPages';
+import CurveStrip, { type Measure } from './CurveStrip';
+import FindingList from './FindingList';
+import type { MarginNote } from './marginNotes';
+import ReaderHead from './ReaderHead';
+import { useRoomWords } from './words';
+
+const NONE: ReadonlySet<string> = new Set();
+
+export default function ReadingRoom({ view, readerId, measures, narrow, run, linked }: { view: ReadersView; readerId: string; measures: readonly Measure[]; narrow: boolean; run: RunState | undefined; linked: string | null }) {
+  const words = useRoomWords(), navigate = usePaneNavigate(), pages = useRef<PagesHandle>(null);
+  const [at, setAt] = useState<string | null>(null), [selected, setSelected] = useState<string | null>(null), [focus, setFocus] = useState<ReadonlySet<string>>(NONE);
+  const [head, setHead] = useState<{ readerId: string; sceneId: string } | null>(null), [away, setAway] = useState<Finding | null>(null), [ve, setVe] = useState<'pages' | 'list'>('pages');
+  const finding = useMemo(() => [...view.findings, ...view.away].find(({ id }) => id === selected) ?? null, [view, selected]);
+  const go = useCallback((place: Pick<Place, 'sceneId' | 'paragraph'>) => { setVe('pages'); requestAnimationFrame(() => pages.current?.go(place)); }, []);
+  const select = useCallback((next: Finding | null) => { setSelected(next?.id ?? null); setFocus(NONE); if (next) go(next.place); }, [go]);
+  const note = useCallback((row: MarginNote, sceneId: string) => { setFocus(new Set([row.id])); setSelected(null); setHead({ readerId: row.readerId, sceneId }); }, []);
+  const mark = useCallback((ids: string[]) => { setFocus(new Set(ids)); setSelected(null); }, []);
+  const place = useCallback((target: Place) => { setSelected((now) => now); go(target); }, [go]);
+  const openChapter = useCallback((writingId: string) => navigate(`/project/${encodeURIComponent(view.projectId)}/writings?writing=${encodeURIComponent(writingId)}`), [navigate, view.projectId]);
+  const target = linked ? view.book.scenes.find(({ id, writingId }) => id === linked || writingId === linked) : undefined, place0 = target?.id ?? '', first = target?.paragraphs[0]?.index ?? 0;
+  useEffect(() => { if (place0) pages.current?.go({ sceneId: place0, paragraph: first }, false); }, [place0, first]);
+  const dismiss = (row: Finding, why: string | null) => { void dismissFinding(view, row.id, why); setSelected(null); setAway(why === null ? null : row); };
+  useEffect(() => { if (!away) return; const id = window.setTimeout(() => setAway(null), 8_000); return () => window.clearTimeout(id); }, [away]);
+  // J and K go through what happened; Escape lets go.
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.key === 'Escape' && (selected || focus.size || head)) { setSelected(null); setFocus(NONE); setHead(null); return; }
+      const by = event.code === 'KeyJ' ? 1 : event.code === 'KeyK' ? -1 : 0, list = view.findings;
+      if (!by || !list.length) return;
+      event.preventDefault();
+      const now = list.findIndex(({ id }) => id === selected);
+      select(list[now < 0 ? (by > 0 ? 0 : list.length - 1) : (now + by + list.length) % list.length]);
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [view.findings, selected, focus, head, select]);
+  // While they read, the page follows nobody: it stays where the author left it.
+  const reading = run?.status === 'reading';
+  const some = view.group.some(({ steps }) => steps.some(({ entry }) => entry));
+  if (!some && !reading) return <div className="rd-empty" data-testid="readers-unread"><b>{words.unread.title}</b><p>{words.unread.body(words.and(view.group.map(({ reader }) => reader.name)))}</p></div>;
+  return <>
+    <CurveStrip view={view} measures={measures} readerId={readerId} at={at} selected={selected} changes={view.changes} onScene={(sceneId) => go({ sceneId, paragraph: view.book.scenes.find(({ id }) => id === sceneId)!.paragraphs[0].index })} onFinding={select} />
+    {narrow && <div className="rd-bar" style={{ minHeight: 40 }}><button type="button" className="rd-btn" data-plain aria-pressed={ve === 'list'} onClick={() => { setVe(ve === 'list' ? 'pages' : 'list'); setHead(null); }}>{ve === 'list' ? words.pages : `${words.findings} ${view.findings.length || ''}`}</button></div>}
+    <div className="rd-body" data-ve={head ? 'head' : ve}>
+      {head ? <ReaderHead key={`${head.readerId}${head.sceneId}`} view={view} {...head} onClose={() => { setHead(null); setFocus(NONE); }} onPlace={place} /> : <FindingList view={view} selected={selected} onSelect={select} onPlace={place} onDismiss={dismiss} />}
+      <BookPages handle={pages} view={view} readerId={readerId} finding={finding} focus={focus} onNote={note} onMark={mark} onAt={setAt} onOpenChapter={openChapter} />
+    </div>
+    {away && <div className="rd-toast" role="status">{words.putAway}<button type="button" className="rd-btn" data-plain data-small data-testid="readers-undo-dismiss" onClick={() => { void dismissFinding(view, away.id, null); setAway(null); }}>{words.undo}</button></div>}
+  </>;
+}

@@ -8,7 +8,7 @@ import { mindAfter, remembers } from './memory';
 import { alikeNames, foldName, mentions, sameName } from './names';
 import type { ReaderProgress, SceneStep } from './plan';
 import { overlap, sharedWords, topicOf } from './topic';
-import { COLD, type Reader, type Spot } from './types';
+import { COLD, type Lost, type Reader, type Spot } from './types';
 
 export const FINDING_KINDS = ['lost', 'twist', 'open', 'mixed', 'left', 'forgot', 'skipped', 'split', 'distrust'] as const;
 export type FindingKind = typeof FINDING_KINDS[number];
@@ -95,16 +95,12 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
   /** A scene by its first words: they stay when chapters change place. */
   const opening = (order: number) => foldName(book.scenes[order].paragraphs[0].text.split(/\s+/).slice(0, 8).join(' '));
   const add = (kind: FindingKind, place: Place, readers: string[], key: string, rest: Partial<Finding> & { weight: number }) => {
-    out.push({ kind, place, readers: unique(readers), others: readersOf(place.sceneId).filter((id) => !readers.includes(id)), voices: [], ...rest, id: `${kind}:${hashText(key)}` });
+    // Two or three words can be anywhere: the scene they are in tells them apart.
+    let id = `${kind}:${hashText(key.split(' ').length > 3 ? key : `${opening(place.order)}|${key}`)}`;
+    for (let n = 2; out.some((other) => other.id === id); n++) id = `${kind}:${hashText(`${key}|${n}`)}`;
+    out.push({ kind, place, readers: unique(readers), others: readersOf(place.sceneId).filter((reader) => !readers.includes(reader)), voices: [], ...rest, id });
   };
   const share = (n: number) => n / Math.max(1, size);
-
-  // Lost: more than one, or the only one there is.
-  const lost = reads.flatMap(({ step, voice }) => step.entry!.note.lost.map((mark) => voice(mark, mark.text))).filter(({ paragraph }) => paragraph >= 0);
-  for (const cluster of group(lost, (a, b) => near(a, b, 1))) {
-    const readers = unique(cluster.map(({ readerId }) => readerId)), place = centre(cluster);
-    add('lost', place, readers, foldName(place.quote) || `${opening(place.order)}:${place.paragraph - book.scenes[place.order].paragraphs[0].index}`, { voices: cluster, weight: share(readers.length) });
-  }
 
   // Skipped: the stretch most eyes slid over.
   const jumps = reads.flatMap(({ step, voice }) => step.entry!.note.skipped.filter(({ from }) => from >= 0).map((row) => ({ ...voice({ paragraph: row.from, quote: '' }, row.text), to: row.to })));
@@ -134,11 +130,11 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
 
   // What the names do to them: taken for one another, or a name with nobody behind.
   interface NameTrouble extends Voice { names: string[] }
-  const mixed: NameTrouble[] = [], forgot: NameTrouble[] = [];
+  const mixed: NameTrouble[] = [], forgot: NameTrouble[] = [], told = new Set<Lost>();
   for (const { step, voice } of reads) {
     const { scene } = step, { recall, note } = step.entry!, text = scene.paragraphs.map((row) => row.text).join('\n');
     const first = (name: string): Spot => { const at = scene.paragraphs.find((row) => mentions(row.text, name)); return { paragraph: at?.index ?? -1, quote: at ? name : '' }; };
-    const spoken = (names: readonly string[]) => note.lost.find((mark) => names.some((name) => mentions(`${mark.text} ${mark.quote}`, name)));
+    const spoken = (names: readonly string[]) => { const mark = note.lost.find((row) => names.some((name) => mentions(`${row.text} ${row.quote}`, name))); if (mark) told.add(mark); return mark; };
     for (const { names } of recall.mixed) {
       const here = names.find((name) => mentions(text, name));
       if (!here) continue;
@@ -163,6 +159,13 @@ export function findingsOf(book: StoryBook, group_: readonly ReaderProgress[]): 
     // Only the one who forgets everything has forgotten: that says more of them than of the book.
     if (readers.length < 2 && size > 2 && group_.find(({ reader }) => reader.id === readers[0])!.reader.memory < 3 && !cluster.some(({ text }) => text)) continue;
     add('forgot', place, readers, `${opening(place.order)}|${foldName(cluster[0].names[0])}`, { voices: cluster.filter(({ text }) => text).map(plain), names: cluster[0].names, weight: share(readers.length) });
+  }
+
+  // Lost, for any reason but the names, which are told above.
+  const lost = reads.flatMap(({ step, voice }) => step.entry!.note.lost.filter((mark) => !told.has(mark)).map((mark) => voice(mark, mark.text))).filter(({ paragraph }) => paragraph >= 0);
+  for (const cluster of group(lost, (a, b) => near(a, b, 1))) {
+    const readers = unique(cluster.map(({ readerId }) => readerId)), place = centre(cluster);
+    add('lost', place, readers, foldName(place.quote) || `${opening(place.order)}:${place.paragraph - book.scenes[place.order].paragraphs[0].index}`, { voices: cluster, weight: share(readers.length) });
   }
 
   // Seen coming: a guess that came true, made well before.

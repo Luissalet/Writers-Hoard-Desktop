@@ -1,353 +1,83 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { liveQuery } from 'dexie';
-import { db } from '@/db';
+// Beta reading: a group of readers who go through the book without knowing how it
+// ends, who they are, and the people the author sends it to.
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EngineSpinner } from '@/engines/_shared';
+import { useDeepLinkParam } from '@/engines/_shared/useDeepLinkParam';
 import { usePaneNavigate } from '@/engines/_shared/usePaneNavigate';
 import type { EngineComponentProps } from '@/engines/_types';
-import { downloadTextFile } from '@/engines/writings/manuscriptExport';
-import { useTranslation } from '@/i18n/useTranslation';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/db';
+import { MAIN_MANUSCRIPT } from '@/engines/writings/manuscripts';
+import { addReaders, proposeFor } from '@/services/readers/store';
+import { minutesFor, startReading, stopReading, type StartOptions } from '@/services/readers/session';
 import { toast } from '@/components/common/toast';
-import {
-  deleteComment, importResponse, packageChapterStatus, refreshAnchors, renderStoredPackage,
-  restoreComment, setCommentResolved, createPackage, writePackageFile, recordPackagePath,
-  type PackageChapterStatus,
-} from '@/services/betaReading/store';
-import { statusOf, type BetaCommentRow, type BetaPackageRow, type BetaResponseRow, type BetaStatus } from '@/services/betaReading/types';
-import type { Writing } from '@/types';
 import '../i18n';
+import PeopleTab from './PeopleTab';
+import type { Measure } from './readers/CurveStrip';
+import GroupTab from './readers/GroupTab';
+import ReadingRoom from './readers/ReadingRoom';
+import { useReadersView } from './readers/useReadersView';
+import { useRoomWords } from './readers/words';
+import './readers/readers.css';
 
-const fieldClass = 'rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent-gold';
-const buttonClass = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline focus-visible:outline-accent-gold disabled:opacity-50';
-const primaryClass = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-gold px-3 py-1.5 text-sm font-medium text-background transition hover:brightness-110 focus-visible:outline focus-visible:outline-accent-gold disabled:opacity-50';
-const cardClass = 'rounded-xl border border-border bg-surface';
-
-const CHIP: Record<BetaStatus, string> = {
-  attached: 'border-emerald-500 text-emerald-400',
-  moved: 'border-amber-500 text-amber-400',
-  orphaned: 'border-red-500 text-red-400',
-  resolved: 'border-border text-text-dim',
-};
-
-function fill(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (_all, key: string) => String(values[key] ?? ''));
-}
-
-interface Model {
-  writings: Writing[];
-  packages: BetaPackageRow[];
-  responses: BetaResponseRow[];
-  comments: BetaCommentRow[];
-  chapterStatus: PackageChapterStatus[];
-}
-
-/** Live model: the rows, re-anchored whenever a chapter or a comment changes. */
-function useBetaReading(projectId: string) {
-  const [model, setModel] = useState<Model | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    const subscription = liveQuery(async () => ({
-      writings: await db.writings.where('projectId').equals(projectId).toArray(),
-      packages: await db.betaPackages.where('projectId').equals(projectId).toArray(),
-      responses: await db.betaResponses.where('projectId').equals(projectId).toArray(),
-      comments: await db.betaComments.where('projectId').equals(projectId).toArray(),
-    })).subscribe({
-      next: value => {
-        void (async () => {
-          try {
-            // Writes nothing unless a chapter changed since a comment was judged; then the next emission is the fresh one.
-            const moved = await refreshAnchors(projectId);
-            if (moved || cancelled) return;
-            const chapterStatus = await packageChapterStatus(projectId);
-            if (!cancelled) { setModel({ ...value, chapterStatus }); setFailed(false); }
-          } catch {
-            if (!cancelled) setFailed(true);
-          }
-        })();
-      },
-      error: () => setFailed(true),
-    });
-    return () => { cancelled = true; subscription.unsubscribe(); };
-  }, [projectId, attempt]);
-
-  return { model, failed, retry: () => setAttempt(value => value + 1) };
-}
-
-const byChapterOrder = (a: Writing, b: Writing) =>
-  (a.chapter ?? Number.MAX_SAFE_INTEGER) - (b.chapter ?? Number.MAX_SAFE_INTEGER) || a.createdAt - b.createdAt;
+const TABS = ['reading', 'readers', 'people'] as const;
+type Tab = typeof TABS[number];
 
 export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
-  const { t } = useTranslation();
-  const navigateTo = usePaneNavigate();
-  const { model, failed, retry } = useBetaReading(projectId);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState<{ chapter: string; status: string; reader: string }>({ chapter: '', status: '', reader: '' });
-  const [undo, setUndo] = useState<BetaCommentRow | null>(null);
-  const undoTimer = useRef<number | undefined>(undefined);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const words = useRoomWords(), navigate = usePaneNavigate(), root = useRef<HTMLDivElement>(null);
+  const [manuscriptId, setManuscriptId] = useState(MAIN_MANUSCRIPT), [tab, setTab] = useState<Tab>('reading'), [readerId, setReaderId] = useState('');
+  const [shown, setShown] = useState<Record<Measure, boolean>>({ interest: true, followed: true }), [narrow, setNarrow] = useState(false), [starting, setStarting] = useState(false);
+  // A link may ask for a tab, a book or a scene; each link is followed once.
+  const link = { tab: useDeepLinkParam('tab'), book: useDeepLinkParam('book'), scene: useDeepLinkParam('scene') }, asked = [link.tab, link.book, link.scene].join('|'), [followed, setFollowed] = useState('||');
+  if (asked !== followed) { setFollowed(asked); const next = link.scene ? 'reading' : TABS.find((id) => id === link.tab); if (next) setTab(next); if (link.book) setManuscriptId(link.book); }
+  const ref = useMemo(() => ({ projectId, manuscriptId }), [projectId, manuscriptId]);
+  const { view, error, run } = useReadersView(ref);
+  const books = useLiveQuery(async () => { const project = await db.projects.get(projectId); return [{ id: MAIN_MANUSCRIPT, title: project?.manuscriptCatalog?.main?.title ?? project?.title ?? '' }, ...(project?.manuscriptCatalog?.entries ?? []).filter(({ archivedAt }) => !archivedAt).map(({ id, title }) => ({ id, title }))]; }, [projectId]);
+  useLayoutEffect(() => {
+    if (!root.current) return;
+    const watch = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 860));
+    watch.observe(root.current);
+    return () => watch.disconnect();
+  }, []);
 
-  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
-
-  const chapters = useMemo(() => [...(model?.writings ?? [])].sort(byChapterOrder), [model?.writings]);
-  const titles = useMemo(() => new Map(chapters.map(writing => [writing.id, writing.title || '—'])), [chapters]);
-  const nextVersion = (model?.packages.reduce((max, row) => Math.max(max, row.version), 0) ?? 0) + 1;
-
-  const create = useCallback(async () => {
-    if (!picked.size) { toast.error(t('betaReading.create.pickSome')); return; }
-    setBusy(true);
-    try {
-      const made = await createPackage(projectId, [...picked]);
-      const path = await writePackageFile(made.html, made.filename);
-      if (path) await recordPackagePath(made.row.id, path);
-      else downloadTextFile(made.html, made.filename, 'text/html');
-      toast.success(`${fill(t('betaReading.create.done'), { version: made.row.version, count: made.row.chapters.length })} ${
-        path ? fill(t('betaReading.create.saved'), { path }) : t('betaReading.create.downloaded')}`);
-      setPicked(new Set());
-    } catch (error) {
-      toast.error(fill(t('betaReading.create.failed'), { error: error instanceof Error ? error.message : String(error) }));
-    } finally {
-      setBusy(false);
-    }
-  }, [picked, projectId, t]);
-
-  const downloadAgain = (row: BetaPackageRow) => {
-    const { html, filename } = renderStoredPackage(row);
-    downloadTextFile(html, filename, 'text/html');
+  const reading = run?.status === 'reading', pending = view?.pending;
+  const measures = (['interest', 'followed'] as const).filter((key) => shown[key]);
+  const start = async (options: StartOptions) => {
+    setStarting(true);
+    try { await startReading(ref, options); } catch (reason) { toast.error(words.failed(reason instanceof Error ? reason.message : String(reason))); } finally { setStarting(false); }
   };
+  const propose = async () => { await addReaders(ref, await proposeFor(ref)); setTab('readers'); };
+  const own = async () => { await addReaders(ref, [{ name: `${words.tabs.readers.replace(/e?s$/, '')} 1`, about: '', likes: '', dislikes: '', patience: 3, memory: 3, suspicion: 3, experience: 3, mixesNames: false, voice: [] }]); setTab('readers'); };
+  const begun = Boolean(view?.group.some(({ steps }) => steps.some(({ entry }) => entry)));
+  const lanes = 4, estimate = (n: number) => words.readings(n, minutesFor(n, Math.min(lanes, view?.group.length ?? 1)));
+  const name = (id: string) => view?.readers.find((reader) => reader.id === id)?.name ?? '';
 
-  const importFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    for (const file of Array.from(files)) {
-      try {
-        const report = await importResponse(projectId, await file.text());
-        toast.success(fill(t('betaReading.import.result'), {
-          reader: report.reader, imported: report.imported, duplicates: report.duplicates,
-          attached: report.attached, moved: report.moved, orphaned: report.orphaned,
-        }), 6000);
-      } catch (error) {
-        toast.error(fill(t('betaReading.import.failed'), { file: file.name, error: error instanceof Error ? error.message : String(error) }));
-      }
-    }
-    if (fileInput.current) fileInput.current.value = '';
-  };
+  const actions = view && view.group.length > 0 && view.book.scenes.length > 0 && tab !== 'people' && pending && <>
+    {reading ? <><div className="rd-prog" role="progressbar" aria-valuemin={0} aria-valuemax={run.total} aria-valuenow={run.done}><i style={{ width: `${(run.done / Math.max(1, run.total)) * 100}%` }} /></div><span className="rd-quiet" data-testid="readers-progress" aria-live="polite">{words.progress(run.done, run.total)}</span><button type="button" className="rd-btn" data-testid="readers-stop" onClick={() => stopReading(ref)}>{words.stop}</button></>
+      : pending.changed > 0 && begun ? <><span className="rd-quiet">{estimate(pending.changed)}</span><button type="button" className="rd-btn" data-main data-testid="readers-reread" disabled={starting} onClick={() => void start({ scope: 'changed' })}>{words.reread}</button></>
+        : pending.all > 0 ? <><span className="rd-quiet">{estimate(pending.all)}</span><button type="button" className="rd-btn" data-main data-testid="readers-start" disabled={starting} onClick={() => void start({ scope: 'all' })}>{begun ? words.goOn : words.start}</button></>
+          : pending.shaken > 0 ? <button type="button" className="rd-btn" data-testid="readers-shaken" disabled={starting} onClick={() => void start({ scope: 'shaken' })}>{words.shaken(pending.shaken)}</button> : begun ? <span className="rd-quiet">{words.upToDate}</span> : null}
+  </>;
 
-  const remove = async (row: BetaCommentRow) => {
-    const gone = await deleteComment(row.id);
-    if (!gone) return;
-    setUndo(gone);
-    window.clearTimeout(undoTimer.current);
-    undoTimer.current = window.setTimeout(() => setUndo(null), 10_000);
-  };
-
-  const undoDelete = async () => {
-    if (!undo) return;
-    await restoreComment(undo);
-    setUndo(null);
-  };
-
-  if (failed) {
-    return (
-      <div role="alert" className="p-6 text-sm text-text-primary">
-        {t('betaReading.loadError')} <button type="button" className={buttonClass} onClick={retry}>{t('betaReading.retry')}</button>
-      </div>
-    );
-  }
-  if (!model) return <EngineSpinner />;
-
-  const readers = [...new Set(model.comments.map(row => row.reader))].sort();
-  const visible = model.comments.filter(row =>
-    (!filter.chapter || row.writingId === filter.chapter)
-    && (!filter.reader || row.reader === filter.reader)
-    && (!filter.status || statusOf(row) === filter.status));
-  const orphaned = visible.filter(row => !row.resolved && row.anchorState === 'orphaned');
-  const rest = visible.filter(row => !orphaned.includes(row));
-  const chapterIds = [...new Set(rest.map(row => row.writingId))];
-  const changeFor = (writingId: string) => model.chapterStatus.find(item => item.chapterId === writingId && item.change.changed);
-
-  const commentCard = (row: BetaCommentRow) => {
-    const status = statusOf(row);
-    const gone = !titles.has(row.writingId);
-    return (
-      <li key={row.id} data-testid="beta-comment" data-status={status} className={`${cardClass} space-y-2 p-3`}>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
-          <span data-testid="beta-status" className={`rounded-full border px-2 py-0.5 ${CHIP[status]}`}>{t(`betaReading.status.${status}`)}</span>
-          <span>{row.reader}</span>
-          <span>{fill(t('betaReading.comments.version'), { version: row.packageVersion })}</span>
-          {gone && <span>{t('betaReading.comments.missingChapter')}</span>}
-        </div>
-        {row.anchor.quote
-          ? <blockquote className="border-l-2 border-border pl-3 text-sm italic text-text-dim">{row.anchor.quote}</blockquote>
-          : <p className="text-xs text-text-dim">{t('betaReading.comments.wholeChapter')}</p>}
-        {status === 'moved' && <p className="text-xs text-amber-400">{t('betaReading.comments.movedHint')}</p>}
-        <p className="whitespace-pre-wrap text-sm text-text-primary">{row.text}</p>
-        <div className="flex flex-wrap gap-2">
-          {!gone && (
-            <button type="button" className={buttonClass} onClick={() => navigateTo(`/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(row.writingId)}`)}>
-              {t('betaReading.comments.jump')}
-            </button>
-          )}
-          <button type="button" className={buttonClass} data-testid="beta-toggle-resolved" onClick={() => void setCommentResolved(row.id, !row.resolved)}>
-            {row.resolved ? t('betaReading.comments.reopen') : t('betaReading.comments.resolve')}
-          </button>
-          <button type="button" className={buttonClass} data-testid="beta-delete" onClick={() => void remove(row)}>{t('betaReading.comments.delete')}</button>
-        </div>
-      </li>
-    );
-  };
-
-  return (
-    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6" data-testid="beta-reading">
-      <header className="space-y-2">
-        <h2 className="font-serif text-xl font-semibold text-text-primary">{t('engines.beta-reading.name')}</h2>
-        <p className="max-w-prose text-sm text-text-dim">{t('betaReading.intro')}</p>
-      </header>
-
-      <section className={`${cardClass} space-y-3 p-4`} aria-label={t('betaReading.create.title')}>
-        <h3 className="text-base font-semibold text-text-primary">{t('betaReading.create.title')}</h3>
-        <p className="text-sm text-text-dim">{fill(t('betaReading.create.hint'), { version: nextVersion })}</p>
-        {chapters.length === 0 ? <p className="text-sm text-text-dim">{t('betaReading.create.none')}</p> : (
-          <>
-            <label className="flex items-center gap-2 text-sm text-text-primary">
-              <input type="checkbox" checked={picked.size === chapters.length} onChange={event => setPicked(event.target.checked ? new Set(chapters.map(item => item.id)) : new Set())} />
-              {t('betaReading.create.selectAll')}
-            </label>
-            <ul className="max-h-64 space-y-1 overflow-auto">
-              {chapters.map(writing => (
-                <li key={writing.id}>
-                  <label className="flex items-center gap-2 text-sm text-text-primary">
-                    <input
-                      type="checkbox" data-testid={`beta-pick-${writing.id}`} checked={picked.has(writing.id)}
-                      onChange={event => setPicked(previous => { const next = new Set(previous); if (event.target.checked) next.add(writing.id); else next.delete(writing.id); return next; })}
-                    />
-                    <span>{writing.chapter !== undefined ? `${writing.chapter}. ` : ''}{writing.title || '—'}</span>
-                    <span className="text-xs text-text-dim">{fill(t('betaReading.create.words'), { count: writing.wordCount })}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <button type="button" className={primaryClass} data-testid="beta-create" disabled={busy || chapters.length === 0} onClick={() => void create()}>
-          {t('betaReading.create.button')}
-        </button>
-      </section>
-
-      <section className={`${cardClass} space-y-3 p-4`} aria-label={t('betaReading.packages.title')}>
-        <h3 className="text-base font-semibold text-text-primary">{t('betaReading.packages.title')}</h3>
-        {model.packages.length === 0 ? <p className="text-sm text-text-dim">{t('betaReading.packages.empty')}</p> : (
-          <ul className="space-y-3">
-            {[...model.packages].sort((a, b) => b.version - a.version).map(pack => (
-              <li key={pack.id} data-testid="beta-package" className="space-y-1 border-t border-border pt-2 first:border-t-0 first:pt-0">
-                <div className="flex flex-wrap items-center gap-3 text-sm text-text-primary">
-                  <strong>{fill(t('betaReading.packages.version'), { version: pack.version })}</strong>
-                  <span className="text-text-dim">{new Date(pack.createdAt).toLocaleString()}</span>
-                  <span className="text-text-dim">{fill(t('betaReading.packages.chapters'), { count: pack.chapters.length })}</span>
-                  <button type="button" className={buttonClass} onClick={() => downloadAgain(pack)}>{t('betaReading.packages.download')}</button>
-                </div>
-                {pack.filePath && <p className="break-all text-xs text-text-dim">{pack.filePath}</p>}
-                <ul className="text-xs text-text-dim">
-                  {pack.chapters.map(chapter => {
-                    const state = model.chapterStatus.find(item => item.packageId === pack.id && item.chapterId === chapter.chapterId);
-                    const diff = state?.change.diff;
-                    return (
-                      <li key={chapter.chapterId} data-testid="beta-chapter-status" data-changed={state?.change.changed ? 'true' : 'false'}>
-                        {chapter.title}: {!state?.exists ? t('betaReading.packages.gone')
-                          : !state.change.changed ? t('betaReading.packages.unchanged')
-                            : diff ? fill(t('betaReading.packages.changed'), { added: diff.added, removed: diff.removed, paragraphs: diff.changedParagraphs })
-                              : t('betaReading.packages.changedNoText')}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className={`${cardClass} space-y-3 p-4`} aria-label={t('betaReading.import.title')}>
-        <h3 className="text-base font-semibold text-text-primary">{t('betaReading.import.title')}</h3>
-        <p className="text-sm text-text-dim">{t('betaReading.import.hint')}</p>
-        <input
-          ref={fileInput} type="file" accept=".json,application/json" multiple className="hidden" data-testid="beta-import-input"
-          onChange={event => void importFiles(event.target.files)}
-        />
-        <button type="button" className={primaryClass} onClick={() => fileInput.current?.click()}>{t('betaReading.import.button')}</button>
-        {model.responses.length > 0 && (
-          <ul className="text-xs text-text-dim" data-testid="beta-readers">
-            {model.responses.map(response => (
-              <li key={response.id}>{fill(t('betaReading.import.readerLine'), {
-                reader: response.reader, version: response.packageVersion,
-                count: model.comments.filter(row => row.responseId === response.id).length,
-              })}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="space-y-3" aria-label={t('betaReading.comments.title')}>
-        <h3 className="text-base font-semibold text-text-primary">{t('betaReading.comments.title')} ({model.comments.length})</h3>
-        {model.comments.length === 0 ? <p className="text-sm text-text-dim">{t('betaReading.comments.empty')}</p> : (
-          <>
-            <div className="flex flex-wrap gap-3 text-sm text-text-primary">
-              <label className="space-y-1"><span className="block text-xs text-text-dim">{t('betaReading.comments.filterChapter')}</span>
-                <select className={fieldClass} value={filter.chapter} onChange={event => setFilter(previous => ({ ...previous, chapter: event.target.value }))}>
-                  <option value="">{t('betaReading.comments.all')}</option>
-                  {[...new Set(model.comments.map(row => row.writingId))].map(id => <option key={id} value={id}>{titles.get(id) ?? id}</option>)}
-                </select>
-              </label>
-              <label className="space-y-1"><span className="block text-xs text-text-dim">{t('betaReading.comments.filterStatus')}</span>
-                <select className={fieldClass} data-testid="beta-filter-status" value={filter.status} onChange={event => setFilter(previous => ({ ...previous, status: event.target.value }))}>
-                  <option value="">{t('betaReading.comments.all')}</option>
-                  {(['attached', 'moved', 'orphaned', 'resolved'] as const).map(key => <option key={key} value={key}>{t(`betaReading.status.${key}`)}</option>)}
-                </select>
-              </label>
-              <label className="space-y-1"><span className="block text-xs text-text-dim">{t('betaReading.comments.filterReader')}</span>
-                <select className={fieldClass} value={filter.reader} onChange={event => setFilter(previous => ({ ...previous, reader: event.target.value }))}>
-                  <option value="">{t('betaReading.comments.all')}</option>
-                  {readers.map(name => <option key={name} value={name}>{name}</option>)}
-                </select>
-              </label>
-            </div>
-
-            {chapterIds.map(id => {
-              const changed = changeFor(id);
-              const diff = changed?.change.diff;
-              return (
-                <div key={id} className="space-y-2" data-testid="beta-chapter-group">
-                  <h4 className="text-sm font-semibold text-text-primary">
-                    {titles.get(id) ?? t('betaReading.comments.missingChapter')}
-                    {changed && (
-                      <span className="ml-2 text-xs font-normal text-amber-400" data-testid="beta-chapter-changed">
-                        {diff ? fill(t('betaReading.packages.changed'), { added: diff.added, removed: diff.removed, paragraphs: diff.changedParagraphs }) : t('betaReading.packages.changedNoText')}
-                      </span>
-                    )}
-                  </h4>
-                  <ul className="space-y-2">{rest.filter(row => row.writingId === id).sort((a, b) => a.createdAt - b.createdAt).map(commentCard)}</ul>
-                </div>
-              );
-            })}
-
-            {orphaned.length > 0 && (
-              <div className="space-y-2" data-testid="beta-orphaned">
-                <h4 className="text-sm font-semibold text-red-400">{t('betaReading.comments.orphanedTitle')} ({orphaned.length})</h4>
-                <p className="text-xs text-text-dim">{t('betaReading.comments.orphanedHint')}</p>
-                <ul className="space-y-2">{orphaned.map(commentCard)}</ul>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      {undo && (
-        <div role="status" data-testid="beta-undo" className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2 text-sm text-text-primary shadow-lg">
-          {t('betaReading.comments.deleted')}
-          <button type="button" className={buttonClass} data-testid="beta-undo-button" onClick={() => void undoDelete()}>{t('betaReading.comments.undo')}</button>
-        </div>
-      )}
+  return <div ref={root} className="rd" data-narrow={narrow || undefined} data-testid="beta-engine">
+    <div className="rd-bar">
+      <div className="rd-tabs" role="tablist" aria-label={words.tabsLabel}>{TABS.map((id) => <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`beta-tab-${id}`} onClick={() => setTab(id)}>{words.tabs[id]}{id === 'readers' && !!view?.readers.length && <small>{view.readers.length}</small>}</button>)}</div>
+      {(books?.length ?? 0) > 1 && tab !== 'people' && <select className="rd-field" aria-label={words.book} value={manuscriptId} onChange={(event) => { setManuscriptId(event.target.value); setReaderId(''); }}>{books!.map((book) => <option key={book.id} value={book.id}>{book.title || words.untitled}</option>)}</select>}
+      {tab === 'reading' && begun && <>
+        <select className="rd-field" aria-label={words.filter} data-testid="readers-filter" value={readerId} onChange={(event) => setReaderId(event.target.value)}><option value="">{words.everybody}</option>{view!.group.map(({ reader }) => <option key={reader.id} value={reader.id}>{reader.name}</option>)}</select>
+        <div role="group" aria-label={words.curves} style={{ display: 'flex', gap: 2 }}>{(['interest', 'followed'] as const).map((key) => <button key={key} type="button" className="rd-btn" data-plain data-small aria-pressed={shown[key]} style={{ opacity: shown[key] ? 1 : 0.55 }} onClick={() => setShown((now) => (now[key] && !now[key === 'interest' ? 'followed' : 'interest'] ? now : { ...now, [key]: !now[key] }))}><i style={{ width: 12, height: 2, background: key === 'interest' ? 'var(--rd-tinta)' : 'var(--rd-sigue)' }} data-look="data" />{words[key]}</button>)}</div>
+      </>}
+      <span className="rd-grow" />
+      {actions}
     </div>
-  );
+    {run && tab !== 'people' && !reading && (run.status === 'no-model' || run.status === 'failed') && <div className="rd-warn" role="alert" data-testid="readers-no-model"><span className="rd-grow">{run.status === 'no-model' ? (run.error === 'no-connection' ? words.noRoute : words.noModel) : words.failed(run.error ?? '')}</span><button type="button" className="rd-btn" data-plain data-small onClick={() => navigate('/settings/ai')}>{words.settings}</button><button type="button" className="rd-btn" data-small onClick={() => void start({ scope: run.scope })}>{words.retry}</button></div>}
+    {run && tab !== 'people' && !reading && run.stuck.length > 0 && <div className="rd-warn" role="status"><span className="rd-grow">{run.stuck.map((row) => words.stuck(name(row.readerId), view?.book.scenes.find(({ id }) => id === row.sceneId)?.title ?? '')).join(' ')}</span><button type="button" className="rd-btn" data-small onClick={() => void start({ scope: 'all' })}>{words.retry}</button></div>}
+    {tab === 'people' ? <div style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }}><PeopleTab projectId={projectId} /></div>
+      : error ? <div className="rd-empty" role="alert">{words.failed(error)}</div>
+        : !view ? <EngineSpinner />
+          : !view.book.scenes.length ? <div className="rd-empty" data-testid="readers-no-chapters"><b>{words.noChapters.title}</b><p>{words.noChapters.body}</p><button type="button" className="rd-btn" onClick={() => navigate(`/project/${encodeURIComponent(projectId)}/writings`)}>{words.noChapters.open}</button></div>
+            : !view.readers.length ? <div className="rd-empty" data-testid="readers-empty"><b>{words.empty.title}</b><p>{words.empty.body}</p><div style={{ display: 'flex', gap: 8 }}><button type="button" className="rd-btn" data-main data-testid="readers-propose" onClick={() => void propose()}>{words.empty.propose}</button><button type="button" className="rd-btn" onClick={() => void own()}>{words.empty.own}</button></div></div>
+              : tab === 'readers' ? <GroupTab view={view} busy={Boolean(reading) || starting} onAgain={(id) => void start({ scope: 'again', readerIds: [id] })} />
+                : <ReadingRoom view={view} readerId={view.group.some(({ reader }) => reader.id === readerId) ? readerId : ''} measures={measures.length ? measures : ['interest']} narrow={narrow} run={run} linked={link.scene} />}
+  </div>;
 }

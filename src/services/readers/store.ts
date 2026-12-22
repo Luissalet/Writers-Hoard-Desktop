@@ -2,6 +2,7 @@
 // their notes, ready to look at.
 import { db } from '@/db';
 import { MAIN_MANUSCRIPT } from '@/engines/writings/manuscripts';
+import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import { languageOf } from '@/services/reading/chapter';
 import { normalizeProjectGenres } from '@/services/projectGenres/types';
 import { bookChapters, readBook, type StoryBook } from '@/services/upTo';
@@ -105,6 +106,8 @@ export const talksWith = async (readerId: string): Promise<ReaderTalk[]> => (awa
 export interface ReadersView extends BookRef {
   locale: ReadingLocale;
   book: StoryBook;
+  /** Italic stretches by chapter and paragraph, as columns. */
+  italics: Record<string, Italics>;
   titles: Record<string, string>;
   /** All of them, the ones resting too. */
   readers: Reader[];
@@ -122,13 +125,14 @@ export interface ReadersView extends BookRef {
   state: ReadersState;
 }
 
-const cache = new Map<string, { html: string; scenes: StoryBook['scenes'] }>();
+type Italics = Record<number, Array<[number, number]>>;
+const cache = new Map<string, { html: string; scenes: StoryBook['scenes']; italics: Italics }>();
 /** The book, cutting again only the chapters whose text has changed. */
 export function bookOf(writings: readonly Writing[], manuscriptId: string, live?: { writingId: string; content: string }): StoryBook {
   const scenes: StoryBook['scenes'] = [];
   for (const chapter of bookChapters(live ? writings.map((row) => (row.id === live.writingId ? { ...row, content: live.content } : row)) : writings, manuscriptId)) {
     let known = cache.get(chapter.writingId);
-    if (known?.html !== chapter.html) { known = { html: chapter.html, scenes: readBook([chapter]).scenes }; cache.set(chapter.writingId, known); }
+    if (known?.html !== chapter.html) { known = { html: chapter.html, scenes: readBook([chapter]).scenes, italics: readManuscriptText(chapter.html).italics }; cache.set(chapter.writingId, known); }
     for (const scene of known.scenes) scenes.push({ ...scene, title: chapter.title, chapter: chapter.chapter, order: scenes.length });
   }
   return { scenes };
@@ -146,7 +150,7 @@ export async function readersView(ref: BookRef, live?: { writingId: string; cont
   const all = findingsOf(book, group), count = (scope: ReadScope) => group.reduce((sum, progress) => sum + toRead(progress, scope).length, 0);
   return {
     ...where(ref), locale: languageOf(spoken(book.scenes), useLocaleStore.getState().locale === 'en' ? 'en' : 'es'), book,
-    titles: Object.fromEntries(book.scenes.map(({ writingId, title }) => [writingId, title])), readers, group,
+    titles: Object.fromEntries(book.scenes.map(({ writingId, title }) => [writingId, title])), italics: Object.fromEntries(book.scenes.filter(({ n }) => n === 0).map(({ writingId }) => [writingId, cache.get(writingId)?.italics ?? {}])), readers, group,
     findings: all.filter(({ id }) => state.dismissed[id] === undefined), away: all.filter(({ id }) => state.dismissed[id] !== undefined), dismissed: state.dismissed,
     curves: curvesOf(book, group), changes: changesOf(group, new Map(rows.map((row) => [row.id, row]))),
     left: Object.fromEntries(group.flatMap((progress) => { const step = wouldLeave(progress); return step ? [[progress.reader.id, step.scene.id]] : []; })),
