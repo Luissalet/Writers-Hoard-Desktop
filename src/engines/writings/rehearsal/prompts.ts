@@ -315,7 +315,9 @@ export function openingMessages(opening: string, cast: readonly Draftee[], lang:
 
 /** Wants that cannot all be had, and something each one has a reason to keep quiet. */
 export function wantsMessages(opening: string, place: string, cast: readonly Draftee[], lang: Lang, self?: string): Message[] {
-  const files = cast.map(({ name, self }) => `${name}: ${self.replace(/\s+/g, ' ').slice(0, 900)}`).join('\n\n');
+  // What the author has settled for some of them is where the rest start from.
+  const set = cast.some(({ wants }) => wants?.trim()), settled = ({ wants, hides }: Draftee) => !wants?.trim() ? '' : lang === 'es' ? `\n(Ya decidido. Quiere: ${dot(wants)}${hides?.trim() ? ` Calla: ${dot(hides)}` : ''})` : `\n(Settled. Wants: ${dot(wants)}${hides?.trim() ? ` Hides: ${dot(hides)}` : ''})`;
+  const files = cast.map((one) => `${one.name}: ${one.self.replace(/\s+/g, ' ').slice(0, 900)}${settled(one)}`).join('\n\n');
   if (lang === 'es') return [
     { role: 'system', content: 'Ayudas a un novelista a preparar una escena. Propones lo que quiere cada personaje y lo que se calla. Contestas solo con un objeto JSON.' },
     { role: 'user', content: `ARRANQUE\n${opening.trim()}${whoseI(self, lang)}\n\nLugar: ${place}\n\nPERSONAJES\n${files}\n\nPara cada uno, tres parejas distintas de querer y callar:
@@ -323,7 +325,7 @@ export function wantsMessages(opening: string, place: string, cast: readonly Dra
 
 - quiere: algo que se puede conseguir o perder en esta conversación y que depende del otro: que haga, dé, enseñe, deje o admita una cosa con nombre. Que salga de este arranque y de estas personas, no de cualquier pelea. Nunca un sentimiento ni «que le entienda».
 - calla: un hecho concreto que lo cambiaría todo si se supiera, o que le da vergüenza.
-- La primera pareja de cada uno choca con la primera de los demás; la segunda con la segunda; la tercera con la tercera. La tercera, la menos esperada.
+- La primera pareja de cada uno choca con la primera de los demás; la segunda con la segunda; la tercera con la tercera. La tercera, la menos esperada.${set ? '\n- Lo ya decidido se repite tal cual en las tres, y lo de los demás choca con ello.' : ''}
 - Frases de menos de quince palabras, en infinitivo o con «que».` },
   ];
   return [
@@ -333,7 +335,7 @@ export function wantsMessages(opening: string, place: string, cast: readonly Dra
 
 - wants: something that can be won or lost in this conversation and that depends on the other one: that they do, give, show, leave or admit a thing with a name. It should come from this opening and these people, not from any quarrel. Never a feeling or “to be understood”.
 - hides: a concrete fact that would change everything if it came out, or that shames them.
-- Each one's first pair clashes with the others' first pair; the second with the second; the third with the third. The third is the least expected.
+- Each one's first pair clashes with the others' first pair; the second with the second; the third with the third. The third is the least expected.${set ? '\n- What is settled is repeated as it is in all three, and the rest clash with it.' : ''}
 - Under fifteen words each.` },
   ];
 }

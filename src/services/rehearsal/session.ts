@@ -206,19 +206,19 @@ export class RehearsalSession {
     const { rehearsal: { setup }, path } = await readTake(this.id);
     // Once, whenever there is a model for it: a scene set up without one is read when it is first played.
     if (setup.read || path.some(({ model }) => model)) return;
-    const known = setup.place && setup.things.length && setup.roles.every(({ at }) => at), stage = stageAt(setup, path), aimless = setup.roles.length > 1 && setup.roles.every(({ id }) => !stage.wants[id].trim());
-    if (known && !aimless) return;
+    const known = setup.place && setup.things.length && setup.roles.every(({ at }) => at), stage = stageAt(setup, path), aimless = setup.roles.length > 1 ? setup.roles.filter(({ id }) => !stage.wants[id].trim()) : [];
+    if (known && !aimless.length) return;
     const { phase } = this.live;
     this.set({ phase: 'preparing' });
-    // People who want nothing have no scene: when the author has not said what anybody is after, each one gets something that clashes with the rest.
+    // Somebody who wants nothing has no scene: whoever the author has said nothing about gets something that clashes with the rest.
     const [notes, ideas] = await Promise.all([
       known ? null : readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'), selfOf(setup)),
-      aimless ? proposeWants(setup.opening, setup.place, setup.roles, setup.lang, craft('wants'), selfOf(setup)).catch((error: unknown) => { if (error instanceof RehearsalModelError || isAbort(error)) throw error; return {}; }) : null,
+      aimless.length ? proposeWants(setup.opening, setup.place, setup.roles, setup.lang, craft('wants'), selfOf(setup)).catch((error: unknown) => { if (error instanceof RehearsalModelError || isAbort(error)) throw error; return {}; }) : null,
     ]);
-    const most = ideas ? Math.min(...setup.roles.map(({ id }) => (ideas as Ideas['wants'])[id]?.length ?? 0)) : 0, pick = most > 0 ? setup.seed % most : -1;
+    const most = ideas ? Math.min(...aimless.map(({ id }) => (ideas as Ideas['wants'])[id]?.length ?? 0)) : 0, pick = most > 0 ? setup.seed % most : -1;
     await editRehearsal(this.id, (row) => {
       const read = { ...withNotes(row.setup, notes), read: true };
-      return { setup: pick < 0 ? read : { ...read, roles: read.roles.map((role) => { const pair = (ideas as Ideas['wants'])[role.id][pick]; return role.wants.trim() ? role : { ...role, wants: pair.wants, hides: role.hides.trim() ? role.hides : pair.hides }; }) } };
+      return { setup: pick < 0 ? read : { ...read, roles: read.roles.map((role) => { const pair = (ideas as Ideas['wants'])[role.id]?.[pick]; return !pair || !aimless.some(({ id }) => id === role.id) ? role : { ...role, wants: pair.wants, hides: role.hides.trim() ? role.hides : pair.hides }; }) } };
     });
     this.set({ phase });
   }
