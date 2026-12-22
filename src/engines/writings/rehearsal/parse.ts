@@ -51,6 +51,8 @@ export function onlySpeech(text: string, name = ''): { says: string; told: strin
 
 /** The labels, when they all come in one line. */
 const INLINE = /(?<=\S)[ \t]*(?=(?:NOTO|ME GUARDO|BUSCO|GANAS|SE VE|SE OYE|NOTICE|KEEP|AIM|URGE|SEEN|HEARD)\s*\*{0,2}\s*:)/g;
+/** «1. NOTO:», numbered as if it were a list. */
+const COUNTED = /(^|\n)[ \t]*\d+[.)-][ \t]*(?=\*{0,2}(?:NOTO|ME GUARDO|BUSCO|GANAS|SE VE|SE OYE|NOTICE|KEEP|AIM|URGE|SEEN|HEARD)(?!\p{L}))/gu;
 /** The same answer given as an object, line by line. */
 function asLines(text: string): string {
   if (!/^\s*\{/.test(text)) return text;
@@ -67,17 +69,21 @@ export const declines = (answer: string): boolean => {
 
 export function readReaction(answer: string, name: string, lang?: Lang): Reaction | null {
   const raw: Partial<Raw> = {};
-  let current: keyof Raw | null = null, whom = '';
-  for (const line of asLines(answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '')).replace(INLINE, '\n').split(/\r?\n/)) {
+  let current: keyof Raw | null = null, whom = '', over = false;
+  for (const line of asLines(answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/```\w*/g, '').replace(COUNTED, '$1')).replace(INLINE, '\n').split(/\r?\n/)) {
+    // What is said ends with its paragraph: what comes after is the assistant offering to go on, or the next turn.
+    const spoke = current === 'says' && Boolean(raw.says);
+    if (spoke && (!line.trim() || /^\s*\[.*\]\s*$/.test(line))) over = true;
     if (/^\s*[[(*].*[\])*]\s*$/.test(line) && !/:/.test(line)) continue;
     const match = /^[\s>*_#-]*([\p{L}][\p{L} ]{1,40}?)(?:\s+(?:a|para|to|by)\s+([\p{L}][\p{L} .'-]{0,40}?))?[*_\s]*[:：][*_\s]*(.*)$/iu.exec(line);
     const key = match && LABELS.find(([, test]) => test.test(fold(match[1].trim())))?.[0];
     if (match && key) {
+      if (raw[key] !== undefined && raw.says !== undefined) break;
       current = key;
       if (key === 'quiet') { whom = match[2]?.trim() ?? ''; }
       raw[key] = match[3].trim();
     } else if (current === 'says' && /^\s*\p{Lu}[\p{L} .]{1,30}:\s/u.test(line)) break; // somebody else's turn, which is not theirs to write
-    else if (current && line.trim()) raw[current] = `${raw[current] ?? ''} ${line.trim().replace(/^[—–-]\s*/, '')}`.trim();
+    else if (current && !(over && current === 'says') && line.trim()) raw[current] = `${raw[current] ?? ''} ${line.trim().replace(/^[—–-]\s*/, '')}`.trim();
   }
   if (raw.says === undefined && raw.quiet === undefined && raw.does === undefined) return null;
   const spoken = raw.says && !isNothing(raw.says, true) ? raw.says : raw.quiet && !isNothing(raw.quiet, true) ? raw.quiet : '';

@@ -96,7 +96,7 @@ export function readParagraph(text: string, context: ProseContext, last = false)
 }
 
 /** The assistant talking to whoever asked, before or after the page. */
-const ASIDE = /^(?:aqui (?:tienes|va|esta)|claro|por supuesto|here(?:'s| is| you go)|sure|of course)[^.!?]{0,120}[:.!]$|^(?:¿?quieres que|espero que|si quieres|dime si|would you like|let me know|i hope|if you want)/;
+const ASIDE = /^[¡¿("*\s]*(?:(?:claro|por supuesto|perfecto|de acuerdo|vale|sure|of course|certainly|great)[!,.:]*\s*¡?(?:(?:aqui|te dejo|ahi va|here)[^.!?]{0,160}[:.!]*)?$|(?:aqui (?:tienes|va|esta|te dejo)|here(?:'s| is| you go))[^.!?]{0,160}[:.!]+$|quieres que (?:la|lo|te|siga|contin|haga|cambi|ajust)|espero que (?:te|os|le|sea|sirva|guste|encaje)|si quieres,? (?:puedo|te|la|lo|que)|dime si|would you like|let me know|i hope (?:this|it|you)|if you(?:'d| would)? (?:want|like),? (?:i|me|a)|(?:notas?|notes?|aclaracion)(?: [^:]{0,24})?:)/;
 
 /** The paragraphs of an answer, and the turns each one says it tells. */
 export function readPages(answer: string, kept: readonly Beat[]): DraftParagraph[] {

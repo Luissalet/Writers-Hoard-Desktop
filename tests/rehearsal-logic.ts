@@ -105,6 +105,9 @@ export function testParsing(): string {
   assert.equal(readReaction('SEEN: nothing\nHEARD: “Give me that.”', 'Ann')?.says, 'Give me that.');
   assert.equal(readReaction('no sé', 'Marta'), null);
   // Shapes a model answers in when it does not feel like the one it was asked for.
+  assert.equal(readReaction(`${line('Son las once.')}\n\n¿Quieres que siga con Julio?`, 'Marta', 'es')?.says, 'Son las once.', 'the assistant offering to go on is not in the scene');
+  assert.equal(readReaction(`${line('Son las once.')}\n\n[Turno de Julio]\n${line('Hay tortilla.')}`, 'Marta', 'es')?.says, 'Son las once.', 'nor is the turn of somebody else');
+  assert.deepEqual(readReaction(line('Son las once.', 'cierra el grifo').split('\n').map((row, k) => `${k + 1}. ${row}`).join('\n'), 'Marta', 'es'), readReaction(line('Son las once.', 'cierra el grifo'), 'Marta', 'es'));
   assert.deepEqual(readReaction('{"NOTO": "x", "ME GUARDO": "y", "BUSCO": "apretar", "GANAS": 6, "SE VE": "cierra la puerta", "SE OYE": "Pasa."}', 'Marta', 'es'), { says: 'Pasa.', does: 'cierra la puerta', noticed: 'x', kept: 'y', move: 'apretar', urge: 6 });
   assert.equal(readReaction('NOTO: x ME GUARDO: y BUSCO: z GANAS: 5 SE VE: nada SE OYE: Pasa, anda.', 'Marta', 'es')?.says, 'Pasa, anda.');
   assert.equal(readReaction(`${line('«Pasa.»')}\n\nJulio: Gracias.\n[Fin]`, 'Marta', 'es')?.says, 'Pasa.', 'the other one\'s line is not theirs to write');
