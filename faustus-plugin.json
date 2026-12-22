@@ -24,7 +24,9 @@
     "hosted-reading-links",
     "markdown-document-check",
     "cited-drafts",
-    "chapter-delivery"
+    "chapter-delivery",
+    "cast-reading",
+    "character-knowledge"
   ],
   "placeholders": [
     "WRITER_DIR",
@@ -86,6 +88,10 @@
     ]
   },
   "x-family": {
+    "news": [
+      {"id": "cast-reading", "since": "2026-12-22", "says": {"es": "Tu novela se lee en voz alta con una voz distinta para cada personaje", "en": "Your novel is read aloud with a different voice for each character"}, "try": {"ask": {"es": "Haz un audio del último capítulo de mi novela, con una voz por personaje", "en": "Make an audio of the last chapter of my novel, with a voice for each character"}}, "words": "leer escuchar audiolibro voces capitulo narrador reparto dialogos"},
+      {"id": "who-knows-what", "since": "2026-12-22", "says": {"es": "Avisa cuando un personaje dice algo que todavía no podía saber, y enseña dónde se cuenta", "en": "It warns when a character says something they could not know yet, and shows where it is told"}, "try": {"ask": {"es": "¿Dice alguien en mi novela algo que no podía saber?", "en": "Does anybody in my novel say something they could not know?"}}, "words": "continuidad secreto error trama personaje sabe contradiccion"}
+    ],
     "materials": {
       "v": 1,
       "things": [
