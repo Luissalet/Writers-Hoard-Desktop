@@ -11,7 +11,8 @@ import { playMoments, type PlayMoment } from '../world';
 import { fill } from './copy';
 
 const STEPS: PrepareStep[] = ['cast', 'places', 'plans', 'web', 'audit'];
-const LENGTHS = [12, 24, 48] as const;
+/** Pages, and minutes: writing, waiting and reading come to about one a page. */
+const LENGTHS = [10, 20, 40] as const;
 
 export default function Setup({ projectId, asHero, after, onClose }: { projectId: string; asHero?: string; after?: string; onClose?: () => void }) {
   const { t, locale } = useTranslation();
@@ -21,7 +22,7 @@ export default function Setup({ projectId, asHero, after, onClose }: { projectId
   const [hero, setHero] = useState(asHero ?? '');
   const [moment, setMoment] = useState(after ?? 'any');
   const [wish, setWish] = useState('');
-  const [pages, setPages] = useState<number>(24);
+  const [pages, setPages] = useState<number>(20);
   const [premises, setPremises] = useState<Premise[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

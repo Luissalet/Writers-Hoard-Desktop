@@ -13,7 +13,7 @@ import type { PlayGame, PlayPage } from './types';
 
 /** The openings last proposed for each project, to start one by its number. */
 const proposed = new Map<string, { premises: Premise[]; pages: number }>();
-const pagesOf = (minutes: number | undefined) => Math.max(8, Math.min(100, Math.round((minutes ?? 20) * 1.2)));
+const pagesOf = (minutes: number | undefined) => Math.max(8, Math.min(100, Math.round(minutes ?? 20)));
 
 const TROUBLE: Record<string, string> = {
   'no-model': 'No model is answering. Start the Hub, or choose a text model in AI settings.',
