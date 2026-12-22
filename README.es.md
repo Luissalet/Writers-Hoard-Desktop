@@ -65,7 +65,7 @@ Es además el plugin Writer de la familia Hoard. Absorbe como módulos independi
 
 **Asistencia**
 - Panel de copiloto de Faustus compartido en la app, ajustes de IA para el modelo de la familia a través del Hoard Hub (el que se usa hasta que elijas otro), proveedores por API, modelos locales y tu propia suscripción de Claude o Codex, estudio de imágenes, audio local (paisajes sonoros, sonidos del lector) y síntesis de voz.
-- Temas del espacio de trabajo, paneles acompañantes con pestañas, visitas guiadas, biblioteca de recursos con seguimiento de uso y compresión, y actualizaciones automáticas.
+- Temas del espacio de trabajo, cualquier herramienta abierta al lado del capítulo, en pestañas y con la división que se arrastra, visitas guiadas, biblioteca de recursos con seguimiento de uso y compresión, y actualizaciones automáticas.
 
 ## Empezar
 

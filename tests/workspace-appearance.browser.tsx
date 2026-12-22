@@ -115,7 +115,7 @@ export async function testWorkspaceAppearanceScopeUi(): Promise<string[]> {
   const root = createRoot(document.getElementById('root')!);
   const engine: EngineDefinition = { id: 'codex', name: 'Synthetic pane', description: 'Synthetic scope test', icon: Palette, category: 'core', tables: {}, component: () => <p>Synthetic companion document</p> };
   const primary = () => document.querySelector<HTMLElement>('[data-testid="workspace-primary"]')!;
-  const companion = () => document.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')!;
+  const companion = () => document.querySelector<HTMLElement>('[data-testid^="workspace-panel-"]:not([hidden])')!;
   const form = (pane: HTMLElement) => pane.querySelector<HTMLDetailsElement>('[data-testid="workspace-appearance"]')!;
   const choose = (pane: HTMLElement, label: string, value: string) => { const select = pane.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value); select.dispatchEvent(new Event('change', { bubbles: true })); };
   const click = (pane: HTMLElement, label: string) => [...pane.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === label)!.click();
@@ -128,11 +128,11 @@ export async function testWorkspaceAppearanceScopeUi(): Promise<string[]> {
     await act(async () => { choose(companion(), 'Era in this pane', eraScope.eraId); await pause(200); });
     await act(async () => { form(companion()).open = true; form(companion()).dispatchEvent(new Event('toggle')); await pause(); choose(companion(), 'Workspace theme', 'dark'); await pause(); });
     await act(async () => { click(form(companion()), 'Save appearance'); await pause(200); choose(primary(), 'Interface font', 'humanist'); await pause(); });
-    assert(primary().style.getPropertyValue('--color-deep') === '#f3efe6' && companion().style.getPropertyValue('--color-deep') === '#17191a', `Normal companion did not keep era style independent ${primary().style.cssText} / ${companion().style.cssText} / ${JSON.stringify((await db.projects.get(P))?.worldEras)} / ${form(companion()).textContent}`);
+    assert(primary().style.getPropertyValue('--color-deep') === '#ececea' && companion().style.getPropertyValue('--color-deep') === '#212120', `Normal companion did not keep era style independent ${primary().style.cssText} / ${companion().style.cssText} / ${JSON.stringify((await db.projects.get(P))?.worldEras)} / ${form(companion()).textContent}`);
     await act(async () => { await saveWorkspaceAppearance(base, { grain: 15 }, 1); await pause(120); click(form(primary()), 'Save appearance'); await pause(150); });
     assert(form(primary()).querySelector('[role="alert"]'), 'Missing conflict notice');
     await act(async () => { choose(primary(), 'Era in this pane', eraScope.eraId); await pause(180); });
-    assert(primary().style.getPropertyValue('--color-deep') === '#17191a' && !form(primary()).querySelector('[role="alert"]'), 'Switch failed to scope errors');
+    assert(primary().style.getPropertyValue('--color-deep') === '#212120' && !form(primary()).querySelector('[role="alert"]'), 'Switch failed to scope errors');
     await act(async () => { choose(primary(), 'Era in this pane', ''); await pause(180); });
     assert(form(primary()).querySelector('[role="alert"]') && form(primary()).querySelector<HTMLSelectElement>('[aria-label="Interface font"]')?.value === 'humanist', 'Returning Base lost conflict draft');
     assert(companion().querySelector<HTMLSelectElement>('[aria-label="Era in this pane"]')?.value === eraScope.eraId && (await getWorkspaceAppearance(eraScope)).own.mode === 'dark', 'Primary switch changed companion scope');

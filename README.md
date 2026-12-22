@@ -65,7 +65,7 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 
 **Assistance**
 - Shared Faustus copilot panel in the app, AI settings for the family's own model through the Hoard Hub (the default until another is chosen), API providers, local models and your own Claude or Codex subscription, an image studio, local audio (soundscapes, reader sounds) and text-to-speech.
-- Workspace themes, companion panes with tabs, guided tours, an assets library with usage tracking and compression, and auto-updates.
+- Workspace themes, any tool open beside the chapter, in tabs and with a divider to drag, guided tours, an assets library with usage tracking and compression, and auto-updates.
 
 ## Quick start
 

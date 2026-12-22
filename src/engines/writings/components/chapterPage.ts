@@ -25,13 +25,15 @@ const isPaper = (value: unknown): value is PaperTone => value === 'light' || val
 const isFocus = (value: unknown): value is FocusPrefs => isObject(value) && typeof value.typewriter === 'boolean' && ['none', 'paragraph', 'sentence'].includes(String(value.dim));
 
 /** On a narrow window the panel covers the page, so there it always starts folded. */
-export function useInspector() {
+export function useInspector(room?: number) {
   const [saved, save] = useStored<{ open: boolean; tab: InspectorTab }>('writers-hoard:chapter:inspector', { open: typeof window === 'undefined' || window.innerWidth >= 1200, tab: 'chapter' }, isInspector);
-  const width = useViewportWidth(), narrow = width < 1024;
+  const width = useViewportWidth(), narrow = width < 1024 || (room !== undefined && room < INSPECTOR_ROOM);
   const [over, setOver] = useState(false);
   const set = useCallback((next: { open: boolean; tab: InspectorTab }) => { if (narrow) { setOver(next.open); save({ open: saved.open, tab: next.tab }); } else { setOver(false); save(next); } }, [narrow, save, saved.open]);
   return [narrow ? { open: over, tab: saved.tab } : saved, set] as const;
 }
+/** Under this the card of the chapter goes over the page instead of taking its place. */
+export const INSPECTOR_ROOM = 800;
 export const usePaperTone = () => useStored<PaperTone>('writers-hoard:chapter:paper', 'light', isPaper);
 export const useFocusPrefs = () => useStored<FocusPrefs>('writers-hoard:chapter:focus', { dim: 'none', typewriter: true }, isFocus);
 

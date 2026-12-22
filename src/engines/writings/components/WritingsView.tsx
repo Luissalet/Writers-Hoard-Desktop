@@ -57,6 +57,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   TextSearch,
+  Save,
 } from 'lucide-react';
 import type { Editor } from '@tiptap/react';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -79,7 +80,7 @@ import ParallelDraftWorkspace, { type ParallelWorkspaceStart } from './ParallelD
 import RehearsalList from './rehearsal/RehearsalList';
 import FocusChrome from './FocusChrome';
 import FocusControls from './FocusControls';
-import { statusName, useFocusPage, useFocusPrefs, useInspector, useMarginFits, usePaperTone, useViewportWidth, type InspectorTab } from './chapterPage';
+import { statusName, useFocusPage, useFocusPrefs, useInspector, useMarginFits, usePaperTone, useViewportWidth, INSPECTOR_ROOM, type InspectorTab } from './chapterPage';
 import './chapterPage.css';
 import './homePage.css';
 import '@/components/codex/codexPage.css';
@@ -643,7 +644,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const [focusMode, setFocusMode] = useState(false);
   const [focusPrefs, setFocusPrefs] = useFocusPrefs();
   const [paper, setPaper] = usePaperTone();
-  const [inspector, setInspector] = useInspector();
+  const [inspector, setInspector] = useInspector(pane?.width);
   const viewportWidth = useViewportWidth();
   const chapterRootRef = useRef<HTMLDivElement>(null);
   const chapterMainRef = useRef<HTMLDivElement>(null);
@@ -2661,6 +2662,18 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                   : t('writings.unsavedIndicator')}
       </span>
     );
+    // Continuous text or sheets, and the tone of the page: reading preferences,
+    // so they follow the author to every chapter. In a narrow pane, in the menu.
+    const tight = (pane?.width ?? viewportWidth) < 700;
+    const pageChoice = <>
+        <div className="h-seg" title={t('editor.layout.hint')} role="group" aria-label={t('editor.layout.hint')}>
+          <button type="button" onClick={() => void setReadingPrefs({ layout: 'flow' })} title={t('editor.layout.flow')} aria-label={t('editor.layout.flow')} aria-pressed={readingPrefs.layout === 'flow'}><AlignJustify size={14} aria-hidden="true" /></button>
+          <button type="button" onClick={() => void setReadingPrefs({ layout: 'page' })} title={t('editor.layout.page')} aria-label={t('editor.layout.page')} aria-pressed={readingPrefs.layout === 'page'}><File size={14} aria-hidden="true" /></button>
+        </div>
+        <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={paper === 'night'} onClick={() => setPaper(paper === 'night' ? 'light' : 'night')} title={paper === 'night' ? (es ? 'Hoja clara' : 'Light page') : (es ? 'Hoja oscura' : 'Dark page')} aria-label={es ? 'Hoja oscura' : 'Dark page'}>
+          <Moon size={15} aria-hidden="true" />
+        </button>
+    </>;
     const headerRow = (
       <div className="wh-chapter-bar" data-tour="chapter-bar">
         <button type="button" onClick={handleCloseWriting} className="h-btn h-btn-0" title={t('common.back')}>
@@ -2734,18 +2747,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             <button type="button" onClick={() => { void flushSave().then((ok) => { if (ok) setShowExport(true); }); }} className="h-btn h-btn-0" title={t('writings.exportThis')} aria-label={t('writings.exportThis')}>
               <FileDown size={15} aria-hidden="true" />{t('writings.exportThis')}
             </button>
+            {tight && <div className="wh-menu-line">{pageChoice}</div>}
           </div>
         </details>
         <span className="wh-bar-line" aria-hidden="true" />
-        {/* Continuous text or sheets, and the tone of the page: reading
-            preferences, so they follow the author to every chapter. */}
-        <div className="h-seg" title={t('editor.layout.hint')} role="group" aria-label={t('editor.layout.hint')}>
-          <button type="button" onClick={() => void setReadingPrefs({ layout: 'flow' })} title={t('editor.layout.flow')} aria-label={t('editor.layout.flow')} aria-pressed={readingPrefs.layout === 'flow'}><AlignJustify size={14} aria-hidden="true" /></button>
-          <button type="button" onClick={() => void setReadingPrefs({ layout: 'page' })} title={t('editor.layout.page')} aria-label={t('editor.layout.page')} aria-pressed={readingPrefs.layout === 'page'}><File size={14} aria-hidden="true" /></button>
-        </div>
-        <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={paper === 'night'} onClick={() => setPaper(paper === 'night' ? 'light' : 'night')} title={paper === 'night' ? (es ? 'Hoja clara' : 'Light page') : (es ? 'Hoja oscura' : 'Dark page')} aria-label={es ? 'Hoja oscura' : 'Dark page'}>
-          <Moon size={15} aria-hidden="true" />
-        </button>
+        {!tight && pageChoice}
         <button
           type="button"
           onClick={() => { if (canLeaveOwned()) setFocusMode(!focusMode); }}
@@ -2756,8 +2762,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         >
           {focusMode ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
         </button>
-        <button type="button" onClick={() => void handleSaveContent()} disabled={saveState === 'saving'} className="h-btn" title="Ctrl+S">
-          {saveState === 'saving' ? t('common.saving') : t('writings.save')}
+        <button type="button" onClick={() => void handleSaveContent()} disabled={saveState === 'saving'} className="h-btn" title="Ctrl+S" aria-label={saveState === 'saving' ? t('common.saving') : t('writings.save')}>
+          <Save size={15} aria-hidden="true" className="wh-narrow" /><span className="wh-wide">{saveState === 'saving' ? t('common.saving') : t('writings.save')}</span>
         </button>
         {!focusMode && (
           <button type="button" className="h-btn h-btn-0 h-btn-i" aria-pressed={inspector.open} onClick={() => setInspector({ ...inspector, open: !inspector.open })} title={es ? 'Ficha y notas del capítulo' : 'Chapter card and notes'} aria-label={es ? 'Ficha y notas del capítulo' : 'Chapter card and notes'}>
@@ -2819,11 +2825,13 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       ...(pressReady() ? [['book', es ? 'Página' : 'Page'] as [InspectorTab, string]] : []),
       ...(docked ? [['lookup', es ? 'Consulta' : 'Look up'] as [InspectorTab, string]] : []),
     ];
+    // Two chapters side by side have a card each.
+    const paneKey = pane && !pane.primary ? `${pane.instanceId}-` : '';
     const inspectorTab = !docked && inspector.tab === 'lookup' ? 'chapter' : inspector.tab;
     const marginBusy = orders.items.length > 0 || !!orders.draft || prose.marks.length > 0 || chapterReaders.rows.length > 0;
 
     return (
-      <div ref={chapterRootRef} className={`wh-chapter${focusMode ? ' fixed inset-0 z-40 overflow-y-auto' : ''}`} data-focus-mode={focusMode || undefined} data-wh-paper={paper} data-inspector={inspectorShown || undefined} data-reviewing={review.waiting > 0 || undefined} data-dim={focusMode ? focusPrefs.dim : undefined} data-typewriter={(focusMode && focusPrefs.typewriter) || undefined}>
+      <div ref={chapterRootRef} className={`wh-chapter${focusMode ? ' fixed inset-0 z-40 overflow-y-auto' : ''}`} data-focus-mode={focusMode || undefined} data-wh-paper={paper} data-inspector={inspectorShown || undefined} data-over={(pane?.width ?? viewportWidth) < INSPECTOR_ROOM || undefined} data-reviewing={review.waiting > 0 || undefined} data-dim={focusMode ? focusPrefs.dim : undefined} data-typewriter={(focusMode && focusPrefs.typewriter) || undefined}>
         {/* The bar: at the top of the page, or out of sight behind the top edge. */}
         {focusMode ? (
           <FocusChrome key="chapter-chrome" hint={t('writings.focusHint').replace('{shortcut}', focusShortcut)}>{headerRow}</FocusChrome>
@@ -2949,11 +2957,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           <aside className="wh-inspector h-panel" hidden={!inspectorShown} aria-label={es ? 'Ficha y notas del capítulo' : 'Chapter card and notes'}>
             <div className="h-tabs" role="tablist">
               {inspectorTabs.map(([id, label]) => (
-                <button key={id} type="button" role="tab" id={`wh-inspector-tab-${id}`} aria-controls={`wh-inspector-${id}`} aria-selected={inspectorTab === id} onClick={() => { setInspector({ open: true, tab: id }); if (id === 'lookup') referencePrefs.setOpen(true); }}>{label}</button>
+                <button key={id} type="button" role="tab" id={`wh-inspector-${paneKey}tab-${id}`} aria-controls={`wh-inspector-${paneKey}${id}`} aria-selected={inspectorTab === id} onClick={() => { setInspector({ open: true, tab: id }); if (id === 'lookup') referencePrefs.setOpen(true); }}>{label}</button>
               ))}
               <button type="button" className="wh-inspector-close h-btn h-btn-0 h-btn-i" aria-label={t('common.close')} onClick={() => setInspector({ ...inspector, open: false })}><X size={15} aria-hidden="true" /></button>
             </div>
-            <div id="wh-inspector-chapter" role="tabpanel" aria-labelledby="wh-inspector-tab-chapter" className="wh-inspector-body" hidden={inspectorTab !== 'chapter'}>
+            <div id={`wh-inspector-${paneKey}chapter`} role="tabpanel" aria-labelledby={`wh-inspector-${paneKey}tab-chapter`} className="wh-inspector-body" hidden={inspectorTab !== 'chapter'}>
               <div className="wh-chapter-place">
                 <ChapterNumberField key={`chapter-number-${openWriting.id}`} writing={openWriting} onUpdate={handleMetaUpdate} />
                 <ChapterBookFields key={`chapter-book-${openWriting.id}`} writing={openWriting} onUpdate={handleMetaUpdate} />
@@ -2978,7 +2986,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
               <RehearsalList projectId={projectId} writingId={openWriting.id} onOpen={handleRehearse} />
               {!focusMode && <ToolDockPanel scope={scope} owner={{ kind: 'writings', documentId: openWriting.id }} />}
             </div>
-            <div id="wh-inspector-review" role="tabpanel" aria-labelledby="wh-inspector-tab-review" className="wh-inspector-body" hidden={inspectorTab !== 'review'}>
+            <div id={`wh-inspector-${paneKey}review`} role="tabpanel" aria-labelledby={`wh-inspector-${paneKey}tab-review`} className="wh-inspector-body" hidden={inspectorTab !== 'review'}>
               <JudgePanel
                 key={`judge-${openWriting.id}`}
                 projectId={projectId}
@@ -3018,7 +3026,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 writingId={openWriting.id}
               />
             </div>
-            <div id="wh-inspector-notes" role="tabpanel" aria-labelledby="wh-inspector-tab-notes" className="wh-inspector-body" hidden={inspectorTab !== 'notes'}>
+            <div id={`wh-inspector-${paneKey}notes`} role="tabpanel" aria-labelledby={`wh-inspector-${paneKey}tab-notes`} className="wh-inspector-body" hidden={inspectorTab !== 'notes'}>
               <AnnotationSurface
                 projectId={projectId}
                 engineId="writings"
@@ -3042,7 +3050,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 onOpen={handleJudgeNavigate}
               />
             </div>
-            {pressReady() && <div id="wh-inspector-book" role="tabpanel" aria-labelledby="wh-inspector-tab-book" className="wh-inspector-body" hidden={inspectorTab !== 'book'}>
+            {pressReady() && <div id={`wh-inspector-${paneKey}book`} role="tabpanel" aria-labelledby={`wh-inspector-${paneKey}tab-book`} className="wh-inspector-body" hidden={inspectorTab !== 'book'}>
               <PressPanel
                 key={`press-${openWriting.id}`}
                 active={inspectorShown && inspectorTab === 'book'}
@@ -3055,7 +3063,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 onOpenPassage={handleJudgeNavigate}
               />
             </div>}
-            {docked && !focusMode && <div id="wh-inspector-lookup" role="tabpanel" aria-labelledby="wh-inspector-tab-lookup" className="wh-inspector-body" hidden={inspectorTab !== 'lookup'}>{referencePanel}</div>}
+            {docked && !focusMode && <div id={`wh-inspector-${paneKey}lookup`} role="tabpanel" aria-labelledby={`wh-inspector-${paneKey}tab-lookup`} className="wh-inspector-body" hidden={inspectorTab !== 'lookup'}>{referencePanel}</div>}
           </aside>
         </div>
         {(!docked || focusMode) && referencePanel}

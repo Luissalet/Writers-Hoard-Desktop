@@ -8,7 +8,7 @@
 .wh-chapter-bar .h-sel{width:auto;min-width:104px}
 .wh-bar-line{width:1px;height:18px;margin:0 4px;background:var(--hoard-linea-suave)}
 .wh-saved{display:inline-flex;align-items:center;gap:5px;margin-left:6px;font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
-.wh-chapter[data-tight] :is(.wh-wide,.wh-chapter-bar>.wh-bar-line){display:none}.wh-chapter[data-tight] .wh-saved:is([data-state=saved],[data-state=saving]){font-size:0;gap:0;margin:0 4px}
+.wh-narrow{display:none}.wh-chapter[data-tight] .wh-narrow{display:block}.wh-chapter[data-tight] .wh-chapter-bar{gap:2px;padding:0 6px}.wh-chapter[data-tight] .wh-chapter-bar .h-sel{min-width:88px}.wh-chapter[data-tight] :is(.wh-wide,.wh-chapter-bar>.wh-bar-line){display:none}.wh-chapter[data-tight] .wh-saved:is([data-state=saved],[data-state=saving]){font-size:0;gap:0;margin:0 4px}
 .wh-saved[data-state=error]{color:var(--hoard-peligro-tinta)}.wh-saved[data-state=conflict],.wh-saved[data-state=dirty]{color:var(--hoard-acento-tinta)}
 .wh-chapter-body{display:grid;grid-template-columns:minmax(0,1fr);flex:1;align-items:start}
 .wh-chapter[data-inspector]>.wh-chapter-body{grid-template-columns:minmax(0,1fr) var(--wh-side-w,316px)}
@@ -53,6 +53,12 @@
 .wh-inspector-body[hidden]{display:none}
 .wh-inspector-body>*{flex:none;max-width:100%}
 .wh-chapter-place{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:var(--hoard-f2);color:var(--hoard-tinta-2)}
+
+/* In a narrow pane the card goes over the page, and the page keeps its width. */
+.wh-chapter[data-over][data-inspector]>.wh-chapter-body{grid-template-columns:minmax(0,1fr)}
+.wh-chapter[data-over]>.wh-chapter-body>:is(.wh-chapter-main,.wh-inspector){grid-area:1/1}
+.wh-chapter[data-over]>.wh-chapter-body>.wh-inspector{justify-self:end;z-index:14;width:min(340px,calc(100% - 24px));box-shadow:var(--hoard-s3)}
+.wh-chapter[data-over] .wh-inspector-close{display:inline-flex!important}
 
 /* Focus: the page, the line and nothing else. */
 .wh-chapter[data-focus-mode]{background:var(--hoard-base);--wh-above:0px}
