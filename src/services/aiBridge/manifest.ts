@@ -246,7 +246,7 @@ Delete one thing, after asking the person at the keyboard. A dialog opens in the
             'biography-fact', 'board', 'board-card', 'snapshot', 'image', 'map-pin',
             'storyboard', 'panel', 'video-plan', 'video-segment', 'annotation',
             'generated-world', 'world-waypoint', 'atlas-place', 'divergence',
-            'inquiry-claim', 'inquiry-hypothesis',
+            'inquiry-claim', 'inquiry-hypothesis', 'play-game',
           ],
         }),
         id: s('Id of the thing to delete.'),

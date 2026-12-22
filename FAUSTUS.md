@@ -174,6 +174,22 @@ El botón de las máscaras, en la barra del capítulo, abre un ensayo desde el c
 
 Herramientas: `wh_rehearsal_list`, `wh_rehearsal_create`, `wh_rehearsal_suggest`, `wh_rehearsal_get`, `wh_rehearsal_play`, `wh_rehearsal_direct`, `wh_rehearsal_retry`, `wh_rehearsal_go`, `wh_rehearsal_mend`, `wh_rehearsal_tell`, `wh_rehearsal_to_chapter`, `wh_rehearsal_remove`.
 
+## Propuestas en el texto y peticiones al margen
+
+Cualquier herramienta de escritura llamada en modo propuesta (`X-Hoard-Mode: propose`, o dentro de una propuesta abierta con `proposal_open`) deja el capítulo o la ficha como están y guarda los cambios aparte, en `<perfil>/proposals.db`.
+
+- En el capítulo, cada cambio se dibuja en su frase y su motivo va al margen. `src/engines/writings/proposals/` lleva el texto plano con `*cursiva*` y `**negrita**` a posiciones del documento y vuelta; `src/components/editor/proposals/` lo pinta como decoraciones, así que nada de lo propuesto está en el documento hasta que se conserva.
+- Conservar escribe en el editor abierto (o en la biblioteca si no lo está) sin mover el cursor. Si el autor cambia la frase, la propuesta queda suelta y dice por qué.
+- En el libro entero se ven las de todos los capítulos cargados; en una ficha, campo a campo.
+
+**Peticiones al margen** (`src/services/marginOrders/`, `src/components/editor/orders/`). Son anotaciones ancladas a un pasaje con un campo `order`: qué se pide, quién la atiende (`now`, `tonight`, `later`) y los intentos anteriores.
+
+- `Alt+O` sobre una selección o un párrafo. Intro la pide ya al modelo de la app, Ctrl+Intro la deja en la cola de la noche del Hub, y «Dejar apuntado» la deja para quien mire el margen.
+- El modelo recibe el pasaje por párrafos numerados, lo de alrededor, las fichas de quien aparece, la voz del proyecto y lo que ya se intentó. Contesta solo los párrafos que cambian, con su motivo, y cada uno es un cambio de una propuesta. `prose.js` repasa lo escrito una vez antes de enseñarlo.
+- Una propuesta que llega de fuera con las palabras de la petición (la del turno de noche) queda colgada de ella. Al decidir su último cambio, la petición se cierra; al deshacer, vuelve.
+
+Herramientas: `wh_margin_orders` (las que esperan, con su pasaje, su contexto y sus intentos), `wh_margin_order_answer` (`changes: [{n, text, why}]` o `note`), `wh_margin_order_add` (`writingId`, `words`, `quote?`, `when`).
+
 ## Quién sabe qué
 
 Tercera pestaña de «Continuidad». Muestra las frases del capítulo que su personaje no podía decir, con el pasaje que lo prueba, y

@@ -77,7 +77,7 @@ Las condiciones de `wh_table_query` añaden `notContains`, `startsWith`, `endsWi
 
 Actualización1095: el catálogo de código contiene931herramientas. `wh_local_tool_document_query` consulta los documentos efectivos de un proyecto/era por campos y referencias declarados por su herramienta; comparte el evaluador del SDK y distingue tipos, valores ausentes y coincidencias dentro de arrays. No indexa campos no declarados. Una versión compilada sin índice no reutiliza el de una versión anterior; guardar con ella retira el descriptor portable. Si sólo falta el código fuente, el último descriptor guardado continúa disponible. Las herramientas existentes de estado/Deshacer/Rehacer y fichas conservan sus contratos. Véanse [SDK local](local-tool-sdk.md) y evidencias y límites. Los recuentos históricos de abajo describen sus entregas respectivas.
 
-El catálogo actual tiene 1074 herramientas `wh_*` (las cuenta `testAiBridgeContracts` en `tests/ai-bridge.ts`); las cifras que aparecen en los apartados de cada entrega son las de su momento.
+El catálogo actual tiene 1143 herramientas `wh_*` (las cuenta `testAiBridgeContracts` en `tests/ai-bridge.ts`); las cifras que aparecen en los apartados de cada entrega son las de su momento.
 
 Writers Hoard expone un puerto en `127.0.0.1` para que un modelo de IA que
 corre fuera de la app (Odysseus, Claude Desktop, OpenCode, Cowork…) pueda
@@ -2592,6 +2592,14 @@ Cada hilo de comentarios tiene ahora un estado de lectura y los comentarios pued
 - `wh_list_annotations` acepta `unreadOnly: true`; cada nota trae `unread` y `readAt`, y el resultado `unreadCount`.
 - `wh_annotation_mark_read` (`id`, `expectedRevision`, `read` por defecto `true`; `false` lo deja sin leer): comprueba la revisión del hilo y devuelve un recibo para `wh_annotation_undo`.
 - `wh_annotation_mark_all_read` (`projectId`, `eraId`, opcional `engineId` + `entityId` para un solo documento): marca como leídos todos los hilos sin leer del contexto, devuelve `{marked, undo}` y un único recibo que `wh_annotation_undo` deshace; sólo devuelve cada hilo a su estado anterior si sigue como lo dejó la llamada. El recibo es de un solo uso.
+
+### Peticiones al margen
+
+Lo que el autor pide junto a un pasaje (`Alt+O` en el capítulo) y su respuesta. Ninguna de las tres toca el texto: lo que cambia llega como propuesta y lo decide el autor.
+
+- `wh_margin_orders` (lectura): las que esperan, con `words`, `when` (`now`, `tonight`, `later`), el pasaje por párrafos numerados, lo que hay antes y después, las fichas de quien se nombra, la voz del proyecto y, en `tried`, lo que ya se escribió y no servía. `writingId` limita a un capítulo; `all` incluye las contestadas sin decidir.
+- `wh_margin_order_answer`: `id` y `changes: [{n, text, why}]`, solo con los párrafos que cambian y el texto entero de cada uno (con `*cursiva*` y `**negrita**`; una línea en blanco abre un párrafo nuevo, un texto vacío lo quita). `note` contesta una pregunta sin cambiar nada. Devuelve `proposal`.
+- `wh_margin_order_add`: `writingId`, `words`, `quote` (copiado del capítulo; sin él, es para el capítulo entero) y `when`.
 
 **Chinchetas en un tablero.** `wh_annotate` con `engineId: "board"`, `entityId` el id del tablero y `at: {x, y}` en coordenadas del tablero (las mismas que las posiciones de las tarjetas; admite negativos); no junto a `quote`, y el motor Tablero debe estar activo. El comentario se dibuja como chincheta en ese punto del lienzo: sigue el desplazamiento y el zoom y conserva su tamaño. `wh_list_annotations` devuelve `at: {x, y}` y `atSpace` (`percent` en mapas, `board` en tableros). `wh_annotation_move` (con `expectedRevision`) mueve tanto las marcas de un mapa (0 a 100, % de la imagen) como las de un tablero (coordenadas del tablero) y devuelve un recibo que lo deshace. En la interfaz: clic derecho en el tablero vacío → «Comentar aquí»; la chincheta se arrastra para moverla y al pulsarla se abre y se marca como leído su hilo.
 

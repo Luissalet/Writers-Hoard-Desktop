@@ -67,6 +67,8 @@ function testManifestHandlerParity(): void {
   // Each must remain a write, and a new removal API requires updating this
   // contract rather than silently entering a reading catalogue.
   const scopedRemovals = new Set([
+    // One change of a trait in a card, and a rehearsal with its takes; wh_undo puts either back.
+    'wh_trait_remove', 'wh_rehearsal_remove',
     'wh_model_remove', 'wh_sheet_delete', 'wh_delete_codex_template', 'wh_local_tool_block_remove',
     'wh_annotation_remove_reply', 'wh_annotation_delete',
     'wh_table_remove_column', 'wh_codex_option_list_delete', 'wh_wiki_profile_delete', 'wh_workspace_theme_delete',
