@@ -125,12 +125,13 @@ export const REHEARSAL_HANDLERS = {
   },
 
   async wh_rehearsal_direct(args: ToolArgs) {
-    const before = await opened(args, true), { rehearsal } = before, kind = optEnum(args, 'kind', ['event', 'note', 'goal', 'enter', 'exit'] as const) ?? bad('kind is event, note, goal, enter or exit.');
-    const text = optString(args, 'text')?.trim(), wants = optString(args, 'wants'), hides = optString(args, 'hides'), heard = optStringArray(args, 'heard')?.map((name) => roleNamed(rehearsal, name).id);
+    const before = await opened(args, true), { rehearsal } = before, kind = optEnum(args, 'kind', ['event', 'turn', 'note', 'goal', 'enter', 'exit'] as const) ?? bad('kind is event, turn, note, goal, enter or exit.');
+    const text = optString(args, 'text')?.trim(), says = optString(args, 'says')?.trim() ?? '', does = optString(args, 'does')?.trim() ?? '', wants = optString(args, 'wants'), hides = optString(args, 'hides'), heard = optStringArray(args, 'heard')?.map((name) => roleNamed(rehearsal, name).id);
     if (kind !== 'event' && !optString(args, 'role')) bad(`${kind} needs role.`);
     if ((kind === 'event' || kind === 'note') && !text) bad(`${kind} needs text.`);
+    if (kind === 'turn' && !says && !does) bad('turn needs says, does or both.');
     if (kind === 'goal' && wants === undefined && hides === undefined) bad('goal needs wants, hides or both.');
-    const what: Interjection = { kind, ...(kind === 'event' ? {} : { role: roleNamed(rehearsal, requireString(args, 'role')).id }), ...(text ? { text } : {}), ...(heard?.length ? { heard } : {}), ...(kind === 'goal' ? { ...(wants !== undefined ? { wants } : {}), ...(hides !== undefined ? { hides } : {}) } : {}) };
+    const what: Interjection = { kind, ...(kind === 'event' ? {} : { role: roleNamed(rehearsal, requireString(args, 'role')).id }), ...(text ? { text } : {}), ...(kind === 'turn' ? { says, does } : {}), ...(heard?.length ? { heard } : {}), ...(kind === 'goal' ? { ...(wants !== undefined ? { wants } : {}), ...(hides !== undefined ? { hides } : {}) } : {}) };
     await sessionFor(rehearsal.id).interject(what);
     return audited(before, [], { id: rehearsal.id, done: kind, waiting: sessionFor(rehearsal.id).get().waiting }, `directed (${kind})`);
   },

@@ -101,7 +101,7 @@ function Row({ beat, previous, after, out, saying, chosen, open, copy, onChoose,
         {beat.says && <span className="wh-reh-says">{dash(beat.says)}{beat.unsaid !== undefined && '—'}{beat.to?.length ? <small>{copy.whisper(listed(beat.to.map((id) => names[id]), copy.and))}</small> : null}</span>}
         {!beat.says && !beat.does && <span className="wh-reh-does">{copy.silent}</span>}
         {Object.entries(beat.others ?? {}).map(([id, row]) => row.does ? <span key={id} className="wh-reh-does">{deed(names[id], row.does)}</span> : null)}
-        {(beat.lie || beat.mended) && <small className="wh-reh-mark">{[beat.lie && copy.lieMark, beat.mended && copy.mended].filter(Boolean).join(' · ')}</small>}
+        {(beat.lie || beat.mended) && <small className="wh-reh-mark">{[beat.lie && copy.lieMark, beat.mended && (beat.was ? copy.mended : copy.yours)].filter(Boolean).join(' · ')}</small>}
       </button>
       {children}
     </li>

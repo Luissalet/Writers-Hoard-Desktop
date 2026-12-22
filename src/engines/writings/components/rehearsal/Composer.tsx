@@ -1,12 +1,13 @@
 // The author's side of the scene: let it run, stop it, and throw things in.
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { writtenTurn } from '@/engines/writings/rehearsal/parse';
 import type { Interjection } from '@/services/rehearsal/session';
 import type { RehearsalCopy } from './copy';
 import type { OpenRehearsal } from './useRehearsal';
 
 type Mode = Interjection['kind'];
-const MODES: readonly Mode[] = ['event', 'note', 'goal', 'enter', 'exit'];
+const MODES: readonly Mode[] = ['event', 'turn', 'note', 'goal', 'enter', 'exit'];
 
 export default function Composer({ open, copy, act, note }: { open: OpenRehearsal; copy: RehearsalCopy; act: (work: () => Promise<unknown>) => void; /** Somebody's ear, asked for from the cast. */ note: { role: string; n: number } | null }) {
   const { rehearsal, stage, live, session, path } = open, field = useRef<HTMLInputElement>(null);
@@ -14,14 +15,14 @@ export default function Composer({ open, copy, act, note }: { open: OpenRehearsa
   const [answered, setAnswered] = useState(note);
   if (note && note !== answered) { setAnswered(note); setMode('note'); setRole(note.role); }
   useEffect(() => { if (note) field.current?.focus(); }, [note]);
-  const roles = rehearsal.setup.roles.filter(({ id }) => mode === 'enter' ? !stage.present.has(id) : mode === 'exit' ? stage.present.has(id) : true);
+  const roles = rehearsal.setup.roles.filter(({ id }) => mode === 'enter' ? !stage.present.has(id) : mode === 'exit' || mode === 'turn' ? stage.present.has(id) : true);
   const who = roles.some(({ id }) => id === role) ? role : mode === 'event' ? '' : roles[0]?.id ?? '';
   const playing = live.phase === 'playing', busy = live.phase !== 'idle' && !playing;
   const ready = mode === 'enter' || mode === 'exit' ? Boolean(who) : text.trim() && (mode === 'event' || who);
   const send = () => {
     if (!ready) return;
     const said = text.trim();
-    void session.interject(mode === 'event' ? { kind: mode, text: said, ...(who ? { heard: [who] } : {}) } : mode === 'goal' ? { kind: mode, role: who, wants: said } : { kind: mode, role: who, ...(said ? { text: said } : {}) });
+    void session.interject(mode === 'event' ? { kind: mode, text: said, ...(who ? { heard: [who] } : {}) } : mode === 'turn' ? { kind: mode, role: who, ...writtenTurn(said, roles.find(({ id }) => id === who)?.name) } : mode === 'goal' ? { kind: mode, role: who, wants: said } : { kind: mode, role: who, ...(said ? { text: said } : {}) });
     setText('');
   };
   const go = () => playing ? void session.stop() : act(() => session.play());

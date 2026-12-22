@@ -29,7 +29,8 @@ export interface LiveRehearsal {
 }
 const QUIET: LiveRehearsal = { phase: 'idle', asking: [], ready: {}, back: null, directing: false, moment: null, paragraph: null, trouble: null, waiting: 0 };
 
-export type Interjection = Pick<Beat, 'text' | 'role' | 'heard' | 'wants' | 'hides'> & { kind: Exclude<BeatKind, 'turn' | 'cut'> };
+/** `turn` is one the author writes for somebody, with `says` and `does`. */
+export type Interjection = Pick<Beat, 'text' | 'role' | 'heard' | 'wants' | 'hides' | 'says' | 'does'> & { kind: Exclude<BeatKind, 'cut'> };
 export interface PlayOptions { turns?: number; order?: TurnOrder }
 
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
@@ -267,7 +268,7 @@ const siblings = (beats: readonly Beat[], beat: Beat): Beat[] => childrenOf(beat
 function chain(what: readonly Interjection[], last: string | null): Beat[] {
   const now = Date.now();
   let parent = last;
-  return what.map((row, index) => { const beat: Beat = { id: beatId(), parent, at: now + index, ...row }; parent = beat.id; return beat; });
+  return what.map((row, index) => { const beat: Beat = { id: beatId(), parent, at: now + index, ...row, ...(row.kind === 'turn' ? { mended: true } : {}) }; parent = beat.id; return beat; });
 }
 
 /** A turn played once more by the same character: with the author's note, and without repeating any of the ways already there. */

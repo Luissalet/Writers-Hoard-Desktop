@@ -86,6 +86,12 @@ export function readReaction(answer: string, name: string, lang?: Lang): Reactio
   };
 }
 
+/** A turn the author writes for somebody: what goes in brackets is done, the rest is said. */
+export function writtenTurn(text: string, name = ''): { says: string; does: string } {
+  const { says, told } = onlySpeech(text, name);
+  return { says, does: onlyDeed(told, name) };
+}
+
 /** The movement alone: without the name in front, and at most two things done. */
 export function onlyDeed(text: string, name = ''): string {
   let out = text.replace(/\s+/g, ' ').replace(/["«»“”*]/g, '').trim();

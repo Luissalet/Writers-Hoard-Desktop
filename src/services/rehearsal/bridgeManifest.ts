@@ -53,11 +53,12 @@ turns limits how many are played; without it the scene runs until the cut. role 
     name: 'wh_rehearsal_direct',
     description: `Step in between turns. Undoable. kind:
 event: something happens (text); heard limits who notices.
+turn: a turn written by hand for role (says, does); the others answer it when the scene goes on.
 note: a direction only role hears, for the rest of the take (text).
 goal: role now wants or hides something else (wants, hides).
 enter, exit: role comes in or leaves, with an optional text.`,
     writes: true,
-    schema: { type: 'object', properties: { projectId: PROJECT_ID, id: ID, kind: s('What to do.', { enum: ['event', 'note', 'goal', 'enter', 'exit'] }), role: ROLE, text: s('What happens, or what is said in their ear.'), heard: arr('Who notices the event; everybody by default.'), wants: s('goal: what they want now.'), hides: s('goal: what they hide now.') }, required: ['id', 'kind'], additionalProperties: false },
+    schema: { type: 'object', properties: { projectId: PROJECT_ID, id: ID, kind: s('What to do.', { enum: ['event', 'turn', 'note', 'goal', 'enter', 'exit'] }), role: ROLE, says: s('turn: what they say.'), does: s('turn: what they do, in the third person.'), text: s('What happens, or what is said in their ear.'), heard: arr('Who notices the event; everybody by default.'), wants: s('goal: what they want now.'), hides: s('goal: what they hide now.') }, required: ['id', 'kind'], additionalProperties: false },
   },
   {
     name: 'wh_rehearsal_retry',

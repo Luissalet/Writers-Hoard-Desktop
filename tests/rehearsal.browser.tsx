@@ -141,7 +141,18 @@ export async function testRehearsal(): Promise<string[]> {
   assert(sent.length >= 1 && sent.every(({ text }) => text.includes('Suena el telefonillo.')), 'everybody hears the buzzer');
   assert(sent.every(({ who, text }) => text.includes('se te nota que mientes') === (who === 'Julio') && text.includes('antes de las doce') === (who === 'Marta')), 'an ear is one ear');
   assert($('[data-testid^="rehearsal-role-"]')?.innerText.includes('que se vaya antes de las doce'), 'the cast says what she wants now');
-  out.push('directing: an event reaches everybody, a note one ear, a new goal its owner');
+  // The author plays one of them for a turn, and the other answers what was said.
+  await type(mode, 'turn');
+  await type(composer.querySelectorAll('select')[1], julio.id);
+  await type(field, 'Que las llaves las tiene Pura (señala el patio)');
+  const quiet = actors.calls.length;
+  await press('Meterlo');
+  await until(async () => (await current()).path.at(-1)?.says === 'Que las llaves las tiene Pura', 'a turn by hand');
+  equal([(await current()).path.at(-1)?.does, (await current()).path.at(-1)?.role, actors.calls.length - quiet], ['señala el patio', julio.id, 0], 'what goes in brackets is done, and no model is asked');
+  await press('Un turno');
+  await until(() => !button('Pausa') && actors.calls.length > quiet, 'the other one answers');
+  assert(actors.calls.slice(quiet).filter(({ kind }) => kind === 'actor').every(({ who, text }) => who === 'Marta' && text.includes('Julio: «Que las llaves las tiene Pura»')), 'she heard it');
+  out.push('directing: an event reaches everybody, a note one ear, a new goal its owner, and the author can play a turn');
 
   // Mending a line teaches how that character talks; a lie is known to whoever told it.
   scene = await current();
@@ -205,6 +216,8 @@ export async function testRehearsalBridge(): Promise<string[]> {
   equal(teo.turns.map(({ who }) => who), ['Teo'], 'the floor goes to whoever is told to speak');
   const file = await run('wh_rehearsal_get', { id, what: 'file', role: 'Julio' }) as Reply & { file: string };
   assert(file.file.includes('Orense') && !file.file.includes('señal'), 'the file is exactly what is sent, and nobody else\'s');
+  await run('wh_rehearsal_direct', { id, kind: 'turn', role: 'Marta', says: 'Pura ya no vive ahí.' });
+  assert(((await run('wh_rehearsal_get', { id })) as Reply & { turns: Array<{ who: string; says?: string }> }).turns.at(-1)?.says === 'Pura ya no vive ahí.', 'a turn by hand');
   const ways = await run('wh_rehearsal_retry', { id, turn: first.turns[2].id, count: 2 }) as Reply & { ways: Array<{ id: string; says?: string }> };
   equal(ways.ways.length, 2, 'two other ways');
   const moved = await run('wh_rehearsal_go', { id, turn: ways.ways[0].id }) as Reply & { take: string; turns: number };
