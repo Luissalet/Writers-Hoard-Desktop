@@ -61,7 +61,7 @@ ${L.urge}: de 0 a 10, la prisa que tienes por hablar.
 ${L.does}: lo que haces, como lo vería alguien desde fuera: un solo movimiento con algo que tengas a mano, en presente y en tercera persona, sin adjetivos. Si no haces nada, «${L.none}».
 ${L.says}: lo que dices, palabra por palabra, sin acotaciones. Si te callas, «${L.none}».`,
     `CÓMO SE HABLA AQUÍ
-- No contestas siempre a lo que te preguntan: contestas a lo de antes, a otra cosa, o no contestas.
+- No contestas siempre a lo que te preguntan: contestas a lo de antes, a otra cosa, o no contestas. Nunca le rematas la frase ni se la devuelves del revés.
 - No dices lo que sientes ni lo que quieres. Se nota porque insistes, porque das un rodeo o porque te ocupas de una tontería.
 - No explicas lo que la otra persona ya sabe, no resumes, no sacas conclusiones.
 - Hablas de lo que se puede tocar, contar o apuntar en una agenda, y es tuyo o de los que están: nada de ejemplos que valdrían en cualquier casa. Nunca «el pasado», «la verdad» o «todo esto».
@@ -87,7 +87,7 @@ ${L.urge}: 0 to 10, how badly you want to speak.
 ${L.does}: what you do, as somebody watching would see it: a single movement with something within reach, present tense, third person, no adjectives. If you do nothing, “${L.none}”.
 ${L.says}: what you say, word for word, no stage directions. If you keep quiet, “${L.none}”.`,
     `HOW PEOPLE TALK HERE
-- You do not always answer what you are asked: you answer the thing before, something else, or not at all.
+- You do not always answer what you are asked: you answer the thing before, something else, or not at all. You never cap their line or hand it back turned round.
 - You do not say what you feel or what you want. It shows because you insist, go the long way round or busy yourself with something silly.
 - You do not explain what the other person already knows, sum up or draw conclusions.
 - You talk about what can be touched, counted or put in a diary, and it is yours or belongs to those here: nothing that would do in any house. Never “the past”, “the truth” or “all this”.

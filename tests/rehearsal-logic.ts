@@ -78,10 +78,14 @@ export function testReader(): string {
 
 /** Lines from a trailer or a television kitchen come back; the way people really dodge does not. */
 export function testStock(): string {
-  const back = ['Las llaves no firman solas.', 'Eso no es una respuesta.', 'Ya no sé quién eres.', 'Es hora de que hablemos.', 'No podemos permitir que se entere.', 'Lo hice por nosotros.', 'Uno se acostumbra.', 'Cuando papá murió lo cambiaste todo.'], fine = ['El café se enfría.', 'Haz lo que quieras.', 'Tú sabrás.', 'Los recibos no están.', 'El grifo no cierra.', 'Me lo debes.', 'Vengo a por las llaves.', 'Eso era antes.'];
+  const back = ['Las llaves no firman solas.', 'Eso no es una respuesta.', 'Ya no sé quién eres.', 'Es hora de que hablemos.', 'No podemos permitir que se entere.', 'Lo hice por nosotros.', 'Uno se acostumbra.', 'Cuando papá murió lo cambiaste todo.', 'No es tan sencillo.', 'Me debes una explicación.', 'No te estoy pidiendo perdón.', '¿Me estás amenazando?', 'Querrás decir que no quieres.', 'Nunca fue tuya para venderla.', 'Dame una buena razón para quedarme.', 'Las llaves. El coche. La casa.', 'Dos meses. Dos meses sin llamar.'], fine = ['El café se enfría.', 'Haz lo que quieras.', 'Tú sabrás.', 'Los recibos no están.', 'El grifo no cierra.', 'Me lo debes.', 'Vengo a por las llaves.', 'Eso era antes.'];
   for (const said of back) assert.ok(vicesIn(said, 'says', 'es').some(({ weight }) => weight >= 2), `«${said}» goes through`);
   for (const said of fine) assert.ok(!vicesIn(said, 'says', 'es').some(({ weight }) => weight >= 2), `«${said}» is what people say`);
   for (const said of ['The keys always lie.', 'Nice try.', 'I need your help.', 'I did it for us.']) assert.ok(vicesIn(said, 'says', 'en').some(({ weight }) => weight >= 2) || said.startsWith('The keys'), said);
+  // A line that only hands the last one back is nobody's either; an answer that takes up a word of it is.
+  const hears = (heard: string, says: string) => { const s = setup(); return readTurn({ says, does: '' }, { setup: s, path: [{ id: 'x', parent: null, at: 0, kind: 'turn', role: 'm', says: heard }], roleId: 'j' }).faults.some(({ id }) => id === 'mirror'); };
+  for (const [heard, says] of [['Podrías haber llamado.', 'Podrías haber contestado.'], ['No todo es dinero.', 'Para ti, no.'], ['¿Cuánto llevas ahí sentado?', 'El suficiente.'], ['Ya veo.', 'No, no lo ves.'], ['Antes hablábamos.', 'Antes hacíamos muchas cosas.'], ['Llegas tarde.', 'Llego cuando puedo.']]) assert.ok(hears(heard, says), `«${heard}» «${says}»`);
+  for (const [heard, says] of [['¿Vienes mañana?', 'Mañana me toca abrir a mí.'], ['Buenas noches.', 'Buenas noches, Teo.'], ['¿Desde cuándo está así el grifo?', 'Desde agosto.'], ['Mañana viene el notario.', 'Con esta niebla no sube nadie.'], ['¿Has cenado?', 'He picado algo de tortilla.']]) assert.ok(!hears(heard, says), `«${heard}» «${says}» is an answer`);
   return `stock lines: ${back.length} of ${back.length} come back and none of ${fine.length} ordinary ones`;
 }
 

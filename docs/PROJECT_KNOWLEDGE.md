@@ -814,7 +814,8 @@ composed limits are in final verification.
   `tree.ts` (a rehearsal is a tree of beats, a take is the way to its head, `stageAt` reads who is there, what each one
   wants and what they have been told off that way, and `spliced` puts turns of any take after one of another), `wall.ts` (what each character has taken in, `leaksIn` on the exact text of
   every call and `slipsIn` for a line that knows too much), `prompts.ts`, `parse.ts`, `cards.ts` (one nudge per turn, dealt from
-  the state of the scene and a seed), `vices.ts` and `reader.ts` (patterns and context faults; a line goes back twice at most, then
+  the state of the scene and a seed), `vices.ts`, `stock.ts` and `reader.ts` (patterns, stock lines of trailers and television drama held against the dialogue of novels, and context
+  faults such as handing the last line back; a line goes back twice at most, then
   it is trimmed), `engine.ts` (`playTurn`, `play`, `direct`, `otherWays`), `narrate.ts` and `style.ts` (pages in the author's
   narration, checked paragraph by paragraph), `measure.ts` (blind attribution, leaks, repetition, distance between takes).
 - One call per character, all of them at once; whoever cannot wait gets the floor and the rest keep what they noticed in

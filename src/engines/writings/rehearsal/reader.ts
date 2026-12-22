@@ -1,6 +1,7 @@
 // The reader who lets nothing through: the list of vices plus what only shows
 // against the scene itself, who has said what, who knows what, what is in the
 // room. It points at the words and says what to do instead; it never rewrites.
+import { stemWord } from '../continuity/knowledge';
 import { addressOf } from '../voice/profile';
 import { cardOf } from './cards';
 import { fold, grams, jaccard, meaning, overlap, sentences, shortName, wordsIn } from './text';
@@ -11,6 +12,7 @@ import { slipsIn } from './wall';
 
 export const CONTEXT_GROUPS: readonly ViceGroup[] = [
   { id: 'echo', part: 'says', name: { es: 'Repite como pregunta lo que oye', en: 'Repeats what it hears as a question' }, ask: { es: 'No repitas lo que acaba de decir.', en: 'Do not repeat what was just said.' } },
+  { id: 'mirror', part: 'says', name: { es: 'Devuelve la frase', en: 'Hands the line back' }, ask: { es: 'No le devuelvas su frase del revés. Contesta con una cosa, o habla de lo tuyo.', en: 'Do not hand their line back to them. Answer with a thing, or talk about your own business.' } },
   { id: 'name', part: 'says', name: { es: 'Llama por el nombre', en: 'Calls by name' }, ask: { es: 'Sin nombres: sabéis de sobra quién sois.', en: 'No names: you know who you are.' } },
   { id: 'aloud', part: 'says', name: { es: 'Dice lo que calla', en: 'Says what it keeps' }, ask: { es: 'Eso es justo lo que no ibas a decir. Déjalo dentro y habla de otra cosa.', en: 'That is exactly what you were not going to say. Keep it in and talk about something else.' } },
   { id: 'again', part: 'says', name: { es: 'Ya lo ha dicho', en: 'Has said it already' }, ask: { es: 'Eso ya está dicho. Avanza o calla.', en: 'That has been said. Move on or keep quiet.' } },
@@ -32,6 +34,27 @@ const FILLERS: Record<Setup['lang'], ReadonlySet<string>> = {
   es: new Set(['mira', 'escucha', 'oye', 'bueno', 'pues', 'ya', 'no', 'claro', 'veras', 'sabes', 'entonces', 'si', 'vale', 'y', 'pero', 'venga', 'anda', 'que']),
   en: new Set(['look', 'listen', 'well', 'so', 'oh', 'no', 'yes', 'yeah', 'right', 'okay', 'but', 'and', 'you']),
 };
+/** Answers that only exist to cap the line before. */
+const RETORT: Record<Setup['lang'], RegExp> = {
+  es: /^(?:no,? (?:no|tu no) lo \p{L}+|(?:nunca|siempre) lo (?:es|fue|ha sido|he sabido|supe)|(?:lo se[.,] )?siempre lo (?:he sabido|supe)|(?:para|a|por) (?:ti|mi),? (?:no|si|tambien|tampoco)|y (?:tu|yo),? (?:la|el|los|las) que(?: \p{L}+){1,4}|(?:el|lo) (?:suficiente|justo|necesario)|desde (?:siempre|el principio)|(?:el|la|lo) de siempre|como siempre|y no lo (?:es|soy|eres|fue)|cuando si no|quien si no|que si no|pero no lo (?:haras|hiciste|hiciste nunca|hare)|y (?:aun asi|sin embargo)(?: \p{L}+){1,3})[.!?…]*$/u,
+  en: /^(?:no,? you (?:don'?t|didn'?t|won'?t|can'?t)|(?:it )?(?:never|always) (?:is|was|does|did|has)|not (?:to|for) (?:me|you)|(?:to|for) (?:me|you),? (?:no|yes|it is|it isn'?t)|and you(?: were)? the one who(?: \p{L}+){1,4}|long enough|since always|same as always|as always|isn'?t it|when else|who else|what else|but you (?:didn'?t|won'?t)|and yet(?: \p{L}+){1,3})[.!?…]*$/u,
+};
+const LEAD = new Set('yo tu no y pero pues i you and but well'.split(' '));
+const TURNED = /(?<!\p{L})(?:no|nunca|tampoco|siempre|tambien|never|not|always|neither|too)(?!\p{L})|n['’]t(?!\p{L})/u;
+const GREETING = /^[¿¡"“]*(?:hola|buen[oa]s|adios|hasta|gracias|hello|hi|good (?:morning|evening|night|afternoon)|bye|thanks?)(?!\p{L})/u;
+/** The line before said back with a twist: the same opening, the same words turned round, or one of those answers. */
+function handsBack(says: string, heard: string, lang: Setup['lang']): boolean {
+  const said = fold(says).replace(/^[¿¡"“\s]+/, ''), mine = wordsIn(says);
+  if (RETORT[lang].test(said)) return true;
+  if (mine.length > 10 || mine.length < 2 || GREETING.test(said)) return false;
+  const ending = sentences(heard).at(-1) ?? heard, theirs = wordsIn(ending);
+  if (mine.length > 2 && theirs.length > 2 && theirs.length < 10 && mine[0] === theirs[0] && mine[1] === theirs[1] && mine.join(' ') !== theirs.join(' ')) return true;
+  const [a, b] = [mine, theirs].map((words) => words.find((word, k) => k > 1 || !LEAD.has(word)) ?? '');
+  if (mine.length < 8 && theirs.length > 1 && theirs.length < 8 && !ending.includes('?') && a.length > 3 && stemWord(a) === stemWord(b) && mine.join(' ') !== theirs.join(' ')) return true;
+  if (wordsIn(heard).length > 16 || says.includes('?')) return false;
+  const stems = [...new Set(meaning(says))], known = new Set(meaning(heard)), shared = stems.filter((stem) => known.has(stem)).length;
+  return (shared >= 2 && shared * 2 >= stems.length) || (shared > 0 && shared === stems.length && TURNED.test(said) && mine.length <= 7);
+}
 /** Things people put in a scene without looking whether they are there. */
 const PROPS: Record<Setup['lang'], RegExp> = {
   es: /(?<![\p{L}])(cigarr(?:o|illo)s?|mechero|cenicero|whisky|copas? de vino|botella|revolver|pistola|cuchillo|navaja|telefono|movil|carta|foto(?:grafia)?|marco|libro|cuaderno|periodico|maleta|bolso|mochila|abrigo|bufanda|paraguas|llaves|anillo|alianza|reloj|espejo|lampara|vela|radio|television|flores|jarron|guitarra|piano|chimenea|perro|gato|manta|cojin)(?![\p{L}])/gu,
@@ -76,6 +99,7 @@ export function readTurn(turn: { says: string; does: string }, context: ReadCont
       const asked = meaning(first), heard = new Set(meaning(last.says));
       if (asked.length && asked.every((stem) => heard.has(stem))) add('echo', 'says', first, 2);
     }
+    if (last?.says && last.role !== roleId && !faults.some(({ id }) => id === 'echo') && handsBack(says, last.says, lang)) add('mirror', 'says', first, 2);
     for (const other of setup.roles) {
       if (other.id === roleId) continue;
       const short = shortName(other.name);
