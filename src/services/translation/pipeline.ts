@@ -1,9 +1,11 @@
 // One piece of the book through its passes: translated, compared with the
 // original, read by somebody who has never seen it, and settled. Each pass is
 // saved as it ends, so a stop or a crash loses one answer, not the work.
+import { adviceFor } from '@/services/marginOrders/prose';
 import type { Book } from './book';
 import { briefFor, type Brief, type BriefLine } from './brief';
 import { checkChapter, type Finding } from './checks';
+import { baseOf } from './languages';
 import { marksOf, plainOf } from './markup';
 import type { Cell } from './match';
 import { alternativesPrompt, contrastPrompt, draftPrompt, fillPrompt, readDoubts, readerPrompt, readFixes, readMarks, readReader, readTerms, readVerdicts, settlePrompt, type Locale, type Mark, type Prompt } from './prompts';
@@ -123,7 +125,9 @@ export async function translateUnit(book: Book, writingId: string, n: number, ho
   await save('checked', why, readDoubts(contrast));
 
   // ---- On its own ----------------------------------------------------------------
-  const marks = readReader(await ask(readerPrompt(book, brief, (line) => texts.get(line.n) ?? '', locale), 'reading', room, 0.4)).filter((m) => texts.has(m.n) && touched.has(m.n) && m.text !== texts.get(m.n));
+  // The rules know the tics of machine prose in two languages; what the original does too is the author's.
+  const signs = ['en', 'es'].includes(baseOf(translation.target)) ? await adviceFor(brief.lines.filter((line) => texts.has(line.n) && touched.has(line.n)).map((line) => ({ n: line.n, text: plainOf(texts.get(line.n)!), was: plainOf(line.text) }))) : '';
+  const marks = readReader(await ask(readerPrompt(book, brief, (line) => texts.get(line.n) ?? '', locale, signs), 'reading', room, 0.4)).filter((m) => texts.has(m.n) && touched.has(m.n) && m.text !== texts.get(m.n));
   const reasons = new Map<number, string>();
   let read = 0;
   if (marks.length) {

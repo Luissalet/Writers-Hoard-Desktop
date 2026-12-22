@@ -27,7 +27,7 @@ export interface RunState {
 }
 export interface RunRequest { translationId: string; writingIds?: readonly string[]; units?: readonly number[]; kind?: RunJob['kind']; draftOnly?: boolean; }
 
-const IDLE: RunState = { running: false, done: 0, total: 0, contrast: 0, reading: 0 };
+const IDLE: RunState = { running: false, done: 0, total: 0, contrast: 0, reading: 0, error: undefined, step: undefined };
 const TRIES = 3, WAIT_MS = [1500, 6000];
 
 export class TranslationRunner {

@@ -18,6 +18,8 @@ export interface CharterInput {
   codex: readonly CodexEntry[];
   profiles: readonly VoiceProfile[];
   descriptions: Readonly<Record<string, string>>;
+  /** Where in the story a character begins to talk another way, already said in words. */
+  turns?: Readonly<Record<string, string>>;
   source: string;
   target: string;
   /** The author's language: the letter is written for them. */
@@ -122,12 +124,12 @@ function addressPlan(pair: Address, target: string, chapters: readonly CharterCh
 }
 const cap = (text: string) => text ? text[0].toUpperCase() + text.slice(1) : text;
 
-function voiceNotes({ codex, profiles, descriptions, locale }: CharterInput): VoiceNote[] {
+function voiceNotes({ codex, profiles, descriptions, turns = {}, locale }: CharterInput): VoiceNote[] {
   const es = locale === 'es';
   return codex.filter((e) => e.type === 'character').flatMap((entry): VoiceNote[] => {
     const profile = profiles.find((p) => p.characterId === entry.id);
     const written = descriptions[entry.id] ?? Object.entries(entry.fields ?? {}).find(([key, value]) => PLACE_FIELD.test(key) && value.trim())?.[1].trim();
-    if (!written && (!profile || profile.lines < 3)) return [];
+    if (!written && !turns[entry.id] && (!profile || profile.lines < 3)) return [];
     const measured: string[] = [];
     if (profile && profile.lines >= 3) {
       if (profile.sentenceMean && profile.sentenceMean <= 5.5) measured.push(es ? 'frases muy cortas' : 'very short sentences');
@@ -137,7 +139,7 @@ function voiceNotes({ codex, profiles, descriptions, locale }: CharterInput): Vo
       if (profile.ellipses >= 0.3) measured.push(es ? 'deja frases sin acabar' : 'leaves sentences unfinished');
       if (profile.catchphrases.length) measured.push(`${es ? 'repite' : 'repeats'} ${profile.catchphrases.slice(0, 3).map((c) => `«${c.phrase}»`).join(', ')}`);
     }
-    const source = [written?.replace(/\s+/g, ' ').slice(0, 300), measured.length ? cap(measured.join(', ')) : ''].filter(Boolean).map((t) => t!.replace(/\.$/, '')).join('. ');
+    const source = [written?.replace(/\s+/g, ' ').slice(0, 300), measured.length ? cap(measured.join(', ')) : '', turns[entry.id]].filter(Boolean).map((t) => t!.replace(/\.$/, '')).join('. ');
     return source ? [{ characterId: entry.id, source: `${source}.`, target: '', by: 'proposal' }] : [];
   }).slice(0, 24);
 }

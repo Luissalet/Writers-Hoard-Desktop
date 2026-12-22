@@ -78,6 +78,62 @@ export async function testTranslationText(): Promise<string[]> {
   return passed;
 }
 
+/** A model that fails, one that is cut short, a run stopped half way, and a book from English into Spanish. */
+export async function testTranslationRuns(): Promise<string[]> {
+  const passed: string[] = [];
+  useLocaleStore.setState({ locale: 'es' });
+  await seedStory();
+  await db.codexEntries.update('eladio', { traits: { changes: [{ id: 'turn', part: 'voice', trait: 'Trato', value: 'Tutea a Nuria', writingId: 'c3', createdAt: 1 }] } });
+  const made = await store.createTranslation(P, { target: 'en-US', locale: 'es' }), done = async (id = 'c1') => progressOf((await store.loadBook(made.id)).chapters.find((c) => c.writing.id === id)!.cells);
+  const his = made.charter.voices.find((v) => v.characterId === 'eladio')!.source;
+  assert(his.includes('Refranes torcidos') && his.includes('Desde «Lo que vale»: Tutea a Nuria'), `The turn of his voice is not on the letter: ${his}`);
+  const { ask } = fakeModel(), wait = runner.wait;
+  runner.wait = async () => {};
+  // ---- It fails, says so and goes on from there
+  let calls = 0, broken: 'network' | 'garbage' | null = 'network';
+  runner.ask = async (prompt, options) => { calls++; if (broken === 'network') throw new Error('The model is not answering.'); if (broken === 'garbage') return 'I am sorry, I cannot help with that.'; return ask(prompt, options); };
+  await runner.start({ translationId: made.id, writingIds: ['c1'] }); await runner.settled();
+  equal([runner.snapshot().running, runner.snapshot().error, calls, (await done()).done], [false, 'The model is not answering.', 3, 0], 'Three tries and a reason');
+  broken = 'garbage';
+  await runner.resume(); await runner.settled();
+  assert(runner.snapshot().error && (await done()).done === 0, 'An answer without the text was taken for a translation');
+  broken = null;
+  let page = '';
+  const plain = runner.ask;
+  runner.ask = async (prompt, options) => { if (options.step === 'reading') page += prompt.user; const answer = await plain(prompt, options); return options.step === 'draft' ? answer.replace('There was no sound.', 'There was no sound, a testament to the depth of the tower.') : answer; };
+  await runner.resume(); await runner.settled();
+  assert(/# Worn phrases[^#]*«a testament to»/.test(page) && !/Torre|escalones|dijo/.test(page.replace(/# The author's manner[^#]*/g, '')), `The reader is not told of the worn phrase: ${page.slice(0, 600)}`);
+  equal([runner.snapshot().error, (await done()).empty], [undefined, 0], 'It goes on once the model is back');
+  // ---- Stopped after the draft of the second chapter's first piece: the draft stays and the rest follows later
+  runner.ask = async (prompt, options) => { if (options.step === 'contrast') { runner.stop(); throw new Error('too late'); } return ask(prompt, options); };
+  await runner.start({ translationId: made.id, writingIds: ['c2'] }); await runner.settled();
+  const half = await done('c2');
+  assert(half.done > 0 && half.empty > 0 && !runner.snapshot().running && !runner.snapshot().error, `Stopping: ${JSON.stringify(half)}`);
+  runner.ask = ask;
+  await runner.resume(); await runner.settled();
+  equal((await done('c2')).empty, 0, 'The rest of the chapter');
+  passed.push('a run that fails three times stops and says why, never takes an apology for a translation, and goes on from the last piece it saved');
+
+  // ---- The other way round, with the dash of Spanish dialogue
+  const E = 'translation-english';
+  await db.projects.put({ ...(await db.projects.get(P))!, id: E, title: 'The Lighthouse' });
+  await db.codexEntries.bulkPut([{ id: 'ruth', title: 'Ruth Pell' }, { id: 'tom', title: 'Tom Garrity' }].map((c) => ({ ...c, projectId: E, type: 'character', content: '', fields: {}, tags: [], relations: [], createdAt: 1, updatedAt: 1 }) as unknown as CodexEntry));
+  await db.writings.put({ id: 'e1', projectId: E, title: 'The Lamp', status: 'finished', chapter: 1, tags: [], wordCount: 1, createdAt: 1, updatedAt: 1, content: '<p>Ruth Pell had kept the lamp for twenty-two years.</p><p>“You’re late,” said Ruth. “The oil is gone.”</p><p>“I walked,” Tom Garrity said. He put the 3 cans on the floor.</p>' } as unknown as Writing);
+  const other = await store.createTranslation(E, { target: 'es', locale: 'es' });
+  equal([other.source, other.charter.dialogue, other.terms.find((t) => t.source === 'Ruth Pell')?.rule], ['en', 'dash', 'keep'], 'Read from English');
+  const said = ['La lámpara', 'Ruth Pell llevaba veintidós años cuidando la lámpara.', '—Llegas tarde —dijo Ruth—.', 'No queda aceite.', '—He venido andando —dijo Tom Garrity.', 'Dejó los 3 bidones en el suelo.'];
+  runner.ask = async (_prompt, { step }) => step === 'draft' ? `<translation>${said.map((text, i) => `⟦${i + 1}⟧ ${text}`).join(' ')}</translation>` : step === 'contrast' ? '<fixes>[]</fixes>' : step === 'reading' ? '<marks>[]</marks>' : '<verdicts>[]</verdicts>';
+  await runner.start({ translationId: other.id }); await runner.settled();
+  const book = await store.loadBook(other.id), findings = checkBook(book).get('e1')!;
+  equal([runner.snapshot().error, progressOf(book.chapters[0].cells).empty, findings.map((f) => `${f.kind}:${f.what}`)], [undefined, 0, []], 'Nothing to say about a good Spanish page');
+  await store.editSegment(other.id, 'e1', book.chapters[0].cells.find((c) => c.sentence?.plain.startsWith('“You’re late'))!.segment!.id, (s) => edit.write(s, { text: '“Llegas tarde”, dijo Tom.', stage: 'author', by: 'author' }));
+  const wrong = new Set(checkBook(await store.loadBook(other.id)).get('e1')!.map((f) => f.kind));
+  assert(wrong.has('quotes') || wrong.has('dialogue'), `English quotes in a Spanish dialogue were not seen: ${[...wrong]}`);
+  runner.ask = null; runner.wait = wait;
+  passed.push('a book goes from English into Spanish with its dashes, and English quotes left in a dialogue are told');
+  return passed;
+}
+
 export async function testTranslation(): Promise<string[]> {
   const passed: string[] = [];
   useLocaleStore.setState({ locale: 'es' });

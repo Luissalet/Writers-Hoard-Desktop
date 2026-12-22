@@ -5,8 +5,10 @@ import { db } from '@/db';
 import { notifyDataChanged } from '@/engines/_shared/dataChanged';
 import { compareManuscriptOrder } from '@/engines/writings/chapterOrder';
 import { selectManuscriptWritings } from '@/engines/writings/manuscripts';
-import { readVoiceInputs, summarizeVoice, type VoiceReport } from '@/services/voice/report';
-import type { Writing } from '@/types';
+import { readVoiceInputs, summarizeVoice, voiceCharacters } from '@/services/voice/report';
+import { stagesOf } from '@/engines/codex/traits/model';
+import { sharedTraitContext } from '@/services/cardTraits/store';
+import type { CodexEntry, Writing } from '@/types';
 import { generateId } from '@/utils/idGenerator';
 import { chapterOf, type Book, type BookChapter } from './book';
 import { proposeCharter } from './charter';
@@ -47,20 +49,13 @@ function cachedChapter(writing: Writing, row: TranslatedChapter | undefined, tra
   return made;
 }
 
-let voices: { key: string; report: VoiceReport } | null = null;
-/** Who talks and how, read again only when a chapter or a card has changed. */
-async function voicesOf(projectId: string) {
-  const inputs = await readVoiceInputs(projectId);
-  const key = JSON.stringify([projectId, inputs.narratorId, inputs.writings.map((w) => [w.id, w.updatedAt, w.content.length]), inputs.codex.map((e) => [e.id, e.updatedAt]), inputs.blocks.length]);
-  if (voices?.key !== key) voices = { key, report: summarizeVoice(inputs) };
-  return { report: voices.report, codex: inputs.codex };
-}
-
 export async function loadBook(translationId: string): Promise<Book> {
   const translation = await translationOf(translationId);
-  const [project, writings, rows, { report, codex }] = await Promise.all([
-    db.projects.get(translation.projectId), manuscriptOf(translation.projectId), db.translatedChapters.where('translationId').equals(translationId).toArray(), voicesOf(translation.projectId),
+  // Who there is comes from the cards; how they talk is only measured for the letter.
+  const [project, writings, rows, codex] = await Promise.all([
+    db.projects.get(translation.projectId), manuscriptOf(translation.projectId), db.translatedChapters.where('translationId').equals(translationId).toArray(), db.codexEntries.where('projectId').equals(translation.projectId).toArray(),
   ]);
+  const report = { characters: voiceCharacters(codex), titles: Object.fromEntries(codex.map((entry) => [entry.id, entry.title])) };
   if (!project) throw new TranslationError('not-found', 'The project no longer exists.');
   const byWriting = new Map(rows.map((row) => [row.writingId, row])), stamp = JSON.stringify(report.characters);
   return {
@@ -69,11 +64,23 @@ export async function loadBook(translationId: string): Promise<Book> {
   };
 }
 
+/** «Desde “La partida”: tutea»: the turns of a voice, as the cards tell them chapter by chapter. */
+async function turnsOf(projectId: string, codex: readonly CodexEntry[], locale: 'es' | 'en'): Promise<Record<string, string>> {
+  const changing = codex.filter((entry) => entry.type === 'character' && entry.traits?.changes?.some((change) => change.part === 'voice'));
+  if (!changing.length) return {};
+  const context = await sharedTraitContext(projectId);
+  return Object.fromEntries(changing.map((entry) => [entry.id, stagesOf(entry, context).flatMap(({ moment, set }) => {
+    const said = Object.values(set.voice ?? {}).filter((value): value is string => Boolean(value?.trim()));
+    return moment && said.length ? [locale === 'es' ? `Desde «${moment.title}»: ${said.join(', ')}` : `From “${moment.title}” on: ${said.join(', ')}`] : [];
+  }).join('. ')]));
+}
+
 /** What the manuscript itself proposes, over the letter there is: what the author wrote stays. */
 export async function proposeFor(translation: Translation, locale: 'es' | 'en') {
-  const [writings, { report, codex }, project] = await Promise.all([manuscriptOf(translation.projectId), voicesOf(translation.projectId), db.projects.get(translation.projectId)]);
+  const [writings, inputs, project] = await Promise.all([manuscriptOf(translation.projectId), readVoiceInputs(translation.projectId), db.projects.get(translation.projectId)]);
+  const report = summarizeVoice(inputs), { codex } = inputs;
   const chapters = writings.filter((w) => !translation.skip?.includes(w.id)).map((w) => chapterOf(w, undefined, translation, report.characters, project?.readingCast?.narratorId));
-  const proposal = proposeCharter({ chapters, codex, profiles: report.profiles, descriptions: report.descriptions, source: translation.source, target: translation.target, locale });
+  const proposal = proposeCharter({ chapters, codex, profiles: report.profiles, descriptions: report.descriptions, turns: await turnsOf(translation.projectId, codex, locale), source: translation.source, target: translation.target, locale });
   const { charter } = translation, own = new Set(charter.own ?? []);
   const kept = translation.terms.filter((t) => t.by === 'author' || t.target), known = new Set(kept.map((t) => t.source.toLowerCase()));
   const plan = <T extends { by: string; target: string }>(list: T[], idOf: (item: T) => string, now: T[]) => now.map((item) => { const old = list.find((x) => idOf(x) === idOf(item)); return old && (old.by !== 'proposal' || old.target) ? { ...item, target: old.target, by: old.by } : item; });
