@@ -5339,7 +5339,7 @@ const en = {
   'writings.book.stats': '{chapters} chapters · {words} words',
   'writings.book.range.from': 'From',
   'writings.book.range.to': 'To',
-  'writings.book.unnumbered': '{count} unnumbered pieces are not in the book',
+  'writings.book.unnumbered': 'Without a number, not in the book: {count}',
   'writings.book.largeBook': 'This is a large book, so it opened on its first 20 chapters. Widen the range above to edit the rest.',
   'writings.book.empty': 'No numbered chapters yet. Give your chapters a number to edit them here as one book.',
   'writings.book.untitledChapter': 'Untitled chapter',

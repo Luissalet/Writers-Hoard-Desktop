@@ -34,24 +34,27 @@ export function createOrderMarks(): Plugin<Spots> {
   });
 }
 
+/** A chapter's part of a document that holds more than one. */
+export interface Part { from: number; to: number }
+const all = (doc: PmNode): Part => ({ from: 0, to: doc.content.size });
 /** The text an anchor is measured in: one line per block, one character per object. */
-export const anchorText = (doc: PmNode): string => doc.textBetween(0, doc.content.size, '\n', '\n');
+const anchorText = (doc: PmNode, part: Part): string => doc.textBetween(part.from, part.to, '\n', '\n');
 
-export function anchorAt(doc: PmNode, from: number, to: number): AnnotationAnchor {
-  const start = doc.textBetween(0, from, '\n', '\n').length, selectedText = doc.textBetween(from, to, '\n', '\n'), body = anchorText(doc);
+export function anchorAt(doc: PmNode, from: number, to: number, part: Part = all(doc)): AnnotationAnchor {
+  const start = doc.textBetween(part.from, from, '\n', '\n').length, selectedText = doc.textBetween(from, to, '\n', '\n'), body = anchorText(doc, part);
   // `from` can sit at the end of a block, where the break is not counted yet.
   const at = body.indexOf(selectedText, Math.max(0, start - 1)), begin = at >= 0 && at <= start + 2 ? at : start;
   return { type: 'text_range', start: begin, end: begin + selectedText.length, selectedText, contextBefore: body.slice(Math.max(0, begin - CONTEXT), begin), contextAfter: body.slice(begin + selectedText.length, begin + selectedText.length + CONTEXT) };
 }
 
 /** Where the words of an anchor are now; the start of the page for a whole chapter. */
-export function spotOf(doc: PmNode, anchor: AnnotationAnchor): { from: number; to: number } | null {
-  if (anchor.type === 'entity') return { from: Math.min(1, doc.content.size), to: Math.min(1, doc.content.size) };
-  const found = resolveTextRangeAnchor(anchor, anchorText(doc));
+export function spotOf(doc: PmNode, anchor: AnnotationAnchor, part: Part = all(doc)): { from: number; to: number } | null {
+  if (anchor.type === 'entity') { const start = Math.min(part.from + 1, part.to); return { from: start, to: start }; }
+  const found = resolveTextRangeAnchor(anchor, anchorText(doc, part));
   if (!found.ok) return null;
   const { start, end } = found.anchor;
   let at = 0, from = -1, to = -1, first = true;
-  doc.descendants((node, pos) => {
+  doc.nodesBetween(part.from, part.to, (node, pos) => {
     const text = node.isText ? node.text! : node.isLeaf ? '\n' : '';
     if (node.isBlock && ((node.isLeaf && text) || node.isTextblock)) { if (first) first = false; else at += 1; }
     if (text) {
@@ -65,11 +68,11 @@ export function spotOf(doc: PmNode, anchor: AnnotationAnchor): { from: number; t
 }
 
 /** What an order without a selection is about: the paragraph of the caret, or the one before it when it is empty. */
-export function passageRange(editor: Editor): { from: number; to: number } | null {
+export function passageRange(editor: Editor, part: Part = all(editor.state.doc)): { from: number; to: number } | null {
   const { from, to, empty, $from } = editor.state.selection;
-  if (!empty) return { from, to };
+  if (!empty) return { from: Math.max(from, part.from), to: Math.min(to, part.to) };
   let found: { from: number; to: number } | null = null;
-  editor.state.doc.nodesBetween(0, Math.min($from.end(), editor.state.doc.content.size), (node, pos) => {
+  editor.state.doc.nodesBetween(part.from, Math.max(part.from, Math.min($from.end(), part.to)), (node, pos) => {
     if (node.isTextblock && node.content.size) found = { from: pos + 1, to: pos + 1 + node.content.size };
     return !node.isTextblock;
   });

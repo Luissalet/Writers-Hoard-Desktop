@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Editor } from '@tiptap/core';
+import type { Node as PmNode } from '@tiptap/pm/model';
 import { useProposals } from '@/services/proposals/store';
 import type { Proposal, ProposalChange } from '@/services/proposals/protocol';
 import { createProposalMarks, placedProposals, proposalMarksKey, showProposals, type PlacedChange } from './ProposalMarks';
@@ -36,12 +37,15 @@ const thisMinute = () => Math.floor(Date.now() / 60_000) * 60_000;
 const quiet = (element: Element | null): boolean => !!element?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
 const covered = (): boolean => !!document.querySelector('[role="dialog"][aria-modal="true"]');
 
-export function useReview(uri: string | undefined, editor: Editor | null, surface: React.RefObject<HTMLElement | null>): Review {
-  const { store, state } = useProposals(uri);
+/** `partOf`: in a document with several chapters, where the one with that address is. It has to be stable. */
+export function useReview(address: string | readonly string[] | undefined, editor: Editor | null, surface: React.RefObject<HTMLElement | null>, partOf?: (doc: PmNode, uri: string) => { from: number; to: number } | null): Review {
+  const { store, state } = useProposals(address);
+  const uri = typeof address === 'string' ? address : address?.join('\n') || undefined;
   const [active, setActive] = useState<string | null>(null);
   const last = useRef<{ proposal: string; ids: string[] }[]>([]);
+  /** How many decisions of this sitting can still be taken back. */
   const [undoable, setUndoable] = useState(0);
-  const [closed, setClosed] = useState<{ total: number } | null>(null);
+  const recount = () => setUndoable(last.current.reduce((sum, step) => sum + step.ids.length, 0));
   const proposals = state.proposals;
   const waiting = useMemo(() => proposals.flatMap(proposal => proposal.changes.filter(change => change.status === 'pending' || change.status === 'stale')), [proposals]);
 
@@ -51,9 +55,9 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
   const undoRef = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {
     if (!editor || editor.isDestroyed || !uri) return;
-    editor.registerPlugin(createProposalMarks({ range: null, onSelect: id => selectRef.current(id, false), onUndo: () => undoRef.current() }), (own, others) => [own, ...others]);
+    editor.registerPlugin(createProposalMarks({ range: partOf ? (state, of) => partOf(state.doc, of) : null, onSelect: id => selectRef.current(id, false), onUndo: () => undoRef.current() }), (own, others) => [own, ...others]);
     return () => { if (!editor.isDestroyed) editor.unregisterPlugin(proposalMarksKey); };
-  }, [editor, uri]);
+  }, [editor, uri, partOf]);
   useLayoutEffect(() => { if (editor && !editor.isDestroyed && uri) showProposals(editor, { changes: waiting, active }); }, [editor, uri, waiting, active]);
   const watchMarks = useCallback((changed: () => void) => { editor?.on('transaction', changed); return () => { editor?.off('transaction', changed); }; }, [editor]);
   const marks = useSyncExternalStore(watchMarks, () => editor && !editor.isDestroyed ? proposalMarksKey.getState(editor.state) ?? null : null);
@@ -84,9 +88,8 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
       const touched = proposals.map(proposal => ({ proposal: proposal.id, ids: answers.flatMap(answer => [...(answer.kept ?? []), ...(answer.also_kept ?? []), ...(answer.discarded ?? []), ...(answer.also_discarded ?? [])]).filter(id => proposal.changes.some(change => change.id === id)) })).filter(item => item.ids.length);
       if (!touched.length) return;
       last.current.push(...touched);
-      setUndoable(last.current.length);
+      recount();
       const left = store.waiting();
-      if (!left.length) setClosed({ total: proposals.reduce((sum, proposal) => sum + proposal.changes.length, 0) });
       select(left.some(change => change.id === next?.id) ? next!.id : null, ids === undefined || ids.length === 1);
     });
   }, [active, order, proposals, select, store]);
@@ -94,8 +97,8 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
   const undo = useCallback(() => {
     const step = last.current.pop();
     if (!step) return;
-    setUndoable(last.current.length);
-    void store.undo(step.proposal, step.ids).then(answers => { if (answers.some(answer => answer.undone?.length)) { setClosed(null); select(step.ids[0]); } });
+    recount();
+    void store.undo(step.proposal, step.ids).then(answers => { if (answers.some(answer => answer.undone?.length)) select(step.ids[0]); });
   }, [select, store]);
   const step = useCallback((by: number) => {
     if (!order.length) return;
@@ -132,8 +135,8 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
   const total = proposals.filter(proposal => proposal.changes.some(change => waiting.includes(change))).reduce((sum, proposal) => sum + proposal.changes.length, 0);
   return {
     proposals, order, placed, active: waiting.find(change => change.id === active) ?? null, busy: state.busy, error: state.error,
-    total: total || closed?.total || 0, waiting: waiting.length, decided: (total || closed?.total || 0) - waiting.length, writing: proposals.some(proposal => proposal.status === 'open' && proposal.changes.some(change => waiting.includes(change)) && now - Date.parse(proposal.updated_at) < STILL_MS),
+    total, waiting: waiting.length, decided: waiting.length ? total - waiting.length : undoable, writing: proposals.some(proposal => proposal.status === 'open' && proposal.changes.some(change => waiting.includes(change)) && now - Date.parse(proposal.updated_at) < STILL_MS),
     loaded: state.loaded, select, step, keep: ids => decide(ids, 'keep'), discard: ids => decide(ids, 'discard'), undo, canUndo: undoable > 0,
-    dismiss: () => { last.current = []; setUndoable(0); setClosed(null); },
+    dismiss: () => { last.current = []; setUndoable(0); },
   };
 }

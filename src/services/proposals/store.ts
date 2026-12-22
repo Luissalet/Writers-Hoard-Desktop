@@ -2,7 +2,7 @@
 // address: the marks in the text, the notes at the margin and the bar read the
 // same list and take the same decisions.
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { DecideAnswer, Proposal, ProposalChange, ProposalRequest } from './protocol';
 
 export interface ProposalState { proposals: Proposal[]; loaded: boolean; error: string; busy: boolean }
@@ -87,6 +87,33 @@ export class ProposalStore {
   undo(proposalId: string, changes?: string[]): Promise<DecideAnswer[]> { return this.act([{ op: 'undo', id: proposalId, changes }]); }
 }
 
+/** The proposals about several things shown together: the chapters of the whole book. */
+class ProposalGroup {
+  private readonly parts: ProposalStore[];
+  private read: ProposalState[] = [];
+  private state: ProposalState = EMPTY;
+  /** Whose each proposal is: one that is decided leaves the list and can still be taken back. */
+  private readonly owners = new Map<string, ProposalStore>();
+  constructor(parts: ProposalStore[]) { this.parts = parts; }
+
+  snapshot = (): ProposalState => {
+    const now = this.parts.map(part => part.snapshot());
+    if (now.length === this.read.length && now.every((state, index) => state === this.read[index])) return this.state;
+    this.read = now;
+    this.parts.forEach((part, index) => { for (const proposal of now[index].proposals) this.owners.set(proposal.id, part); });
+    this.state = { proposals: now.flatMap(state => state.proposals), loaded: now.every(state => state.loaded), error: now.find(state => state.error)?.error ?? '', busy: now.some(state => state.busy) };
+    return this.state;
+  };
+  subscribe = (listener: () => void): (() => void) => { const off = this.parts.map(part => part.subscribe(listener)); return () => { for (const stop of off) stop(); }; };
+  waiting(): ProposalChange[] { return this.parts.flatMap(part => part.waiting()); }
+  async decide(keep: readonly string[], discard: readonly string[]): Promise<DecideAnswer[]> {
+    const all = [...keep, ...discard], answers: DecideAnswer[] = [];
+    for (const part of this.parts) if (all.some(id => part.proposalOf(id))) answers.push(...await part.decide(keep, discard));
+    return answers;
+  }
+  undo(proposalId: string, changes?: string[]): Promise<DecideAnswer[]> { return (this.owners.get(proposalId) ?? this.parts[0]).undo(proposalId, changes); }
+}
+
 const stores = new Map<string, ProposalStore>();
 export function proposalStore(uri: string): ProposalStore {
   let store = stores.get(uri);
@@ -94,8 +121,11 @@ export function proposalStore(uri: string): ProposalStore {
   return store;
 }
 const NONE = new ProposalStore('');
-export function useProposals(uri: string | undefined): { store: ProposalStore; state: ProposalState } {
-  const store = uri ? proposalStore(uri) : NONE;
-  return { store, state: useSyncExternalStore(uri ? store.subscribe : noSubscribe, store.snapshot) };
+export type ProposalSource = Pick<ProposalStore, 'snapshot' | 'subscribe' | 'waiting' | 'decide' | 'undo'>;
+/** The proposals about one address, or about several shown together. */
+export function useProposals(uri: string | readonly string[] | undefined): { store: ProposalSource; state: ProposalState } {
+  const key = typeof uri === 'string' ? uri : uri?.join('\n') ?? '';
+  const store = useMemo((): ProposalSource => { const all = key.split('\n').filter(Boolean); return !all.length ? NONE : all.length === 1 ? proposalStore(all[0]) : new ProposalGroup(all.map(proposalStore)); }, [key]);
+  return { store, state: useSyncExternalStore(key ? store.subscribe : noSubscribe, store.snapshot) };
 }
 const noSubscribe = () => () => {};

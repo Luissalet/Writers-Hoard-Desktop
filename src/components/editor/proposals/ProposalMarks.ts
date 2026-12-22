@@ -97,8 +97,8 @@ function place(rich: RichText, changes: readonly ProposalChange[], active: strin
 }
 
 export interface ProposalMarksOptions {
-  /** The chapter's part of the document, when it holds more than one. */
-  range: ((state: EditorState) => { from: number; to: number } | null) | null;
+  /** A chapter's part of the document, when it holds more than one; null when it is not in it. */
+  range: ((state: EditorState, uri: string) => { from: number; to: number } | null) | null;
   onSelect: (id: string) => void;
   /** Ctrl+Z right after a decision takes the decision back. True: handled. */
   onUndo: () => boolean;
@@ -111,9 +111,15 @@ export interface ProposalMarksOptions {
  */
 export function createProposalMarks(options: ProposalMarksOptions): Plugin<Marks> {
     const draw = (state: EditorState, value: Pick<Marks, 'changes' | 'active' | 'fresh' | 'written'>): Marks => {
-      const range = options.range?.(state) ?? undefined;
       if (!value.changes.length && !value.fresh.length) return { ...value, placed: [], decorations: DecorationSet.empty };
-      const { placed, decorations } = place(richTextOf(state.doc, range), value.changes, value.active, range);
+      const placed: PlacedChange[] = [], decorations: Decoration[] = [];
+      for (const uri of new Set(value.changes.map(change => change.uri))) {
+        const range = options.range ? options.range(state, uri) : undefined;
+        if (range === null) continue;
+        const own = place(richTextOf(state.doc, range), value.changes.filter(change => change.uri === uri), value.active, range);
+        placed.push(...own.placed);
+        decorations.push(...own.decorations);
+      }
       for (const piece of value.fresh) if (piece.to > piece.from && piece.to <= state.doc.content.size) decorations.push(Decoration.inline(piece.from, piece.to, { class: 'wh-prop-fresh' }));
       return { ...value, placed, decorations: DecorationSet.create(state.doc, decorations) };
     };

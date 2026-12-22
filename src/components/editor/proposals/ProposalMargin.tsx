@@ -19,7 +19,8 @@ function ChangeNote({ change, active, review, orders, locale }: { change: Propos
   const copy = PROPOSAL_COPY[locale], stale = change.status === 'stale', refusing = active && orders?.refusing === change.id;
   return <>
     <button type="button" className="wh-note-text" aria-current={active || undefined} onClick={() => review.select(change.id)}>
-      {change.op === 'call' && <b>{change.label}</b>}
+      {(change.op === 'call' || change.path === 'title' || change.path === 'synopsis') && <b>{change.path === 'title' ? copy.title : change.path === 'synopsis' ? copy.synopsis : change.label}</b>}
+      {(change.path === 'title' || change.path === 'synopsis') && typeof change.after === 'string' && <span className="wh-note-value">{change.after}</span>}
       <span>{stale && change.stale_reason ? copy.stale[change.stale_reason] : change.reason || (change.op === 'call' ? copy.call : copy.noReason)}</span>
     </button>
     {refusing ? <OrderLine locale={locale} placeholder={ORDER_COPY[locale].no} onSend={(words, when) => orders.sayNo(change.id, words, when)} onCancel={orders.cancel} /> : active && <div className="wh-note-actions">
@@ -32,7 +33,7 @@ function ChangeNote({ change, active, review, orders, locale }: { change: Propos
 
 interface Row { id: string; at: number | null; note: ReactNode; data: Record<string, unknown>; hold?: string }
 
-export default function ProposalMargin({ editor, review, orders, projectId, surface, locale }: { editor: Editor | null; review: Review; orders?: MarginOrders; projectId: string; surface: RefObject<HTMLElement | null>; locale: Locale }) {
+export default function ProposalMargin({ editor, review, orders, projectId, surface, locale, allHere = false }: { editor: Editor | null; review: Review; orders?: MarginOrders; projectId: string; surface: RefObject<HTMLElement | null>; locale: Locale; /** The title and the synopsis have no field of their own on this screen. */ allHere?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [tops, setTops] = useState<Record<string, number>>({});
   const [height, setHeight] = useState(0);
@@ -49,10 +50,10 @@ export default function ProposalMargin({ editor, review, orders, projectId, surf
       ...(orders?.draft ? [{ id: 'draft', at: orders.at('draft') ?? orders.draft.from, data: { 'data-order-note': 'draft', 'data-active': true }, note: <OrderDraftNote key={orders.draft.from} orders={orders} projectId={projectId} locale={locale} /> }] : []),
       ...review.placed.map(item => change(item.change, item.from)),
     ];
-    const rest = review.order.filter(item => !review.placed.some(place => place.change.id === item.id) && item.path !== 'title' && item.path !== 'synopsis').map(item => change(item, null));
+    const rest = review.order.filter(item => !review.placed.some(place => place.change.id === item.id) && (allHere || (item.path !== 'title' && item.path !== 'synopsis'))).map(item => change(item, null));
     // An order goes over what answers it: a stable sort keeps it first on its line.
     return [...placed.filter(row => row.at !== null).sort((a, b) => a.at! - b.at!), ...placed.filter(row => row.at === null), ...rest];
-  }, [activeId, locale, orders, projectId, review]);
+  }, [activeId, allHere, locale, orders, projectId, review]);
   const placed = rows.filter(row => row.at !== null), loose = rows.filter(row => row.at === null);
   const places = placed.map(row => `${row.id}:${row.at}`).join('|');
   const pivotId = orders?.draft ? 'draft' : orders?.refusing && placed.some(row => row.id === `order:${orders.refusing}`) ? `order:${orders.refusing}` : activeId;
@@ -107,9 +108,11 @@ export function FieldProposal({ review, path, locale }: { review: Review; path: 
 
 /** Who proposes, what was asked and how much is left. Nothing at all when there is nothing. */
 export function ProposalBar({ review, locale }: { review: Review; locale: Locale }) {
-  const copy = PROPOSAL_COPY[locale], live = review.proposals.filter(proposal => proposal.changes.some(change => change.status === 'pending' || change.status === 'stale')), first = live[0];
+  const copy = PROPOSAL_COPY[locale], live = review.proposals.filter(proposal => proposal.changes.some(change => change.status === 'pending' || change.status === 'stale'));
   if (!review.waiting && !review.canUndo) return null;
   // A write call kept as a proposal has no words of its own: only the tool's name.
+  // What was asked, when it is one thing: the one in hand, or the only one.
+  const first = live.find(proposal => proposal.changes.some(change => change.id === review.active?.id)) ?? (live.length === 1 ? live[0] : undefined);
   const asked = first?.summary || (/^wh[ _]/.test(first?.request ?? '') ? '' : first?.request.split('\n')[0]);
   const agents = [...new Set(live.map(proposal => copy.from(proposal.agent)))];
   const pending = review.order.filter(change => change.status === 'pending').map(change => change.id);

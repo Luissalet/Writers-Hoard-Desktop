@@ -77,6 +77,7 @@
 .wh-note-text{display:block;width:100%;padding:0 0 0 10px;border:0;border-left:2px solid var(--hoard-linea-suave);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer;border-radius:0}
 .wh-note-text b{display:block;font-weight:500;color:var(--hoard-tinta)}
 .wh-note-text>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wh-note-text>.wh-note-value{color:var(--hoard-tinta);-webkit-line-clamp:6}
 .wh-note:hover{color:var(--hoard-tinta-2)}
 .wh-note[data-active]{color:var(--hoard-tinta)}.wh-note[data-active] .wh-note-text{border-left-color:var(--hoard-acento)}.wh-note[data-active] .wh-note-text>span{-webkit-line-clamp:12}
 .wh-note-actions{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0 2px 12px}
@@ -154,3 +155,8 @@
 .wh-chapter-main[data-margin] .wh-editor-chrome{margin-right:-236px}
 .wh-label{display:block;margin-bottom:5px;font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
 .wh-chapter-main>[data-testid=reading-bar]{bottom:26px}
+
+/* The whole book as one text: the same sheet, longer. */
+.wh-book-title{font-weight:600;color:var(--hoard-tinta)}.wh-book-layout{display:grid;place-items:center}.wh-book-range{width:auto;max-width:150px}
+.wh-book-note{padding:8px 14px 0;font-size:var(--hoard-f1);color:var(--hoard-tinta-3)}
+.wh-book .wh-surface-page .ProseMirror .wh-chapter-heading__label{color:var(--wh-ink-soft)}.wh-book .wh-surface-page .ProseMirror h1.wh-chapter-heading__title{font:600 28px/1.25 var(--hoard-serif);color:inherit}

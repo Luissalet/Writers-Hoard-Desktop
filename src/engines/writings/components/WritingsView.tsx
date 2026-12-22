@@ -85,7 +85,7 @@ import { useReview } from '@/components/editor/proposals/useReview';
 import { useWritingPlace } from '../useWritingPlace';
 import { useMarginOrders } from '@/components/editor/orders/useMarginOrders';
 import { onChapterIntent, takeChapterIntent } from '@/services/familyGestures/chapterIntent';
-import { registerLiveTitle } from '../proposals/liveChapters';
+import { liveChapter, registerLiveTitle } from '../proposals/liveChapters';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
@@ -1372,14 +1372,20 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     if (!target) return;
     if(openWriting?.id===target.id){deepLinkOpened.current=target.id;return;}
     let live=true;
-    const open=()=>{if(!live)return;deepLinkOpened.current=target.id;setActiveStatus(target.status);handleOpenWriting(target);};
+    const open=()=>{
+      if(!live)return;
+      deepLinkOpened.current=target.id;setActiveStatus(target.status);
+      if(!bookMode){handleOpenWriting(target);return;}
+      // The whole book is open over it: what it holds is saved first, and the chapter opens as it was left there.
+      void (async()=>{await liveChapter(target.id)?.save?.();const fresh=await getWriting(target.id).catch(()=>undefined);setBookMode(false);handleOpenWriting(fresh??target);})();
+    };
     if(!openWriting)open();
     else if(canLeaveOwned()&&canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId))void flushSave().then(saved=>{
       if(!live)return;
       if(saved)open();else setPendingLeave(true);
     });
     return()=>{live=false;};
-  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,linkedRehearsal,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned]);
+  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,linkedRehearsal,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned,bookMode,getWriting]);
 
   // The writer's answer to a draft whose chapter moved on. Both answers are
   // safe by the time they are offered — the draft is already a version — so

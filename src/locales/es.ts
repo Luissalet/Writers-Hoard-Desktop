@@ -5339,7 +5339,7 @@ const es = {
   'writings.book.stats': '{chapters} capítulos · {words} palabras',
   'writings.book.range.from': 'Desde',
   'writings.book.range.to': 'Hasta',
-  'writings.book.unnumbered': '{count} piezas sin número no están en el libro',
+  'writings.book.unnumbered': 'Sin número, fuera del libro: {count}',
   'writings.book.largeBook': 'El libro es grande, así que se ha abierto por los 20 primeros capítulos. Amplía el rango de arriba para editar el resto.',
   'writings.book.empty': 'Todavía no hay capítulos numerados. Pon número a tus capítulos para editarlos aquí como un solo libro.',
   'writings.book.untitledChapter': 'Capítulo sin título',
