@@ -63,6 +63,10 @@ export async function testReliefModels(): Promise<string[]> {
 
     const whole = await packOf('world', worldId);
     assert(whole.source.uri === `hoard://writer/world/${worldId}` && whole.places.length > 0, 'A world gives its main land without a saved recipe');
+    const { firstCrop, openReliefWorld } = await import('@/engines/worldgen/relief/source');
+    const { islandBox } = await import('@/engines/worldgen/relief/crop');
+    const bare = await openReliefWorld(world, { projectId }), first = firstCrop({ ...bare, world: { ...bare.world, geo: { ...bare.world.geo, settlements: [] } } });
+    assert(islandBox(bare.world.data, first.x, first.y), `A world without towns still starts on land: ${JSON.stringify(first)}`);
     const removed = await call('wh_remove_relief_model', { modelId });
     assert(((await call('wh_list_relief_models')).models as unknown[]).length === 0, 'A removed model leaves the list');
     const undo = await runBridgeTool('__undo', { entry: { ...removed.__audit, tool: 'wh_remove_relief_model' } });

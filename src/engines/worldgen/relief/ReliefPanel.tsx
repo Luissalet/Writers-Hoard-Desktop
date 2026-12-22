@@ -138,8 +138,8 @@ function Editor({ scope, row, saved, check, onSaved }: { scope: WorldEraScope; r
   const slide = (label: string, value: number, min: number, max: number, text: string, set: (value: number) => void) => <label className="h-dato"><span>{label}</span><span className="flex min-w-0 items-center gap-2"><input type="range" className="h-des min-w-0 flex-1" style={{ width: 0 }} min={min} max={max} value={value} onChange={event => set(Number(event.target.value))} /><small className="w-16 shrink-0 text-right tabular-nums">{text}</small></span></label>;
   // Kilometres go from a village to a continent: the slider moves by proportion.
   const kmSlide = (label: string, km: number, set: (km: number) => void) => slide(label, Math.round(Math.log(km / CROP_KM.min) / Math.log(CROP_KM.max / CROP_KM.min) * 1000), 0, 1000, `${km.toLocaleString(locale === 'es' ? 'es-ES' : 'en-GB')} km`, value => set(clamp(tidy(CROP_KM.min * (CROP_KM.max / CROP_KM.min) ** (value / 1000)), CROP_KM.min, CROP_KM.max)));
-  return <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:overflow-hidden" data-testid="relief-editor">
-    <div className="grid min-h-[480px] grid-rows-2 gap-px lg:min-h-0">
+  return <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden" data-testid="relief-editor">
+    <div className="grid min-h-[480px] grid-rows-2 gap-px md:min-h-0">
       <CropMap source={source} world={world} crop={crop} onCrop={setCrop} label={copy.map} />
       <div className="relative min-h-0">
         {made && !dirty && !made.outdated ? createElement('hoard-preview', { uri: made.uri, style: { display: 'block', height: '100%' } })

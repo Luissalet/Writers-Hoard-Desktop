@@ -8,7 +8,7 @@ import { resolvePresentation } from '../presentation';
 import { openCartographerSource, type CartographerSource } from '../inWorldMaps/source';
 import type { RegionData } from '../region/types';
 import type { GeneratedWorld } from '../types';
-import { cropFrame, islandBox, type ReliefCrop } from './crop';
+import { cropFrame, insideWorld, islandBox, type ReliefCrop } from './crop';
 import { applyStrokes, packPicture, PICTURE_KM, READ_SIDE, readPicture, type PictureRelief } from './fromPicture';
 import { buildReliefPackage, type ReliefPackage } from './pack';
 import { pinsOf, ReliefError, reliefRevision } from './store';
@@ -23,14 +23,27 @@ export async function openReliefWorld(row: GeneratedWorld, scope: WorldEraScope)
   return opened.source;
 }
 
-/** The land the first settlement stands on, or the whole sheet when that land is most of the world. */
+/** The land the largest town stands on, or the largest land of a world without towns; a rectangle over it when it is most of the world. */
 export function firstCrop(source: CartographerSource): ReliefCrop {
   const { data, geo } = source.world, km = kmPerWorldCell(data);
-  const home = [...geo.settlements].sort((a, b) => b.population - a.population)[0];
-  const box = home ? islandBox(data, home.x + 0.5, home.y + 0.5) : null;
-  if (box && (box.x1 - box.x0) < data.width * 0.6) return { shape: 'island', x: home!.x + 0.5, y: home!.y + 0.5, marginKm: Math.round((box.x1 - box.x0) * km * 0.02) };
+  const town = [...geo.settlements].sort((a, b) => b.population - a.population)[0];
+  const home = town ? { x: town.x + 0.5, y: town.y + 0.5 } : largestLand(data), box = home ? islandBox(data, home.x, home.y) : null;
+  if (home && box && (box.x1 - box.x0) < data.width * 0.6) return { shape: 'island', x: home.x, y: home.y, marginKm: Math.round((box.x1 - box.x0) * km * 0.02) };
   const widthKm = Math.min(12000, data.width * km * 0.5);
-  return { shape: 'rect', x: home ? home.x + 0.5 : data.width / 2, y: Math.min(data.height * 0.7, Math.max(data.height * 0.3, home ? home.y : data.height / 2)), widthKm, heightKm: widthKm * 0.7 };
+  return insideWorld(data, { shape: 'rect', x: home?.x ?? data.width / 2, y: home?.y ?? data.height / 2, widthKm, heightKm: widthKm * 0.7 }, km);
+}
+
+function largestLand(world: CartographerSource['world']['data']): { x: number; y: number } | null {
+  let best: { x: number; y: number; cells: number } | null = null; const seen: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (let row = 0; row < 24; row += 1) for (let col = 0; col < 48; col += 1) {
+    const x = Math.floor((col + 0.5) * world.width / 48), y = Math.floor((row + 0.5) * world.height / 24);
+    if (world.elevation[y * world.width + x] <= 0 || seen.some(box => x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1)) continue;
+    const box = islandBox(world, x + 0.5, y + 0.5);
+    if (!box) continue;
+    seen.push(box);
+    if (!best || box.cells > best.cells) best = { x: x + 0.5, y: y + 0.5, cells: box.cells };
+  }
+  return best;
 }
 
 const sheets: { world: object; key: string; region: Promise<RegionData> }[] = [];

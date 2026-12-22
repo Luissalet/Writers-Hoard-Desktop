@@ -102,7 +102,7 @@ export function drawRelief(canvas: HTMLCanvasElement, pack: ReliefPackage, optio
   for (const river of pack.rivers) if (river.flow > 0.3) trace(river.points, colors.water, 1 + river.flow * 2);
   for (const leg of pack.story?.legs ?? []) trace(leg.points, colors.way, 3);
   if (options.places !== false) for (const place of [...pack.places].sort((a, b) => a.y - b.y)) {
-    if (place.size < 0.27) continue;
+    if (place.size < 0.27 || place.kind === 'volcano') continue;
     const spot = at(place.x, place.y); if (!spot) continue;
     const size = (2 + place.size * 5) * cw / 900; context.fillStyle = colors.mark; context.strokeStyle = 'rgba(20,16,12,.55)'; context.lineWidth = 1;
     context.beginPath(); context.rect(spot[0] - size / 2, spot[1] - size * 1.4, size, size * 1.4); context.fill(); context.stroke();
