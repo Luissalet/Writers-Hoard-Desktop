@@ -316,6 +316,7 @@ export default {
   'press.kind.widow': 'Widow',
   'press.kind.orphan': 'Orphan',
   'press.kind.short-page': 'Last page of {n} lines',
+  'press.kind.short-page.one': 'Last page of 1 line',
   'press.kind.uneven': 'Uneven facing pages',
   'press.kind.picture': 'Picture at {n} dots per inch',
   'press.kind.double-space': 'Double space',

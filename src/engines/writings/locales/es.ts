@@ -316,6 +316,7 @@ export default {
   'press.kind.widow': 'Línea viuda',
   'press.kind.orphan': 'Línea huérfana',
   'press.kind.short-page': 'Página final de {n} líneas',
+  'press.kind.short-page.one': 'Página final de 1 línea',
   'press.kind.uneven': 'Páginas enfrentadas desiguales',
   'press.kind.picture': 'Imagen a {n} puntos por pulgada',
   'press.kind.double-space': 'Espacio doble',

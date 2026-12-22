@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from '@/i18n/useTranslation';
 import { BOOK_DESIGNS, type ProofFinding } from '@/engines/writings/press/types';
 import { PAPERS, TRIMS, type PictureFit, type PressSettings } from '@/services/press/settings';
-import { button, field, fill, primary, quiet } from './strings';
+import { button, field, fill, nameOf, primary, quiet } from './strings';
 
 type Change = (change: Partial<PressSettings>) => void;
 
@@ -140,7 +140,7 @@ export function ProofsTab({ findings, chapterTitle, selected, composing, adjuste
   const shown = findings.filter(f => filter === 'all' || (filter === 'page') === (f.page !== undefined)), safe = shown.filter(f => f.fix);
   const [limit, setLimit] = useState(120);
   const where = (finding: ProofFinding) => { const page = pageOf(finding); return page ? fill(t('press.page'), { n: page }) : chapterTitle(finding.block ?? ''); };
-  const kind = (finding: ProofFinding) => fill(t(`press.kind.${finding.kind}`), { n: finding.count ?? '' });
+  const kind = (finding: ProofFinding) => nameOf(t, finding);
   return (
     <div className="wh-press-proofs">
       <div className="wh-press-acts">

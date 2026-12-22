@@ -3,7 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { BookGeometry, ProofFinding } from '@/engines/writings/press/types';
 import { drawPage } from './pdf';
-import { fill } from './strings';
+import { fill, nameOf } from './strings';
 
 export interface SpreadsHandle { goTo: (page: number, y?: number) => void }
 interface Props {
@@ -34,7 +34,7 @@ function Page({ pdf, number, printed, width, height, near, marks, selected, geom
       <canvas ref={canvas} role="img" aria-label={fill(t('press.page'), { n: printed })} />
       <button type="button" className="wh-press-pick" onClick={click} aria-label={t('press.pick')} title={t('press.pick')} tabIndex={-1} />
       {marks.map((mark, index) => mark.from && mark.to && (
-        <button key={index} type="button" data-press-mark={mark.kind} aria-label={fill(t(`press.kind.${mark.kind}`), { n: mark.count ?? '' })} title={fill(t(`press.kind.${mark.kind}`), { n: mark.count ?? '' })}
+        <button key={index} type="button" data-press-mark={mark.kind} aria-label={nameOf(t, mark)} title={nameOf(t, mark)}
           onClick={() => onSelect?.(mark)}
           className="wh-press-mark" data-weight={mark.weight} aria-pressed={mark === selected}
           style={{ left: (mark.from.x - 3) * scale, top: (mark.from.y - geometry.leading * 0.74) * scale, width: Math.max(10, mark.to.x - mark.from.x + 6) * scale, height: (mark.to.y - mark.from.y + geometry.leading) * scale }} />

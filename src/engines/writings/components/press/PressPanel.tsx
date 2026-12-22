@@ -8,7 +8,7 @@ import { projectWritingHtml } from '@/engines/writings/revisionProjection';
 import type { Writing } from '@/types';
 import { buildBook, loadManuscript, type PressScope } from '@/services/press/book';
 import { drawPage } from './pdf';
-import { fill } from './strings';
+import { fill, nameOf } from './strings';
 import './press.css';
 import { usePress } from './usePress';
 
@@ -71,7 +71,7 @@ export default function PressPanel({ active, scope, writing, content, title, edi
       <div className="wh-press-sheet" style={{ aspectRatio: geometry ? `${geometry.width} / ${geometry.height}` : '135 / 210' }}>
         <canvas ref={canvas} data-press-panel-page={page} role="img" aria-label={fill(t('press.page'), { n: page })} />
         <button type="button" className="wh-press-pick" aria-label={t('press.pick')} title={t('press.pick')} onClick={event => { const box = event.currentTarget.getBoundingClientRect(); if (geometry) pick((event.clientY - box.top) / box.height * geometry.height); }} />
-        {geometry && marks.map((mark, index) => <span key={index} className="wh-press-mark" data-weight={mark.weight} title={fill(t(`press.kind.${mark.kind}`), { n: mark.count ?? '' })} style={{ left: `${(mark.from!.x - 2) / geometry.width * 100}%`, top: `${(mark.from!.y - geometry.leading * 0.74) / geometry.height * 100}%`, width: `${(mark.to!.x - mark.from!.x + 4) / geometry.width * 100}%`, height: `${(mark.to!.y - mark.from!.y + geometry.leading) / geometry.height * 100}%` }} />)}
+        {geometry && marks.map((mark, index) => <span key={index} className="wh-press-mark" data-weight={mark.weight} title={nameOf(t, mark)} style={{ left: `${(mark.from!.x - 2) / geometry.width * 100}%`, top: `${(mark.from!.y - geometry.leading * 0.74) / geometry.height * 100}%`, width: `${(mark.to!.x - mark.from!.x + 4) / geometry.width * 100}%`, height: `${(mark.to!.y - mark.from!.y + geometry.leading) / geometry.height * 100}%` }} />)}
       </div>
       <div className="wh-press-acts">
         <button type="button" className="h-btn h-btn-0 h-btn-i" disabled={page <= 1} onClick={() => setTurned(page - 1)} aria-label={t('press.previous')} title={t('press.previous')}><ChevronLeft size={15} aria-hidden="true" /></button>
