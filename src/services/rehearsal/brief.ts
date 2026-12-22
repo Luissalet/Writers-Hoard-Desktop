@@ -19,7 +19,7 @@ import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import { buildKnowledgeReport, characterKnowledge, type KnowledgeReport } from '@/services/continuity/knowledgeReport';
 import { languageOf } from '@/services/reading/chapter';
 import { bookChapters, leakGuard, readBook, type LeakGuard } from '@/services/upTo';
-import { buildVoiceReport, type VoiceReport } from '@/services/voice/report';
+import { readVoiceInputs, readVoices, type VoiceReport } from '@/services/voice/report';
 import { listEraRows } from '@/services/worldEras/store';
 import type { CodexEntry, Writing } from '@/types';
 
@@ -37,7 +37,7 @@ export interface BriefSource {
   writings: Writing[];
   codex: CodexEntry[];
   relationships: Relationship[];
-  voice: VoiceReport;
+  voice: Pick<VoiceReport, 'lines' | 'profiles'>;
   knowledge: KnowledgeReport;
   guard: LeakGuard | null;
   /** The story's chapters, for what a card says at each one. */
@@ -55,7 +55,7 @@ export async function readBrief(projectId: string, eraId?: string, live?: { writ
     eraId ? listEraRows<Writing>(scope, 'writings') : db.writings.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<CodexEntry>(scope, 'codexEntries') : db.codexEntries.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<Relationship>(scope, 'relationships') : db.relationships.where('projectId').equals(projectId).toArray(),
-    buildVoiceReport(projectId, eraId), buildKnowledgeReport(projectId, eraId, live),
+    readVoiceInputs(projectId, eraId).then(readVoices), buildKnowledgeReport(projectId, eraId, live),
   ]);
   const writings = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;
   const chapters = bookChapters(writings), book = readBook(chapters), traits = await traitContextFrom(writings, scope);

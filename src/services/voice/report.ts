@@ -68,7 +68,9 @@ export async function buildVoiceReport(projectId: string, eraId?: string): Promi
   return summarizeVoice(await readVoiceInputs(projectId, eraId));
 }
 
-export function summarizeVoice({ projectId, eraId, writings, codex, scenes, blocks, narratorId }: Awaited<ReturnType<typeof readVoiceInputs>>): VoiceReport {
+type VoiceInputs = Awaited<ReturnType<typeof readVoiceInputs>>;
+/** Who says each line and how each one talks, without comparing anybody: a tenth of the time of the whole report on a long book. */
+export function readVoices({ writings, codex, blocks, narratorId }: VoiceInputs): Pick<VoiceReport, 'characters' | 'lines' | 'profiles'> {
   const characters = voiceCharacters(codex);
   const known = new Set(characters.map((c) => c.id));
   const lines = extractDialogue(
@@ -77,7 +79,11 @@ export function summarizeVoice({ projectId, eraId, writings, codex, scenes, bloc
     blocks.filter((b) => b.type === 'dialog' && b.characterId && known.has(b.characterId)).sort((a, b) => a.sceneId.localeCompare(b.sceneId) || a.order - b.order)
       .map((b) => ({ id: b.id, sceneId: b.sceneId, characterId: b.characterId!, text: htmlToText(b.content) })),
   );
-  const profiles = buildProfiles(lines);
+  return { characters, lines, profiles: buildProfiles(lines) };
+}
+
+export function summarizeVoice(inputs: VoiceInputs): VoiceReport {
+  const { projectId, eraId, writings, codex, scenes } = inputs, { characters, lines, profiles } = readVoices(inputs);
   return {
     projectId, eraId, characters,
     titles: Object.fromEntries(codex.map((e) => [e.id, e.title])),
