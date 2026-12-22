@@ -46,6 +46,9 @@ export function forkOf(beats: readonly Beat[], a: string | null, b: string | nul
   return { shared: n ? x[n - 1].id : null, index: n, left: x.length - n, right: y.length - n };
 }
 
+/** Whoever says “I” in the author's words, by name. */
+export const selfOf = ({ teller, roles }: Pick<Setup, 'teller' | 'roles'>): string | undefined => teller.person === 'first' ? roles.find(({ id }) => id === teller.roleId)?.name : undefined;
+
 export interface Stage {
   /** Who is in the room, by role id. */
   present: Set<string>;

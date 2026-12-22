@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { db } from '@/db';
 import RehearsalView, { type RehearsalStart } from '@/engines/writings/components/rehearsal/RehearsalView';
 import { figuresOf } from '@/engines/writings/rehearsal/measure';
+import { actorFile } from '@/engines/writings/rehearsal/prompts';
 import { pathTo, turnsOf } from '@/engines/writings/rehearsal/tree';
 import type { Beat } from '@/engines/writings/rehearsal/types';
 import { chapterPlainText } from '@/engines/writings/proposals/chapterText';
@@ -15,6 +16,7 @@ import '@/engines/writings';
 import { runBridgeTool } from '@/services/aiBridge/dispatch';
 import { undoAuditEntry } from '@/services/aiBridge/undo';
 import { duplicateProject, previewProjectDuplicate } from '@/services/projectDuplicate/service';
+import { draftSetup, presentIn, readBrief } from '@/services/rehearsal/brief';
 import { RehearsalModelError, setRehearsalModel } from '@/services/rehearsal/model';
 import { sessionFor } from '@/services/rehearsal/session';
 import { beatsOf, getRehearsal, listRehearsals, readTake, removeRehearsal, restoreRehearsal } from '@/services/rehearsal/store';
@@ -71,6 +73,30 @@ const current = async () => { const [row] = await listRehearsals(SCENE_PROJECT);
 export async function testRehearsal(): Promise<string[]> {
   const out: string[] = [], actors = pretendActors({ cutAt: 12, tired: 'Julio' });
   await seed(actors);
+
+  // Who is there and who is only talked about.
+  const cards = sceneCards(), there = (text: string) => presentIn(text, cards).map(({ entry, away }) => `${entry.title.split(' ')[0]}${away ? '?' : ''}`).sort().join(' ');
+  equal([
+    there('Marta dejó el bolso en la silla.\n—¿Y Teo? —dijo Julio.\n—Teo está en el mercado.'), there('—Teo, baja de ahí —dijo Marta.\n—¿Y Julio?'), there('—¿Has cenado? —dijo Marta.\n—Teo no llama nunca.'), there('Marta miró a Julio. Teo cerró la puerta.'),
+  ], ['Julio Marta', 'Marta Teo', 'Marta Teo?', 'Julio Marta Teo'], 'a name in the talk is not somebody in the room');
+  const gone = sceneCards().map((card) => card.title.startsWith('Teo') ? { ...card, fields: { ...card.fields, Estado: 'Muerto' } } : card), chapters = sceneChapters(), open = { ...await readBrief(SCENE_PROJECT), codex: gone, writings: [chapters[0], { ...chapters[1], content: '<p>Teo se murió en marzo. Marta colgó el abrigo. Julio no se levantó.</p>' }] };
+  equal(draftSetup(open, 'wr-2', {}).setup.roles.map(({ name }) => name).sort(), ['Julio', 'Marta'], 'nor somebody who has died, unless they are asked for');
+  equal(draftSetup(open, 'wr-2', { characterIds: gone.map(({ id }) => id) }).setup.roles.length, gone.length, 'and then they are');
+
+  // A book told by one of them: nobody names them in the narration, and they have been on every page.
+  const html = (text: string) => text.split('\n').map((row) => `<p>${row}</p>`).join('');
+  await db.writings.bulkPut([
+    { ...chapters[0], content: html('El lunes arreglé el montacargas del mercado y me quedé a desayunar. Marta me esperaba en la puerta con los recibos.\n—¿Te quedas, Julio? —dijo Marta.\n—Ya veremos, que el jueves está muy lejos —dije.\nLe di a Marta las llaves del almacén. Pensé en el dinero que le debía a mi primo de Orense y no dije nada.\n—Julio, las otras también —dijo Marta.\n—Las otras las tiene el de los hielos, que no las suelta ni muerto —dije.') },
+    { ...chapters[1], content: html('Metí la maleta debajo de la mesa. Marta entró en la cocina sin encender la luz.\n—¿Has cenado, Julio? —dijo Marta.\n—Algo he picado por ahí —dije.\nPensé en que Ana me había echado de casa y me quedé sentado.') },
+  ]);
+  const mine = await readBrief(SCENE_PROJECT), told = draftSetup(mine, 'wr-2', {}).setup, [julioFile, martaFile] = ['Julio', 'Marta'].map((name) => { const row = told.roles.find((role) => role.name === name); assert(row, `${name} is in the scene`); return { row, text: actorFile(told, row.id) }; });
+  equal([mine.tellers['wr-1'], told.teller.person, told.teller.roleId], [julioFile.row.id, 'first', julioFile.row.id], 'it is known who says «I»');
+  assert(julioFile.row.speech.samples.some((line) => line.includes('Ya veremos')) && julioFile.text.includes('montacargas') && julioFile.text.includes('primo de Orense') && !julioFile.text.includes('quien dice «yo»'), 'with their lines and what they have lived, thoughts included');
+  assert(julioFile.row.saw.includes('Ana me había echado') && !martaFile.row.saw.includes('Ana') && martaFile.row.saw.includes('Lo cuenta Julio') && martaFile.row.saw.includes('Algo he picado por ahí'), `the rest see what they do and hear what they say: ${martaFile.row.saw}`);
+  assert(martaFile.text.includes('las llaves del almacén. [quien dice «yo» es Julio]') && !martaFile.text.includes('primo de Orense') && !martaFile.text.includes('Se te pegan'), `and remember it as theirs: ${martaFile.text.slice(0, 1500)}`);
+  equal(draftSetup(await readBrief(SCENE_PROJECT, undefined, { narrator: { writingId: 'wr-2', id: martaFile.row.id } }), 'wr-2', {}).setup.teller.roleId, martaFile.row.id, 'and the author has the last word');
+  await db.writings.bulkPut(sceneChapters());
+  out.push('told in the first person: who says «I» is found out, has lived every page and keeps their thoughts');
 
   // Setting it up: who is named in the opening is there already, with what each one knows.
   await show({ writingId: 'wr-2', id: 'new' });

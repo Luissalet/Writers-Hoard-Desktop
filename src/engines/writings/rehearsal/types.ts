@@ -15,6 +15,8 @@ export interface Memory {
   by?: string;
   /** Chapter label. */
   where?: string;
+  /** Whose “I” it is, when somebody else tells it in the first person. */
+  teller?: string;
 }
 
 export interface Speech {

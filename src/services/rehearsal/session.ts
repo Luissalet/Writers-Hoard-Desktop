@@ -3,7 +3,7 @@
 import { alike, direct, otherWays, play, playTurn, proposeVoices, proposeWants, readOpening, RehearsalError, review, type Craft, type Direction, type OpeningNotes, type TurnOrder, type VoiceIdea, type Watch } from '@/engines/writings/rehearsal/engine';
 import { narrate, retell, type Pages } from '@/engines/writings/rehearsal/narrate';
 import { hash, randomFrom } from '@/engines/writings/rehearsal/text';
-import { childrenOf, keptBeats, markOf, pathTo, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
+import { childrenOf, keptBeats, markOf, pathTo, selfOf, takeOf, turnsOf } from '@/engines/writings/rehearsal/tree';
 import { MANNERS, type Beat, type BeatKind, type Draft, type Manner, type Rehearsal, type Setup } from '@/engines/writings/rehearsal/types';
 import { RehearsalModelError, rehearsalModel, type ModelTrouble } from './model';
 import { addBeats, beatId, beatsOf, editRehearsal, getRehearsal, keepWays, mendBeat, moveTo, readTake } from './store';
@@ -208,13 +208,13 @@ export class RehearsalSession {
     if (setup.read || path.some(({ model }) => model) || (setup.place && setup.things.length && setup.roles.every(({ at }) => at))) return;
     const { phase } = this.live;
     this.set({ phase: 'preparing' });
-    const notes = await readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'));
+    const notes = await readOpening(setup.opening, setup.roles, setup.lang, craft('prepare'), selfOf(setup));
     await editRehearsal(this.id, (row) => ({ setup: { ...withNotes(row.setup, notes), read: true } }));
     this.set({ phase });
   }
   async wants(): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
     let out: Record<string, Array<{ wants: string; hides: string }>> = {};
-    await this.run('preparing', async (craft) => { const { setup } = await getRehearsal(this.id); out = await proposeWants(setup.opening, setup.place, setup.roles, setup.lang, craft('wants')); });
+    await this.run('preparing', async (craft) => { const { setup } = await getRehearsal(this.id); out = await proposeWants(setup.opening, setup.place, setup.roles, setup.lang, craft('wants'), selfOf(setup)); });
     return out;
   }
   async voices(roleId: string): Promise<VoiceIdea[]> {
@@ -286,7 +286,7 @@ export interface Ideas { wants: Record<string, Array<{ wants: string; hides: str
 export async function ideasFor(projectId: string, setup: Setup, options: { signal?: AbortSignal } = {}): Promise<Ideas> {
   const model = await rehearsalModel(projectId), { opening, roles, lang } = setup;
   const craft: Craft = { ask: model.ask, random: randomFrom(setup.seed), id: beatId, signal: options.signal };
-  const [notes, wants] = await Promise.all([setup.place && setup.things.length && setup.roles.every(({ at }) => at) ? null : readOpening(opening, roles, lang, craft).catch((error: unknown) => { if (error instanceof RehearsalModelError) throw error; return null; }), proposeWants(opening, setup.place, roles, lang, craft)]);
+  const [notes, wants] = await Promise.all([setup.place && setup.things.length && setup.roles.every(({ at }) => at) ? null : readOpening(opening, roles, lang, craft, selfOf(setup)).catch((error: unknown) => { if (error instanceof RehearsalModelError) throw error; return null; }), proposeWants(opening, setup.place, roles, lang, craft, selfOf(setup))]);
   return { wants, notes };
 }
 

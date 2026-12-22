@@ -80,13 +80,17 @@ export const REHEARSAL_HANDLERS = {
       const name = String(row.character ?? ''), card = cards.find(({ id, title }) => id === name || fold(title) === fold(name)) ?? cards.find(({ title }) => isNamed(name, title));
       return card ? { card, row } : bad(`There is no character card "${name}". Cards: ${cards.map(({ title }) => title).join(', ')}.`);
     }) : undefined;
-    const { setup, opening, dossiers } = draftSetup(source, writingId, { paragraph: optNumber(args, 'paragraph'), characterIds: wanted?.map(({ card }) => card.id), length: optNumber(args, 'length') });
+    const draft = (from: typeof source) => draftSetup(from, writingId, { paragraph: optNumber(args, 'paragraph'), characterIds: wanted?.map(({ card }) => card.id), length: optNumber(args, 'length') });
+    const teller = optString(args, 'teller'), narrator = teller && cards.find(({ id, title }) => id === teller || fold(title) === fold(teller));
+    let made = draft(source);
+    // Whoever says “I” has lived every page told that way, so everybody's file is read again with that in mind.
+    if (narrator && made.setup.teller.person === 'first' && source.tellers[writingId] !== narrator.id) made = draft(await asBridge(readBrief(projectId, eraId, { narrator: { writingId, id: narrator.id } })));
+    const { setup, opening, dossiers } = made;
     if (!opening.text) bad('The chapter is empty: the scene needs an opening written by the author.');
     if (!setup.roles.length) bad(`Nobody with a card is named in the opening. Pass characters. Cards: ${cards.map(({ title }) => title).join(', ')}.`);
     for (const { card, row } of wanted ?? []) { const role = setup.roles.find(({ id }) => id === card.id)!; if (typeof row.wants === 'string') role.wants = row.wants; if (typeof row.hides === 'string') role.hides = row.hides; if (row.away === true) role.away = true; }
     setup.place = optString(args, 'place') ?? '';
     setup.things = optStringArray(args, 'things') ?? [];
-    const teller = optString(args, 'teller');
     if (teller) { const { roleId: _drop, ...how } = setup.teller; void _drop; setup.teller = fold(teller) === 'nobody' ? how : { ...how, roleId: (setup.roles.find(({ id, name }) => id === teller || fold(name) === fold(teller)) ?? bad(`"${teller}" is not in the scene.`)).id }; }
     const row = await createRehearsal({ projectId, writingId, eraId, title: optString(args, 'title') ?? setup.roles.map(({ name }) => name).join(setup.lang === 'es' ? ' y ' : ' and '), setup, spot: opening.spot });
     const undo: RehearsalUndo = { kind: 'created', id: row.id };

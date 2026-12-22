@@ -44,7 +44,8 @@ function readChapters(writings: readonly Writing[], characters: VoiceCharacter[]
   return reads;
 }
 
-export async function buildKnowledgeReport(projectId: string, eraId?: string, live?: { writingId: string; content: string }): Promise<KnowledgeReport> {
+/** `live` is a chapter as it is in the editor; `tellers`, who says “I” in the chapters that do not say it themselves. */
+export async function buildKnowledgeReport(projectId: string, eraId?: string, live?: { writingId: string; content: string }, tellers: Readonly<Record<string, string>> = {}): Promise<KnowledgeReport> {
   const scope = { projectId, eraId };
   const [project, rows, codex, continuity] = await Promise.all([
     db.projects.get(projectId),
@@ -52,7 +53,7 @@ export async function buildKnowledgeReport(projectId: string, eraId?: string, li
     eraId ? listEraRows<CodexEntry>(scope, 'codexEntries') : db.codexEntries.where('projectId').equals(projectId).toArray(),
     buildContinuityReport(projectId, { eraId, skipTravel: true }),
   ]);
-  const writings = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;
+  const writings = (live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows).map((row) => tellers[row.id] && !row.narratorId ? { ...row, narratorId: tellers[row.id] } : row);
   const characters = voiceCharacters(codex);
   const cards = Object.fromEntries(codex.filter((e) => e.type === 'character').map((e) => [e.id, `${Object.values(e.fields ?? {}).join(' ')} ${htmlToText(e.content)}`]));
   const days = new Map(continuity.chapters.map((c) => [c.writingId, c]));

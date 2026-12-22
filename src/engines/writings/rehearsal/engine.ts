@@ -8,6 +8,7 @@ import { askAgain, mustRepeat, readTurn, trim } from './reader';
 import { theirs } from './likeness';
 import { around, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
 import { stageAt, turnsOf } from './tree';
+import { splitParagraph } from '../voice/dialogue';
 import type { Beat, Lang, Returned, Role, Setup } from './types';
 import { leaksIn, namesOf, type Leak } from './wall';
 
@@ -395,31 +396,48 @@ const MIND: Record<Lang, RegExp> = {
   es: /(?<!\p{L})(?:pens|piens|sab(?:ia|e )|supo|record|recuerd|sinti|sient|sent(?:ia|ir)|temi|tem(?:ia|e )|quer(?:ia|e )|quier|quiso|imagin|sospech|comprend|entend|entiend|decid|olvid|dese|cre(?:ia|yo|e )|se (?:dijo|dice)|se pregunt|ocult|escond|callab|mentir|mient|mintio)/u,
   en: /(?<!\p{L})(?:thought|thinks?|knew|knows?|remember|felt|fear|want|imagin|suspect|understood|decid|forgot|wish|believ|wonder|hid |hiding|lied|kept to)/u,
 };
-/** Whose head a sentence is in: whoever is named closest before the verb that tells it. Empty when it does not say; null when it tells nothing of the kind. */
-export function headOf(sentence: string, people: readonly string[], lang: Lang): string | null {
-  const folded = fold(sentence), verb = MIND[lang].exec(folded);
+/** The same said of oneself, in a book told in the first person: the verbs that only fit an “I”, and those that fit one behind it. */
+const MINDS_TOLD: Record<Lang, RegExp> = { es: new RegExp(`${MIND.es.source}|(?<!\\p{L})(?:me (?:dije|digo|pregunt)|(?:creo|crei|temo|supe|quise|menti|senti|dudo|dude)(?!\\p{L})|se que(?!\\p{L})|no se (?:si|que|quien|donde|cuando|como|por que)(?!\\p{L}))`, 'u'), en: MIND.en };
+const MINE: Record<Lang, RegExp> = {
+  es: /^(?:me |no se |(?:pense|pienso|supe|se que|recorde|recuerdo|senti|siento|temi|temo|quise|quiero|imagine|imagino|sospeche|sospecho|comprendi|comprendo|entendi|entiendo|decidi|decido|olvide|olvido|desee|deseo|crei|creo|oculte|oculto|escondi|escondo|menti|miento|dudo|dude)(?!\p{L}))/u,
+  en: /^$/,
+};
+const I: Record<Lang, RegExp> = { es: /(?<!\p{L})yo (?:\p{L}+ ){0,2}$/u, en: /(?<!\p{L})i(?:['’](?:d|m|ve))? (?:\p{L}+ ){0,2}$/u };
+/** What somebody says they want or think is heard by whoever is there; what they do not say is not. */
+const SAID = /(?<!\p{L})(?:dic|dij|pid|pregunt|contest|respond|cuent|cont|grit|susurr|repit|repet|murmur|tell|told|say|said|ask|answer|whisper)\p{L}*(?: a)?(?: \p{L}+)? (?:que|si|that|if|whether|s?he|they|you|i)(?: \p{L}+){0,4} $/u;
+const UNSAID = /(?<!\p{L})(?:no|nunca|sin|never|not|without)(?: \p{L}+)? $|n['’]t $/u;
+const reported = (text: string): boolean => { const said = SAID.exec(text); return Boolean(said) && !UNSAID.test(text.slice(0, said!.index)); };
+/** Whose head a sentence is in: whoever is named closest before the verb that tells it, or `self` when it is the one who says “I”. Empty when it does not say; null when it tells nothing of the kind. */
+export function headOf(sentence: string, people: readonly string[], lang: Lang, self?: string): string | null {
+  const folded = fold(sentence), verb = (self ? MINDS_TOLD : MIND)[lang].exec(folded);
   if (!verb) return null;
+  if (self && (MINE[lang].test(folded.slice(verb.index)) || I[lang].test(folded.slice(0, verb.index)))) return self;
   let whose = '', at = -1;
   for (const name of people) { const near = namedAt(folded, name).filter((index) => index < verb.index).at(-1) ?? -1; if (near > at) { at = near; whose = name; } }
-  return whose;
+  if (reported(folded.slice(0, verb.index))) return null;
+  return whose || self || '';
 }
 /** Sentences that tell what goes on inside this one. */
 export const mindsOf = (text: string, name: string, people: readonly string[], lang: Lang): string[] => sentences(text).filter((sentence) => headOf(sentence, people, lang) === name);
+/** What the narrator tells of a text, paragraph by paragraph, without what anybody says in it. */
+const narrationIn = (text: string): string => text.split(/\n+/).map((row) => { const split = splitParagraph(row.trim()); return split ? split.narration : row; }).filter(Boolean).join('\n');
 
-/** Take from what a character is told anything that came out of somebody else's head. */
-export function withoutMinds(told: string, source: string, own: string, others: readonly string[], lang: Lang): string {
+/** Take from what a character is told anything that came out of somebody else's head. `self` is whoever tells the source in the first person. */
+export function withoutMinds(told: string, source: string, own: string, others: readonly string[], lang: Lang, self?: string): string {
+  if (self && own === self) return told;
   const people = [own, ...others];
-  const inside = sentences(source).filter((sentence) => { const head = headOf(sentence, people, lang); return head !== null && head !== own; }).map(meaning);
+  const inside = sentences(narrationIn(source)).filter((sentence) => { const head = headOf(sentence, people, lang, self); return head !== null && head !== own; }).map(meaning);
   return sentences(told).filter((sentence) => {
     const head = headOf(sentence, people, lang), stems = meaning(sentence);
     if (head === own) return true;
     if (head) return false;
-    return !inside.some((theirs) => stems.length >= 3 && theirs.length >= 3 && jaccard(stems, theirs) >= 0.6);
+    return !inside.some((theirs) => stems.join(' ') === theirs.join(' ') || stems.length >= 3 && theirs.length >= 3 && jaccard(stems, theirs) >= 0.6);
   }).join(' ');
 }
 
-export async function readOpening(opening: string, cast: ReadonlyArray<Draftee & { id: string }>, lang: Lang, craft: Craft): Promise<OpeningNotes> {
-  const answer = readObject(await craft.ask(openingMessages(opening, cast, lang), { kind: 'setup', temperature: 0.4, maxTokens: 1400, signal: craft.signal }));
+/** `self` is the name of whoever tells it in the first person. */
+export async function readOpening(opening: string, cast: ReadonlyArray<Draftee & { id: string }>, lang: Lang, craft: Craft, self?: string): Promise<OpeningNotes> {
+  const answer = readObject(await craft.ask(openingMessages(opening, cast, lang, self), { kind: 'setup', temperature: 0.4, maxTokens: 1400, signal: craft.signal }));
   if (!answer) throw new RehearsalError('model', lang === 'es' ? 'El modelo no ha contestado nada que se pueda usar.' : 'The model gave nothing usable.');
   const names = Object.fromEntries(cast.map(({ id, name }) => [id, name]));
   const rows = byName(answer.personajes ?? answer.characters, names, (row) => {
@@ -430,13 +448,13 @@ export async function readOpening(opening: string, cast: ReadonlyArray<Draftee &
     place: textOf(answer.lugar ?? answer.place).slice(0, 240), things: [...new Set(listOf(answer.cosas ?? answer.things).map((thing) => thing.replace(/[.\s]+$/, '')))].slice(0, 18),
     roles: Object.fromEntries(cast.map(({ id, name }) => {
       const row = rows[id] ?? { away: false, at: '', saw: '' };
-      return [id, { ...row, saw: withoutMinds(row.saw, opening, name, cast.filter((other) => other.id !== id).map((other) => other.name), lang) }];
+      return [id, { ...row, saw: withoutMinds(row.saw, opening, name, cast.filter((other) => other.id !== id).map((other) => other.name), lang, self) }];
     })),
   };
 }
 
-export async function proposeWants(opening: string, place: string, cast: ReadonlyArray<Draftee & { id: string }>, lang: Lang, craft: Craft): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
-  const answer = readObject(await craft.ask(wantsMessages(opening, place, cast, lang), { kind: 'setup', temperature: 0.9, maxTokens: 1200, signal: craft.signal }));
+export async function proposeWants(opening: string, place: string, cast: ReadonlyArray<Draftee & { id: string }>, lang: Lang, craft: Craft, self?: string): Promise<Record<string, Array<{ wants: string; hides: string }>>> {
+  const answer = readObject(await craft.ask(wantsMessages(opening, place, cast, lang, self), { kind: 'setup', temperature: 0.9, maxTokens: 1200, signal: craft.signal }));
   return byName(answer, Object.fromEntries(cast.map(({ id, name }) => [id, name])), (row) => Array.isArray(row)
     ? row.map((pair) => { const value = (pair ?? {}) as Record<string, unknown>; return { wants: textOf(value.quiere ?? value.wants).slice(0, 200), hides: textOf(value.calla ?? value.hides).slice(0, 200) }; }).filter(({ wants }) => wants) : undefined);
 }

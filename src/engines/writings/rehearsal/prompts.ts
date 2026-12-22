@@ -33,7 +33,7 @@ const HOW = { witnessed: { es: 'lo viste', en: 'you saw it' }, told: { es: 'te l
 /** One character's file: the only place their secrets are ever written down. */
 export function actorFile(setup: Setup, roleId: string): string {
   const role = setup.roles.find(({ id }) => id === roleId)!, { lang } = setup, L = LABEL[lang];
-  const memories = role.memory.map(({ text, how, by, where }) => `${where ? `(${where}) ` : ''}${text.trim()}${how === 'told' && by ? ` [${HOW.told[lang]} ${by}]` : how === 'said' ? ` [${HOW.said[lang]}]` : ''}`);
+  const memories = role.memory.map(({ text, how, by, where, teller }) => `${where ? `(${where}) ` : ''}${text.trim()}${teller ? lang === 'es' ? ` [quien dice «yo» es ${teller}]` : ` [“I” is ${teller}]` : ''}${how === 'told' && by ? ` [${HOW.told[lang]} ${by}]` : how === 'said' ? ` [${HOW.said[lang]}]` : ''}`);
   const company = setup.roles.filter(({ id }) => id !== roleId).map((other) => `${other.name}. ${dot(role.regards[other.id] ?? '')}`.trim());
   const samples = role.speech.samples.map((line) => `— ${line}`).join('\n');
   const talk = (role.speech.exchange ?? []).map(({ by, text }) => `${by === undefined ? lang === 'es' ? 'Tú' : 'You' : by || (lang === 'es' ? 'Otra persona' : 'Somebody')}: «${text}»`).join('\n');
@@ -270,11 +270,14 @@ Look, in this order, for:
 export interface Draftee { name: string; self: string; wants?: string; hides?: string }
 
 /** From the author's opening, what each one has taken in, and what is in the room. */
-export function openingMessages(opening: string, cast: readonly Draftee[], lang: Lang): Message[] {
+/** Whose “I” the opening is in. */
+const whoseI = (self: string | undefined, lang: Lang): string => self ? lang === 'es' ? `\n(Lo cuenta ${self}: quien dice «yo» es ${self}.)` : `\n(${self} tells it: “I” is ${self}.)` : '';
+
+export function openingMessages(opening: string, cast: readonly Draftee[], lang: Lang, self?: string): Message[] {
   const names = cast.map(({ name }) => name).join(', ');
   if (lang === 'es') return [
     { role: 'system', content: 'Preparas una escena para que unos actores la improvisen. Lees el arranque que ha escrito el autor y dices, para cada personaje, solo lo que ese personaje ha visto, oído o hecho. Contestas solo con un objeto JSON.' },
-    { role: 'user', content: `ARRANQUE\n${opening.trim()}\n\nPERSONAJES: ${names}\n\nContesta con este objeto:
+    { role: 'user', content: `ARRANQUE\n${opening.trim()}${whoseI(self, lang)}\n\nPERSONAJES: ${names}\n\nContesta con este objeto:
 {"lugar": "dónde y cuándo, una frase",
  "cosas": ["entre ocho y catorce cosas que hay en ese sitio y se pueden coger, abrir, romper o señalar"],
  "personajes": {${cast.map(({ name }) => `"${name}": {"esta": true, "donde": "dónde está y qué tiene en las manos", "visto": ""}`).join(',\n  ')}}}
@@ -285,7 +288,7 @@ export function openingMessages(opening: string, cast: readonly Draftee[], lang:
   ];
   return [
     { role: 'system', content: 'You prepare a scene for actors to improvise. You read the opening the author wrote and say, for each character, only what that character has seen, heard or done. You answer only with a JSON object.' },
-    { role: 'user', content: `OPENING\n${opening.trim()}\n\nCHARACTERS: ${names}\n\nAnswer with this object:
+    { role: 'user', content: `OPENING\n${opening.trim()}${whoseI(self, lang)}\n\nCHARACTERS: ${names}\n\nAnswer with this object:
 {"place": "where and when, one sentence",
  "things": ["eight to fourteen things in that place that can be picked up, opened, broken or pointed at"],
  "characters": {${cast.map(({ name }) => `"${name}": {"here": true, "where": "where they are and what is in their hands", "saw": ""}`).join(',\n  ')}}}
@@ -297,11 +300,11 @@ export function openingMessages(opening: string, cast: readonly Draftee[], lang:
 }
 
 /** Wants that cannot all be had, and something each one has a reason to keep quiet. */
-export function wantsMessages(opening: string, place: string, cast: readonly Draftee[], lang: Lang): Message[] {
+export function wantsMessages(opening: string, place: string, cast: readonly Draftee[], lang: Lang, self?: string): Message[] {
   const files = cast.map(({ name, self }) => `${name}: ${self.replace(/\s+/g, ' ').slice(0, 900)}`).join('\n\n');
   if (lang === 'es') return [
     { role: 'system', content: 'Ayudas a un novelista a preparar una escena. Propones lo que quiere cada personaje y lo que se calla. Contestas solo con un objeto JSON.' },
-    { role: 'user', content: `ARRANQUE\n${opening.trim()}\n\nLugar: ${place}\n\nPERSONAJES\n${files}\n\nPara cada uno, tres parejas distintas de querer y callar:
+    { role: 'user', content: `ARRANQUE\n${opening.trim()}${whoseI(self, lang)}\n\nLugar: ${place}\n\nPERSONAJES\n${files}\n\nPara cada uno, tres parejas distintas de querer y callar:
 {${cast.map(({ name }) => `"${name}": [{"quiere": "", "calla": ""}, {"quiere": "", "calla": ""}, {"quiere": "", "calla": ""}]`).join(',\n ')}}
 
 - quiere: algo que se puede conseguir o perder en esta conversación y que depende del otro: que haga, dé, enseñe, deje o admita una cosa con nombre. Que salga de este arranque y de estas personas, no de cualquier pelea. Nunca un sentimiento ni «que le entienda».
@@ -311,7 +314,7 @@ export function wantsMessages(opening: string, place: string, cast: readonly Dra
   ];
   return [
     { role: 'system', content: 'You help a novelist set up a scene. You propose what each character wants and what they keep quiet. You answer only with a JSON object.' },
-    { role: 'user', content: `OPENING\n${opening.trim()}\n\nPlace: ${place}\n\nCHARACTERS\n${files}\n\nFor each one, three different pairs of want and hide:
+    { role: 'user', content: `OPENING\n${opening.trim()}${whoseI(self, lang)}\n\nPlace: ${place}\n\nCHARACTERS\n${files}\n\nFor each one, three different pairs of want and hide:
 {${cast.map(({ name }) => `"${name}": [{"wants": "", "hides": ""}, {"wants": "", "hides": ""}, {"wants": "", "hides": ""}]`).join(',\n ')}}
 
 - wants: something that can be won or lost in this conversation and that depends on the other one: that they do, give, show, leave or admit a thing with a name. It should come from this opening and these people, not from any quarrel. Never a feeling or “to be understood”.

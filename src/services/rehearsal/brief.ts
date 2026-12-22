@@ -11,9 +11,10 @@ import { mindsOf, withoutMinds } from '@/engines/writings/rehearsal/engine';
 import { styleOf, tellerOf } from '@/engines/writings/rehearsal/style';
 import { fold, jaccard, meaning, namedAt, sentences, shortName, wordsIn } from '@/engines/writings/rehearsal/text';
 import type { Lang, Memory, Role, Setup, Speech, Spot, Teller } from '@/engines/writings/rehearsal/types';
-import type { DialogueLine } from '@/engines/writings/voice/dialogue';
+import { splitParagraph, type DialogueLine } from '@/engines/writings/voice/dialogue';
 import { readManuscriptText } from '@/engines/writings/voice/manuscriptText';
 import type { VoiceProfile } from '@/engines/writings/voice/profile';
+import { readPersonCard } from '@/engines/play/card';
 import { traitContextFrom } from '@/services/cardTraits/store';
 import { isAliasField, readAliases } from '@/services/codexReference/aliases';
 import { buildKnowledgeReport, characterKnowledge, type KnowledgeReport } from '@/services/continuity/knowledgeReport';
@@ -44,25 +45,44 @@ export interface BriefSource {
   traits?: TraitContext;
   /** Reading order of the chapters. */
   order: Map<string, number>;
+  /** Who says “I” in each chapter told in the first person, by chapter. */
+  tellers: Readonly<Record<string, string>>;
   narratorId?: string;
 }
 
 /** Everything a rehearsal starts from. `live` is the chapter as it is in the editor, still unsaved. */
-export async function readBrief(projectId: string, eraId?: string, live?: { writingId: string; content: string }): Promise<BriefSource> {
-  const scope = { projectId, eraId };
-  const [project, rows, codex, relationships, voice, knowledge] = await Promise.all([
+export async function readBrief(projectId: string, eraId?: string, options: { live?: { writingId: string; content: string }; /** Who says “I” in a chapter, when the author has just said it. */ narrator?: { writingId: string; id: string } } = {}): Promise<BriefSource> {
+  const scope = { projectId, eraId }, { live } = options;
+  const [project, rows, codex, relationships, inputs] = await Promise.all([
     db.projects.get(projectId),
     eraId ? listEraRows<Writing>(scope, 'writings') : db.writings.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<CodexEntry>(scope, 'codexEntries') : db.codexEntries.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<Relationship>(scope, 'relationships') : db.relationships.where('projectId').equals(projectId).toArray(),
-    readVoiceInputs(projectId, eraId).then(readVoices), buildKnowledgeReport(projectId, eraId, live),
+    readVoiceInputs(projectId, eraId),
   ]);
-  const writings = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;
+  const chaptersAsTheyAre = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;
+  // In a book told in the first person, whoever tells it has been in every page of it and nobody names them.
+  const declared = project?.readingCast?.narratorId, tellers = tellersOf(chaptersAsTheyAre, castOf({ codex }), options.narrator, declared), told = <T extends Pick<Writing, 'id' | 'narratorId'>>(row: T): T => tellers[row.id] ? { ...row, narratorId: tellers[row.id] } : row;
+  const writings = chaptersAsTheyAre.map(told), voice = readVoices({ ...inputs, writings: inputs.writings.map(told) }), knowledge = await buildKnowledgeReport(projectId, eraId, live, tellers);
   const chapters = bookChapters(writings), book = readBook(chapters), traits = await traitContextFrom(writings, scope);
   return {
     projectId, ...(eraId ? { eraId } : {}), writings, codex, relationships, voice, knowledge, guard: book.scenes.length ? leakGuard(book) : null, traits,
-    order: new Map(chapters.map(({ writingId }, index) => [writingId, index])), narratorId: project?.readingCast?.narratorId,
+    order: new Map(chapters.map(({ writingId }, index) => [writingId, index])), tellers, narratorId: declared,
   };
+}
+
+/** Who says “I” in each chapter told in the first person: as the chapter or the book has it, or whoever the others call by a name the narration never uses. */
+export function tellersOf(writings: readonly Writing[], cast: readonly CodexEntry[], chosen?: { writingId: string; id: string }, declared?: string): Record<string, string> {
+  const first = writings.filter(({ content }) => { const text = htmlToText(content); return tellerOf(text, languageOf(text, 'es')).person === 'first'; });
+  if (!first.length) return {};
+  const known = declared ?? chosen?.id, votes = new Map<string, number>();
+  if (!known) for (const { content } of first) {
+    const { narration, called } = heardIn(htmlToText(content)), told = fold(narration);
+    for (const entry of cast) if (!namesOf(entry).some((name) => namedAt(told, name).length)) votes.set(entry.id, (votes.get(entry.id) ?? 0) + called.filter((call) => isCalled(call, entry)).length);
+    else votes.set(entry.id, -Infinity);
+  }
+  const [best, second] = [...votes].filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]), guess = known ?? (best && (!second || best[1] > second[1]) ? best[0] : undefined);
+  return Object.fromEntries(first.flatMap(({ id, narratorId }) => { const who = chosen?.writingId === id ? chosen.id : narratorId ?? guess; return who ? [[id, who]] : []; }));
 }
 
 export const castOf = (source: Pick<BriefSource, 'codex'>): CodexEntry[] => source.codex.filter(({ type }) => type === 'character').sort((a, b) => a.title.localeCompare(b.title));
@@ -159,7 +179,7 @@ export function dossierOf(source: BriefSource, card: CodexEntry, cast: readonly 
     description: entry.voice?.description || view.speech, samples: speechSamples(lines, profile), ...(exchange.length ? { exchange } : {}),
     ...(profile && lines.length >= 3 ? { mean: profile.sentenceMean, spread: profile.sentenceSd } : {}),
     ...(lang === 'es' && profile && ['tu', 'usted', 'vos'].includes(String(profile.addressForm)) ? { address: String(profile.addressForm) === 'tu' ? 'tú' as const : String(profile.addressForm) as 'usted' | 'vos' } : {}),
-    habits: (profile?.catchphrases ?? []).filter(({ count, phrase }) => count >= 3 && phrase.split(' ').length <= 5).slice(0, 4).map(({ phrase }) => phrase),
+    habits: (profile?.catchphrases ?? []).filter(({ count, phrase }) => count >= 3 && phrase.split(' ').length <= 5 && !source.codex.some((row) => row.type === 'character' && isCalled(wordsIn(phrase), row))).slice(0, 4).map(({ phrase }) => phrase),
   };
   const others = cast.filter(({ id }) => id !== entry.id);
   return {
@@ -190,13 +210,14 @@ function memoriesOf(source: BriefSource, entry: CodexEntry, others: readonly Cod
   const view = characterKnowledge(source.knowledge, entry.id, { writingId: at.writingId, paragraph: Math.max(0, at.paragraph) }, 90);
   const names = others.map(({ title }) => title), about = new Set([...meaning(opening), ...names.flatMap(meaning)]), inside = meaning(opening);
   const rows = view.knows.flatMap((passage, index) => {
+    const self = source.codex.find(({ id }) => id === source.tellers[passage.writingId])?.title;
     // The opening of the scene is told apart, as they saw it.
     if (passage.writingId === at.writingId && opening.includes(passage.quote.slice(0, 60))) return [];
-    const plain = passage.how === 'said' || passage.how === 'told' ? passage.quote : unseen(withoutMinds(passage.quote, passage.quote, entry.title, names, lang), entry.title);
+    const plain = passage.how === 'said' || passage.how === 'told' ? passage.quote : unseen(withoutMinds(passage.quote, passage.quote, entry.title, names, lang, self), entry.title);
     const stems = meaning(plain);
     if (stems.length < 2 || jaccard(stems, inside) > 0.8) return [];
     const by = passage.by ? source.knowledge.characters.find(({ id }) => id === passage.by)?.name ?? passage.by : undefined;
-    return [{ index, weight: stems.filter((stem) => about.has(stem)).length * 2 + index / view.knows.length, memory: { text: plain.slice(0, 260), how: passage.how, ...(by && by !== entry.title ? { by } : {}), where: source.knowledge.chapters[passage.writingId] ?? '' } satisfies Memory }];
+    return [{ index, weight: stems.filter((stem) => about.has(stem)).length * 2 + index / view.knows.length, memory: { text: plain.slice(0, 260), how: passage.how, ...(by && by !== entry.title ? { by } : {}), where: source.knowledge.chapters[passage.writingId] ?? '', ...(self && self !== entry.title && passage.how === 'witnessed' ? { teller: self } : {}) } satisfies Memory }];
   });
   const recent = new Set(rows.slice(-6).map(({ index }) => index));
   return [...rows].sort((a, b) => Number(recent.has(b.index)) - Number(recent.has(a.index)) || b.weight - a.weight).slice(0, MEMORIES).sort((a, b) => a.index - b.index).map(({ memory }) => memory);
@@ -243,6 +264,28 @@ export function namedIn(text: string, cast: readonly CodexEntry[]): CodexEntry[]
     .filter(({ times }) => times > 0).sort((a, b) => b.times - a.times).map(({ entry }) => entry);
 }
 
+/** Who is in the room in the opening: whoever the narration names or somebody calls. Those only talked about are not, unless there would be nobody to talk to: then they have yet to come. */
+export function presentIn(text: string, cast: readonly CodexEntry[], tellerId?: string): Array<{ entry: CodexEntry; away: boolean }> {
+  const { narration, called } = heardIn(text), told = fold(narration), named = namedIn(text, cast), teller = cast.find(({ id }) => id === tellerId);
+  const here = named.filter((entry) => entry === teller || namesOf(entry).some((name) => namedAt(told, name).length) || called.some((call) => isCalled(call, entry)));
+  if (teller && !here.includes(teller)) here.unshift(teller);
+  return [...here.map((entry) => ({ entry, away: false })), ...(here.length < 2 ? named.filter((entry) => !here.includes(entry)).slice(0, 2 - here.length).map((entry) => ({ entry, away: here.length > 0 })) : [])];
+}
+
+const namesOf = ({ title, fields }: Pick<CodexEntry, 'title' | 'fields'>): string[] => [title, ...readAliases(fields ?? {})];
+const isCalled = (call: readonly string[], entry: Pick<CodexEntry, 'title' | 'fields'>): boolean => call.length > 0 && namesOf(entry).some((name) => { const words = wordsIn(name); return call.every((word) => words.includes(word)); });
+/** What the narrator tells, apart from what is said, and the names people call each other by in it. */
+function heardIn(text: string): { narration: string; called: string[][] } {
+  const told: string[] = [], called: string[][] = [];
+  for (const paragraph of text.split(/\n+/)) {
+    const split = splitParagraph(paragraph.trim());
+    told.push(split ? split.narration : paragraph);
+    // A name set off by its commas is somebody being spoken to.
+    for (const line of split?.speech ?? []) for (const [, name] of line.matchAll(/(?:^|[,.!?¿¡…]\s*)(\p{Lu}[\p{L}' -]{1,40}?)(?=\s*(?:[,.!?…]|$))/gu)) called.push(wordsIn(name));
+  }
+  return { narration: told.join('\n'), called };
+}
+
 /** Who tells it: the chapter's narrator when there is one, or whoever the narration stays closest to. */
 export function tellerFor(source: Pick<BriefSource, 'narratorId'>, writing: Pick<Writing, 'narratorId' | 'content'>, opening: string, roles: ReadonlyArray<Pick<Role, 'id' | 'name' | 'characterId'>>, lang: Lang): Teller {
   const chapter = htmlToText(writing.content), how = tellerOf(chapter.length > opening.length ? chapter : opening, lang), id = writing.narratorId ?? source.narratorId;
@@ -255,8 +298,13 @@ export function tellerFor(source: Pick<BriefSource, 'narratorId'>, writing: Pick
 }
 
 /** What each one has taken in of the opening when no model is there to say it: the narration, without anybody else's thoughts. */
-export function sawWithoutModel(opening: string, role: Pick<Role, 'name'>, others: readonly string[], lang: Lang): string {
-  return opening.split(/\n+/).map((paragraph) => unseen(withoutMinds(paragraph, opening, role.name, others, lang), role.name)).filter((text) => text.trim()).join('\n').slice(0, 2400);
+export function sawWithoutModel(opening: string, role: Pick<Role, 'name'>, others: readonly string[], lang: Lang, self?: string): string {
+  const saw = opening.split(/\n+/).map((paragraph) => {
+    const split = splitParagraph(paragraph.trim()), own = unseen(withoutMinds(paragraph, opening, role.name, others, lang, self), role.name);
+    // What is said is heard whole, whatever the narrator adds beside it.
+    return split && own.length < paragraph.trim().length * 0.9 ? `—${split.speech.join(' ').replace(/^[—–-]\s*/, '')}` : own;
+  }).filter((text) => text.trim()).join('\n').slice(0, 2400);
+  return self && self !== role.name && saw ? `${lang === 'es' ? `(Lo cuenta ${self}: quien dice «yo» es ${self}.)` : `(${self} tells it: “I” is ${self}.)`}\n${saw}` : saw;
 }
 
 export interface NarrationPages { pages: string[]; style: ReturnType<typeof styleOf>; before: string; after: string }
@@ -285,9 +333,13 @@ export function draftSetup(source: BriefSource, writingId: string, options: { pa
   const writing = source.writings.find(({ id }) => id === writingId);
   if (!writing) throw new Error('writing-missing');
   const opening = openingAt(writing.content, options.paragraph, options.fallback), cast = castOf(source), { lang } = opening;
-  const chosen = options.characterIds ? options.characterIds.flatMap((id) => cast.find((entry) => entry.id === id) ?? []) : namedIn(opening.text, cast).slice(0, 4);
+  // Whoever has died by this page is not in it unless the author says so.
+  const alive = (entry: CodexEntry) => !readPersonCard(cardAt(entry, { writingId, paragraph: opening.spot.paragraph }, source.traits), lang).gone;
+  const found = options.characterIds ? [] : presentIn(opening.text, cast.filter(alive), source.tellers[writingId]).slice(0, 4), away = new Set(found.filter((row) => row.away).map(({ entry }) => entry.id));
+  const chosen = options.characterIds ? options.characterIds.flatMap((id) => cast.find((entry) => entry.id === id) ?? []) : found.map(({ entry }) => entry);
   const dossiers = chosen.map((entry) => dossierOf(source, entry, chosen, { ...opening.spot, writingId }, opening.text, lang));
-  const roles = dossiers.map(({ role, secrets }) => ({ ...role, hides: secrets[0]?.slice(0, 200) ?? '', saw: sawWithoutModel(opening.text, role, chosen.filter(({ id }) => id !== role.id).map(({ title }) => title), lang) }));
+  const self = cast.find(({ id }) => id === source.tellers[writingId])?.title;
+  const roles = dossiers.map(({ role, secrets }) => ({ ...role, ...(away.has(role.id) ? { away: true } : {}), hides: secrets[0]?.slice(0, 200) ?? '', saw: sawWithoutModel(opening.text, role, chosen.filter(({ id }) => id !== role.id).map(({ title }) => title), lang, self) }));
   return {
     opening, dossiers,
     setup: { lang, opening: opening.text, place: '', things: [], roles, teller: tellerFor(source, writing, opening.text, roles, lang), seed: options.seed ?? Math.floor(Math.random() * 1e9), length: options.length ?? 14 },

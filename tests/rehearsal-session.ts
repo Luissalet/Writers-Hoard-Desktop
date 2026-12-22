@@ -12,7 +12,7 @@ import { readObject } from '../src/engines/writings/rehearsal/parse';
 import type { Message } from '../src/engines/writings/rehearsal/prompts';
 import { styleOf } from '../src/engines/writings/rehearsal/style';
 import { hash, randomFrom, wordsIn } from '../src/engines/writings/rehearsal/text';
-import { keptBeats, pathTo, turnsOf } from '../src/engines/writings/rehearsal/tree';
+import { keptBeats, pathTo, turnsOf, selfOf } from '../src/engines/writings/rehearsal/tree';
 import type { Beat, Setup } from '../src/engines/writings/rehearsal/types';
 import { deed } from '../src/engines/writings/rehearsal/wall';
 import { SCENES, type Scene } from './fixtures/rehearsalScenes';
@@ -139,7 +139,7 @@ export async function compareWays(options: SessionOptions): Promise<string> {
   const ways = options.variants!, score: Record<string, { won: number; of: number }> = {}, lines: string[] = [], reasons: string[] = [], figures: Record<string, TakeReport[]> = {};
   const chosen = SCENES.filter(({ id }) => !options.scenes?.length || options.scenes.includes(id)), tally: Tally = { calls: 0, seconds: 0, prompt: 0, completion: 0, failed: 0 }, ask = options.ask ?? overHttp(options, tally);
   await Promise.all(chosen.map(async (scene) => {
-    const notes = await readOpening(scene.setup.opening, scene.setup.roles, scene.setup.lang, { ask, random: randomFrom(1), id: () => 'x' });
+    const notes = await readOpening(scene.setup.opening, scene.setup.roles, scene.setup.lang, { ask, random: randomFrom(1), id: () => 'x' }, selfOf(scene.setup));
     const setup: Setup = { ...scene.setup, place: notes.place, things: notes.things, roles: scene.setup.roles.map((role) => ({ ...role, at: role.at ?? notes.roles[role.id].at, saw: notes.roles[role.id].saw })) };
     for (let take = 1; take <= options.takes; take++) {
       const made = await Promise.all([...ways.map(async (way) => { const done = await oneTake(scene, setup, take, { ...options, ...VARIANTS[way], pages: false }); (figures[way] ??= []).push(done.report); writeFileSync(path.join(options.out, `${scene.id}-${way}-${take}.md`), done.text); return { way, heard: done.heard }; }), inOneGo(scene, setup, options).then(({ text }) => ({ way: 'de una vez', heard: text }))]);

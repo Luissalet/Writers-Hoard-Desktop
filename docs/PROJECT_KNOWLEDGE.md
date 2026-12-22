@@ -822,7 +822,7 @@ composed limits are in final verification.
   the next turn is being played.
 - `services/rehearsal/`: `store.ts` (tables `rehearsals` and `rehearsalBeats`; a beat is added or mended, never removed),
   `brief.ts` (a character's file at a page: the card without what they do not know, lines before the page, `characterKnowledge` without
-  other people's thoughts), `session.ts` (one running rehearsal shared by the screen and the bridge), `model.ts` (the project's
+  other people's thoughts; `tellersOf` finds whose “I” a first-person chapter is in, `presentIn` who is in the room), `session.ts` (one running rehearsal shared by the screen and the bridge), `model.ts` (the project's
   text route, `effort: off`), `chapter.ts` (a family proposal; tracked insertions where there are none), `voices.ts` (Boltagon).
 - UI in `writings/components/rehearsal/`; the address `?writing=<id>&rehearsal=<id|new>&at=<paragraph>` opens it over the chapter.
 - Tests: `npm run test:rehearsal` (`tests/rehearsal-logic.ts`, `tests/rehearsal.browser.tsx`, actors in `tests/fixtures/pretendActors.ts`).

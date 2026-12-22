@@ -1,6 +1,6 @@
 // Before the scene: where it goes on from, who is there and what each one is
 // after. Everything that can be read from the book is already filled in.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { X } from 'lucide-react';
 import type { CodexEntry } from '@/types';
@@ -15,19 +15,19 @@ type Pair = { wants: string; hides: string };
 interface Props { projectId: string; writingId: string; eraId?: string; at?: number; copy: RehearsalCopy; locale: 'es' | 'en'; onOpen: (id: string, start: boolean) => void; onProblem: (problem: Problem) => void }
 
 export default function NewRehearsal({ projectId, writingId, eraId, at, copy, locale, onOpen, onProblem }: Props) {
-  const [source, setSource] = useState<BriefSource | null>(null);
-  useEffect(() => { let alive = true; void readBrief(projectId, eraId).then((read) => { if (alive) setSource(read); }); return () => { alive = false; }; }, [projectId, eraId]);
+  const [source, setSource] = useState<BriefSource | null>(null), [narrator, setNarrator] = useState<{ writingId: string; id: string }>();
+  useEffect(() => { let alive = true; void readBrief(projectId, eraId, { narrator }).then((read) => { if (alive) setSource(read); }); return () => { alive = false; }; }, [projectId, eraId, narrator]);
   const past = useLiveQuery(() => listRehearsals(projectId, writingId), [projectId, writingId]) ?? [];
   if (!source) return <p className="wh-reh-empty" role="status"><span className="h-carga">{copy.loading}</span></p>;
   return (
     <div className="wh-reh-new">
-      <Form key={`${writingId}:${at}`} {...{ source, writingId, at, copy, locale, onOpen, onProblem }} />
+      <Form key={`${writingId}:${at}`} {...{ source, writingId, at, copy, locale, onOpen, onProblem }} onNarrator={(id) => setNarrator({ writingId, id })} />
       {past.length > 0 && <aside className="wh-reh-past"><h2>{copy.others}</h2>{past.map((row) => <button key={row.id} type="button" className="h-fila" onClick={() => onOpen(row.id, false)}><span className="h-crece">{row.title || listed(row.cast, copy.and)}</span><small>{copy.turns(row.turns)}</small></button>)}</aside>}
     </div>
   );
 }
 
-function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { source: BriefSource } & Omit<Props, 'projectId' | 'eraId'>) {
+function Form({ source, writingId, at, copy, locale, onOpen, onProblem, onNarrator }: { source: BriefSource; onNarrator: (id: string) => void } & Omit<Props, 'projectId' | 'eraId'>) {
   const cast = useMemo(() => castOf(source), [source]);
   const first = useMemo(() => draftSetup(source, writingId, { paragraph: at, fallback: locale }), [source, writingId, at, locale]);
   const [draft, setDraft] = useState(first), [ideas, setIdeas] = useState<Record<string, Pair[]>>({}), [busy, setBusy] = useState(false);
@@ -39,6 +39,10 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { sour
     const next = draftSetup(source, writingId, { paragraph, characterIds: ids, seed: setup.seed, length: setup.length, fallback: locale });
     setDraft({ ...next, setup: { ...next.setup, place: setup.place, things: setup.things, roles: next.setup.roles.map((row) => { const mine = setup.roles.find(({ id }) => id === row.id); return mine ? { ...row, wants: mine.wants, hides: mine.hides || row.hides, away: mine.away } : row; }) } });
   };
+  // Whoever says “I” has lived every page told that way: with another one, everybody's file is another.
+  const read = useRef(source);
+  useEffect(() => { if (read.current === source) return; read.current = source; again(opening.spot.paragraph, chosen); });
+  const tells = (id: string) => { set({ teller: { ...setup.teller, roleId: id || undefined } }); if (id && setup.teller.person === 'first' && source.tellers[writingId] !== id) onNarrator(id); };
   const suggest = async () => {
     setBusy(true);
     try { const found = await ideasFor(source.projectId, setup); setIdeas(found.wants); setDraft((now) => ({ ...now, setup: withNotes(now.setup, found.notes) })); } catch (error) { onProblem({ error, retry: () => void suggest() }); } finally { setBusy(false); }
@@ -83,7 +87,7 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { sour
         <label className="h-dato"><span>{copy.place}</span><textarea rows={1} className="h-campo" value={setup.place} placeholder={copy.placeHint} onChange={(event) => set({ place: oneLine(event.target.value) })} /></label>
         <label className="h-dato"><span>{copy.things}</span><Things key={setup.things.join('|') ? 'read' : 'none'} value={setup.things} hint={copy.thingsHint} onChange={(things) => set({ things })} /></label>
         <label className="h-dato"><span>{copy.teller}</span>
-          <select className="h-sel" value={setup.teller.roleId ?? ''} onChange={(event) => set({ teller: { ...setup.teller, roleId: event.target.value || undefined } })}>
+          <select className="h-sel" value={setup.teller.roleId ?? ''} onChange={(event) => tells(event.target.value)}>
             <option value="">{copy.nobody}</option>{setup.roles.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
