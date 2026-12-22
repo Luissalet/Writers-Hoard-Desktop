@@ -3,14 +3,14 @@
 // scene runs in the app, in a test or from a script against a real server.
 import { cardOf, deal, moodOf, MOVES, type Card } from './cards';
 import { byName, declines, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
-import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, reviewMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
+import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, reviewMessages, saidToAll, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
 import { askAgain, mustRepeat, readTurn, trim } from './reader';
 import { theirs } from './likeness';
 import { bell, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
 import { stageAt, turnsOf } from './tree';
 import { splitParagraph } from '../voice/dialogue';
 import type { Beat, Lang, Returned, Role, Setup } from './types';
-import { leaksIn, namesOf, type Leak } from './wall';
+import { leaksIn, namesOf, slipsIn, type Leak } from './wall';
 
 export interface AskOptions {
   kind: 'actor' | 'director' | 'setup' | 'narrator' | 'pick';
@@ -72,10 +72,11 @@ export function lengthFor(role: Pick<Role, 'speech'>, tension: number, random: R
 
 interface Answer { role: Role; messages: Message[]; raw: string; reaction: Reaction; card?: Card; limit: number; still?: boolean }
 
+const TO_ALL: Partial<Record<Lang, string>> = {};
 async function call(setup: Setup, path: readonly Beat[], role: Role, order: Order, craft: Craft): Promise<{ messages: Message[]; raw: string; reaction: Reaction }> {
   const messages = actorMessages(setup, path, role.id, order);
   // The wall is checked on the very text that is sent, every time.
-  const leaks = leaksIn(messages.map(({ content }) => content).join('\n'), setup, path, role.id);
+  const leaks = leaksIn(messages.map(({ content }) => content).join('\n'), setup, path, role.id, [TO_ALL[setup.lang] ??= saidToAll(setup.lang), order.note ?? '', ...(order.tried ?? [])].join('\n'));
   if (leaks.length) { craft.leaked?.(leaks, role.id); throw new RehearsalError('leak', `${role.name}: «${leaks[0].words}»`); }
   const options: AskOptions = { kind: 'actor', temperature: HOT, maxTokens: 420, signal: craft.signal };
   let raw = await craft.ask(messages, options), reaction = readReaction(raw, role.name, setup.lang);
@@ -278,7 +279,12 @@ export async function direct(setup: Setup, path: readonly Beat[], craft: Craft, 
   const answer = readObject(await craft.ask(directorMessages(setup, path, earliest), { kind: 'director', temperature: 0.3, maxTokens: 500, signal: craft.signal }));
   if (!answer) return null;
   const names = namesOf(setup), tension = Number(answer.tension);
+  // The director has seen everybody from the inside, and this goes back to one of them: only what can be seen, clause by clause.
   const room = byName(answer.sala ?? answer.room, names, (row) => textOf(row).slice(0, 160) || undefined);
+  for (const [id, text] of Object.entries(room)) {
+    const seen = text.split(/(?<=[,;.])\s+/).filter((part) => !MIND[setup.lang].test(fold(part)) && !slipsIn(part, setup, path, id).length && !leaksIn(part, setup, path, id).length).join(' ').replace(/[,;.\s]+$/, '');
+    if (seen) room[id] = seen; else delete room[id];
+  }
   const push = byName(answer.cartas ?? answer.cards, names, (row) => cardOf(textOf(row).split(/[\s(]/)[0])?.id);
   if (answer.vueltas === true || answer.circling === true) for (const { id } of setup.roles) push[id] ??= 'turn';
   const wants = answer.corta === true || answer.cut === true, over = turnsOf(path).length >= Math.max(setup.length, hold) + 4;

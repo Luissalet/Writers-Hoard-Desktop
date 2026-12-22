@@ -97,6 +97,14 @@ ${L.says}: what you say, word for word, no stage directions. If you keep quiet, 
   );
 }
 
+/** What every actor is told, whoever they are: the file of nobody, the nudges and the words around them. */
+export function saidToAll(lang: Lang): string {
+  const nobody: Role = { id: '', name: '', self: '', speech: { description: '', samples: ['-'], habits: ['-'], mean: 7 }, memory: [{ text: '-', how: 'witnessed', teller: '-' }], regards: {}, wants: '', hides: '', saw: '' };
+  const setup: Setup = { lang, opening: '', place: '', things: [], roles: [nobody], teller: { person: 'third', tense: 'past' }, seed: 0, length: 0 }, all = [actorFile(setup, '')];
+  for (const card of [undefined, ...DECK]) for (const limit of [5, 30]) all.push(...actorMessages(setup, [], '', { card, limit, speak: true, cutIn: true, still: true, note: '-', tried: ['-'], move: '-' }).slice(1).map(({ content }) => content));
+  return [...new Set(all.join('\n').split('\n'))].join('\n');
+}
+
 /** A turn of their own, in the shape they write it. */
 export function ownTurn(row: Inner & { does?: string; says?: string }, lang: Lang): string {
   const L = LABEL[lang];

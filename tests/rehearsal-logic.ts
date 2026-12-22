@@ -9,7 +9,7 @@ import { apart, blindTest, figuresOf } from '../src/engines/writings/rehearsal/m
 import { habitsOf, narrate, readPages, readParagraph } from '../src/engines/writings/rehearsal/narrate';
 import { fromOutside } from '../src/engines/writings/rehearsal/outside';
 import { declines, onlySpeech, readObject, readReaction } from '../src/engines/writings/rehearsal/parse';
-import { actorMessages, type Message } from '../src/engines/writings/rehearsal/prompts';
+import { actorMessages, type Message, saidToAll } from '../src/engines/writings/rehearsal/prompts';
 import { askAgain, mustRepeat, readTurn, trim } from '../src/engines/writings/rehearsal/reader';
 import { styleOf, tellerOf } from '../src/engines/writings/rehearsal/style';
 import { randomFrom } from '../src/engines/writings/rehearsal/text';
@@ -55,6 +55,12 @@ export function testWall(): string {
   // Whoever is out of the room takes nothing in.
   const away: Beat[] = [...path, { id: 'x', parent: 'e', at: ++n, kind: 'exit', role: 'j' }, turn('y', 'x', 'm', 'Son cuatro mil.', 'abre el cajón')];
   assert.ok(!seenBy(s, away, 'j').some(({ text }) => text.includes('cuatro mil')) && !stageAt(s, away).present.has('j'));
+  // A thought in the same words as the instructions everybody gets is nobody's secret; the scene does not stop for it.
+  const fixed = saidToAll('es'), words = fixed.toLowerCase().match(/[\p{L}\p{N}]+/gu)!, file = actorMessages(setup(), [], 'j', { limit: 30 }).map(({ content }) => content).join('\n');
+  for (let k = 0; k + 6 < words.length; k += 3) for (const size of [3, 4, 6]) {
+    const thought: Beat = { id: 'z', parent: null, at: 0, kind: 'turn', role: 'm', says: 'Ya.', inner: { kept: words.slice(k, k + size).join(' ') } };
+    assert.deepEqual(leaksIn(file, setup(), [thought], 'j', fixed), [], `«${thought.inner!.kept}» stops the scene`);
+  }
   return 'wall: every call carries one file and what that character took in; a planted leak is caught';
 }
 
@@ -249,6 +255,12 @@ export async function testDirector(): Promise<string> {
   const direction = (await direct(s, beats, craft(async () => answer)))!;
   assert.deepEqual(direction, { tension: 8, room: { j: 'en la puerta, con la maleta' }, push: { m: 'turn', j: 'turn' }, cut: { keep: 't10', why: 'ya ha firmado' } });
   assert.equal((await direct(s, beats.slice(0, 5), craft(async () => answer)))?.cut, undefined, 'no cut before the scene has had its time');
+  // What it says of somebody goes back to them, so nobody else's secret can be in it.
+  const told = JSON.stringify({ tension: 5, sala: { Julio: `sentado, con el pie en la maleta, sin saber que ${s.roles[0].hides}`, Marta: `${s.roles[1].hides}` }, corta: false });
+  assert.deepEqual((await direct(s, beats.slice(0, 5), craft(async () => told)))?.room, { j: 'sentado, con el pie en la maleta' });
+  // The author may tell one of them, for a turn, what the other hides, and may want the same for both: the scene goes on.
+  const goal: Beat = { id: 'g', parent: 't3', at: 9, kind: 'goal', role: 'j', wants: s.roles[0].wants };
+  assert.equal((await playTurn(s, [...beats.slice(0, 4), goal], craft(async () => line('Trae un vaso.', 'nada')), { roleId: 'j', note: `ya sabes que ${s.roles[0].hides}` })).length, 1);
   const exits = await playTurn(s, beats.slice(0, 4), craft(async () => line('Ahí te quedas.', 'coge la maleta y sale al patio')));
   assert.equal(exits[1]?.kind, 'exit');
   assert.ok(DECK.every((card) => card.name.es && card.name.en && card.say.es && card.say.en));

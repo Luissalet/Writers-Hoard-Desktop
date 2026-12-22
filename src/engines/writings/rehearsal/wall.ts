@@ -85,7 +85,10 @@ export function openTo(setup: Setup, path: readonly Beat[], role: Role): string[
     if (beat.role === role.id) own.push(beat.says ?? '', beat.does ?? '', beat.unsaid ?? '', beat.inner?.kept ?? '', beat.inner?.noticed ?? '');
     else { const row = beat.others?.[role.id]; own.push(row?.kept ?? '', row?.noticed ?? '', row?.does ?? ''); }
   }
-  for (const beat of path) if (beat.kind === 'note' && (!beat.role || beat.role === role.id)) own.push(beat.text ?? '');
+  for (const beat of path) {
+    if (beat.kind === 'note' && (!beat.role || beat.role === role.id)) own.push(beat.text ?? '');
+    if (beat.kind === 'goal' && beat.role === role.id) own.push(beat.wants ?? '', beat.hides ?? '');
+  }
   return own.filter(Boolean);
 }
 
@@ -125,18 +128,18 @@ export function closedTo(setup: Setup, path: readonly Beat[], roleId: string): S
 export interface Leak { words: string; of: string; what: Secret['what'] }
 
 const RUN = 5;
-/** Runs of words that come from something closed to this character. A clean call has none. */
-export function leaksIn(sent: string, setup: Setup, path: readonly Beat[], roleId: string): Leak[] {
+/** Runs of words that come from something closed to this character. A clean call has none. `fixed` is what every call says to anybody, and what the author has just told this one: a thought in the same words is not taken from anyone. */
+export function leaksIn(sent: string, setup: Setup, path: readonly Beat[], roleId: string, fixed = ''): Leak[] {
   const role = setup.roles.find(({ id }) => id === roleId);
   if (!role) return [];
-  const own = new Set(openTo(setup, path, role).flatMap((text) => grams(wordsIn(text), RUN)));
+  const open = [...openTo(setup, path, role), fixed], own = new Set(open.flatMap((text) => grams(wordsIn(text), RUN)));
   const there = new Set(grams(wordsIn(sent), RUN));
   const out: Leak[] = [];
   for (const { text, of, what } of closedTo(setup, path, roleId)) {
     const words = wordsIn(text);
     // A short secret counts whole: «la carta la quemó él» has no longer run to look for.
     const runs = words.length < RUN ? words.length >= 3 ? [words.join(' ')] : [] : grams(words, RUN);
-    const mine = words.length < RUN ? ` ${openTo(setup, path, role).map((t) => wordsIn(t).join(' ')).join(' | ')} ` : '';
+    const mine = words.length < RUN ? ` ${open.map((t) => wordsIn(t).join(' ')).join(' | ')} ` : '';
     const all = words.length < RUN ? ` ${wordsIn(sent).join(' ')} ` : '';
     const hit = runs.find((run) => words.length < RUN ? all.includes(` ${run} `) && !mine.includes(` ${run} `) : there.has(run) && !own.has(run));
     if (hit) out.push({ words: hit, of, what });
