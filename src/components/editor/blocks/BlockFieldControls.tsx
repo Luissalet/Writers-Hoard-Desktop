@@ -43,7 +43,7 @@ export default function BlockFieldControls({ editor, wrapperRef, locale }: { edi
   return <div key={`${found.kind}:${found.pos}`} data-testid="block-field-controls" className="absolute z-40 flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface p-1 text-[11px] shadow-xl" style={{ left: found.left, top: found.top }}>
     {found.kind === 'messageBubble' ? <>
       {(['received', 'sent'] as const).map(side => <button key={side} type="button" data-testid={`block-field-side-${side}`} aria-pressed={found.attrs.side === side} onMouseDown={event => event.preventDefault()} onClick={() => set({ side })}
-        className={`rounded px-1.5 py-0.5 ${found.attrs.side === side ? 'bg-accent-gold/20 text-accent-gold' : 'text-text-muted hover:text-text-primary'}`}>{side === 'sent' ? (es ? 'Enviado' : 'Sent') : (es ? 'Recibido' : 'Received')}</button>)}
+        className={`rounded px-1.5 py-0.5 ${found.attrs.side === side ? 'wh-chosen' : 'text-text-muted hover:text-text-primary'}`}>{side === 'sent' ? (es ? 'Enviado' : 'Sent') : (es ? 'Recibido' : 'Received')}</button>)}
       {input('sender', es ? 'Quién lo envía' : 'Sender', 'w-32')}
     </> : <>
       {input('from', es ? 'De' : 'From', 'w-28')}

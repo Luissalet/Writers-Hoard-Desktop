@@ -8,6 +8,7 @@ import { PROPOSAL_COPY } from '@/components/editor/proposals/copy';
 import { passageHunks } from '@/components/editor/proposals/ProposalMarks';
 import { readEmphasis } from '@/engines/writings/proposals/emphasis';
 import type { Review } from '@/components/editor/proposals/useReview';
+import '@/components/editor/marks.css';
 
 type Lang = 'es' | 'en';
 

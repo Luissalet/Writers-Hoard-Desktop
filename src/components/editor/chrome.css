@@ -1,0 +1,20 @@
+/* The editor's tools: one row, and the drawers open under it. */
+.wh-editor-chrome{display:flex;flex-wrap:wrap;align-items:center;gap:1px;padding:4px 8px;border-bottom:1px solid var(--hoard-linea);background:var(--color-deep);font-family:var(--hoard-sans)}
+.wh-editor-chrome>details{display:contents}
+.wh-editor-chrome>details::details-content{flex-basis:100%;order:10;min-width:0}
+.wh-editor-chrome>details>summary,.wh-fold-button{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:var(--hoard-r2);font-size:var(--hoard-f2);font-weight:500;color:var(--hoard-tinta-2);cursor:pointer;list-style:none;border:0;background:none}
+.wh-editor-chrome>details>summary::-webkit-details-marker{display:none}
+.wh-editor-chrome>details>summary:hover,.wh-fold-button:hover{background:var(--hoard-pasar);color:var(--hoard-tinta)}
+.wh-editor-chrome>details[open]>summary,.wh-fold-button[aria-expanded=true]{background:var(--hoard-elegido);color:var(--hoard-tinta)}
+.wh-editor-chrome .wh-tools{display:flex;flex-wrap:wrap;align-items:center;gap:1px;flex:1 1 auto}
+.wh-editor-chrome .wh-tools button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:var(--hoard-r2);color:var(--hoard-tinta-2)}
+.wh-editor-chrome .wh-tools button:hover{background:var(--hoard-pasar);color:var(--hoard-tinta)}
+.wh-editor-chrome .wh-tools button[data-on]{background:var(--hoard-elegido);color:var(--hoard-acento-tinta)}
+.wh-tool-line{width:1px;height:16px;margin:0 5px;background:var(--hoard-linea-suave)}
+.wh-fold{display:contents}
+.wh-fold>.wh-fold-body{flex-basis:100%;order:10;padding:12px 8px;border-top:1px solid var(--hoard-linea-suave);margin-top:4px}
+.wh-fold>.wh-track{display:none;font-size:var(--hoard-f1)}.wh-fold>.wh-track[data-on]{display:inline-flex;align-items:center;gap:6px;color:var(--hoard-acento-tinta)}
+@media (max-width:760px){
+  .wh-editor-chrome{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wh-editor-chrome:has(details[open],[aria-expanded=true]){flex-wrap:wrap}.wh-editor-chrome .wh-tools{flex-wrap:nowrap;flex:none}
+  .wh-editor-chrome .wh-tools button,.wh-editor-chrome>details>summary,.wh-fold-button{min-width:40px;height:40px}
+}

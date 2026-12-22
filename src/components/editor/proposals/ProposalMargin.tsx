@@ -14,6 +14,7 @@ import type { ProseReview } from '@/components/editor/prose/useProse';
 import type { ProposalChange } from '@/services/proposals/protocol';
 import { PROPOSAL_COPY } from './copy';
 import type { Review } from './useReview';
+import '../marks.css';
 
 type Locale = 'es' | 'en';
 const GAP = 10;

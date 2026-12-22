@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/react';
 import { Check, X } from 'lucide-react';
 import { describeRevisions, getRevisionTracking, proposeRevision, resolveRevisions, setRevisionTracking, type RevisionSummary } from '@/engines/writings/revisions';
 import { chapterBlocks, CHAPTER_HEADING_NAME } from '../chapterHeading/chapterBlocks';
+import '../chrome.css';
 
 const COPY = {
   es: {

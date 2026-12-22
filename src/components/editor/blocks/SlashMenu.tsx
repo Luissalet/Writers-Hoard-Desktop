@@ -52,6 +52,6 @@ export default function SlashMenu({ editor, wrapperRef, locale,allowedIds }: { e
   }, [editor, wrapperRef]);
   if (!editor || !state.active || !items.length || !place) return null;
   return <div role="listbox" data-testid="slash-menu" aria-label={locale === 'en' ? 'Insert a block' : 'Insertar un bloque'} className="absolute z-40 max-h-72 w-60 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-2xl" style={{ left: place.left, top: place.top }} onMouseDown={event => event.preventDefault()}>
-    {items.map((item, i) => { const Icon = item.icon; return <button key={item.id} type="button" role="option" aria-selected={i === at} data-testid={`slash-${item.id}`} onClick={() => choose(item)} onMouseEnter={() => setIndex(i)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${i === at ? 'bg-accent-gold/15 text-accent-gold' : 'text-text-primary hover:bg-elevated'}`}><Icon size={15} aria-hidden="true" />{locale === 'en' ? item.en : item.es}</button>; })}
+    {items.map((item, i) => { const Icon = item.icon; return <button key={item.id} type="button" role="option" aria-selected={i === at} data-testid={`slash-${item.id}`} onClick={() => choose(item)} onMouseEnter={() => setIndex(i)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${i === at ? 'wh-chosen' : 'text-text-primary hover:bg-elevated'}`}><Icon size={15} aria-hidden="true" />{locale === 'en' ? item.en : item.es}</button>; })}
   </div>;
 }

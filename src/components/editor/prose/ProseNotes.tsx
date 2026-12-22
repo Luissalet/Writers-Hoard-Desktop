@@ -5,6 +5,7 @@ import { PROSE_COPY } from './copy';
 import './prose.css';
 import type { ProseGroup } from './groups';
 import type { ProseMark, ProseReview } from './useProse';
+import '../marks.css';
 
 type Locale = 'es' | 'en';
 

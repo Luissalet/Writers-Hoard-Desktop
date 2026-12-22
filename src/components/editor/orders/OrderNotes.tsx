@@ -7,6 +7,7 @@ import { recentWords, unsent, type OrderNote as Order } from '@/services/marginO
 import type { MarginOrder } from '@/engines/annotations/types';
 import { ORDER_COPY } from './copy';
 import type { MarginOrders } from './useMarginOrders';
+import '../marks.css';
 
 type Locale = 'es' | 'en';
 

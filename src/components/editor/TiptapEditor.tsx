@@ -5,6 +5,8 @@ import {registerLocalToolEditor,type LocalToolEditorHost,type LocalToolEditorCon
 import type {LocalToolBlockOwner} from '@/engines/local/blocks/types';
 import { useEditor, EditorContent } from '@tiptap/react';
 import './revisionMarks.css';
+import './chrome.css';
+import './marks.css';
 import type { AnyExtension, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { CodexLink } from './codexBlocks/CodexLink';
