@@ -1,0 +1,127 @@
+// ============================================================================
+// What each voice of the game is shown
+// ============================================================================
+//
+// Three readers, three different pages. The one who judges sees what is hidden
+// here and what people want; whoever plays a person sees only what that person
+// knows; the one who writes sees only what the hero can perceive. Keeping them
+// apart is what makes a secret a secret: a model cannot leak what it was never
+// told.
+import { allPlaces, callName, carried, exitsFrom, ground, HERO, peopleAt, personById, placeById, thingById, thingsAt } from './state';
+import { clip, clock } from './text';
+import type { Adventure, Lang, Person, State } from './types';
+
+export const LABELS = {
+  es: {
+    time: 'HORA', left: 'faltan', until: 'para que', here: 'AQUÍ', details: 'A la vista', exits: 'Salidas', far: 'Más lejos', closed: 'cerrada', opensWith: 'abre', otherwise: 'de otra forma',
+    present: 'PRESENTES', nobody: 'nadie', wants: 'quiere', yields: 'cede si', never: 'nunca', hides: 'calla', trust: 'con el protagonista',
+    things: 'COSAS AQUÍ', hidden: 'escondida, no la ha visto', carries: 'LLEVA', nothing: 'nada', clues: 'PISTAS QUE QUEDAN AQUÍ (la persona que juega no sabe que existen)', does: 'se nota si',
+    hero: 'PROTAGONISTA', traits: 'Rasgos', state: 'Estado', laws: 'LO QUE NO PUEDE PASAR EN ESTE MUNDO', threats: 'AMENAZAS', known: 'YA SABE', last: 'LO ÚLTIMO QUE SE HA LEÍDO', tried: 'YA LO INTENTÓ ASÍ Y NO SALIÓ', writes: 'ESCRIBE',
+    first: 'Es la primera vez que entra aquí', nobodyElse: 'No hay nadie más.', before: 'JUSTO ANTES', happens: 'OCURRE EN ESTA PÁGINA, EN ESTE ORDEN', place: 'LUGAR Y HORA', used: 'YA GASTADO EN PÁGINAS ANTERIORES (no lo repitas)', says: 'Dice', silent: 'No dice nada',
+    where: 'DÓNDE ESTÁS', seenToday: 'LO QUE HAS VISTO HOY', justNow: 'ACABA DE PASAR DELANTE DE TI', and: 'y',
+    h: 'h', min: 'min', wounded: 'marcado por',
+  },
+  en: {
+    time: 'TIME', left: 'left', until: 'until', here: 'HERE', details: 'In sight', exits: 'Ways out', far: 'Further away', closed: 'shut', opensWith: 'opens with', otherwise: 'otherwise',
+    present: 'PRESENT', nobody: 'nobody', wants: 'wants', yields: 'gives in if', never: 'never', hides: 'keeps quiet', trust: 'towards the lead',
+    things: 'THINGS HERE', hidden: 'hidden, not seen yet', carries: 'CARRIES', nothing: 'nothing', clues: 'CLUES LEFT HERE (the person playing does not know they exist)', does: 'noticed by',
+    hero: 'LEAD CHARACTER', traits: 'Traits', state: 'State', laws: 'WHAT CANNOT HAPPEN IN THIS WORLD', threats: 'THREATS', known: 'ALREADY KNOWS', last: 'THE LAST THING READ', tried: 'ALREADY TRIED THIS WAY, FAILED', writes: 'WRITES',
+    first: 'It is the first time here', nobodyElse: 'Nobody else is here.', before: 'JUST BEFORE', happens: 'WHAT HAPPENS ON THIS PAGE, IN THIS ORDER', place: 'PLACE AND TIME', used: 'ALREADY SPENT ON EARLIER PAGES (do not repeat)', says: 'Says', silent: 'Says nothing',
+    where: 'WHERE YOU ARE', seenToday: 'WHAT YOU HAVE SEEN TODAY', justNow: 'THIS HAS JUST HAPPENED IN FRONT OF YOU', and: 'and',
+    h: 'h', min: 'min', wounded: 'marked by',
+  },
+} as const;
+
+const TRUST: Record<Lang, Record<string, string>> = {
+  es: { '-3': 'te quiere mal', '-2': 'desconfía de ti', '-1': 'te mira con recelo', '0': 'ni a favor ni en contra', '1': 'te tiene aprecio', '2': 'se fía de ti', '3': 'haría lo que fuera por ti' },
+  en: { '-3': 'means you harm', '-2': 'distrusts you', '-1': 'is wary of you', '0': 'neither for nor against you', '1': 'is fond of you', '2': 'trusts you', '3': 'would do anything for you' },
+};
+export const trustWords = (lang: Lang, value: number) => TRUST[lang][String(Math.max(-3, Math.min(3, Math.round(value))))];
+
+export function span(minutes: number, lang: Lang): string {
+  const L = LABELS[lang], h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+  return h ? `${h} ${L.h}${m ? ` ${m} ${L.min}` : ''}` : `${m} ${L.min}`;
+}
+
+/** For whoever judges: everything that is here, hidden things included. */
+export function judgeBrief(a: Adventure, s: State, last: string, input: string): string {
+  const L = LABELS[a.style.lang], lang = a.style.lang;
+  const place = placeById(a, s, s.place);
+  const out: string[] = [];
+  out.push(`${L.time}: ${clock(s.at, lang)} (${span(Math.max(0, a.end - s.at), lang)}: ${a.deadline})`);
+  out.push(`${L.here}: [${place?.id}] ${place?.name}. ${place?.look ?? ''}`);
+  const details = [...(place?.details ?? []), ...(s.added.details[s.place] ?? [])];
+  if (details.length) out.push(`${L.details}: ${details.join('; ')}`);
+  out.push(`${L.exits}: ${exitsFrom(a, s, s.place, true).map((exit) => `[${exit.to}] ${exit.name} (${exit.minutes} ${L.min}${exit.closed ? `, ${L.closed}${exit.locked?.key ? `; ${L.opensWith} [${exit.locked.key}]` : ''}${exit.locked?.how ? `; ${L.otherwise}: ${exit.locked.how}` : ''}` : ''}${exit.unseen ? `, ${L.hidden}` : ''})`).join(' · ') || '—'}`);
+  const near = new Set([s.place, ...(place?.exits ?? []).map((exit) => exit.to)]);
+  const walked = new Set(ground(a, s));
+  const far = allPlaces(a, s).filter((row) => !near.has(row.id) && walked.has(row.id));
+  if (far.length) out.push(`${L.far}: ${far.map((row) => `[${row.id}] ${row.name}`).join(' · ')}`);
+  const present = peopleAt(a, s, s.place);
+  out.push(`${L.present}: ${present.length ? '' : L.nobody}`);
+  for (const person of present) {
+    const now = s.people[person.id];
+    out.push(`  [${person.id}] ${callName(a, s, person.id)}${now.met ? '' : ` (${person.name})`}. ${clip(person.who, 160)} ${L.wants}: ${person.wants}. ${L.yields}: ${person.opens}. ${L.never}: ${person.never}. ${L.hides}: ${person.hides.map((id) => `[${id}] ${a.facts.find((fact) => fact.id === id)?.text ?? ''}`).join(' / ') || '—'}. ${L.trust}: ${now.trust}${now.marks.length ? `. ${now.marks.join(', ')}` : ''}`);
+  }
+  const things = thingsAt(a, s, s.place, true);
+  if (things.length) out.push(`${L.things}: ${things.map((thing) => `[${thing.id}] ${thing.name}${s.things[thing.id].hidden ? ` (${L.hidden})` : ''}${thing.look ? `: ${clip(thing.look, 80)}` : ''}`).join(' · ')}`);
+  const clues = cluesHere(a, s);
+  if (clues.length) out.push(`${L.clues}:\n${clues.map((clue) => `  [${clue.id}] ${L.does}: ${clue.how}`).join('\n')}`);
+  out.push(`${L.hero}: ${a.hero.name}. ${a.hero.who} ${L.wants}: ${a.hero.wants}`);
+  out.push(`  ${L.traits}: ${a.hero.traits.map((trait) => `[${trait.id}] ${trait.text} (${trait.mod > 0 ? '+' : ''}${trait.mod})`).join(' · ')}`);
+  if (s.marks.length) out.push(`  ${L.state}: ${s.marks.join(', ')}`);
+  out.push(`${L.carries}: ${carried(a, s).map((thing) => `[${thing.id}] ${thing.name}${thing.use ? ` (${clip(thing.use, 60)})` : ''}`).join(' · ') || L.nothing}`);
+  const known = a.facts.filter((fact) => fact.id in s.known).slice(-8);
+  if (known.length) out.push(`${L.known}: ${known.map((fact) => clip(fact.text, 110)).join(' / ')}`);
+  if (a.threats.length) out.push(`${L.threats}: ${a.threats.map((threat) => `[${threat.id}] ${threat.name} (${s.threats[threat.id] ?? 0}/${threat.size})`).join(' · ')}`);
+  if (a.laws.length) out.push(`${L.laws}:\n${a.laws.map((law) => `  [${law.id}] ${law.text}`).join('\n')}`);
+  const tried = s.tried.filter((row) => row.startsWith(`${s.place}|`)).map((row) => row.split('|').slice(1, 4).filter(Boolean).join(' '));
+  if (tried.length) out.push(`${L.tried}: ${tried.join(' / ')}`);
+  out.push(`${L.last}: «${clip(last.slice(-700), 700)}»`);
+  out.push(`\n${L.writes} (${a.hero.name}): «${input.trim()}»`);
+  return out.join('\n');
+}
+
+/** Clues that could be noticed from here: in the place, on somebody present, or in a thing at hand. */
+export function cluesHere(a: Adventure, s: State) {
+  const present = new Set(peopleAt(a, s, s.place).map((person) => person.id));
+  const things = new Set([...thingsAt(a, s, s.place, true), ...carried(a, s)].map((thing) => thing.id));
+  return a.clues.filter((clue) => !(clue.id in s.clues) && ('place' in clue.at ? clue.at.place === s.place : 'person' in clue.at ? present.has(clue.at.person) : things.has(clue.at.thing)));
+}
+
+/** For whoever plays somebody: what that person knows and has seen, and nothing else. */
+export function mindBrief(a: Adventure, s: State, person: Person, before: string[], events: string[], said: string | undefined, verdict: string): string {
+  const L = LABELS[a.style.lang], lang = a.style.lang, now = s.people[person.id];
+  const place = placeById(a, s, now.place);
+  const others = peopleAt(a, s, now.place).filter((other) => other.id !== person.id).map((other) => other.name);
+  const out = [
+    `${L.where}: ${place?.name}, ${clock(s.at, lang)}. ${a.hero.name}${others.length ? `, ${others.join(', ')}` : ''}.`,
+    `${L.seenToday}: ${now.seen.slice(-9).map((row) => `${clock(row.at, lang)} ${row.text}`).join(' / ') || '—'}`,
+  ];
+  if (before.length) out.push(`${L.before}: ${before.join(' ')}`);
+  out.push(`${L.justNow}:\n${events.map((event) => `- ${event}`).join('\n')}`);
+  if (said) out.push(`${a.hero.name}: «${said}»`);
+  if (verdict) out.push(verdict);
+  return out.join('\n');
+}
+
+/** For whoever writes the page: what can be perceived, and what happens. */
+export function pageBrief(a: Adventure, s: State, options: { events: string[]; before: string; arriving: boolean; spent: string[] }): string {
+  const L = LABELS[a.style.lang], lang = a.style.lang;
+  const place = placeById(a, s, s.place);
+  const present = peopleAt(a, s, s.place).filter((person) => s.people[person.id].alive);
+  const out = [`${L.place}: ${place?.name}, ${clock(s.at, lang)}.`];
+  if (options.arriving) out.push(`${L.first}: ${place?.look} ${(place?.details ?? []).join('; ')}`);
+  out.push(present.length ? `${L.present}: ${present.map((person) => `${callName(a, s, person.id)}${s.people[person.id].met ? ` (${clip(person.look, 90)})` : ''}`).join('; ')}` : L.nobodyElse);
+  const bag = carried(a, s).map((thing) => thing.name);
+  if (bag.length) out.push(`${L.carries}: ${bag.join(', ')}`);
+  if (s.marks.length) out.push(`${L.state}: ${s.marks.join(', ')}`);
+  if (options.spent.length) out.push(`${L.used}: ${options.spent.join(' · ')}`);
+  if (options.before) out.push(`${L.before}: «…${clip(options.before.slice(-500), 500)}»`);
+  out.push(`${L.happens}:\n${options.events.map((event, index) => `${index + 1}. ${event}`).join('\n')}`);
+  return out.join('\n');
+}
+
+export function nameOf(a: Adventure, s: State, id: string): string {
+  return id === HERO ? a.hero.name : personById(a, s, id)?.name ?? thingById(a, s, id)?.name ?? placeById(a, s, id)?.name ?? id;
+}
