@@ -1,6 +1,7 @@
 // What the manuscript says of the characters that their cards do not, over the whole book.
 import { db } from '@/db';
-import { findTraitChanges, type TraitFinding } from '@/engines/codex/traits/detect';
+import { notifyDataChanged } from '@/engines/_shared/dataChanged';
+import { covered, findTraitChanges, type TraitFinding } from '@/engines/codex/traits/detect';
 import { cardLanguage, traitsAt } from '@/engines/codex/traits/model';
 import { nameIndex, readChapter, type ReadParagraph } from '@/engines/writings/voice/dialogue';
 import { contentStamp } from '@/services/aiBridge/undoStamp';
@@ -15,8 +16,10 @@ export interface FindingsReport { findings: TraitFinding[]; dismissed: TraitFind
 // A chapter that has not changed, with the same cast, is not read again.
 const read = new Map<string, ReadParagraph[]>();
 const MAX_READ = 400;
+/** What the model found in a chapter, while its text stays the same. */
+const told = new Map<string, { key: string; rows: TraitFinding[] }>();
 
-export async function traitFindings(scope: TraitScope, options: { entryId?: string; writingId?: string } = {}): Promise<FindingsReport> {
+async function readBook(scope: TraitScope, options: { writingId?: string }) {
   const { projectId, eraId } = scope;
   const [project, writings, codex] = await Promise.all([
     db.projects.get(projectId),
@@ -38,23 +41,41 @@ export async function traitFindings(scope: TraitScope, options: { entryId?: stri
       if (read.size >= MAX_READ) read.delete(read.keys().next().value as string);
       read.set(key, paragraphs);
     }
-    return { writingId: source.writingId, paragraphs, narratorId: source.narratorId };
+    return { key, writingId: source.writingId, paragraphs, narratorId: source.narratorId };
   });
   const known = new Map<string, ReturnType<typeof traitsAt>>();
-  const all = findTraitChanges({
-    chapters, characters, languageOf: id => cards.has(id) ? cardLanguage(cards.get(id)!) : 'es',
-    cardAt: (id, point) => {
-      const key = `${id}@${point.writingId}`;
-      let rows = known.get(key);
-      if (!rows) { const entry = cards.get(id); rows = entry ? traitsAt(entry, point, context) : []; known.set(key, rows); }
-      return rows;
-    },
-  }).filter(row => !options.entryId || row.characterId === options.entryId);
+  const cardAt = (id: string, point: { writingId: string }) => {
+    const key = `${id}@${point.writingId}`;
+    let rows = known.get(key);
+    if (!rows) { const entry = cards.get(id); rows = entry ? traitsAt(entry, point, context) : []; known.set(key, rows); }
+    return rows;
+  };
+  return { chapters, characters, cards, context, cardAt };
+}
+
+export async function traitFindings(scope: TraitScope, options: { entryId?: string; writingId?: string } = {}): Promise<FindingsReport> {
+  const { chapters, characters, cards, context, cardAt } = await readBook(scope, options);
+  const byRule = findTraitChanges({ chapters, characters, languageOf: id => cards.has(id) ? cardLanguage(cards.get(id)!) : 'es', cardAt });
+  const seen = new Set(byRule.map(row => row.id)), said = new Set(byRule.map(row => `${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`));
+  const byModel = chapters.flatMap(chapter => told.get(chapter.writingId)?.key === chapter.key ? told.get(chapter.writingId)!.rows : [])
+    .filter(row => !seen.has(row.id) && !said.has(`${row.characterId}:${row.writingId}:${row.paragraph}:${row.trait}`) && !covered(cardAt(row.characterId, row), { part: row.part, es: row.trait, en: row.trait, value: row.value }).covered);
+  const all = [...byRule, ...byModel].filter(row => !options.entryId || row.characterId === options.entryId);
   const no = (row: TraitFinding) => row.key in (cards.get(row.characterId)?.traits?.dismissed ?? {});
   return {
     findings: all.filter(row => !no(row)), dismissed: all.filter(no),
     chapters: Object.fromEntries(context.moments.map(row => [row.writingId, { chapter: row.chapter, title: row.title }])), names: Object.fromEntries(characters.map(row => [row.id, row.name])),
   };
+}
+
+/** The model reads one chapter for what the rules miss. What it proposes joins the rest until the text or the cast change. */
+export async function askTraits(scope: TraitScope, writingId: string): Promise<number> {
+  const { chapters, characters, cardAt } = await readBook(scope, { writingId }), chapter = chapters[0];
+  if (!chapter) return 0;
+  const { askChapter } = await import('./modelPass');
+  const rows = await askChapter({ writingId, paragraphs: chapter.paragraphs, characters, cardAt: id => cardAt(id, { writingId }) });
+  told.set(writingId, { key: chapter.key, rows });
+  notifyDataChanged({ source: 'other', projectId: scope.projectId, table: 'codexEntries' });
+  return (await traitFindings(scope, { writingId })).findings.filter(row => row.by === 'model').length;
 }
 
 /** The finding goes to the card: from its paragraph on, or to how the story starts when it says it was so before. */

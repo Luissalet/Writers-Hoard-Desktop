@@ -28,7 +28,7 @@ export default function Findings({ findings, chapterOf, nameOf, busy, onKeep, on
                 <button type="button" disabled={busy} data-testid="trait-finding-discard" className={plain} onClick={() => onDiscard(finding)}>{say(locale, 'discard')}</button>
               </span>
             </div>
-            {(finding.known || finding.before) && <p className="text-xs text-text-dim">{finding.known ? `${say(locale, 'known')}: ${finding.known}` : ''}{finding.known && finding.before ? '. ' : ''}{finding.before ? say(locale, 'before') : ''}</p>}
+            {(finding.known || finding.before || finding.by) && <p className="text-xs text-text-dim">{finding.by ? `${say(locale, 'byModel')}${finding.known || finding.before ? '. ' : ''}` : ''}{finding.known ? `${say(locale, 'known')}: ${finding.known}` : ''}{finding.known && finding.before ? '. ' : ''}{finding.before ? say(locale, 'before') : ''}</p>}
           </li>
         );
       })}

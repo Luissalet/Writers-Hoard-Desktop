@@ -4,6 +4,7 @@ import { readChapter, type VoiceCharacter } from '@/engines/writings/voice/dialo
 import { findTraitChanges, type TraitFinding } from '@/engines/codex/traits/detect';
 import { splitAppearance } from '@/engines/codex/traits/lexicon';
 import { ageText, differences, momentsOf, readNumber, SEEN, stagesOf, traitsAt, valuesOf } from '@/engines/codex/traits/model';
+import { checkRows } from '@/services/cardTraits/modelPass';
 import type { TraitChange } from '@/engines/codex/traits/types';
 import type { CodexEntry } from '@/types';
 
@@ -124,6 +125,21 @@ export function runTraitsLogicTests(): string[] {
     assert.equal(before[0]?.before, true);
     assert.equal(find('Inés levantó sus ojos grises.')[0].kind, 'differs');
     assert.equal(find('Una cicatriz le cruzaba la ceja izquierda a Nerea.')[0].kind, 'missing');
+  });
+  check('what the model proposes stands only on words of the text', () => {
+    const paragraphs = readChapter({ writingId: 'c4', chapter: 4, title: '', text: 'Nerea volvió del norte con dos dedos menos.\nTeo encendió la pipa.' }, CAST);
+    const rows = [
+      { id: 'nerea', part: 'look', trait: 'dedos', value: 'le faltan dos', p: 0, quote: 'con dos dedos menos' },
+      { id: 'nerea', part: 'look', trait: 'dedos', value: 'le faltan dos', p: 1, quote: 'con dos dedos menos' },      // another paragraph
+      { id: 'nerea', part: 'look', trait: 'nariz', value: 'rota', p: 0, quote: 'con la nariz rota' },                 // not in the text
+      { id: 'nadie', part: 'look', trait: 'dedos', value: 'ocho', p: 0, quote: 'con dos dedos menos' },               // nobody
+      { id: 'nerea', part: 'plot', trait: 'viaje', value: 'al norte', p: 0, quote: 'volvió del norte' },              // not of how they are
+      { id: 'nerea', part: 'look', trait: 'ojos', value: 'verdes', p: 0, quote: 'Nerea volvió del norte' },           // already on the card
+    ];
+    const cardAt = (id: string) => traitsAt(CARDS[id as keyof typeof CARDS], null, { moments: MOMENTS });
+    const found = checkRows(rows, { writingId: 'c4', paragraphs, characters: CAST, cardAt });
+    assert.deepEqual(found.map(row => [row.characterId, row.trait, row.value, row.paragraph, row.quote, row.by]), [['nerea', 'Dedos', 'le faltan dos', 0, 'con dos dedos menos', 'model']]);
+    assert.deepEqual(checkRows('nothing', { writingId: 'c4', paragraphs, characters: CAST, cardAt }), []);
   });
   return passed;
 }

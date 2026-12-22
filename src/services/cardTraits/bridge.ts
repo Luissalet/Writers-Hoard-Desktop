@@ -4,7 +4,7 @@ import { START, type StoryPoint } from '@/engines/codex/traits/types';
 import { partOfField } from '@/engines/codex/traits/lexicon';
 import { assertEngineEnabled, BridgeError, optBoolean, optNumber, optString, requireString, resolveProjectId, withAudit, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import { codexKind } from '@/services/familyMaterials/index';
-import { discardFinding, keepFinding, traitFindings } from './findings';
+import { askTraits, discardFinding, keepFinding, traitFindings } from './findings';
 import { isTraitPart, removeTraitChange, setBaseTrait, setTraitChange, type TraitReceipt } from './ops';
 import { readCard, traitContext } from './store';
 import { worldCall } from './world';
@@ -55,8 +55,10 @@ export const TRAIT_HANDLERS = {
     return audited(scope.projectId, await asBridge(removeTraitChange(scope, entry.id, changeId)), `Took off a change of "${entry.title}"`, { entryId: entry.id, changeId, removed: true });
   },
   async wh_trait_findings(args: ToolArgs) {
-    const projectId = resolveProjectId(args), report = await traitFindings({ projectId, eraId: optString(args, 'eraId') }, { entryId: optString(args, 'entryId'), writingId: optString(args, 'writingId') });
-    const row = (item: (typeof report.findings)[number]) => ({ id: item.id, character: report.names[item.characterId], entryId: item.characterId, kind: item.kind, part: item.part, trait: item.trait, value: item.value, known: item.known, writingId: item.writingId, chapter: report.chapters[item.writingId], paragraph: item.paragraph, quote: item.quote, confidence: item.confidence, ...(item.before ? { before: true } : {}) });
+    const projectId = resolveProjectId(args);
+    if (optBoolean(args, 'model')) await asBridge(askTraits({ projectId, eraId: optString(args, 'eraId') }, requireString(args, 'writingId')));
+    const report = await traitFindings({ projectId, eraId: optString(args, 'eraId') }, { entryId: optString(args, 'entryId'), writingId: optString(args, 'writingId') });
+    const row = (item: (typeof report.findings)[number]) => ({ id: item.id, character: report.names[item.characterId], entryId: item.characterId, kind: item.kind, part: item.part, trait: item.trait, value: item.value, known: item.known, writingId: item.writingId, chapter: report.chapters[item.writingId], paragraph: item.paragraph, quote: item.quote, confidence: item.confidence, ...(item.before ? { before: true } : {}), ...(item.by ? { by: item.by } : {}) });
     return { projectId, findings: report.findings.map(row), ...(optBoolean(args, 'dismissed') ? { dismissed: report.dismissed.map(row) } : {}) };
   },
   async wh_trait_finding_decide(args: ToolArgs) {

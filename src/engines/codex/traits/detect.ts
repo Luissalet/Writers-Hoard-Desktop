@@ -31,6 +31,8 @@ export interface TraitFinding {
   /** It was so before the story opens («de niña se había roto…»). */
   before?: boolean;
   confidence: number;
+  /** Read by the model, not by the rules. */
+  by?: 'model';
 }
 
 type Lang = 'es' | 'en';
@@ -199,8 +201,11 @@ const BEFORE = /\b(?:de (?:nin[oa]|pequen[oa]|joven|chic[oa])|cuando era|en su j
 /** Words that say something, cut to their stem: enough to see that two descriptions talk of the same. */
 const stems = (text: string) => new Set((fold(text).match(/\p{L}{3,}|\d+/gu) ?? []).filter(word => !/^(?:con|los|las|una|unos|unas|del|por|que|sus|muy|mas|the|and|his|her|with|ano|anos|years?|old)$/.test(word)).map(word => /^\d/.test(word) ? word : word.replace(/(?:os|as|es|o|a|e|s)$/, '').slice(0, 6)));
 
+/** What a finding is called: the part, the trait and what it says, in any order of words. */
+export const findingKey = (part: TraitPart, trait: string, value: string) => `${part}:${fold(trait)}:${[...stems(value)].sort().join('-') || 'none'}`;
+
 /** Whether the card already says it. */
-function covered(rows: readonly TraitRow[], found: { part: TraitPart; es: string; en: string; value: string }): { known: string | null; covered: boolean } {
+export function covered(rows: readonly TraitRow[], found: { part: TraitPart; es: string; en: string; value: string }): { known: string | null; covered: boolean } {
   const names = [fold(found.es), fold(found.en)];
   const same = rows.filter(row => row.part === found.part && (names.includes(fold(row.trait)) || names.includes(fold(row.trait).replace(/e?s$/, '')) || names.some(name => name.replace(/e?s$/, '') === fold(row.trait))));
   const known = same.map(row => row.value).join('; ') || null;
@@ -269,7 +274,7 @@ export function findTraitChanges({ chapters, characters, cardAt, languageOf = ()
             const before = BEFORE.test(text), trait = read[lang];
             const kind = read.kind === 'missing' ? (card.known && colorsIn(value).size && colorsIn(card.known).size ? 'differs' : 'missing') : 'changed';
             if (read.part === 'age' && card.known && (readNumber(card.known) ?? 0) > Number(read.value) && !before) continue;       // a birthday that is remembered
-            const key = `${read.part}:${fold(trait)}:${[...stems(value)].sort().join('-') || 'none'}`, id = `${owner.id}:${key}`;
+            const key = findingKey(read.part, trait, value), id = `${owner.id}:${key}`;
             if (out.has(id)) continue;                                            // said again later: the first time counts
             // Two rules on the same words: the one that says more.
             const twin = [...out.values()].find(row => row.characterId === owner.id && row.writingId === writingId && row.paragraph === index && row.column === start && row.trait === trait);

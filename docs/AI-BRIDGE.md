@@ -3034,7 +3034,8 @@ Las que escriben se deshacen con su recibo.
   Un `value` vacío dice que ya no lo tiene. `part` hace falta si el nombre del rasgo no la deja clara; `quote` guarda la frase que lo cuenta.
 - `wh_trait_remove`: `entryId` y `changeId`.
 - `wh_trait_findings` (lectura): lo que el texto dice y la ficha no recoge, con `quote`, `writingId`, `paragraph` y `known` (lo que pone la ficha).
-  `entryId` o `writingId` lo limitan; `dismissed: true` trae también lo descartado.
+  `entryId` o `writingId` lo limitan; `dismissed: true` trae también lo descartado. Con `writingId` y `model: true` lee además ese capítulo el
+  modelo de la app, que ve lo que las reglas no: sus filas llevan `by: "model"` y solo se admiten si la frase está en el párrafo que dicen.
 - `wh_trait_finding_decide`: `findingId` y `keep`; `value` si se quiere con otras palabras.
 - `wh_world_links` (lectura): lo que las demás apps han hecho de la ficha: `made` con `at`, `state` (`ok`, `old`, `until`, `replaced`), `why` y `offer`,
   y `can_make`, lo que aún se puede hacer. Necesita el Hub.

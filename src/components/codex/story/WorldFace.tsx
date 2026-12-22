@@ -2,7 +2,7 @@
 // and the figures, voices, sprites and videos other apps have made. Each says
 // which moment of the story it is of, whether it still stands and why not. What
 // is made again arrives beside the one there was, and the author keeps one.
-import { createElement, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AudioLines, Box, Clapperboard, ExternalLink, FileText, LoaderCircle, Undo2, UserRound } from 'lucide-react';
 import { judgeMade, momentLabel, stagesOf, type Judged, type TraitContext } from '@/engines/codex/traits/model';
 import { START, type OwnResult } from '@/engines/codex/traits/types';
@@ -26,6 +26,13 @@ function Picture({ uri, data, alt, type }: { uri?: string | null; data?: string;
   const src = data ?? shown, Icon = ICONS[(type ?? '').split('/')[0]] ?? FileText;
   if (src) return <img src={src} alt={alt} className="w-full rounded-sm object-cover" />;
   return type ? <span className="grid h-10 place-items-center rounded-sm border border-border text-text-dim"><Icon size={18} aria-hidden="true" /></span> : null;
+}
+/** The family's before and after. Its two addresses are attributes that share their names with DOM methods, so they are set by hand. */
+const CompareTag = 'hoard-compare' as 'div';
+function Compare({ before, after }: { before: string; after: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.setAttribute('before', before); ref.current?.setAttribute('after', after); }, [before, after]);
+  return <CompareTag ref={ref} {...{ bare: '' }} />;
 }
 function Reasons({ why, lang }: { why: readonly WorldReason[]; lang: Lang }) {
   return <ul className="text-sm text-text-primary">{why.slice(0, 4).map(row => <li key={`${row.part}:${row.trait}`}>{row.text[lang]}</li>)}{why.length > 4 && <li className="text-xs text-text-dim">+{why.length - 4}</li>}</ul>;
@@ -117,7 +124,7 @@ export default function WorldFace({ entry, eraId, context, world }: { entry: Cod
           {stale && !row.offer && <div className="border-l-2 border-accent-gold pl-2.5">{row.state === 'until' && row.until && <p className="text-sm font-semibold">{say(locale, 'until', { x: lower(row.until.label[lang]) })}</p>}<Reasons why={row.why} lang={lang} /></div>}
           {row.offer && <div className="grid gap-2" data-testid="world-offer">
             <p className="text-sm font-semibold text-text-primary">{say(locale, 'offer')}</p>
-            {row.result.uri && row.offer.result.uri && customElements.get('hoard-compare') ? createElement('hoard-compare', { before: row.result.uri, after: row.offer.result.uri, bare: '' }) : <div className="grid max-w-md grid-cols-2 gap-3 text-xs text-text-muted"><figure className="grid content-start gap-1"><Picture uri={row.result.uri} alt={say(locale, 'beforeShort')} type={row.type} /><figcaption>{say(locale, 'beforeShort')}</figcaption></figure><figure className="grid content-start gap-1"><Picture uri={row.offer.result.uri} alt={say(locale, 'now')} type={row.type} /><figcaption>{say(locale, 'now')}</figcaption></figure></div>}
+            {row.result.uri && row.offer.result.uri && customElements.get('hoard-compare') ? <Compare before={row.result.uri} after={row.offer.result.uri} /> : <div className="grid max-w-md grid-cols-2 gap-3 text-xs text-text-muted"><figure className="grid content-start gap-1"><Picture uri={row.result.uri} alt={say(locale, 'beforeShort')} type={row.type} /><figcaption>{say(locale, 'beforeShort')}</figcaption></figure><figure className="grid content-start gap-1"><Picture uri={row.offer.result.uri} alt={say(locale, 'now')} type={row.type} /><figcaption>{say(locale, 'now')}</figcaption></figure></div>}
             <div className="flex flex-wrap gap-1"><button type="button" data-testid="world-keep" className={primary} onClick={() => void decide(row.offer!.id, true)}>{say(locale, 'keepNew')}</button><button type="button" data-testid="world-discard" className={button} onClick={() => void decide(row.offer!.id, false)}>{say(locale, 'keepOld')}</button></div>
           </div>}
           <div className="flex flex-wrap gap-1">

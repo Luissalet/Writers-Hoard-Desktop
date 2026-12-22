@@ -87,7 +87,7 @@ export default function TraitsFace({ entry, eraId, context, findings }: { entry:
                   {editing?.row && editing.row.part === row.part && editing.row.trait === row.trait ? <div className="py-1">{form}</div> : (
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1">
                       <span className="w-28 shrink-0 text-text-muted">{row.trait}</span>
-                      <span className={`min-w-0 flex-1 basis-48 ${row.change && row.change.writingId === at ? 'text-accent-gold' : 'text-text-primary'}`} title={row.change?.quote}>{row.value}</span>
+                      <span className={`min-w-0 flex-1 basis-28 sm:basis-48 ${row.change && row.change.writingId === at ? 'text-accent-gold' : 'text-text-primary'}`} title={row.change?.quote}>{row.value}</span>
                       {row.change && <span className="text-xs text-text-dim">{say(locale, 'since')} {lower(nameOf(row.change.writingId))}</span>}
                       <span className="flex gap-1 opacity-60 focus-within:opacity-100 group-hover:opacity-100">
                         <button type="button" data-testid="trait-change" className={plain} onClick={() => start(row)}>{say(locale, 'change')}</button>
