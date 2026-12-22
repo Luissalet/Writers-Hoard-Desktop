@@ -101,11 +101,11 @@ export default function TraitsFace({ entry, eraId, context, findings }: { entry:
           </div>
         ))}
       </dl>
-      {entry.type === 'character' && <section className="space-y-1 border-t border-border pt-3">
+      <section className="space-y-1 border-t border-border pt-3">
         <h3 className="flex items-baseline gap-2 text-sm font-semibold text-text-primary">{say(locale, 'findings')}{findings?.length ? <span className="text-xs font-normal tabular-nums text-text-dim">{findings.length}</span> : null}</h3>
         {findings === null ? <p className="text-xs text-text-dim">{say(locale, 'reading')}</p> : !findings.length ? <p className="text-xs text-text-dim">{say(locale, 'noFindings')}</p>
           : <Findings findings={findings} chapterOf={nameOf} busy={acts.busy} onOpen={open} onKeep={(finding, value) => void acts.run(`${finding.trait}: ${value || say(locale, 'gone')}`, () => keepFinding(scope, finding, value))} onDiscard={finding => void acts.run(finding.trait, () => discardFinding(scope, finding))} />}
-      </section>}
+      </section>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // A character by traits along the story, over the real database, tools and screen: the Hub is a stand-in.
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -121,9 +121,10 @@ export async function testCardTraits(): Promise<void> {
     return { ok: true };
   });
   const host = document.createElement('div'); host.style.width = '720px'; document.body.append(host);
-  const root = createRoot(host); let where = '';
+  const root = createRoot(host); let where = '', setShown: (id: string) => void = () => undefined;
   function Screen() {
-    const live = useLiveQuery(() => db.codexEntries.get('nerea'), []), project = useLiveQuery(() => db.projects.get(P), []);
+    const [shown, setCard] = useState('nerea'); setShown = setCard;
+    const live = useLiveQuery(() => db.codexEntries.get(shown), [shown]), project = useLiveQuery(() => db.projects.get(P), []);
     const faces = useStoryFaces(P, live), location = useLocation(); where = `${location.pathname}${location.search}`;
     return live ? <><CodexCardFaces entry={live} project={project} about={<p>Ficha</p>} notes={null} extra={faces} /><div id="chapter"><ChapterTraits projectId={P} writingId="t4" titles={{ teo: 'Teo', nerea: 'Nerea Vidal' }} onOpen={(id, quote) => { where = `${id}:${quote}`; }} /></div></> : null;
   }
@@ -199,6 +200,10 @@ export async function testCardTraits(): Promise<void> {
   await db.writings.update('t2', { content: `${TEXTS[1]}<p>El Faro de Punta Negra había ardido aquella noche.</p>` });
   const burned = (await run('wh_trait_findings', { entryId: 'faro' })).findings as typeof found;
   equal(burned.map(row => [row.trait, row.value, row.writingId]), [['Estado', 'quemado', 't2']], 'the lighthouse burned down');
+  await act(async () => { setShown('faro'); });
+  await until(() => all('[data-testid="codex-face-traits"]')[0]?.textContent === 'Rasgos1', 'its card says there is something');
+  await click('[data-testid="codex-face-traits"]');
+  await until(() => all('[data-testid="card-traits"] [data-testid="trait-finding"]')[0]?.textContent!.includes('había ardido'), 'and shows it');
   await run('wh_trait_finding_decide', { findingId: burned[0].id, keep: true });
   await db.writings.update('t4', { content: `${TEXTS[3]}<p>Habían reconstruido el Faro de Punta Negra.</p>` });
   const rebuilt = (await run('wh_trait_findings', { entryId: 'faro' })).findings as typeof found;
