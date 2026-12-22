@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
-  ArrowRight,
   Boxes,
   CircleAlert,
   ExternalLink,
@@ -12,26 +11,28 @@ import {
   Network,
   Pencil,
   Search,
-  ShieldCheck,
+  Settings2,
 } from 'lucide-react';
 import { useProjectCockpit } from '@/hooks/useProjectCockpit';
 import {
   repairMissingManagedAssets,
   updateNarrativeSpineLink,
+  type HubEntity,
   type NarrativeContinuitySignal,
   type NarrativeSpineRow,
   type ProjectCockpitData,
 } from '@/services/projectIntelligence';
+import { getEngine } from '@/engines';
 import { getAnchorAdapter } from '@/engines/_shared/anchoring';
 import { toast } from '@/components/common/toast';
+import { useProject } from '@/hooks/useProjects';
 import { useTranslation } from '@/i18n/useTranslation';
 import ProjectToolsPanel from './ProjectToolsPanel';
 import ProofreaderPanel from '@/components/proofreader/ProofreaderPanel';
 import HealthRecoveryPanel from './HealthRecoveryPanel';
 import CreativeDevelopmentLab from './CreativeDevelopmentLab';
-import CreativeLaunchpad from './CreativeLaunchpad';
 import AssetsLibrary from './AssetsLibrary';
-import ProjectHomeTools, { DocumentGrowthPanel } from './ProjectHomeTools';
+import ProjectFront, { BookFacts } from './front/ProjectFront';
 import {
   COCKPIT_GROUPS,
   COCKPIT_TAB_LABEL_KEYS,
@@ -66,11 +67,8 @@ function CockpitNavigation({
   const activeGroup = getCockpitGroup(activeTab);
 
   return (
-    <div className="space-y-2">
-      <nav
-        aria-label={t('projectCockpit.navigation.groups')}
-        className="h-tabs px-0! max-sm:overflow-x-auto"
-      >
+    <div className="wh-cockpit-nav">
+      <nav aria-label={t('projectCockpit.navigation.groups')} className="h-tabs px-0!">
         {COCKPIT_GROUPS.map((group) => {
           const Icon = groupIcons[group.id];
           const active = activeGroup.id === group.id;
@@ -91,27 +89,21 @@ function CockpitNavigation({
           );
         })}
       </nav>
-
-      <div className="sm:hidden">
-        <label htmlFor="cockpit-view-select" className="sr-only">
-          {t('projectCockpit.navigation.selectView')}
-        </label>
-        <select
-          id="cockpit-view-select"
-          value={activeTab}
-          onChange={(event) => onSelect(event.target.value as CockpitTab)}
-          className="h-sel"
-        >
-          {activeGroup.tabs.map((tab) => (
-            <option key={tab} value={tab}>{t(COCKPIT_TAB_LABEL_KEYS[tab])}</option>
-          ))}
-        </select>
-      </div>
-
-      <nav
-        aria-label={t('projectCockpit.navigation.views')}
-        className="h-seg max-sm:hidden!"
+      {/* On a phone the two rows are one list, grouped the same way. */}
+      <select
+        id="cockpit-view-select"
+        aria-label={t('projectCockpit.navigation.selectView')}
+        value={activeTab}
+        onChange={(event) => onSelect(event.target.value as CockpitTab)}
+        className="h-sel wh-cockpit-pick"
       >
+        {COCKPIT_GROUPS.map((group) => (
+          <optgroup key={group.id} label={t(group.labelKey)}>
+            {group.tabs.map((tab) => <option key={tab} value={tab}>{t(COCKPIT_TAB_LABEL_KEYS[tab])}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <nav aria-label={t('projectCockpit.navigation.views')} className="h-seg">
         {activeGroup.tabs.map((tab) => {
           const active = activeTab === tab;
           return (
@@ -163,25 +155,12 @@ function Meter({ label, value }: { label: string; value: number | null }) {
   const { t } = useTranslation();
   const available = value !== null;
   return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between text-sm">
-        <span className="text-text-muted">{label}</span>
-        <span className={available ? 'font-medium text-text-primary' : 'font-medium text-text-dim'}>
-          {available ? `${value}%` : t('projectCockpit.notApplicable')}
-        </span>
-      </div>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-elevated"
-        role={available ? 'progressbar' : undefined}
-        aria-label={`${label}: ${available ? `${value}%` : t('projectCockpit.notApplicableLong')}`}
-        aria-valuemin={available ? 0 : undefined}
-        aria-valuemax={available ? 100 : undefined}
-        aria-valuenow={value ?? undefined}
-      >
-        {available && (
-          <div className="h-full rounded-full bg-accent-gold transition-[width]" style={{ width: `${value}%` }} />
-        )}
-      </div>
+    <div className="wh-measure">
+      <span>{label}</span>
+      {available ? <>
+        <div role="progressbar" aria-label={`${label}: ${value}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}><i style={{ width: `${value}%` }} /></div>
+        <b>{value}%</b>
+      </> : <span className="is-none">{t('projectCockpit.notApplicableLong')}</span>}
     </div>
   );
 }
@@ -222,116 +201,6 @@ function EngineLink({
   );
 }
 
-function Overview({
-  projectId,
-  data,
-  onManageEngines,
-  onOpenHealth,
-}: {
-  projectId: string;
-  data: ProjectCockpitData;
-  onManageEngines: () => void;
-  onOpenHealth: () => void;
-}) {
-  const { t, locale } = useTranslation();
-  return (
-    <div className="space-y-6">
-      <div className="-mx-2 flex flex-wrap gap-x-4 gap-y-1">
-        {/* How big is the book. Already computed for Supervise → Intelligence;
-            it was the one number the Overview never showed. */}
-        <StatCard
-          label={t('projectCockpit.overview.words')}
-          value={data.intelligence.totalWords.toLocaleString(locale)}
-        />
-        <StatCard label={t('projectCockpit.overview.writings')} value={data.counts.writings} />
-        <StatCard label={t('projectCockpit.overview.scenes')} value={data.counts.scenes} />
-        <StatCard label={t('projectCockpit.overview.codex')} value={data.counts.codex} />
-        <StatCard label={t('projectCockpit.overview.notes')} value={data.counts.notes} />
-        <StatCard label={t('projectCockpit.overview.research')} value={data.counts.research} />
-        <StatCard
-          label={t('projectCockpit.overview.review')}
-          value={data.counts.unresolved}
-          onClick={onOpenHealth}
-          detail={
-            data.healthStatus === 'not-applicable'
-              ? t('projectCockpit.overview.openProofreader')
-              : data.healthStatus === 'clean'
-                ? t('projectCockpit.overview.openProofreader')
-                : t('projectCockpit.overview.openHealth')
-          }
-        />
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-2">
-        {data.documentGrowth && <DocumentGrowthPanel growth={data.documentGrowth} />}
-        <ProjectHomeTools key={projectId} projectId={projectId} data={data} onReview={onOpenHealth} onContinue={onManageEngines} />
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section className="rounded-xl border border-border bg-surface">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4">
-            <h3 className="font-serif font-semibold text-text-primary">{t('projectCockpit.overview.recent')}</h3>
-            <button type="button" onClick={onManageEngines} className="text-xs text-accent-gold hover:underline">
-              {t('project.manageEngines')}
-            </button>
-          </div>
-          <div className="divide-y divide-border">
-            {data.recent.length === 0 && (
-              <p className="px-5 py-8 text-center text-sm text-text-muted">{t('projectCockpit.overview.recentEmpty')}</p>
-            )}
-            {data.recent.map(item => (
-              <EngineLink
-                key={`${item.engineId}:${item.id}`}
-                projectId={projectId}
-                engineId={item.engineId}
-                entityId={item.id}
-              >
-                <span className="flex w-full items-center gap-3 px-5 py-3">
-                  <FileText size={16} className="text-text-dim" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-text-primary">{item.title}</span>
-                    <span className="block text-xs text-text-dim">
-                      {t(`engines.${item.engineId}.name`)} · {new Date(item.updatedAt).toLocaleString(locale)}
-                    </span>
-                  </span>
-                  <ArrowRight size={14} className="text-text-dim" />
-                </span>
-              </EngineLink>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <div className="mb-4 flex items-center gap-2">
-            {data.healthStatus === 'clean' ? (
-              <ShieldCheck size={20} className="text-green-400" />
-            ) : data.healthStatus === 'not-applicable' ? (
-              <Activity size={20} className="text-text-dim" />
-            ) : (
-              <AlertTriangle size={20} className="text-amber-400" />
-            )}
-            <h3 className="font-serif font-semibold text-text-primary">{t('projectCockpit.overview.pulse')}</h3>
-          </div>
-          {data.healthStatus === 'not-applicable' ? (
-            <p className="text-sm text-text-muted">{t('projectCockpit.health.noDataDetail')}</p>
-          ) : data.healthStatus === 'clean' ? (
-            <p className="text-sm text-text-muted">{t('projectCockpit.overview.noIssues')}</p>
-          ) : (
-            <div className="space-y-3">
-              {data.health.slice(0, 5).map(row => (
-                <div key={row.id} className="flex items-start justify-between gap-3 text-sm">
-                  <span className="text-text-muted">{t(`projectCockpit.health.issue.${row.id}.title`)}</span>
-                  <span className="rounded-full bg-elevated px-2 py-0.5 text-xs text-text-primary">{row.count}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </div>
-  );
-}
-
 function Health({
   projectId,
   data,
@@ -368,46 +237,42 @@ function EntityHub({ projectId, data }: { projectId: string; data: ProjectCockpi
   const entities = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
     return normalized
-      ? data.entities.filter(row =>
-          row.title.toLocaleLowerCase().includes(normalized) ||
-          row.engineId.toLocaleLowerCase().includes(normalized) ||
-          row.entityType.toLocaleLowerCase().includes(normalized),
-        )
+      ? data.entities.filter(row => [row.title, row.engineId, row.entityType, entityKind(row, t), t(`engines.${row.engineId}.name`)]
+          .some(words => words.toLocaleLowerCase().includes(normalized)))
       : data.entities;
-  }, [data.entities, query]);
+  }, [data.entities, query, t]);
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-dim" size={16} />
-        <input
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder={t('projectCockpit.entities.filter')}
-          className="w-full rounded-lg border border-border bg-surface py-2.5 pl-10 pr-3 text-sm text-text-primary outline-none focus:border-accent-gold"
-        />
-      </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <div className="grid min-w-[34rem] grid-cols-[1fr_150px_100px] gap-3 border-b border-border px-4 py-2 text-xs uppercase tracking-wide text-text-dim">
-          <span>{t('projectCockpit.entities.entity')}</span><span>{t('projectCockpit.entities.engine')}</span><span>{t('projectCockpit.entities.backlinks')}</span>
+      <label className="wh-entities-find">
+        <Search size={15} aria-hidden="true" />
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('projectCockpit.entities.filter')} placeholder={t('projectCockpit.entities.filter')} className="h-campo" />
+      </label>
+      <div className="wh-entities">
+        <div className="wh-entity is-head" aria-hidden="true">
+          <i /><span>{t('projectCockpit.entities.entity')}</span><span>{t('projectCockpit.entities.engine')}</span><span>{t('projectCockpit.entities.backlinks')}</span>
         </div>
-        <div className="max-h-[60vh] divide-y divide-border overflow-auto">
-          {entities.map(entity => (
-            <EngineLink key={entity.key} projectId={projectId} engineId={entity.engineId} entityId={entity.id}>
-              <span className="grid min-w-[34rem] w-full grid-cols-[1fr_150px_100px] gap-3 px-4 py-3 text-sm">
-                <span className="min-w-0">
-                  <span className="block truncate text-text-primary">{entity.title}</span>
-                  <span className="block truncate text-xs text-text-dim">{entity.subtitle ?? entity.entityType}</span>
-                </span>
-                <span className="self-center text-text-muted">{t(`engines.${entity.engineId}.name`)}</span>
-                <span className="self-center text-text-muted">{entity.backlinkCount}</span>
-              </span>
+        {entities.map(entity => {
+          const Icon = getEngine(entity.engineId)?.icon;
+          return (
+            <EngineLink key={entity.key} projectId={projectId} engineId={entity.engineId} entityId={entity.id} className="wh-entity">
+              {Icon ? <Icon size={15} aria-hidden="true" /> : <i />}
+              <span className="wh-front-name">{entity.title}</span>
+              <span>{entityKind(entity, t)}</span>
+              <span>{entity.backlinkCount || ''}</span>
             </EngineLink>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );
+}
+
+/** What it is, in the interface's words: "Personaje", "Cita", or the tool that holds it. */
+function entityKind(entity: HubEntity, t: (key: string) => string): string {
+  const key = entity.engineId === 'codex' ? `codex.types.${entity.entityType}` : entity.engineId === 'notes' && entity.subtitle ? `notes.kind.${entity.subtitle}` : '';
+  const kind = key && t(key);
+  return kind && kind !== key ? kind : t(`engines.${entity.engineId}.name`);
 }
 
 function NarrativeSpine({
@@ -422,6 +287,7 @@ function NarrativeSpine({
   onRememberBeat: (beatId: string) => void;
 }) {
   const { t } = useTranslation();
+  const { project } = useProject(projectId);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   const appliedFocusRef = useRef<string | null>(null);
   // The links the selects have just been given, keyed beat|field and held until
@@ -488,7 +354,10 @@ function NarrativeSpine({
   };
 
   if (data.spine.length === 0) {
-    return <p className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-text-muted">{t('projectCockpit.spine.empty')}</p>;
+    return <div className="flex flex-wrap items-center gap-3 text-text-muted">
+      <p>{t('projectCockpit.spine.empty')}</p>
+      {project?.enabledEngines.includes('outline') && <EngineLink projectId={projectId} engineId="outline" className="h-btn">{t('engines.outline.name')}</EngineLink>}
+    </div>;
   }
 
   const unplacedSignals = data.continuity.signals.filter(signal => !signal.beatId);
@@ -671,23 +540,26 @@ function NarrativeSpine({
 function Intelligence({ data }: { data: ProjectCockpitData }) {
   const { t, locale } = useTranslation();
   const value = data.intelligence;
+  const measures = [
+    { key: 'outlineCoverage', value: value.outlineCoverage },
+    { key: 'sceneCoverage', value: value.sceneCoverage },
+    { key: 'seedPayoff', value: value.seedPayoffRate },
+    { key: 'arcCoverage', value: value.arcCoverage },
+    { key: 'researchCoverage', value: value.researchCoverage },
+  ];
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <section className="rounded-xl border border-border bg-surface p-5">
-        <h3 className="mb-5 font-serif font-semibold text-text-primary">{t('projectCockpit.intelligence.structure')}</h3>
-        <div className="space-y-5">
-          <Meter label={t('projectCockpit.intelligence.outlineCoverage')} value={value.outlineCoverage} />
-          <Meter label={t('projectCockpit.intelligence.sceneCoverage')} value={value.sceneCoverage} />
-          <Meter label={t('projectCockpit.intelligence.seedPayoff')} value={value.seedPayoffRate} />
-          <Meter label={t('projectCockpit.intelligence.arcCoverage')} value={value.arcCoverage} />
-          <Meter label={t('projectCockpit.intelligence.researchCoverage')} value={value.researchCoverage} />
-        </div>
-      </section>
-      <section className="grid grid-cols-2 gap-3">
+    <div className="grid gap-6">
+      <div className="-mx-2 flex flex-wrap gap-x-4 gap-y-1">
         <StatCard label={t('projectCockpit.intelligence.words')} value={value.totalWords.toLocaleString(locale)} />
         <StatCard label={t('projectCockpit.intelligence.drafts')} value={value.draftedDocuments} />
         <StatCard label={t('projectCockpit.intelligence.unusedCharacters')} value={value.unusedCharacterCount} detail={t('projectCockpit.intelligence.unusedCharactersDetail')} />
         <StatCard label={t('projectCockpit.intelligence.unmappedSpeakers')} value={value.unmappedSpeakerCount} detail={t('projectCockpit.intelligence.unmappedSpeakersDetail')} />
+      </div>
+      <section>
+        <h3 className="mb-1.5 font-semibold text-text-primary">{t('projectCockpit.intelligence.structure')}</h3>
+        <div className="wh-measures">
+          {measures.map(row => <Meter key={row.key} label={t(`projectCockpit.intelligence.${row.key}`)} value={row.value} />)}
+        </div>
       </section>
     </div>
   );
@@ -743,14 +615,14 @@ function Assets({ projectId, data }: { projectId: string; data: ProjectCockpitDa
       {window.electronAPI?.media.listLibraryFiles && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={busy} onClick={() => void audit()} className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:border-accent-gold">
+            <button type="button" disabled={busy} onClick={() => void audit()} className="h-btn">
               {t('projectCockpit.assets.audit')}
             </button>
-            <button type="button" disabled={busy} onClick={() => void relocate()} className="rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:border-accent-gold">
+            <button type="button" disabled={busy} onClick={() => void relocate()} className="h-btn">
               {t('projectCockpit.assets.relocate')}
             </button>
             {missing.length > 0 && (
-              <button type="button" disabled={busy} onClick={() => void repair()} className="rounded-lg bg-accent-gold px-3 py-2 text-sm font-medium text-background">
+              <button type="button" disabled={busy} onClick={() => void repair()} className="h-btn h-btn-1">
                 {t(missing.length === 1
                   ? 'projectCockpit.assets.repairOne'
                   : 'projectCockpit.assets.repairMany').replace('{count}', String(missing.length))}
@@ -791,6 +663,7 @@ function Assets({ projectId, data }: { projectId: string; data: ProjectCockpitDa
 
 export default function ProjectCockpit({ projectId, onManageEngines, onEditProject }: ProjectCockpitProps) {
   const { t } = useTranslation();
+  const { project } = useProject(projectId);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = resolveCockpitTab(searchParams.get('panel'));
   const focusedBeatId = searchParams.get('beat');
@@ -825,42 +698,37 @@ export default function ProjectCockpit({ projectId, onManageEngines, onEditProje
       <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-8 text-center">
         <AlertTriangle className="mx-auto text-red-400" />
         <p className="mt-3 text-sm text-text-muted">{t('projectCockpit.loadError')}</p>
-        <button type="button" onClick={retry} className="mt-4 rounded-lg bg-accent-gold px-4 py-2 text-sm text-background">{t('projectCockpit.retry')}</button>
+        <button type="button" onClick={retry} className="h-btn h-btn-1 mt-4">{t('projectCockpit.retry')}</button>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-        <div>
-          <div className="flex items-center gap-2">
-            <Boxes className="text-accent-gold" size={22} />
-            <h2 className="font-serif text-xl font-semibold text-text-primary">{t('projectCockpit.title')}</h2>
-          </div>
-          <p className="mt-1 text-sm text-text-muted">{t('projectCockpit.subtitle')}</p>
+    <div className="wh-cockpit">
+      <header className="wh-cockpit-head">
+        <div className="min-w-0">
+          <h2>{project?.title}</h2>
+          <BookFacts projectId={projectId} data={data} onReview={() => selectTab('health')} />
         </div>
-        <button
-          type="button"
-          onClick={onEditProject}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-        >
-          <Pencil size={14} />
-          {t('project.edit.action')}
-        </button>
-      </div>
-      {activeTab === 'overview' && <CreativeLaunchpad projectId={projectId} onDevelop={() => selectTab('lab')} onOrganize={() => selectTab('entities')} onManage={onManageEngines} />}
+        <div className="wh-cockpit-acts">
+          <button type="button" className="h-btn h-btn-0" onClick={onManageEngines}><Settings2 size={15} aria-hidden="true" />{t('project.manageEngines')}</button>
+          <button type="button" className="h-btn" onClick={onEditProject}><Pencil size={14} aria-hidden="true" />{t('project.edit.action')}</button>
+        </div>
+      </header>
       <CockpitNavigation activeTab={activeTab} onSelect={selectTab} />
       <section
         id="cockpit-active-panel"
+        className={activeTab === 'overview' || activeTab === 'lab' ? undefined : 'wh-cockpit-panel'}
         aria-label={t(COCKPIT_TAB_LABEL_KEYS[activeTab])}
       >
         {activeTab === 'overview' && (
-          <Overview
+          <ProjectFront
             projectId={projectId}
             data={data}
-            onManageEngines={onManageEngines}
-            onOpenHealth={() => selectTab('health')}
+            onReview={() => selectTab('health')}
+            onManage={onManageEngines}
+            onDevelop={() => selectTab('lab')}
+            onOrganize={() => selectTab('entities')}
           />
         )}
         {activeTab === 'health' && (

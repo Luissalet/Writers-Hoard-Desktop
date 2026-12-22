@@ -73,8 +73,8 @@ export default function WorldBiblePanel({ projectId }: { projectId: string }) {
       <div className="min-w-0">
         <iframe title={ui.preview} sandbox="" srcDoc={artifact.document.html.replace('<head>', '<head><base href="about:srcdoc">')} className="h-[32rem] w-full rounded-lg border border-border bg-white" />
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => void save('html')} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">{busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}{ui.html}</button>
-          <button type="button" disabled={busy || !canExportPdf()} onClick={() => void save('pdf')} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50"><Download size={15} />{ui.pdf}</button>
+          <button type="button" disabled={busy} onClick={() => void save('html')} className="h-btn">{busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}{ui.html}</button>
+          <button type="button" disabled={busy || !canExportPdf()} onClick={() => void save('pdf')} className="h-btn"><Download size={15} />{ui.pdf}</button>
         </div>
         {!canExportPdf() && <p className="mt-2 text-xs text-text-muted">{ui.pdfDetail}</p>}
         {notice && <p role={notice.error ? 'alert' : 'status'} className="mt-2 text-sm">{notice.text}</p>}

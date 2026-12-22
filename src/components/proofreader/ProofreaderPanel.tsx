@@ -47,9 +47,9 @@ type SeverityFilter = 'all' | ProofreaderSeverity;
 const SEVERITY_FILTERS: readonly SeverityFilter[] = ['all', 'warning', 'info'];
 
 const secondaryButton =
-  'inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold disabled:opacity-50';
+  'h-btn';
 const primaryButton =
-  'inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent-gold px-4 py-2 text-sm font-medium text-background transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold disabled:opacity-50';
+  'h-btn h-btn-1';
 
 function SeverityIcon({ severity }: { severity: ProofreaderSeverity }) {
   return severity === 'warning' ? (
@@ -293,7 +293,7 @@ export default function ProofreaderPanel({ projectId }: { projectId: string }) {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Search className="text-accent-gold" size={20} aria-hidden="true" />
+              <Search className="text-text-dim" size={16} aria-hidden="true" />
               <h3 id="proofreader-title" className="font-serif font-semibold text-text-primary">
                 {t('proofreader.title')}
               </h3>
@@ -319,7 +319,7 @@ export default function ProofreaderPanel({ projectId }: { projectId: string }) {
               <div
                 role="group"
                 aria-label={t('proofreader.filterLabel')}
-                className="flex flex-wrap gap-1 rounded-lg border border-border/70 bg-surface/60 p-1"
+                className="h-seg"
               >
                 {SEVERITY_FILTERS.map(value => {
                   const active = severity === value;
@@ -329,11 +329,6 @@ export default function ProofreaderPanel({ projectId }: { projectId: string }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSeverity(value)}
-                      className={`min-h-9 rounded-md px-3 py-1.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold ${
-                        active
-                          ? 'bg-elevated font-medium text-accent-gold'
-                          : 'text-text-muted hover:text-text-primary'
-                      }`}
                     >
                       {value === 'all'
                         ? t('common.all')

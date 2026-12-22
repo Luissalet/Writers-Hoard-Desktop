@@ -7,8 +7,8 @@ import { useAiStore } from '@/stores/aiStore';
 import { createWritingWorkflow, generateWorkflowStep, listWorkflowMaterials, parseWritingWorkflowDraft, promoteWorkflowStep, saveWritingWorkflow } from '@/services/writingWorkflows';
 import type { WritingWorkflow, WritingWorkflowKind, WorkflowStep } from '@/types/writingWorkflow';
 
-const field = 'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-accent-gold focus:outline-none';
-const button = 'rounded-lg border border-border px-3 py-2 text-sm text-text-primary hover:border-accent-gold focus-visible:outline-2 focus-visible:outline-accent-gold disabled:opacity-50';
+const field = 'h-campo w-full';
+const button = 'h-btn';
 
 export default function WritingWorkflowsPanel({ projectId }: { projectId: string }) {
   return <WorkflowEditor key={projectId} projectId={projectId} />;

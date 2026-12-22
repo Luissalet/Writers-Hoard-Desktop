@@ -1,0 +1,11 @@
+/* The page where the writing stopped: the paper of the chapter with its last
+   lines, and at its side what it is and the way back in. */
+.wh-last{display:grid;grid-template-columns:minmax(0,1fr) 232px;align-items:end;gap:0 28px;width:100%;text-align:left;cursor:pointer}
+.wh-last-page{--wh-ink:#24231f;padding:30px 44px 34px;background:#e3e0d8;color:var(--wh-ink);border-radius:2px;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.28);font:400 17px/28px var(--hoard-serif)}
+html[data-theme=light] .wh-last-page{background:#fffefa;box-shadow:0 0 0 1px var(--hoard-linea-suave),0 1px 3px rgba(0,0,0,.12),0 6px 16px rgba(0,0,0,.08)}
+.wh-last-page p+p{margin-top:.5em}.wh-last-page p{overflow-wrap:anywhere}
+.wh-last-side{padding-bottom:4px;display:grid;gap:3px;color:var(--hoard-tinta-3)}
+.wh-last-side strong{font:600 19px/25px var(--hoard-serif);color:var(--hoard-tinta);overflow-wrap:anywhere}
+.wh-last-side .h-btn{justify-self:start;margin-top:12px}
+@media (max-width:860px){.wh-last{grid-template-columns:minmax(0,1fr);gap:14px}}
+@media (max-width:640px){.wh-last-page{padding:20px 20px 22px;font-size:16px;line-height:26px}}

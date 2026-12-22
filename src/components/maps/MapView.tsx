@@ -443,6 +443,7 @@ export default function MapView({
             <div className="w-px h-6 bg-border" />
             <button
               onClick={() => { featureEditor.changeTool('select'); setPlacingPin(!placingPin); }}
+              aria-pressed={placingPin}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm transition ${
                 placingPin
                   ? 'bg-accent-gold text-deep font-semibold'

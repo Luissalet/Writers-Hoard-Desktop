@@ -167,7 +167,7 @@ export default function HealthRecoveryPanel({
         <div className="flex flex-col gap-4 border-b border-border px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <DatabaseBackup size={20} className="shrink-0 text-accent-gold" aria-hidden="true" />
+              <DatabaseBackup size={16} className="shrink-0 text-text-dim" aria-hidden="true" />
               <h3 className="font-serif text-lg font-semibold text-text-primary">
                 {t('projectCockpit.healthRecovery.title')}
               </h3>
@@ -180,7 +180,7 @@ export default function HealthRecoveryPanel({
             <button
               type="button"
               onClick={cancelScan}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-red-400 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
+              className="h-btn shrink-0"
             >
               <X size={14} aria-hidden="true" />
               {t('projectCockpit.healthRecovery.scan.cancel')}
@@ -189,7 +189,7 @@ export default function HealthRecoveryPanel({
             <button
               type="button"
               onClick={() => void scan()}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
+              className="h-btn shrink-0"
             >
               <ScanSearch size={15} aria-hidden="true" />
               {t(scanState.kind === 'failed'
@@ -302,7 +302,7 @@ export default function HealthRecoveryPanel({
                     type="button"
                     disabled={previewing !== null}
                     onClick={() => void requestRepair(row.id as ProjectHealthRepairIssueId)}
-                    className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-btn shrink-0"
                   >
                     {previewing === row.id ? (
                       <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -367,7 +367,7 @@ export default function HealthRecoveryPanel({
                       onClick={() => void requestRepair(
                         finding.id as ProjectHealthRepairIssueId,
                       )}
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-btn shrink-0"
                     >
                       {previewing === finding.id ? (
                         <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -382,7 +382,7 @@ export default function HealthRecoveryPanel({
                     <button
                       type="button"
                       onClick={() => openFinding(finding)}
-                      className="min-h-10 shrink-0 rounded-lg border border-border px-3 py-2 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
+                      className="h-btn shrink-0"
                     >
                       {t(finding.id === 'broken-conversion-provenance'
                         ? 'projectCockpit.healthRecovery.openWorkflows'
@@ -432,7 +432,7 @@ export default function HealthRecoveryPanel({
       )}
 
       <div className="flex items-start gap-3 rounded-xl border border-border bg-elevated/40 p-4 text-sm text-text-muted">
-        <DatabaseBackup size={18} className="mt-0.5 shrink-0 text-accent-gold" aria-hidden="true" />
+        <DatabaseBackup size={16} className="mt-0.5 shrink-0 text-text-dim" aria-hidden="true" />
         <p>{t('projectCockpit.healthRecovery.backupPolicy')}</p>
       </div>
 

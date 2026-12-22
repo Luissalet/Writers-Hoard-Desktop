@@ -211,6 +211,7 @@ export default function StoryboardView({
           />
           <button
             onClick={() => setIsReordering(!isReordering)}
+            aria-pressed={isReordering}
             className={`px-3 py-1 rounded text-sm font-semibold transition ${
               isReordering
                 ? 'bg-accent-gold text-deep hover:bg-accent-amber'

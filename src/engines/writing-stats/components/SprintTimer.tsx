@@ -137,6 +137,7 @@ export default function SprintTimer({ projectId, onComplete, onCancel }: SprintT
               setIsRunning(false);
             }}
             disabled={isRunning}
+            aria-pressed={duration === mins * 60}
             className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
               duration === mins * 60
                 ? 'bg-accent-gold text-deep'
