@@ -24,29 +24,30 @@ const tidy = (value: number) => value >= 200 ? Math.round(value / 10) * 10 : Mat
 
 export default function ReliefPanel({ scope, row }: { scope: WorldEraScope; row: GeneratedWorld }) {
   const { locale } = useTranslation(), copy = reliefCopy[locale];
-  const [open, setOpen] = useState(false), [active, setActive] = useState<string | null>(null);
+  const [open, setOpen] = useState(false), [active, setActive] = useState<string | null>(null), [visit, setVisit] = useState(0);
   const check = useRef<() => boolean>(() => true);
   const models = row.reliefModels ?? [], current = models.find(model => model.id === active) ?? null;
   const leave = (next: () => void) => { if (check.current()) next(); };
+  // Another model is another editor; saving the one in hand is not, so what is being made of it stays in sight.
+  const show = (id: string | null) => { setActive(id); setVisit(count => count + 1); };
   return <>
-    <button type="button" className="h-btn" onClick={() => { setActive(models[0]?.id ?? null); setOpen(true); }} data-testid="relief-models">
+    <button type="button" className="h-btn" onClick={() => { show(models[0]?.id ?? null); setOpen(true); }} data-testid="relief-models">
       <Box size={15} aria-hidden="true" />{copy.title}{!!models.length && <small>{models.length}</small>}
     </button>
     <Modal open={open} onClose={() => leave(() => setOpen(false))} title={copy.title} fullscreen>
       {open && <div className="flex h-[min(80vh,900px)] flex-col">
         {!!models.length && <nav className="flex flex-wrap items-center gap-2 px-4 py-2" aria-label={copy.title}>
           {models.map(model => <button type="button" key={model.id} className="h-btn h-btn-0" aria-pressed={model.id === active} data-hoard-thing={`hoard://writer/relief/${encodeURIComponent(model.id)}`} data-hoard-type="place" data-hoard-title={model.title}
-            onClick={() => { if (model.id !== active) leave(() => setActive(model.id)); }}>{model.title}</button>)}
-          <button type="button" className="h-btn h-btn-0" aria-pressed={!active} onClick={() => { if (active) leave(() => setActive(null)); }}>{copy.fresh}</button>
+            onClick={() => { if (model.id !== active) leave(() => show(model.id)); }}>{model.title}</button>)}
+          <button type="button" className="h-btn h-btn-0" aria-pressed={!active} onClick={() => { if (active) leave(() => show(null)); }}>{copy.fresh}</button>
         </nav>}
-        {/* A model just saved reaches the row a moment later: the editor stays as it is until then. */}
-        <Editor key={current?.id ?? 'new'} scope={scope} row={row} saved={current} check={check} onSaved={setActive} />
+        <Editor key={visit} scope={scope} row={row} saved={current} check={check} onSaved={setActive} onRemoved={() => show(null)} />
       </div>}
     </Modal>
   </>;
 }
 
-function Editor({ scope, row, saved, check, onSaved }: { scope: WorldEraScope; row: GeneratedWorld; saved: ReliefModel | null; check: React.RefObject<() => boolean>; onSaved: (id: string | null) => void }) {
+function Editor({ scope, row, saved, check, onSaved, onRemoved }: { scope: WorldEraScope; row: GeneratedWorld; saved: ReliefModel | null; check: React.RefObject<() => boolean>; onSaved: (id: string) => void; onRemoved: () => void }) {
   const { locale } = useTranslation(), copy = reliefCopy[locale];
   const [world] = useState(row), [source, setSource] = useState<CartographerSource>(), [stage, setStage] = useState<string>(copy.forging);
   const [draft, setDraft] = useState<ReliefModel | null>(saved), [base, setBase] = useState(saved);
@@ -98,9 +99,11 @@ function Editor({ scope, row, saved, check, onSaved }: { scope: WorldEraScope; r
   const savedId = saved?.id, savedAt = saved?.updatedAt;
   const refresh = useCallback(async () => {
     if (!savedId) return;
-    try { const state = await madeOf(savedId); setMade(state.made); setMaking(state.making); setHubOff(false); } catch { setHubOff(true); }
+    try { const state = await madeOf(savedId); setMade(state.made); setMaking(current => state.making ?? (underWay(current) ? current : null)); setHubOff(false); } catch { setHubOff(true); }
   }, [savedId]);
   useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(timer); }, [refresh, savedAt]);
+  // It may also be made or made again from the tray or the Hub.
+  useEffect(() => { const converted = () => void refresh(); document.addEventListener('hoard-converted', converted); return () => document.removeEventListener('hoard-converted', converted); }, [refresh]);
   useEffect(() => {
     if (!making || !underWay(making)) return;
     const timer = window.setTimeout(() => { makingState(making.id).then(next => { if (underWay(next) || next.state !== 'done') setMaking(next); else { setMaking(null); void refresh(); } }, () => setHubOff(true)); }, 2500);
@@ -126,7 +129,7 @@ function Editor({ scope, row, saved, check, onSaved }: { scope: WorldEraScope; r
   }
   async function remove() {
     if (!saved || !window.confirm(copy.removeAsk)) return;
-    try { await changeRelief({ kind: 'world', id: row.id }, scope, { id: saved.id, before: saved, after: null }); check.current = () => true; onSaved(null); } catch { setNote(copy.conflict); }
+    try { await changeRelief({ kind: 'world', id: row.id }, scope, { id: saved.id, before: saved, after: null }); check.current = () => true; onRemoved(); } catch { setNote(copy.conflict); }
   }
 
   if (!source || !draft) return <p className="p-6" role="status"><span className={stage === copy.failed ? '' : 'h-carga'}>{stage}</span></p>;
