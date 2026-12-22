@@ -1041,10 +1041,8 @@ id capturado en el momento de crearlo, no al final del camino feliz.
 
 ## 18. IA nativa — el mismo ejecutor, dentro de la app
 
-Octava pasada (2026-08-31). El puente externo sigue igual para Odysseus, Claude
-Desktop u OpenCode; lo nuevo es que la app tiene ahora su propia IA por dentro,
-y que **usa exactamente las mismas herramientas**. El plan está en
-`docs/PLAN-IA-NATIVA.md`; lo hecho, aquí.
+Octava pasada (2026-08-31). El puente externo sigue igual para cualquier cliente MCP; lo nuevo es que la app tiene ahora su propia IA por dentro,
+y que **usa exactamente las mismas herramientas**.
 
 ### Un ejecutor, dos puertas
 
