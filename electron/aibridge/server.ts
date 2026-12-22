@@ -180,7 +180,8 @@ async function proposalCall(name: string, parsed: ToolCallBody, headers: CallHea
   const common = isProposalTool(name);
   if (!common && !mode && !proposal && !session && args._mode === undefined && args._proposal === undefined) return null;
   const tool = getBridgeTool(name);
-  if (!common && !tool) return null;
+  // The orders of the margin never touch the text: their answer is already a proposal.
+  if ((!common && !tool) || /^wh_margin_order/.test(name)) return null;
   const work = common
     ? () => proposalsEngine().callTool(name, args, { agent, session })
     : proposalsEngine().plan(name, args, { write: tool!.writes, agent, session, mode, proposal, reason: said(parsed.reason) });

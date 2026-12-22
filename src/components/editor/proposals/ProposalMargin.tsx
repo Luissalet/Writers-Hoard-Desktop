@@ -1,41 +1,64 @@
-// The reasons, at the margin and level with their change. The one in hand
-// carries its two buttons; the rest wait in a quieter tone. Notes never
-// overlap: the active one keeps its line and the others make room.
+// The margin: the reasons of what is proposed and the orders the author leaves,
+// each level with its words. The one in hand carries its buttons; the rest wait
+// in a quieter tone. Notes never overlap: the one in hand keeps its line and
+// the others make room.
 
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Editor } from '@tiptap/core';
+import { OrderDraftNote, OrderLine, OrderNote } from '@/components/editor/orders/OrderNotes';
+import { ORDER_COPY } from '@/components/editor/orders/copy';
+import type { MarginOrders } from '@/components/editor/orders/useMarginOrders';
 import type { ProposalChange } from '@/services/proposals/protocol';
 import { PROPOSAL_COPY } from './copy';
 import type { Review } from './useReview';
 
+type Locale = 'es' | 'en';
 const GAP = 10;
 
-function Note({ change, active, review, locale, style }: { change: ProposalChange; active: boolean; review: Review; locale: 'es' | 'en'; style?: React.CSSProperties }) {
-  const copy = PROPOSAL_COPY[locale], stale = change.status === 'stale';
-  return <div data-proposal-note={change.id} data-active={active || undefined} data-stale={stale || undefined} className="wh-note" style={style}>
+function ChangeNote({ change, active, review, orders, locale }: { change: ProposalChange; active: boolean; review: Review; orders?: MarginOrders; locale: Locale }) {
+  const copy = PROPOSAL_COPY[locale], stale = change.status === 'stale', refusing = active && orders?.refusing === change.id;
+  return <>
     <button type="button" className="wh-note-text" aria-current={active || undefined} onClick={() => review.select(change.id)}>
       {change.op === 'call' && <b>{change.label}</b>}
       <span>{stale && change.stale_reason ? copy.stale[change.stale_reason] : change.reason || (change.op === 'call' ? copy.call : copy.noReason)}</span>
     </button>
-    {active && <div className="wh-note-actions">
+    {refusing ? <OrderLine locale={locale} placeholder={ORDER_COPY[locale].no} onSend={(words, when) => orders.sayNo(change.id, words, when)} onCancel={orders.cancel} /> : active && <div className="wh-note-actions">
       {!stale && <button type="button" className="h-btn h-btn-s" disabled={review.busy} onClick={() => review.keep([change.id])}>{copy.keep}<kbd className="h-tecl">A</kbd></button>}
       <button type="button" className="h-btn h-btn-s h-btn-0" disabled={review.busy} onClick={() => review.discard([change.id])}>{copy.discard}<kbd className="h-tecl">X</kbd></button>
+      {!stale && orders?.available && change.path === 'text' && change.op === 'set' && <button type="button" className="h-btn h-btn-s h-btn-0" disabled={review.busy} onClick={() => orders.refuse(change.id)}>{ORDER_COPY[locale].notThis}<kbd className="h-tecl">N</kbd></button>}
     </div>}
-  </div>;
+  </>;
 }
 
-export default function ProposalMargin({ editor, review, surface, locale }: { editor: Editor | null; review: Review; surface: RefObject<HTMLElement | null>; locale: 'es' | 'en' }) {
+interface Row { id: string; at: number | null; note: ReactNode; data: Record<string, unknown>; hold?: string }
+
+export default function ProposalMargin({ editor, review, orders, projectId, surface, locale }: { editor: Editor | null; review: Review; orders?: MarginOrders; projectId: string; surface: RefObject<HTMLElement | null>; locale: Locale }) {
   const host = useRef<HTMLDivElement>(null);
   const [tops, setTops] = useState<Record<string, number>>({});
   const [height, setHeight] = useState(0);
-  const copy = PROPOSAL_COPY[locale];
+  const copy = PROPOSAL_COPY[locale], activeId = review.active?.id ?? null;
+  const rows = useMemo((): Row[] => {
+    const change = (item: ProposalChange, at: number | null): Row => ({ id: item.id, at, data: { 'data-proposal-note': item.id, 'data-active': item.id === activeId || undefined, 'data-stale': item.status === 'stale' || undefined }, note: <ChangeNote change={item} active={item.id === activeId} review={review} orders={orders} locale={locale} /> });
+    const placed = [
+      ...(orders?.items ?? []).map((row): Row => ({ id: `order:${row.id}`, at: orders!.at(row.id), hold: row.id, data: { 'data-order-note': row.id, 'data-busy': orders!.working.has(row.id) || undefined }, note: <OrderNote row={row} orders={orders!} locale={locale} /> })),
+      ...(orders?.draft ? [{ id: 'draft', at: orders.at('draft') ?? orders.draft.from, data: { 'data-order-note': 'draft', 'data-active': true }, note: <OrderDraftNote key={orders.draft.from} orders={orders} projectId={projectId} locale={locale} /> }] : []),
+      ...review.placed.map(item => change(item.change, item.from)),
+    ];
+    const rest = review.order.filter(item => !review.placed.some(place => place.change.id === item.id) && item.path !== 'title' && item.path !== 'synopsis').map(item => change(item, null));
+    // An order goes over what answers it: a stable sort keeps it first on its line.
+    return [...placed.filter(row => row.at !== null).sort((a, b) => a.at! - b.at!), ...placed.filter(row => row.at === null), ...rest];
+  }, [activeId, locale, orders, projectId, review]);
+  const placed = rows.filter(row => row.at !== null), loose = rows.filter(row => row.at === null);
+  const places = placed.map(row => `${row.id}:${row.at}`).join('|');
+  const pivotId = orders?.draft ? 'draft' : orders?.refusing && placed.some(row => row.id === `order:${orders.refusing}`) ? `order:${orders.refusing}` : activeId;
+
   const measure = useCallback(() => {
     const box = host.current;
     if (!box || !editor || editor.isDestroyed) return;
     const origin = box.getBoundingClientRect().top;
-    const wanted = review.placed.map(item => { try { return { id: item.change.id, top: editor.view.coordsAtPos(item.from, 1).top - origin }; } catch { return { id: item.change.id, top: 0 }; } });
-    const size = (id: string) => box.querySelector<HTMLElement>(`[data-proposal-note="${CSS.escape(id)}"]`)?.offsetHeight ?? 40;
-    const pivot = Math.max(0, wanted.findIndex(item => item.id === review.active?.id));
+    const wanted = places ? places.split('|').map(place => { const cut = place.lastIndexOf(':'), id = place.slice(0, cut); try { return { id, top: editor.view.coordsAtPos(Math.min(Number(place.slice(cut + 1)), editor.state.doc.content.size), 1).top - origin }; } catch { return { id, top: 0 }; } }) : [];
+    const size = (id: string) => box.querySelector<HTMLElement>(`[data-margin-row="${CSS.escape(id)}"]`)?.offsetHeight ?? 40;
+    const pivot = Math.max(0, wanted.findIndex(item => item.id === pivotId));
     const next: Record<string, number> = {};
     if (wanted.length) {
       next[wanted[pivot].id] = wanted[pivot].top;
@@ -46,27 +69,25 @@ export default function ProposalMargin({ editor, review, surface, locale }: { ed
     }
     setTops(before => JSON.stringify(before) === JSON.stringify(next) ? before : next);
     setHeight(Math.max(0, ...wanted.map(item => (next[item.id] ?? 0) + size(item.id))));
-  }, [editor, review.active?.id, review.placed]);
+  }, [editor, pivotId, places]);
   useLayoutEffect(() => {
     // Observing answers once before the next paint, then on every change of size.
     const target = surface.current, watch = new ResizeObserver(() => measure());
     if (host.current) watch.observe(host.current);
     if (target) watch.observe(target);
-    if (host.current) for (const note of host.current.querySelectorAll('[data-proposal-note]')) watch.observe(note);
+    if (host.current) for (const note of host.current.querySelectorAll('[data-margin-row]')) watch.observe(note);
     return () => watch.disconnect();
   }, [measure, surface]);
 
-  const loose = review.order.filter(change => !review.placed.some(item => item.change.id === change.id) && change.path !== 'title' && change.path !== 'synopsis');
+  const show = (row: Row) => <div key={row.id} data-margin-row={row.id} {...row.data} className={row.hold || row.id === 'draft' ? 'wh-note wh-order' : 'wh-note'} style={row.at === null ? undefined : { top: tops[row.id] ?? 0 }} onMouseEnter={row.hold ? () => orders?.hold(row.hold!) : undefined} onMouseLeave={row.hold ? () => orders?.hold(null) : undefined}>{row.note}</div>;
   return <aside className="wh-margin" aria-label={copy.region} style={{ minHeight: height || undefined }}>
-    <div ref={host} className="wh-margin-notes" style={{ height }}>
-      {review.placed.map(item => <Note key={item.change.id} change={item.change} active={item.change.id === review.active?.id} review={review} locale={locale} style={{ top: tops[item.change.id] ?? 0 }} />)}
-    </div>
-    {loose.length > 0 && <div className="wh-margin-loose"><p>{copy.elsewhere(loose.length)}</p>{loose.map(change => <Note key={change.id} change={change} active={change.id === review.active?.id} review={review} locale={locale} />)}</div>}
+    <div ref={host} className="wh-margin-notes" style={{ height }}>{placed.map(show)}</div>
+    {loose.length > 0 && <div className="wh-margin-loose"><p>{copy.elsewhere(loose.length)}</p>{loose.map(show)}</div>}
   </aside>;
 }
 
 /** A line of the card (title, synopsis) with its change beside it. */
-export function FieldProposal({ review, path, locale }: { review: Review; path: string; locale: 'es' | 'en' }) {
+export function FieldProposal({ review, path, locale }: { review: Review; path: string; locale: Locale }) {
   const change = review.order.find(item => item.path === path && item.op === 'set'), copy = PROPOSAL_COPY[locale];
   if (!change) return null;
   return <div className="wh-field-proposal" data-proposal-change={change.id} data-active={change.id === review.active?.id || undefined} onClick={() => review.select(change.id, false)}>
@@ -80,7 +101,7 @@ export function FieldProposal({ review, path, locale }: { review: Review; path: 
 }
 
 /** Who proposes, what was asked and how much is left. Nothing at all when there is nothing. */
-export function ProposalBar({ review, locale }: { review: Review; locale: 'es' | 'en' }) {
+export function ProposalBar({ review, locale }: { review: Review; locale: Locale }) {
   const copy = PROPOSAL_COPY[locale], first = review.proposals[0];
   if (!review.waiting && !review.canUndo) return null;
   // A write call kept as a proposal has no words of its own: only the tool's name.
@@ -105,13 +126,18 @@ export function ProposalBar({ review, locale }: { review: Review; locale: 'es' |
   </div>;
 }
 
-/** On a narrow screen there is no margin: the change in hand comes up from the bottom edge. */
-export function ProposalSheet({ review, locale }: { review: Review; locale: 'es' | 'en' }) {
+/** On a narrow screen there is no margin: what is in hand comes up from the bottom edge. */
+export function ProposalSheet({ review, orders, projectId, locale }: { review: Review; orders?: MarginOrders; projectId: string; locale: Locale }) {
   const change = review.active, copy = PROPOSAL_COPY[locale];
+  const order = !change ? orders?.items.find(row => orders.working.has(row.id) || row.order.waiting || row.order.note) : undefined;
+  if (orders?.draft) return <div className="wh-proposal-sheet wh-order h-suelto" role="region" aria-label={ORDER_COPY[locale].ask}><OrderDraftNote orders={orders} projectId={projectId} locale={locale} /></div>;
+  if (change && orders?.refusing === change.id) return <div className="wh-proposal-sheet wh-order h-suelto" role="region" aria-label={copy.region}><OrderLine locale={locale} placeholder={ORDER_COPY[locale].no} onSend={(words, when) => orders.sayNo(change.id, words, when)} onCancel={orders.cancel} /></div>;
+  if (order) return <div className="wh-proposal-sheet wh-order h-suelto" role="region" aria-label={ORDER_COPY[locale].ask}><div><OrderNote row={order} orders={orders!} locale={locale} /></div></div>;
   if (!change) return null;
   return <div className="wh-proposal-sheet h-suelto" role="region" aria-label={copy.region}>
     <p>{change.status === 'stale' && change.stale_reason ? copy.stale[change.stale_reason] : change.reason || copy.noReason}</p>
     <div className="wh-note-actions">
+      {orders?.available && change.path === 'text' && change.status !== 'stale' && <button type="button" className="h-btn h-btn-0" disabled={review.busy} onClick={() => orders.refuse(change.id)}>{ORDER_COPY[locale].notThis}</button>}
       <button type="button" className="h-btn h-btn-0" disabled={review.busy} onClick={() => review.discard([change.id])}>{copy.discard}</button>
       {change.status !== 'stale' && <button type="button" className="h-btn" disabled={review.busy} onClick={() => review.keep([change.id])}>{copy.keep}</button>}
     </div>

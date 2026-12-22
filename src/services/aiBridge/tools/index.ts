@@ -57,6 +57,7 @@ import { DOCUMENT_HISTORY_HANDLERS } from '@/services/documentHistory/bridge';
 import { MODEL_READER_WIKI_HANDLERS } from './modelReaderWiki';
 import { TIMELINE_BATCH_HANDLERS } from '@/engines/timeline/batchBridge';
 import { ANNOTATION_THREAD_HANDLERS } from '@/engines/annotations/bridge';
+import { MARGIN_ORDER_HANDLERS } from '@/services/marginOrders/bridge';
 import { DOCUMENT_IMAGE_HANDLERS } from '@/services/documentImage/bridge';
 import { PREP_BLOCK_HANDLERS } from '@/engines/prepBlocks/bridge';
 import { TABLE_HANDLERS } from '@/engines/tables/bridge';
@@ -394,6 +395,7 @@ export const TOOL_HANDLERS: Record<string, ToolHandler> = {
   ...TIMELINE_BATCH_HANDLERS,
   ...TIMELINE_BANNER_HANDLERS,
   ...ANNOTATION_THREAD_HANDLERS,
+  ...MARGIN_ORDER_HANDLERS,
   ...DOCUMENT_IMAGE_HANDLERS,
   ...PREP_BLOCK_HANDLERS,
   ...TABLE_HANDLERS,

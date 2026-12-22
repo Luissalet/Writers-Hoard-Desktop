@@ -20,7 +20,10 @@ export type ProposalRequest =
   | { op: 'get'; id: string }
   | { op: 'decide'; id: string; keep?: string[] | 'all'; discard?: string[] | 'all' }
   | { op: 'undo'; id: string; changes?: string[] }
-  | { op: 'withdraw'; id: string };
+  | { op: 'withdraw'; id: string }
+  | { op: 'open'; uri: string; title?: string; request: string; agent?: string }
+  | { op: 'add'; id: string; changes: Array<Record<string, unknown>> }
+  | { op: 'ready'; id: string; summary?: string };
 export interface DecideAnswer {
   ok: boolean; error?: string; code?: string; kept?: string[]; also_kept?: string[]; discarded?: string[]; also_discarded?: string[];
   stale?: Array<{ id: string; stale_reason: string }>; failed?: Array<{ id: string; error: string; code: string }>;

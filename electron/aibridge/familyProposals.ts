@@ -13,6 +13,7 @@
 //   any write tool in propose mode      becomes changes (services/proposals/propose.ts)
 //                                       or waits whole until it is kept
 
+import { randomUUID } from 'node:crypto';
 import { app } from 'electron';
 import type { BridgeTool } from '@/services/aiBridge/schema';
 import { BRIDGE_TOOLS } from '@/services/aiBridge/manifest';
@@ -116,6 +117,10 @@ export async function proposalRequest(raw: unknown): Promise<unknown> {
       case 'decide': return await made.decide(String(request.id), { keep: request.keep, discard: request.discard, by: 'person' });
       case 'undo': return await made.undo(String(request.id), request.changes);
       case 'withdraw': return await made.withdraw(String(request.id));
+      // The window's own proposals: what the author asked for at the margin of a chapter.
+      case 'open': return { ok: true, ...await made.callTool('proposal_open', { uri: String(request.uri), request: String(request.request), ...(request.title ? { title: String(request.title) } : {}) }, { agent: String(request.agent ?? ''), session: `margin-${randomUUID()}` }) };
+      case 'add': return { ok: true, ...await made.callTool('proposal_add', { proposal: String(request.id), changes: request.changes }, {}) };
+      case 'ready': return { ok: true, ...await made.callTool('proposal_ready', { proposal: String(request.id), ...(request.summary ? { summary: String(request.summary) } : {}) }, {}) };
       default: return { ok: false, error: 'Unknown request.', code: 'invalid_arguments' };
     }
   } catch (error) {

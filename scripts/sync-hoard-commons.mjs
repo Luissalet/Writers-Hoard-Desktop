@@ -13,7 +13,7 @@ const sourceFlag = args.indexOf('--source');
 const defaultSource = ['Hoard Hub', 'HoardLink'].map(name => path.join(root, '..', name)).find(candidate => existsSync(path.join(candidate, 'js', 'hoard-commons'))) ?? path.join(root, '..', 'HoardLink');
 const source = path.resolve(sourceFlag >= 0 ? args[sourceFlag + 1] : defaultSource);
 const destination = path.join(root, 'electron', 'vendor', 'hoard-commons');
-const files = ['fam-gestures.js', 'fam-proposals.js', 'family-materials.json', 'fonts/OFL.txt', 'fonts/literata-italic.woff2', 'fonts/literata.woff2', 'fonts/radio-canada.woff2', 'gestures.js', 'hoard-theme.css', 'materials.js', 'media.js', 'proposal-tools.json', 'proposals.js', 'server.js', 'text.js', 'web.js'];
+const files = ['fam-faults.js', 'fam-gestures.js', 'fam-proposals.js', 'family-materials.json', 'fonts/OFL.txt', 'fonts/literata-italic.woff2', 'fonts/literata.woff2', 'fonts/radio-canada.woff2', 'gestures.js', 'hoard-theme.css', 'materials.js', 'media.js', 'proposal-tools.json', 'proposals.js', 'prose-data.js', 'prose.js', 'server.js', 'text.js', 'web.js'];
 const contents = await Promise.all(files.map(file => readFile(path.join(source, 'js', 'hoard-commons', file))));
 const license = await readFile(path.join(source, 'LICENSE'));
 const pyproject = await readFile(path.join(source, 'pyproject.toml'), 'utf8');

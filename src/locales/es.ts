@@ -6534,6 +6534,14 @@ const es = {
   'codex.export.saved': "PDF guardado.",
   'codex.export.canceled': "Guardado cancelado.",
   'codex.export.refresh': "Actualizar copia guardada",
+  'writings.orders.desktop': 'Los cambios propuestos necesitan la aplicación de escritorio',
+  'writings.orders.failed': 'No ha salido. Vuelve a pedirlo',
+  'writings.orders.gone': 'Esa petición ya no existe',
+  'writings.orders.lost': 'El pasaje ya no está como estaba. Vuelve a marcarlo',
+  'writings.orders.nothing': 'El modelo no ha contestado nada que se pueda poner en el texto',
+  'writings.orders.noHub': 'El Hub no responde',
+  'writings.orders.nightWhere': 'Solo en este pasaje; lo demás del capítulo no se toca:',
+  'writings.orders.nightBefore': 'Ya se escribió esto y no servía:',
 } as const;
 
 export default es;

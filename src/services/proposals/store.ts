@@ -5,8 +5,8 @@
 import { useSyncExternalStore } from 'react';
 import type { DecideAnswer, Proposal, ProposalChange, ProposalRequest } from './protocol';
 
-export interface ProposalState { proposals: Proposal[]; loading: boolean; error: string; busy: boolean }
-const EMPTY: ProposalState = { proposals: [], loading: false, error: '', busy: false };
+export interface ProposalState { proposals: Proposal[]; loaded: boolean; error: string; busy: boolean }
+const EMPTY: ProposalState = { proposals: [], loaded: false, error: '', busy: false };
 /** While an agent is still adding changes nobody announces each one. */
 const OPEN_POLL_MS = 2500;
 
@@ -15,6 +15,8 @@ let port: Port | null | undefined;
 /** Replaced by the tests; otherwise the desktop shell. Absent on the web build: there are no proposals there. */
 export function setProposalPort(next: Port | null | undefined): void { port = next; for (const store of stores.values()) store.reconnect(); }
 const currentPort = (): Port | null => port !== undefined ? port : typeof window !== 'undefined' ? window.electronAPI?.proposals ?? null : null;
+/** For who makes a proposal from the window itself. Null where there are none (the web build). */
+export const proposalPort = currentPort;
 
 export class ProposalStore {
   readonly uri: string;
@@ -54,7 +56,7 @@ export class ProposalStore {
       if (turn !== this.turn) return;
       if (!answer.ok) { this.set({ error: answer.error ?? '' }); return; }
       const proposals = [...(answer.proposals ?? [])].reverse();
-      this.set({ proposals, error: '' });
+      this.set({ proposals, loaded: true, error: '' });
       if (this.timer !== null) window.clearTimeout(this.timer);
       this.timer = proposals.some(proposal => proposal.status === 'open') && this.listeners.size ? window.setTimeout(() => void this.refresh(), OPEN_POLL_MS) : null;
     } catch (error) { if (turn === this.turn) this.set({ error: error instanceof Error ? error.message : String(error) }); }

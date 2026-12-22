@@ -18,25 +18,8 @@ import ImageControls from './blocks/ImageControls';
 import BlockFieldControls from './blocks/BlockFieldControls';
 import { lazy, Suspense, useEffect,useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@/i18n/useTranslation';
-import {
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Heading2,
-  Quote,
-  Code,
-  Link as LinkIcon,
-  Search,
-  Undo2,
-  Redo2,
-  MessageSquarePlus,
-  ImagePlus,
-  Bot,
-  Superscript,
-  Sparkles,
-  Languages,
-} from 'lucide-react';
+import { Bold, Italic, List, ListOrdered, Heading2, Quote, Code, Link as LinkIcon, Search, Undo2, Redo2, MessageSquarePlus, ImagePlus, Bot, Superscript, Sparkles, Languages, PenLine } from 'lucide-react';
+import { ORDER_COPY } from '@/components/editor/orders/copy';
 import { askCopilotAbout, copilotAvailable } from '@/stores/copilotHandoffStore';
 import { registerCopilotEditor, type WriterEditorIdentity } from '@/services/copilot/faustusContext';
 import { useEnginePane, paneReferenceScope } from '@/engines/_shared/EnginePaneContext';
@@ -170,6 +153,8 @@ interface TiptapEditorProps {
    * hands the anchor to the host so it can stage a margin-note composer.
    */
   onAnnotate?: (anchor: AnnotationAnchor) => void;
+  /** Leave an order at the margin about the selection. */
+  onOrder?: () => void;
   /**
    * Optional. When provided, the editor renders a "Generar imagen" button above
    * a non-empty selection. Clicking it hands the selected text plus surrounding
@@ -246,6 +231,7 @@ export default function TiptapEditor({
   onDocumentChange,
   placeholder,
   onAnnotate,
+  onOrder,
   onGenerateImage,
   extensions,
   onEditorReady,
@@ -521,10 +507,11 @@ export default function TiptapEditor({
     }
   }, [content, editor,richProfile]);
 
+  const hasOrder = !!onOrder;
   // Track selection → position the floating "Annotate" button over the
   // active range. Hidden when no editor, no callback, or selection collapses.
   useEffect(() => {
-    if (!editor || (!onAnnotate && !onGenerateImage && !copilotAvailable() && !dictionaryEnabled)) return;
+    if (!editor || (!onAnnotate && !hasOrder && !onGenerateImage && !copilotAvailable() && !dictionaryEnabled)) return;
 
     const update = () => {
       const { from, to, empty } = editor.state.selection;
@@ -549,8 +536,8 @@ export default function TiptapEditor({
     const onBlur = () => {
       // Defer so a click on the floating button is registered before we hide.
       window.setTimeout(() => {
-        const sel = editor.state.selection;
-        if (sel.empty) setMenu(HIDDEN_MENU);
+        // Its own buttons keep the focus in the text: a blur means the author has gone elsewhere.
+        if (editor.isDestroyed || editor.state.selection.empty || !editor.isFocused) setMenu(HIDDEN_MENU);
       }, 120);
     };
     editor.on('selectionUpdate', update);
@@ -561,7 +548,7 @@ export default function TiptapEditor({
       // (the host passes inline callbacks, so it re-runs on each keystroke).
       editor.off('blur', onBlur);
     };
-  }, [editor, onAnnotate, onGenerateImage, dictionaryEnabled]);
+  }, [editor, onAnnotate, hasOrder, onGenerateImage, dictionaryEnabled]);
 
   const handleAnnotateClick = () => {
     if (!editor || !onAnnotate) return;
@@ -671,13 +658,14 @@ export default function TiptapEditor({
     >
       {/* Floating selection actions over a non-empty selection. */}
       {dictionarySelection && dictionarySelection.projectId === editorialProjectId && dictionarySelection.eraId === editorialEraId && <Suspense fallback={null}><SelectionDictionaryDialog key={`${editorialProjectId}:${editorialEraId ?? 'base'}`} projectId={dictionarySelection.projectId} eraId={dictionarySelection.eraId} selection={dictionarySelection.text} onClose={() => { setDictionarySelection(undefined); editor.commands.focus(); }} /></Suspense>}
-      {menu.visible && (onAnnotate || onGenerateImage || copilotAvailable() || dictionaryEnabled) && (
+      {menu.visible && (onAnnotate || onOrder || onGenerateImage || copilotAvailable() || dictionaryEnabled) && (
         <div
           data-editor-selection-actions
-          className="absolute z-20 flex w-max max-w-full flex-wrap items-center justify-center gap-0.5 p-0.5 rounded-lg bg-surface border border-accent-gold/40 shadow-lg"
+          className="wh-selection-menu h-suelto"
           style={{ top: menu.top, left: '50%', transform: 'translateX(-50%)' }}
         >
-          {dictionaryEnabled && editorialProjectId && <button type="button" className="flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium text-accent-gold hover:bg-accent-gold hover:text-deep" onMouseDown={event => event.preventDefault()} onClick={() => {
+          {onOrder && <button type="button" className="h-btn h-btn-0 h-btn-s" title="Alt+O" onMouseDown={event => { event.preventDefault(); setMenu(HIDDEN_MENU); onOrder(); }}><PenLine size={13} />{ORDER_COPY[locale === 'es' ? 'es' : 'en'].ask}</button>}
+          {dictionaryEnabled && editorialProjectId && <button type="button" className="h-btn h-btn-0 h-btn-s" onMouseDown={event => event.preventDefault()} onClick={() => {
             const { from, to } = editor.state.selection, text = editor.state.doc.textBetween(from, to, ' ', ' ');
             if (text.trim()) { setDictionarySelection({ projectId: editorialProjectId, eraId: editorialEraId, text }); setMenu(HIDDEN_MENU); }
           }}><Languages size={13} />{locale === 'es' ? 'Diccionario' : 'Dictionary'}</button>}
@@ -689,7 +677,7 @@ export default function TiptapEditor({
                 e.preventDefault();
                 handleAnnotateClick();
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
+              className="h-btn h-btn-0 h-btn-s"
             >
               <MessageSquarePlus size={13} />
               {t('annotations.panel.addNote')}
@@ -702,7 +690,7 @@ export default function TiptapEditor({
                 e.preventDefault();
                 handleGenerateImageClick();
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
+              className="h-btn h-btn-0 h-btn-s"
             >
               <ImagePlus size={13} />
               {t('writings.generateImage')}
@@ -715,7 +703,7 @@ export default function TiptapEditor({
                 e.preventDefault();
                 handleAskCopilotClick();
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
+              className="h-btn h-btn-0 h-btn-s"
             >
               <Bot size={13} />
               {t('editor.askCopilot')}

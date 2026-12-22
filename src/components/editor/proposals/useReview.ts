@@ -19,6 +19,8 @@ export interface Review {
   waiting: number;
   decided: number;
   writing: boolean;
+  /** The list has been read at least once. */
+  loaded: boolean;
   select: (id: string | null, scroll?: boolean) => void;
   step: (by: number) => void;
   keep: (ids?: string[]) => void;
@@ -125,7 +127,7 @@ export function useReview(uri: string | undefined, editor: Editor | null, surfac
   return {
     proposals, order, placed, active: waiting.find(change => change.id === active) ?? null, busy: state.busy, error: state.error,
     total: total || closed?.total || 0, waiting: waiting.length, decided: (total || closed?.total || 0) - waiting.length, writing: proposals.some(proposal => proposal.status === 'open'),
-    select, step, keep: ids => decide(ids, 'keep'), discard: ids => decide(ids, 'discard'), undo, canUndo: undoable > 0,
+    loaded: state.loaded, select, step, keep: ids => decide(ids, 'keep'), discard: ids => decide(ids, 'discard'), undo, canUndo: undoable > 0,
     dismiss: () => { last.current = []; setUndoable(0); setClosed(null); },
   };
 }

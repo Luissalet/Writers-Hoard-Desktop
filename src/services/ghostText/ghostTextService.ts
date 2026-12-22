@@ -50,6 +50,12 @@ async function styleFor(projectId: string): Promise<string> {
   }
 }
 
+/** Who and what a passage names, and how its author writes: for anything that writes in their place. */
+export async function authorContext(projectId: string, text: string) {
+  const [entries, style] = await Promise.all([codexFor(projectId), styleFor(projectId)]);
+  return { notes: selectGhostCodexNotes(text, entries, 8), style };
+}
+
 /** For tests and for "I just edited the Codex": forget what was cached. */
 export function resetGhostTextCaches(): void {
   codexCache.clear();

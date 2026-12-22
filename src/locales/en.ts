@@ -6534,6 +6534,14 @@ const en = {
   'codex.export.saved': "PDF saved.",
   'codex.export.canceled': "Save canceled.",
   'codex.export.refresh': "Refresh saved copy",
+  'writings.orders.desktop': 'Proposed changes need the desktop app',
+  'writings.orders.failed': 'It did not work. Ask again',
+  'writings.orders.gone': 'That order is no longer there',
+  'writings.orders.lost': 'The passage is not as it was. Mark it again',
+  'writings.orders.nothing': 'The model answered nothing that can go in the text',
+  'writings.orders.noHub': 'The Hub does not answer',
+  'writings.orders.nightWhere': 'Only in this passage; the rest of the chapter stays as it is:',
+  'writings.orders.nightBefore': 'This was already written and was not right:',
 } as const;
 
 export default en;
