@@ -3390,7 +3390,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                       {writing.tags.filter(tag => tag !== 'google-doc').slice(0, 3).map(tag => <span key={tag} className="h-ins">{tag}</span>)}
                     </span>
                     <span className="wh-chapter-num" title={t('writings.words')}>{writing.wordCount.toLocaleString(locale)}</span>
-                    <time className="wh-chapter-when" dateTime={new Date(writing.updatedAt).toISOString()} title={`${t('writings.updated')} ${new Date(writing.updatedAt).toLocaleString(locale)}`}>{new Date(writing.updatedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</time>
+                    {manuscriptChapterUpdatedIso(writing.updatedAt) ? <time className="wh-chapter-when" dateTime={manuscriptChapterUpdatedIso(writing.updatedAt) ?? undefined} title={`${t('writings.updated')} ${new Date(writing.updatedAt).toLocaleString(locale)}`}>{new Date(writing.updatedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</time> : <span className="wh-chapter-when">—</span>}
                     <span className="wh-chapter-state" title={statusLabel(writing.status)}><cfg.icon size={14} aria-hidden="true" /><span className="sr-only">{statusLabel(writing.status)}</span></span>
                   </button>
 

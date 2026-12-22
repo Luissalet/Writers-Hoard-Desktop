@@ -102,11 +102,11 @@ export async function testCodexConcurrentEditing(): Promise<string[]> {
 
     const list = (entry: CodexEntry) => <CodexEntryList projectId={fixture.projectId} entries={[entry]} onAdd={async () => {}} onEdit={async () => {}} onDelete={() => {}} />;
     await render(list(fixture));
-    const card = [...host.querySelectorAll('button')].find(row => row.querySelector('h3')?.textContent === fixture.title)!;
+    const card = [...host.querySelectorAll('button')].find(row => row.querySelector('.h-crece')?.textContent === fixture.title)!;
     await act(async () => { card.click(); await pause(); });
     const fresh = { ...fixture, title: 'Externally updated detail', content: '<p>New detail prose</p>', fields: { origin: 'Fresh origin' } };
     await render(list(fresh));
-    const modal = document.querySelector('[role="dialog"]');
+    const modal = document.querySelector('.wh-codex-card');
     assert(modal?.textContent?.includes(fresh.title) && modal.textContent.includes('New detail prose') && modal.textContent.includes('Fresh origin'), 'Open detail remained a stale snapshot');
     await act(async () => { button(t('common.edit'))!.click(); await pause(); });
     assert([...document.querySelectorAll('input')].some(input => input.value === fresh.title), 'Editing detail did not start from latest data');

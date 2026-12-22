@@ -88,7 +88,7 @@ export async function testReview1095d2b(): Promise<string[]> {
   const qa = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
   const click = async (element: Element | null | undefined, label: string) => { assert(element, 'Missing ' + label); await act(async () => { (element as HTMLElement).click(); await pause(); }); await act(async () => { await pause(); }); };
   const type = async (input: HTMLInputElement | null, value: string) => { assert(input, 'Missing input'); await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); await pause(80); }); };
-  const titles = () => qa('codex-card').map(node => node.querySelector('h3')?.textContent ?? '').sort();
+  const titles = () => qa('codex-card').map(node => node.querySelector('.h-crece')?.textContent ?? '').sort();
   try {
     await cleanup();
 
@@ -162,7 +162,7 @@ export async function testReview1095d2b(): Promise<string[]> {
       await type(q('codex-search') as HTMLInputElement, '');
       await click(qa('codex-card').find(node => node.dataset.entryId === `${P}-host`), 'host card in player view');
       await until(() => q('codex-player-card'), 'player card');
-      const dialog = document.querySelector('[role="dialog"]')!.textContent!;
+      const dialog = q('codex-player-card')!.closest('.wh-codex-page, article, section, main, div')!.parentElement!.textContent!;
       assert(dialog.includes('Public body') && dialog.includes('Warden') && dialog.includes('Open Ally'), 'Player card shows the public text, field and the revealed block');
       for (const secret of ['Unrevealed Secret Title', 'Secret Map Label', 'Secret Source Label', 'HIDDENBODYTEXT', 'HIDDENFIELDVAL', 'PROFFIELDVAL', 'Mistborn']) assert(!dialog.includes(secret), `Player card must not show "${secret}"`);
       await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await pause(150); });

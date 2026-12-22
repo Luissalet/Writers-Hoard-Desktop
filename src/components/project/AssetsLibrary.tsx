@@ -198,9 +198,9 @@ function ProjectAssetsLibrary({ projectId }: { projectId: string }) {
         </label>
       </header>
 
-      <div className="h-seg h-auto! max-w-full flex-wrap" role="group" aria-label={t('assetsLibrary.kinds')}>
+      <div className="-mx-2 flex flex-wrap gap-0.5" role="group" aria-label={t('assetsLibrary.kinds')}>
         {(['all', ...ASSET_KINDS] as const).map(option => (
-          <button key={option} type="button" data-testid={`assets-kind-${option}`} aria-pressed={kind === option} onClick={() => { setKind(option); setShown(PAGE); }}>
+          <button key={option} type="button" data-testid={`assets-kind-${option}`} aria-pressed={kind === option} className="h-btn h-btn-0" onClick={() => { setKind(option); setShown(PAGE); }}>
             {t(`assetsLibrary.kind.${option}`)} · {option === 'all' ? (assets?.length ?? 0) : counts[option]}
           </button>
         ))}

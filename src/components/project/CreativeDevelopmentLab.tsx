@@ -660,7 +660,7 @@ export default function CreativeDevelopmentLab({ projectId, entities }: Creative
         <p className="max-w-3xl text-text-muted">{t('creativeLab.description')}</p>
       </header>
 
-      <nav aria-label={t('creativeLab.navigation')} className="h-seg h-auto! max-w-full flex-wrap">
+      <nav aria-label={t('creativeLab.navigation')} className="-mx-2 flex flex-wrap gap-0.5">
         {LAB_VIEWS.map(({ id, icon: Icon }) => (
           <button
             key={id}
@@ -668,7 +668,7 @@ export default function CreativeDevelopmentLab({ projectId, entities }: Creative
             aria-current={view === id ? 'page' : undefined}
             aria-pressed={view === id}
             onClick={() => setView(id)}
-            className="inline-flex! items-center gap-2"
+            className="h-btn h-btn-0"
           >
             <Icon size={15} aria-hidden="true" />
             {t(`creativeLab.view.${id}`)}

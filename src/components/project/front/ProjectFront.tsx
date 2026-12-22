@@ -16,7 +16,7 @@ import type { ProjectCockpitData } from '@/services/projectIntelligence';
 import { useEraNavigate } from '@/services/worldEras/navigation';
 import ProjectHomeTools, { DocumentGrowthPanel } from '../ProjectHomeTools';
 import BookStrip from './BookStrip';
-import { ago, counted } from './words';
+import { ago, counted, isoOf } from './words';
 import './front.css';
 
 /** Opens a place of the project, in this pane when there are two side by side. */
@@ -85,7 +85,7 @@ export default function ProjectFront({ projectId, data, onReview, onManage, onDe
               {Icon ? <Icon size={15} aria-hidden="true" /> : <i />}
               <span className="wh-front-name">{item.title}</span>
               <span className="wh-front-kind">{t(`engines.${item.engineId}.name`)}</span>
-              <time dateTime={new Date(item.updatedAt).toISOString()} title={new Date(item.updatedAt).toLocaleString(locale)}>{ago(item.updatedAt, locale)}</time>
+              <time dateTime={isoOf(item.updatedAt)} title={isoOf(item.updatedAt) && new Date(item.updatedAt).toLocaleString(locale)}>{ago(item.updatedAt, locale)}</time>
             </button>;
           })}
         </div>

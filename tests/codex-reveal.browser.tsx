@@ -49,7 +49,7 @@ export async function testCodexReveal(): Promise<string[]> {
   const qa = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
   const click = async (element: Element | null | undefined, label: string) => { assert(element, 'Missing ' + label); await act(async () => { (element as HTMLElement).click(); await pause(); }); await act(async () => { await pause(); }); };
   const type = async (input: HTMLInputElement | null, value: string) => { assert(input, 'Missing input'); await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); await pause(); }); };
-  const titles = () => qa('codex-card').map(node => node.querySelector('h3')?.textContent ?? '');
+  const titles = () => qa('codex-card').map(node => node.querySelector('.h-crece')?.textContent ?? '');
   const row = (id: string) => db.codexEntries.get(`${P}-${id}`);
   const cleanup = async () => { for (const id of [P, P + '-clone', P + '-zip', P + '-off']) { codexDraftStore(id).clear(); await db.codexEntries.where('projectId').equals(id).delete(); await db.worldMaps.where('projectId').equals(id).delete(); await db.projects.delete(id); } };
   const cloneIds: string[] = [];
@@ -112,23 +112,23 @@ export async function testCodexReveal(): Promise<string[]> {
     await click(q('codex-player-view'), 'player view on');
     await until(() => qa('codex-card').length === 2, 'player view lists two cards');
     assert(titles().sort().join('|') === 'Harbour Town|Old Tower', 'Player view lists only revealed cards of a public type: ' + titles());
-    assert(!qa('codex-revealed-badge').length && q('codex-reveal-filter')?.hidden === true, 'Player view shows no DM controls');
+    assert(!qa('codex-revealed-badge').length && !q('codex-reveal-filter') && !q('codex-reveal-toggle'), 'Player view shows no DM controls');
     // Reveal Lord Vane behind the scenes: his hidden block, spoiler and excluded field must still stay out.
     await db.codexEntries.update(`${P}-vane`, { revealed: { at: 3000 } });
     await act(async () => { notifyDataChanged({ source: 'other', projectId: P, table: 'codexEntries' }); await pause(200); });
     await until(() => titles().includes('Lord Vane'), 'Lord Vane appears once revealed');
     await click(qa('codex-card').find(node => node.dataset.entryId === `${P}-vane`), 'Vane in player view');
     await until(() => q('codex-player-card'), 'player card');
-    const dialog = document.querySelector('[role="dialog"]')!.textContent!;
+    const dialog = document.querySelector('.wh-codex-card')!.textContent!;
     assert(dialog.includes('Public line about Vane') && dialog.includes('Chancellor'), 'Player card shows the public line and a public field');
     assert(!dialog.includes(SECRET_BLOCK) && !dialog.includes(SPOILER) && !dialog.includes(SECRET_FIELD), 'Player card hides the wiki-hidden block, the spoiler text and the excluded field');
-    assert(!q('codex-reveal-toggle') && ![...document.querySelectorAll('[role="dialog"] button')].some(b => b.textContent?.trim() === 'Editar'), 'Player card has no reveal, edit or delete controls');
+    assert(!q('codex-reveal-toggle') && ![...document.querySelectorAll('.wh-codex-card button')].some(b => b.textContent?.trim() === 'Editar'), 'Player card has no reveal, edit or delete controls');
     await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await pause(150); });
     await click(q('codex-player-view'), 'player view off');
     await until(() => titles().length === 4, 'all cards after leaving the player view');
     await click(qa('codex-card').find(node => node.dataset.entryId === `${P}-vane`), 'Vane as author');
-    await until(() => document.querySelector('[role="dialog"]')?.textContent?.includes(SECRET_BLOCK) || document.querySelector('[role="dialog"]')?.textContent?.includes('Chancellor'), 'author view still shows everything');
-    assert(document.querySelector('[role="dialog"]')!.textContent!.includes(SECRET_FIELD), 'The author sees the secret field');
+    await until(() => document.querySelector('.wh-codex-card')?.textContent?.includes(SECRET_BLOCK) || document.querySelector('.wh-codex-card')?.textContent?.includes('Chancellor'), 'author view still shows everything');
+    assert(document.querySelector('.wh-codex-card')!.textContent!.includes(SECRET_FIELD), 'The author sees the secret field');
     await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await pause(150); });
     passed.push('Player view: only revealed cards of public types; hidden blocks, spoiler text and excluded fields never reach the page; no edit controls; the author view is unchanged');
 
@@ -137,7 +137,7 @@ export async function testCodexReveal(): Promise<string[]> {
     await act(async () => { notifyDataChanged({ source: 'other', projectId: P, table: 'codexEntries' }); await pause(200); });
     await until(() => qa('codex-card').find(node => node.dataset.entryId === `${P}-vane`) && !qa('codex-card').find(node => node.dataset.entryId === `${P}-vane`)!.querySelector('[data-testid="codex-revealed-badge"]'), 'Vane unrevealed in the list');
     await click(qa('codex-card').find(node => node.dataset.entryId === `${P}-vane`), 'Vane card');
-    await click([...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(b => b.textContent?.trim() === 'Editar'), 'Edit');
+    await click([...document.querySelectorAll<HTMLButtonElement>('.wh-codex-card button')].find(b => b.textContent?.trim() === 'Editar'), 'Edit');
     await until(() => document.querySelector('[role="dialog"] [data-testid="codex-reveal-toggle"]'), 'reveal button in the editor header');
     await click(q('codex-reveal-toggle'), 'reveal from the editor');
     await until(async () => (await row('vane'))?.revealed, 'revealed from the editor');
