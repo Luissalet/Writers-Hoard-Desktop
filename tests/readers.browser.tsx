@@ -141,9 +141,17 @@ export async function testReaders(): Promise<string[]> {
     assert(one('readers-before'), 'the line shows where it was');
     passed.push('a changed scene is read again by the same five, and shows what stopped happening');
 
+    // Somebody real has also written about the first chapter.
+    const now = Date.now(), quote = 'puso la maleta de pie';
+    await db.betaComments.add({ id: `${P}-carmen`, projectId: P, responseId: 'r', packageId: 'k', packageVersion: 1, reader: 'Carmen', writingId: `${P}-1`, anchor: { quote, prefix: '', suffix: '', paragraph: 0 }, text: 'Aquí ya la veo.', createdAt: now, importedAt: now, updatedAt: now, anchorState: 'attached', matchParagraph: null, matchStart: null, matchEnd: null, evaluatedHash: '', resolved: false });
+    const hers = () => all('readers-note').find((note) => note.dataset.kind === 'comment');
+    await page.until('what she wrote', () => Boolean(hers()));
+    assert(/Carmen comenta\. Aquí ya la veo\./.test(hers()!.textContent ?? ''), hers()!.textContent ?? '');
+    await page.click(hers(), 'her note');
+    assert(document.querySelector('.rd-mark[data-on]')?.textContent === quote && Boolean(one('readers-findings')), 'her words are lit and nobody made up is asked');
     await page.click(one('beta-tab-people'), 'people tab');
     await page.until('the people', () => Boolean(one('beta-reading')));
-    passed.push('readers of flesh and blood keep their place');
+    passed.push('readers of flesh and blood keep their place, and what they wrote is beside the text too');
     return passed;
   } finally {
     await page.end();

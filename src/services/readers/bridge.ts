@@ -152,6 +152,7 @@ export const BETA_READER_HANDLERS = {
     return { scenes: scenes.map((scene) => ({
       sceneId: scene.id, chapter: scene.title, number: scene.chapter, scene: scene.n + 1,
       notes: view.group.filter((row) => !reader || row.reader.id === reader.id).flatMap((row) => { const { entry, state } = row.steps[scene.order]; return entry ? [{ reader: row.reader.name, aboutAnOlderVersion: state === 'changed' || undefined, ...(args.remembered === true ? { remembered: entry.recall } : {}), ...notesIn(entry.note) }] : []; }),
+      people: view.people.some((row) => row.sceneId === scene.id) && !reader ? view.people.filter((row) => row.sceneId === scene.id).map(({ name, quote, text, commentId }) => ({ name, quote: quote || undefined, text, commentId })) : undefined,
     })) };
   },
   async wh_beta_ask(args: ToolArgs) {

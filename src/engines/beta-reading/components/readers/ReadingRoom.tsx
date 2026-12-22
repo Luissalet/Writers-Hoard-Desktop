@@ -8,6 +8,7 @@ import type { RunState } from '@/services/readers/session';
 import BookPages, { type PagesHandle } from './BookPages';
 import CurveStrip, { type Measure } from './CurveStrip';
 import FindingList from './FindingList';
+import { isPerson } from '@/services/readers/people';
 import type { MarginNote } from '@/services/readers/marginNotes';
 import ReaderHead from './ReaderHead';
 import { useRoomWords } from '@/services/readers/words';
@@ -22,7 +23,7 @@ export default function ReadingRoom({ view, readerId, measures, narrow, run, lin
   const go = useCallback((place: Pick<Place, 'sceneId' | 'paragraph'>) => { setVe('pages'); requestAnimationFrame(() => pages.current?.go(place)); }, []);
   const toScene = useCallback((sceneId: string) => go({ sceneId, paragraph: view.book.scenes.find(({ id }) => id === sceneId)!.paragraphs[0].index }), [go, view]);
   const select = useCallback((next: Finding | null) => { setSelected(next?.id ?? null); setFocus(NONE); if (next) go(next.place); }, [go]);
-  const note = useCallback((row: MarginNote, sceneId: string) => { setFocus(new Set([row.id])); setSelected(null); setHead({ readerId: row.readerId, sceneId }); }, []);
+  const note = useCallback((row: MarginNote, sceneId: string) => { setFocus(new Set([row.id])); setSelected(null); setHead(isPerson(row.readerId) ? null : { readerId: row.readerId, sceneId }); }, []);
   const mark = useCallback((ids: string[]) => { setFocus(new Set(ids)); setSelected(null); }, []);
   const place = useCallback((target: Place) => { setSelected((now) => now); go(target); }, [go]);
   const openChapter = useCallback((writingId: string) => navigate(`/project/${encodeURIComponent(view.projectId)}/writings?writing=${encodeURIComponent(writingId)}`), [navigate, view.projectId]);

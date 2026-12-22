@@ -2,6 +2,7 @@
 .wh-reader-mark{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 42%,transparent);text-decoration-thickness:1px;text-underline-offset:4px}
 .wh-reader-mark[data-kind="lost"]{text-decoration-style:wavy}
 .wh-reader-mark[data-kind="question"],.wh-reader-mark[data-kind="guess"]{text-decoration-style:dashed}
+.wh-reader-mark[data-kind="comment"]{text-decoration-thickness:2px}
 .wh-reader-mark[data-on]{background:var(--wh-ins-bg,var(--hoard-acento-velo));text-decoration-color:currentColor;border-radius:2px}
 .wh-readers-pick{height:28px;max-width:130px}
 @media (pointer:coarse){.wh-readers-pick{height:40px}}

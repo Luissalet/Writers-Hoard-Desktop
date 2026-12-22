@@ -7,6 +7,9 @@ import { db } from '@/db';
 import { writingManuscriptId } from '@/engines/writings/manuscripts';
 import { mapManuscript, rangeIn } from '@/engines/writings/voice/navigation';
 import type { MarginRow } from '@/components/editor/proposals/ProposalMargin';
+import { toast } from '@/components/common/toast';
+import { setCommentResolved } from '@/services/betaReading/store';
+import { isPerson, nameOf, personId } from '@/services/readers/people';
 import { notesOf, type MarginNote } from '@/services/readers/marginNotes';
 import { readingGroup, type ReadingGroup } from '@/services/readers/store';
 import { useRoomWords } from '@/services/readers/words';
@@ -14,7 +17,7 @@ import type { Writing } from '@/types';
 import { createReaderMarks, readerMarksKey, showReaderMarks } from './readerMarks';
 
 export interface ChapterReaders {
-  /** Somebody has read this chapter. */
+  /** Somebody has read this chapter or written about it. */
   available: boolean;
   on: boolean;
   setOn: (on: boolean) => void;
@@ -39,7 +42,7 @@ function placeOf(map: ReturnType<typeof mapManuscript>, note: MarginNote): { fro
 export function useChapterReaders({ projectId, writing, editor, onAsk }: { projectId: string; writing: Writing | null | undefined; editor: Editor | null; onAsk: (path: string) => void }): ChapterReaders {
   const words = useRoomWords(), writingId = writing?.id, manuscriptId = writing ? writingManuscriptId(writing) : '';
   const [wanted, setWanted] = useState(kept), [only, setOnly] = useState(''), [active, setActive] = useState<string | null>(null);
-  const read = useLiveQuery(() => (writingId ? db.betaReadings.where('writingId').equals(writingId).count() : 0), [writingId]) ?? 0;
+  const read = useLiveQuery(() => (writingId ? Promise.all([db.betaReadings.where('writingId').equals(writingId).count(), db.betaComments.where('writingId').equals(writingId).filter(({ resolved }) => !resolved).count()]).then(([notes, comments]) => notes + comments) : 0), [writingId]) ?? 0;
   const available = read > 0, on = available && wanted;
   const group = useLiveQuery(async (): Promise<ReadingGroup | null> => (on ? readingGroup({ projectId, manuscriptId }) : null), [on, projectId, manuscriptId]);
   const notes = useMemo(() => (on && group ? group.book.scenes.filter((scene) => scene.writingId === writingId).flatMap((scene) => notesOf(group, scene.order, words, only).map((note) => ({ note, sceneId: scene.id }))) : []), [on, group, writingId, words, only]);
@@ -60,7 +63,8 @@ export function useChapterReaders({ projectId, writing, editor, onAsk }: { proje
   }, [editor, on]);
   useEffect(() => { if (editor && on) showReaderMarks(editor, { marks: found.map(({ note, from, to }) => ({ id: note.id, from, to, kind: note.kind })), active }); }, [editor, on, found, active]);
 
-  const name = (id: string) => group?.readers.find((reader) => reader.id === id)?.name ?? '';
+  const name = (id: string) => nameOf(group?.readers ?? [], id);
+  const solve = (note: MarginNote) => void setCommentResolved(note.entryId, true).then(() => toast.withAction('success', words.solvedNote(name(note.readerId)), { label: words.undo, onAction: async () => { await setCommentResolved(note.entryId, false); } }));
   const rows = !found.length ? NONE : found.map(({ note, sceneId, from }): MarginRow => {
     const now = active === note.id;
     return {
@@ -69,13 +73,13 @@ export function useChapterReaders({ projectId, writing, editor, onAsk }: { proje
         <button type="button" className="wh-note-text" aria-current={now || undefined} onClick={() => { setActive(now ? null : note.id); if (!now && editor && !editor.isDestroyed) try { (editor.view.domAtPos(from).node as Node).parentElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* the page moved on */ } }}>
           <span><b style={{ display: 'inline' }}>{name(note.readerId)}</b> {note.lead}{note.text ? `. ${note.text}` : ''}</span>
         </button>
-        {now && <div className="wh-note-actions"><button type="button" className="h-btn h-btn-s h-btn-0" onClick={() => onAsk(`/project/${encodeURIComponent(projectId)}/beta-reading?scene=${encodeURIComponent(sceneId)}&reader=${encodeURIComponent(note.readerId)}`)}>{words.askHere}</button></div>}
+        {now && <div className="wh-note-actions">{isPerson(note.readerId) ? <button type="button" className="h-btn h-btn-s h-btn-0" data-testid="readers-comment-solved" onClick={() => solve(note)}>{words.solved}</button> : <button type="button" className="h-btn h-btn-s h-btn-0" onClick={() => onAsk(`/project/${encodeURIComponent(projectId)}/beta-reading?scene=${encodeURIComponent(sceneId)}&reader=${encodeURIComponent(note.readerId)}`)}>{words.askHere}</button>}</div>}
       </>,
     };
   });
   return {
     available, on, only, setOnly, rows, inHand: active && `reader:${active}`,
     setOn: (next) => { setWanted(next); setActive(null); try { window.localStorage.setItem(KEY, next ? '1' : '0'); } catch { /* kept for now */ } },
-    readers: group?.group.map(({ reader }) => ({ id: reader.id, name: reader.name })) ?? [],
+    readers: group ? [...group.group.map(({ reader }) => ({ id: reader.id, name: reader.name })), ...[...new Set(group.people.flatMap((row) => (row.writingId === writingId ? [row.name] : [])))].map((each) => ({ id: personId(each), name: each }))] : [],
   };
 }

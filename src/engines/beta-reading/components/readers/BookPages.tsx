@@ -6,6 +6,7 @@ import { pulseOf } from '@/services/readers/curves';
 import type { Finding, Place } from '@/services/readers/findings';
 import type { ReadersView } from '@/services/readers/store';
 import { notesOf, piecesOf, type MarginNote } from '@/services/readers/marginNotes';
+import { nameOf } from '@/services/readers/people';
 import { useRoomWords, type RoomWords } from '@/services/readers/words';
 
 export interface PagesHandle { go: (place: Pick<Place, 'sceneId' | 'paragraph'>, smooth?: boolean) => void }
@@ -81,7 +82,7 @@ const Scene = memo(function Scene({ view, order, words, readerId, lit, focus, fi
   const steps = useMemo(() => view.group.filter(({ reader }) => !readerId || reader.id === readerId).map(({ steps: list }) => list[order]), [view, readerId, order]);
   const entries = useMemo(() => steps.flatMap(({ entry }) => (entry ? [entry] : [])), [steps]);
   const changed = entries.length > 0 && steps.some(({ state }) => state === 'changed'), change = view.changes.find((row) => row.sceneId === scene.id);
-  const italics = view.italics[scene.writingId] ?? {}, name = (id: string) => view.readers.find((reader) => reader.id === id)?.name ?? '';
+  const italics = view.italics[scene.writingId] ?? {}, name = (id: string) => nameOf(view.readers, id);
   const slid = (index: number) => entries.filter(({ note }) => note.skipped.some(({ from, to }) => index >= from && index <= to)).length;
   const on = (note: MarginNote) => focus.has(note.id) || Boolean(lit?.(note));
   const some = notes.some(on);

@@ -79,6 +79,7 @@ select.rd-field { padding-right: 4px; }
 .rd-mark { border-radius: 1px; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rd-papel-tinta) 42%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .rd-mark[data-kind="lost"] { text-decoration-style: wavy; }
 .rd-mark[data-kind="question"], .rd-mark[data-kind="guess"] { text-decoration-style: dashed; }
+.rd-mark[data-kind="comment"] { text-decoration-thickness: 2px; }
 .rd-mark:hover { background: rgba(226, 165, 47, .2); }
 .rd-mark[data-on] { background: rgba(226, 165, 47, .36); text-decoration-color: var(--rd-papel-tinta); }
 .rd-pulse { position: relative; }

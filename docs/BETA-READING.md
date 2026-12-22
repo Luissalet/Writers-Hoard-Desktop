@@ -3,7 +3,7 @@
 Dos maneras de que lean un libro antes de publicarlo, en el mismo motor:
 
 - **Lectores inventados** (pestañas *Lectura* y *Lectores*): un grupo que lee la novela en orden sin saber lo que viene, con el modelo de texto del proyecto.
-- **Personas** (pestaña *Personas*): capítulos en un archivo para enviar, y sus comentarios de vuelta en su sitio.
+- **Personas** (pestaña *Personas*): capítulos en un archivo para enviar, y sus comentarios de vuelta en su sitio. Los que siguen abiertos salen también al margen de *Lectura* y del capítulo que se escribe, junto a las notas de los lectores (`people.ts`); ahí se dan por resueltos.
 
 ## Lectores que no han leído el final
 
@@ -49,7 +49,7 @@ El coste es una llamada por escena y lector. La pantalla dice cuántas faltan y 
 | `wh_beta_read_status {job?}` | no | Cómo va: `reading`, `done`, `stopped`, `no-model`, `failed`, `idle`. |
 | `wh_beta_read_stop {job?}` | sí | La para; lo leído se queda. |
 | `wh_beta_reading {writingId?, kinds?, curves?, putAway?}` | no | Los hallazgos, las dos líneas y lo que ha cambiado. |
-| `wh_beta_notes {writingId?, scene?, readerId?, remembered?}` | no | Las notas de una escena, y lo que recordaba cada uno al empezarla. |
+| `wh_beta_notes {writingId?, scene?, readerId?, remembered?}` | no | Las notas de una escena, lo que recordaba cada uno al empezarla y, en `people`, los comentarios abiertos de personas. |
 | `wh_beta_ask {readerId, question, writingId?, scene?}` | sí | Le pregunta y contesta desde el final de esa escena. |
 | `wh_beta_finding_set {id, putAway?, why?}` | sí | Guarda un hallazgo que está así a propósito, o lo vuelve a sacar. |
 

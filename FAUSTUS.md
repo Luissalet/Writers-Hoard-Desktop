@@ -204,7 +204,7 @@ En «Lectura beta». «Proponer cinco lectores» los elige por el género; en «
 - Lo que no cambia no se vuelve a leer. «Que relean lo cambiado» lo hace con la memoria que tenían entonces y dice qué ha dejado de pasarles.
 - «Esta noche» lo deja para el turno de noche de la familia, con el Hub en marcha.
 - En el capítulo que se escribe, el botón de las personas pone sus notas al margen, de todos o de uno.
-- «Personas» es la lectura beta de siempre: un archivo para enviar y sus comentarios de vuelta.
+- «Personas» es la lectura beta de siempre: un archivo para enviar y sus comentarios de vuelta. Los abiertos salen también al margen de la lectura y del capítulo, y ahí se dan por resueltos.
 
 Son reacciones: ni consejos, ni notas sobre diez, ni elogios. Herramientas: `wh_beta_readers`, `wh_beta_readers_propose`, `wh_beta_reader_save`, `wh_beta_reader_remove`, `wh_beta_read`, `wh_beta_read_status`, `wh_beta_read_stop`, `wh_beta_reading`, `wh_beta_notes`, `wh_beta_ask`, `wh_beta_finding_set`. Lo leído es una cosa de la familia, `hoard://writer/reading/<proyecto>:<libro>`, y se entrega en Markdown. Detalle en `docs/BETA-READING.md`.
 

@@ -11,6 +11,9 @@ import { mindAfter, recall } from '@/services/readers/memory';
 import { alikeNames, mentions, sameName } from '@/services/readers/names';
 import { findWords, notAReaction, parseNote } from '@/services/readers/note';
 import { plainCheck } from '@/services/readers/plain';
+import { makeAnchor } from '@/services/betaReading/anchor';
+import { peopleOf } from '@/services/readers/people';
+import type { BetaCommentRow } from '@/services/betaReading/types';
 import { progressOf, type ReaderProgress } from '@/services/readers/plan';
 import { memoryStore, ModelDown, readTogether, type RunOptions } from '@/services/readers/run';
 import { askMessages, askReader } from '@/services/readers/talk';
@@ -251,6 +254,21 @@ export async function runReadersLogicTests(): Promise<string[]> {
     assert.ok(after.every(({ steps: list }) => list.every(({ shaken, state }) => !shaken && state === 'read')));
     assert.equal(findingsOf(now, after).filter(({ kind }) => kind === 'twist').length, 0, 'without the drawer nobody sees it coming');
     done.push('taking the clue away reaches only the notes that leaned on it');
+  }
+  {
+    // What people wrote keeps its place while the chapter changes.
+    const line = readersNovel[1].scenes[0].find((text) => text.startsWith('Abrió el primer cajón'))!, anchor = makeAnchor([line], 0, 0, line.indexOf(':')), quote = anchor.quote;
+    const said = (id: string, anchor: Partial<BetaCommentRow['anchor']>, more: Partial<BetaCommentRow> = {}): BetaCommentRow => ({ id, projectId: 'p', responseId: 'r', packageId: 'k', packageVersion: 1, reader: 'Carmen', writingId: 'w2', anchor: { quote: '', prefix: '', suffix: '', paragraph: 0, ...anchor }, text: `nota ${id}`, createdAt: 0, importedAt: 0, updatedAt: 0, anchorState: 'attached', matchParagraph: null, matchStart: null, matchEnd: null, evaluatedHash: '', resolved: false, ...more });
+    const rows = [said('a', anchor), said('b', {}), said('c', anchor, { resolved: true }), said('d', { quote: 'Un submarino amarillo cruzó la plaza de toros' }), said('e', anchor, { writingId: 'w99' })];
+    const now = peopleOf(book, rows), scene = book.scenes.find(({ id }) => id === 'w2#0')!;
+    assert.deepEqual(now.map(({ commentId, sceneId, quote: words }) => [commentId, sceneId, words]), [['b', 'w2#0', ''], ['a', 'w2#0', quote]]);
+    assert.equal(now[0].paragraph, scene.paragraphs[0].index);
+    assert.ok(scene.paragraphs.find(({ index }) => index === now[1].paragraph)!.text.includes(quote));
+    const longer = readersNovel.map((chapter, i) => (i === 1 ? { ...chapter, scenes: [['Llovía.', 'Seguía lloviendo.', ...chapter.scenes[0].map((text) => (text === line ? text.replace('primer cajón', 'segundo cajón') : text))]] } : chapter));
+    const moved = peopleOf(bookOf(longer), rows).find(({ commentId }) => commentId === 'a')!;
+    assert.equal(moved.paragraph, now[1].paragraph + 2);
+    assert.match(moved.quote, /segundo cajón/);
+    done.push('what people wrote stays at its words when the chapter grows and changes');
   }
   return done;
 }

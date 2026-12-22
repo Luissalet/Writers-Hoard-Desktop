@@ -8,6 +8,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { db } from '@/db';
 import { deleteProject } from '@/db/operations';
 import { EnginePaneContext } from '@/engines/_shared/EnginePaneContext';
+import { ToastHost } from '@/components/common/toast';
 import WritingsView from '@/engines/writings/components/WritingsView';
 import { BETA_READER_HANDLERS as tools } from '@/services/readers/bridge';
 import { useLocaleStore } from '@/stores/localeStore';
@@ -37,7 +38,7 @@ async function opened(P: string, chapter: number) {
   let root: Root | null = null;
   await act(async () => {
     root = createRoot(host);
-    root.render(<StrictMode><MemoryRouter initialEntries={[`/project/${P}/writings?writing=${P}-${chapter}`]}><Where /><EnginePaneContext.Provider value={{ instanceId: 'readers', projectId: P, visible: true } as never}><WritingsView projectId={P} writings={rows} onAdd={async () => undefined} onEdit={async (id: string, changes: Partial<Writing>) => { await db.writings.update(id, changes as never); }} onDelete={async () => undefined} /></EnginePaneContext.Provider></MemoryRouter></StrictMode>);
+    root.render(<StrictMode><MemoryRouter initialEntries={[`/project/${P}/writings?writing=${P}-${chapter}`]}><Where /><ToastHost /><EnginePaneContext.Provider value={{ instanceId: 'readers', projectId: P, visible: true } as never}><WritingsView projectId={P} writings={rows} onAdd={async () => undefined} onEdit={async (id: string, changes: Partial<Writing>) => { await db.writings.update(id, changes as never); }} onDelete={async () => undefined} /></EnginePaneContext.Provider></MemoryRouter></StrictMode>);
     await pause(400);
   });
   const until = async (what: string, test: () => boolean, ms = 60_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (test()) return; await act(async () => { await pause(50); }); } throw new Error(`Timed out waiting for ${what}: ${document.body.innerText.slice(0, 500)}`); };
@@ -81,7 +82,23 @@ export async function testReadersChapter(): Promise<string[]> {
     assert(/Marcos o Marcial/.test(held.textContent ?? '') && document.querySelector('.wh-reader-mark[data-on]'), held.textContent ?? '');
     passed.push('touching the words picks the note');
 
-    const only = document.querySelector<HTMLSelectElement>('.wh-readers-pick')!, julian = [...only.options].find((option) => option.textContent === 'Julián')!;
+    // What a real person wrote about this chapter is there too, until it is solved.
+    const now = Date.now(), quote = 'La niña no quería entrar en el agua';
+    await db.betaComments.add({ id: `${P}-carmen`, projectId: P, responseId: 'r', packageId: 'k', packageVersion: 1, reader: 'Carmen', writingId: `${P}-4`, anchor: { quote, prefix: '', suffix: '', paragraph: 0 }, text: 'No sabía de quién hablabas.', createdAt: now, importedAt: now, updatedAt: now, anchorState: 'attached', matchParagraph: null, matchStart: null, matchEnd: null, evaluatedHash: '', resolved: false });
+    const hers = () => notes().find((note) => note.dataset.kind === 'comment');
+    await page.until('what she wrote', () => Boolean(hers()));
+    assert(/Carmen comenta\. No sabía de quién hablabas\./.test(hers()!.textContent ?? '') && marks().some((mark) => mark.dataset.kind === 'comment' && mark.textContent === quote), hers()!.textContent ?? '');
+    await page.click(hers()!.querySelector('button'), 'her note');
+    await page.click(document.querySelector('[data-testid="readers-comment-solved"]'), 'solved');
+    await page.until('her note away', () => !hers());
+    assert((await db.betaComments.get(`${P}-carmen`))!.resolved, 'it is solved in People too');
+    await page.click(document.querySelector('[data-testid="toast-action"]'), 'undo');
+    await page.until('her note back', () => Boolean(hers()));
+    passed.push('what a person wrote is beside the text until it is solved, and can come back');
+
+    const only = document.querySelector<HTMLSelectElement>('.wh-readers-pick')!;
+    assert([...only.options].at(-1)!.textContent === 'Carmen', 'she can be read on her own too');
+    const julian = [...only.options].find((option) => option.textContent === 'Julián')!;
     await act(async () => { only.value = julian.value; only.dispatchEvent(new Event('change', { bubbles: true })); await pause(200); });
     await page.until('only one reader', () => notes().length > 0 && notes().every((note) => note.textContent?.startsWith('Julián')));
     await page.click(notes()[0].querySelector('button'), 'note');
