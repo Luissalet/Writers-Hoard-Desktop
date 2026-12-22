@@ -42,7 +42,9 @@ export default defineConfig({
   },
   server: {
     port: 5174,
-    watch: {
+    // Without a screen nobody edits this program, and the profile can live inside its folder: every file that Electron
+    // saved there reloaded the page, over and over, before it could draw anything.
+    watch: process.env.WH_HEADLESS === '1' ? null : {
       // Compiled runtimes can be executing while the editor is open on Windows.
       ignored: ['**/native/bin/**', '**/native/target/**', '**/resources/proofing/**', '**/dependency-link.local/**'],
     },
