@@ -3,7 +3,7 @@
 // scene runs in the app, in a test or from a script against a real server.
 import { cardOf, deal, moodOf, MOVES, type Card } from './cards';
 import { byName, listOf, onlySpeech, readObject, readReaction, textOf, type Reaction } from './parse';
-import { actorMessages, againMessages, directorMessages, openingMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
+import { actorMessages, againMessages, directorMessages, openingMessages, pickMessages, voiceMessages, wantsMessages, type Draftee, type Message, type Order } from './prompts';
 import { askAgain, mustRepeat, readTurn, trim } from './reader';
 import { theirs } from './likeness';
 import { around, fold, isNamed, jaccard, meaning, namedAt, pickOne, sentences, shortName, wordsIn, type Random } from './text';
@@ -12,7 +12,7 @@ import type { Beat, Lang, Returned, Role, Setup } from './types';
 import { leaksIn, namesOf, type Leak } from './wall';
 
 export interface AskOptions {
-  kind: 'actor' | 'director' | 'setup' | 'narrator';
+  kind: 'actor' | 'director' | 'setup' | 'narrator' | 'pick';
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;
@@ -35,6 +35,8 @@ export interface Craft {
   banned?: readonly string[];
   /** How many ways each turn is tried at once; the best one is played. */
   drafts?: number;
+  /** Choose between good drafts by ear and not only by what can be counted. */
+  pick?: boolean;
   watch?: (event: Watch) => void;
   /** Told of every call that was stopped because it carried something its character must not know. */
   leaked?: (leaks: Leak[], roleId: string) => void;
@@ -174,7 +176,7 @@ export async function playTurn(setup: Setup, path: readonly Beat[], craft: Craft
     return best;
   }));
 
-  const chosen = alone ? answers[0] : whoGoes(answers, played, random);
+  const floor = alone ? answers[0] : whoGoes(answers, played, random), chosen = craft.pick ? await byEar(setup, path, floor, spare, craft) : floor;
   const { answer, returned } = await insist(setup, path, chosen, order, craft);
   const { reaction, role, card } = answer;
   const others: NonNullable<Beat['others']> = {};
@@ -209,6 +211,16 @@ function worthOf(setup: Setup, path: readonly Beat[], { role, reaction, card, li
   const reading = readTurn(reaction, { setup, path, roleId: role.id, kept: reaction.kept, limit, card: card?.id, banned: craft.banned, tried: order.tried });
   const empty = !reaction.says && !reaction.does ? 3 : !reaction.says && !card?.silent ? 1 : 0;
   return { worth: 1.6 * theirs(setup, path, role.id, reaction.says) - reading.score - empty + craft.random() * 0.4, clean: !mustRepeat(reading, 0) && !empty };
+}
+
+/** Between the best draft and the other good ones, the one that sounds true. What cannot be read leaves things as they were. */
+async function byEar(setup: Setup, path: readonly Beat[], best: Answer, spare: Map<string, Answer[]>, craft: Craft): Promise<Answer> {
+  const others = (spare.get(best.role.id) ?? []).filter((other) => alike(asBeat(best), asBeat(other)) < 0.8), all = [best, ...others];
+  if (!others.length) return best;
+  const said = await craft.ask(pickMessages(setup, path, best.role.id, all.map(({ reaction }) => reaction)), { kind: 'pick', temperature: 0, maxTokens: 6, signal: craft.signal }).catch((error: unknown) => { if (craft.signal?.aborted) throw error; return ''; });
+  const chosen = all[Number(/\d+/.exec(said)?.[0]) - 1] ?? best;
+  spare.set(best.role.id, all.filter((row) => row !== chosen));
+  return chosen;
 }
 
 /** The floor goes to whoever cannot wait, unless they have had it too much. */

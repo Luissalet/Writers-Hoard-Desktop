@@ -29,7 +29,7 @@ import { useCopy, useRehearsal, useRoom, useSceneVoices } from './useRehearsal';
 import './rehearsal.css';
 
 export interface RehearsalStart { writingId: string; /** A rehearsal, or a new one. */ id: string | 'new'; /** Paragraph the scene goes on from. */ at?: number }
-interface Props { projectId: string; start: RehearsalStart; onOpen: (id: string, writingId: string) => void; onClose: (writingId: string) => void }
+interface Props { projectId: string; start: RehearsalStart; onOpen: (id: string, writingId: string) => void; /** `proposal`: what has just been sent to the chapter, to be shown there. */ onClose: (writingId: string, proposal?: string) => void }
 const NO_CARDS: CodexEntry[] = [];
 
 export default function RehearsalView({ projectId, start, onOpen, onClose }: Props) {
@@ -83,13 +83,13 @@ function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onC
   if (!open) return <div className="wh-reh-empty"><p>{copy.gone}</p><button type="button" className="h-btn" onClick={() => onClose(writingId)}>{copy.back}</button></div>;
 
   const { rehearsal, session, live } = open, title = rehearsal.title || listed(rehearsal.setup.roles.map(({ name }) => name), copy.and);
-  const leave = () => { void session.stop(); voices.quiet(); onClose(rehearsal.writingId); };
+  const leave = (proposal?: string) => { void session.stop(); voices.quiet(); onClose(rehearsal.writingId, proposal); };
   const readPages = async (setup: Setup) => { const rows = eraId ? await listEraRows<Writing>({ projectId, eraId }, 'writings') : await db.writings.where('projectId').equals(projectId).toArray(), own = rows.find((row) => row.id === rehearsal.writingId); return pagesFor(rows, rehearsal.writingId, openingAt(own?.content ?? '', rehearsal.spot.paragraph, setup.lang)); };
   const tell = () => { setPages(true); setSide('scene'); act(async () => session.tell(await readPages(rehearsal.setup))); };
   const retell = (index: number, why: string) => act(async () => session.retell(index, why, await readPages(rehearsal.setup)));
   const send = (paragraphs: string[]) => {
     setSending(true); setProblem(null);
-    void sendToChapter(rehearsal, paragraphs).then(() => { toast.success(copy.sent); leave(); }, (error: unknown) => { setSending(false); setProblem({ error, retry: () => send(paragraphs) }); });
+    void sendToChapter(rehearsal, paragraphs).then((sent) => { toast.success(copy.sent); leave(sent.kind === 'proposal' ? sent.id : undefined); }, (error: unknown) => { setSending(false); setProblem({ error, retry: () => send(paragraphs) }); });
   };
   const remove = () => void session.stop().then(() => removeRehearsal(id)).then((bundle) => { onClose(rehearsal.writingId); toast.withAction('info', copy.removed, { label: copy.undo, onAction: () => restoreRehearsal(bundle) }); });
   const telling = pages || live.phase === 'telling';
@@ -101,7 +101,7 @@ function Rehearsing({ projectId, writingId, id, begin, copy, locale, onOpen, onC
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); move(event.key === 'ArrowDown' ? 1 : -1); }
     }}>
       <header className="wh-chapter-top"><div className="wh-chapter-bar">
-        <Back copy={copy} onClick={leave} />
+        <Back copy={copy} onClick={() => leave()} />
         <input key={rehearsal.id} className="wh-reh-title" defaultValue={title} aria-label={copy.rename} onBlur={(event) => { const next = event.target.value.trim(); if (next && next !== title) void editRehearsal(id, () => ({ title: next })); }} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
         <span className="h-crece" />
         {past.length > 1 && <select className="h-sel wh-reh-pick" aria-label={copy.others} value={id} onChange={(event) => onOpen(event.target.value, false, rehearsal.writingId)}>{past.map((row) => <option key={row.id} value={row.id}>{row.title} ({copy.turns(row.turns)})</option>)}</select>}

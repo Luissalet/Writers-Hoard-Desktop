@@ -165,6 +165,10 @@ export async function testDrafts(): Promise<string> {
     assert.ok(!/entiendas/.test(beat.says ?? '') && !beat.returned, 'the tired one is not the one that is played');
     assert.deepEqual([beat.says, ...beat.spare!.map(({ says }) => says)].sort(), ['El martes. A las nueve.', 'Son las once.'], 'the other good one is kept');
   }
+  k = 0;
+  let judged = '';
+  const [picked] = await playTurn(s, [a], craft(async (messages, { kind }) => { if (kind !== 'pick') return pool[1 + k++ % 2]; judged = messages[1].content; return '2'; }, 3, { drafts: 2, pick: true }), { card: 'busy' });
+  assert.ok(judged.includes(`2. Marta ${picked.does}. «${picked.says}»`) && !judged.includes('cobrado') && picked.spare?.length === 1, 'whoever has the ear sees the scene and the drafts, and nobody\'s secrets');
   assert.ok(theirs(s, [a], 'm', 'El jueves.') > theirs(s, [a], 'j', 'El jueves.'), 'a short line is more hers than his');
   return 'drafts: the best of several ways is played and the other good ones are kept';
 }

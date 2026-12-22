@@ -148,6 +148,21 @@ export function actorMessages(setup: Setup, path: readonly Beat[], roleId: strin
   return out;
 }
 
+/** Several drafts of the same turn before somebody with an ear. The scene is shown as it is heard from the stalls: nobody's thoughts. */
+export function pickMessages(setup: Setup, path: readonly Beat[], roleId: string, drafts: ReadonlyArray<{ says: string; does: string }>): Message[] {
+  const es = setup.lang === 'es', role = setup.roles.find(({ id }) => id === roleId)!, script = fullScript(setup, path.slice(-10)), name = role.name;
+  const rows = drafts.map(({ says, does }, k) => `${k + 1}. ${[does ? deed(name, does) : '', says ? `«${says}»` : ''].filter(Boolean).join(' ')}`).join('\n');
+  const samples = role.speech.samples.slice(0, 5).map((line) => `— ${line}`).join('\n');
+  if (es) return [
+    { role: 'system', content: 'Editas novelas y tienes oído para el diálogo. Contestas solo con un número.' },
+    { role: 'user', content: `${name} habla así: ${dot(role.speech.description)}\n${samples}\n\nLA ESCENA${script ? `\n${script}` : ''}\n\nAhora ${name}. Han salido ${drafts.length} maneras:\n${rows}\n\n¿Cuál se queda? La que diría una persona así en ese momento y que no se veía venir. No la más ingeniosa ni la más redonda: desconfía de la que cabría en un cartel, de la que contesta demasiado bien, de la que explica lo que pasa y de la que rima con la anterior. Entre dos buenas, la más tonta. Solo el número.` },
+  ];
+  return [
+    { role: 'system', content: 'You edit novels and have an ear for dialogue. You answer with a number only.' },
+    { role: 'user', content: `${name} talks like this: ${dot(role.speech.description)}\n${samples}\n\nTHE SCENE${script ? `\n${script}` : ''}\n\nNow ${name}. ${drafts.length} ways came out:\n${rows}\n\nWhich one stays? The one a person like that would say right then and that you did not see coming. Not the cleverest or the neatest: distrust the one that would fit on a poster, the one that answers too well, the one that explains what is going on and the one that chimes with the line before. Between two good ones, the sillier. Only the number.` },
+  ];
+}
+
 export function againMessages(messages: readonly Message[], answer: string, why: string, lang: Lang): Message[] {
   return [...messages, { role: 'assistant', content: answer.trim() }, { role: 'user', content: lang === 'es' ? `[Otra vez, de otra manera. Esto no vale:\n${why}\nMismas líneas.]` : `[Again, differently. This will not do:\n${why}\nSame lines.]` }];
 }

@@ -17,7 +17,9 @@ import type { Beat, Setup } from '../src/engines/writings/rehearsal/types';
 import { deed } from '../src/engines/writings/rehearsal/wall';
 import { SCENES, type Scene } from './fixtures/rehearsalScenes';
 
-export interface SessionOptions { url: string; model: string; out: string; scenes?: string[]; takes: number; turns?: number; pages: boolean; baseline: boolean; /** Ways of each turn tried at once. */ drafts?: number; ask?: Ask }
+export interface SessionOptions { url: string; model: string; out: string; scenes?: string[]; takes: number; turns?: number; pages: boolean; baseline: boolean; /** Ways of each turn tried at once, and whether an ear chooses between them. */ drafts?: number; pick?: boolean; /** Ways of working to hold against each other. */ variants?: string[]; ask?: Ask }
+
+export const VARIANTS: Record<string, { drafts: number; pick: boolean }> = { one: { drafts: 1, pick: false }, few: { drafts: 2, pick: false }, ear: { drafts: 2, pick: true }, many: { drafts: 3, pick: true } };
 interface Tally { calls: number; seconds: number; prompt: number; completion: number; failed: number }
 
 function overHttp({ url, model }: SessionOptions, tally: Tally): Ask {
@@ -64,6 +66,22 @@ async function worst(ask: Ask, setup: Setup, script: string): Promise<string[]> 
   return (Array.isArray(rows) ? rows : []).map((row) => `«${row.texto ?? row.text}» ${row.porque ?? row.why}`);
 }
 
+/** Two ways of the same scene, side by side and both ways round: which one a person wrote. 1 the first, 0 the second. */
+async function prefer(ask: Ask, setup: Setup, a: string, b: string): Promise<{ share: number; why: string[] }> {
+  const es = setup.lang === 'es', why: string[] = [];
+  const once = async (first: string, second: string): Promise<number | null> => {
+    const answer = readObject(await ask([
+      { role: 'system', content: es ? 'Eres lector de una editorial literaria. Distingues el diálogo de un novelista del de una máquina. Contestas solo con un objeto JSON.' : 'You read for a literary publisher. You can tell a novelist\'s dialogue from a machine\'s. You answer only with a JSON object.' },
+      { role: 'user', content: `${setup.opening}\n\nUNO\n${first}\n\nDOS\n${second}\n\n${es ? 'Una la ha escrito un novelista. No premies el ingenio ni las frases redondas: mira si hablan como personas distintas, si callan, si se desvían, si alguna frase no la diría nadie. {"novelista": 1 o 2, "porque": "doce palabras, con una frase de ejemplo"}' : 'One was written by a novelist. Do not reward wit or neat lines: look at whether they talk like different people, keep quiet, go off, whether there is a line nobody would say. {"novelist": 1 or 2, "why": "twelve words, with a line as example"}'}` },
+    ], { kind: 'setup', temperature: 0, maxTokens: 160 }));
+    const said = Number(answer?.novelista ?? answer?.novelist);
+    if (answer?.porque ?? answer?.why) why.push(`${said}: ${String(answer?.porque ?? answer?.why)}`);
+    return said === 1 ? 1 : said === 2 ? 0 : null;
+  };
+  const [x, y] = await Promise.all([once(a, b), once(b, a)]);
+  return { share: ((x ?? 0.5) + (y === null ? 0.5 : 1 - y)) / 2, why };
+}
+
 const names = (setup: Setup) => Object.fromEntries(setup.roles.map(({ id, name }) => [id, name]));
 function transcript(setup: Setup, beats: readonly Beat[], inner: boolean): string {
   const who = names(setup);
@@ -84,10 +102,10 @@ function transcript(setup: Setup, beats: readonly Beat[], inner: boolean): strin
 
 export interface TakeReport { scene: string; take: number; figures: TakeFigures; blindByModel: number | null; seconds: number; faults: Record<string, number>; cut?: string; worst: string[]; tally: Tally }
 
-async function oneTake(scene: Scene, setup: Setup, take: number, options: SessionOptions): Promise<{ report: TakeReport; beats: Beat[]; text: string }> {
+async function oneTake(scene: Scene, setup: Setup, take: number, options: SessionOptions): Promise<{ report: TakeReport; beats: Beat[]; text: string; heard: string }> {
   const tally: Tally = { calls: 0, seconds: 0, prompt: 0, completion: 0, failed: 0 }, ask = options.ask ?? overHttp(options, tally), beats: Beat[] = [], faults: Record<string, number> = {}, started = Date.now();
   let n = 0, leaks = 0;
-  const craft: Craft = { ask, drafts: options.drafts, random: randomFrom(hash(`${setup.seed}:${take}`)), id: () => `${scene.id}-${take}-${++n}`, leaked: () => { leaks++; }, watch: (event) => { if (event.type === 'returned') for (const id of event.faults) faults[id] = (faults[id] ?? 0) + 1; } };
+  const craft: Craft = { ask, drafts: options.drafts, pick: options.pick, random: randomFrom(hash(`${setup.seed}:${take}`)), id: () => `${scene.id}-${take}-${++n}`, leaked: () => { leaks++; }, watch: (event) => { if (event.type === 'returned') for (const id of event.faults) faults[id] = (faults[id] ?? 0) + 1; } };
   for await (const step of play(setup, [], craft, { turns: options.turns })) {
     if (step.type === 'beats') beats.push(...step.beats);
     else if (step.type === 'direction') Object.assign(beats.find(({ id }) => id === step.beatId)!, { ...(step.direction.tension !== undefined ? { tension: step.direction.tension } : {}), ...(step.direction.room ? { room: step.direction.room } : {}), ...(step.direction.push ? { push: step.direction.push } : {}) });
@@ -102,7 +120,7 @@ async function oneTake(scene: Scene, setup: Setup, take: number, options: Sessio
     const kept = keptBeats(trail), style = styleOf(scene.pages.join('\n')), draft = await narrate('t', { setup, kept, path: trail }, { pages: scene.pages, style, before: setup.opening, after: '' }, craft);
     text += (draft.versions ?? []).map((version) => `\n## Páginas: ${version.manner} (a ${version.distance} del autor)\n\n${version.paragraphs.map(({ text: row, faults: left }) => `${row}${left?.length ? `\n   ⟵ ${left.map(({ id, quote }) => `${proseGroup(id).name.es}: ${quote}`).join('; ')}` : ''}`).join('\n\n')}\n`).join('');
   }
-  return { report, beats, text };
+  return { report, beats, text, heard: transcript(setup, keptBeats(trail), false) };
 }
 
 /** The usual way, to compare: one prompt that writes everybody's part. */
@@ -112,6 +130,31 @@ async function inOneGo(scene: Scene, setup: Setup, options: SessionOptions): Pro
   const rows = Array.isArray(answer?.turns) ? answer.turns as Array<Record<string, string>> : [];
   const beats: Beat[] = rows.map((row, k) => ({ id: `o${k}`, parent: k ? `o${k - 1}` : null, at: k, kind: 'turn', role: setup.roles.find(({ name }) => String(row.who).toLowerCase().includes(name.toLowerCase()))?.id ?? setup.roles[0].id, says: row.says ?? '', does: row.does ?? '' }));
   return { figures: figuresOf(setup, beats), blind: await blindByModel(ask, setup, beats.flatMap((beat) => beat.says ? [{ role: beat.role!, text: beat.says }] : [])), text: transcript(setup, beats, false) };
+}
+
+/** The same scenes worked several ways, and each way against the others and against the usual one. */
+export async function compareWays(options: SessionOptions): Promise<string> {
+  mkdirSync(options.out, { recursive: true });
+  const ways = options.variants!, score: Record<string, { won: number; of: number }> = {}, lines: string[] = [], reasons: string[] = [], figures: Record<string, TakeReport[]> = {};
+  const chosen = SCENES.filter(({ id }) => !options.scenes?.length || options.scenes.includes(id)), tally: Tally = { calls: 0, seconds: 0, prompt: 0, completion: 0, failed: 0 }, ask = options.ask ?? overHttp(options, tally);
+  await Promise.all(chosen.map(async (scene) => {
+    const notes = await readOpening(scene.setup.opening, scene.setup.roles, scene.setup.lang, { ask, random: randomFrom(1), id: () => 'x' });
+    const setup: Setup = { ...scene.setup, place: notes.place, things: notes.things, roles: scene.setup.roles.map((role) => ({ ...role, at: role.at ?? notes.roles[role.id].at, saw: notes.roles[role.id].saw })) };
+    for (let take = 1; take <= options.takes; take++) {
+      const made = await Promise.all([...ways.map(async (way) => { const done = await oneTake(scene, setup, take, { ...options, ...VARIANTS[way], pages: false }); (figures[way] ??= []).push(done.report); writeFileSync(path.join(options.out, `${scene.id}-${way}-${take}.md`), done.text); return { way, heard: done.heard }; }), inOneGo(scene, setup, options).then(({ text }) => ({ way: 'de una vez', heard: text }))]);
+      await Promise.all(made.flatMap((a, k) => made.slice(k + 1).map(async (b) => {
+        const { share: won, why } = await prefer(ask, setup, a.heard, b.heard), key = `${a.way} / ${b.way}`, row = score[key] ??= { won: 0, of: 0 };
+        row.won += won; row.of++;
+        reasons.push(`${scene.id} ${take} ${key} ${won}: ${why.join(' | ')}`);
+      })));
+    }
+  }));
+  for (const [key, { won, of }] of Object.entries(score).sort()) lines.push(`${key}: ${Math.round((100 * won) / of)} % para el primero (${of} escenas)`);
+  const mean = (rows: Array<number | null | undefined>) => { const known = rows.filter((x): x is number => typeof x === 'number'); return known.length ? Math.round((100 * known.reduce((a, b) => a + b, 0)) / known.length) / 100 : '—'; };
+  for (const [way, rows] of Object.entries(figures)) lines.push(`${way}: ${rows.length} tomas, ${mean(rows.map(({ seconds, figures: f }) => seconds / Math.max(1, f.turns)))} s por turno, a ciegas ${mean(rows.map(({ figures: f }) => f.blind?.accuracy))}, el modelo ${mean(rows.map(({ blindByModel: g }) => g))}, saben de más ${mean(rows.map(({ figures: f }) => f.leaks.length))}, repite ${mean(rows.map(({ figures: f }) => f.repeated))}, contestan ${mean(rows.map(({ figures: f }) => f.answered))}, callan ${mean(rows.map(({ figures: f }) => f.silent))}, devueltas ${mean(rows.map(({ figures: f }) => f.returned))}`);
+  const summary = [...lines, '', ...reasons.sort()].join('\n');
+  writeFileSync(path.join(options.out, 'comparacion.txt'), summary);
+  return summary;
 }
 
 export async function runRehearsalSession(options: SessionOptions): Promise<string> {

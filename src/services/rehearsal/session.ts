@@ -72,7 +72,7 @@ export class RehearsalSession {
     this.set({ ...QUIET, phase, waiting: this.queue.length, ...patch });
     const running = this.running = (async () => {
       const { projectId } = await getRehearsal(this.id), model = await rehearsalModel(projectId), { banned } = await getRehearsal(this.id);
-      await work((salt) => ({ ask: model.ask, model: model.name, random: randomFrom(hash(salt)), id: beatId, signal: stopper.signal, banned, drafts: model.drafts, watch: this.watch }), stopper.signal);
+      await work((salt) => ({ ask: model.ask, model: model.name, random: randomFrom(hash(salt)), id: beatId, signal: stopper.signal, banned, drafts: model.drafts, pick: (model.drafts ?? 1) > 1, watch: this.watch }), stopper.signal);
     })();
     try { await running; this.set(QUIET); } catch (error) {
       if (isAbort(error) || stopper.signal.aborted) this.set(QUIET);

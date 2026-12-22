@@ -70,8 +70,8 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { sour
                 <label><input type="checkbox" className="h-cas" checked={Boolean(row.away)} onChange={(event) => role(row.id, { away: event.target.checked })} />{copy.later2}</label>
                 <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={`${copy.remove2}: ${row.name}`} title={copy.remove2} onClick={() => again(opening.spot.paragraph, chosen.filter((id) => id !== row.id))}><X size={14} aria-hidden="true" /></button>
               </header>
-              <label className="h-dato"><span>{copy.wants}</span><input className="h-campo" value={row.wants} placeholder={copy.wantsHint} onChange={(event) => role(row.id, { wants: event.target.value })} /></label>
-              <label className="h-dato"><span>{copy.hides}</span><input className="h-campo" value={row.hides} placeholder={copy.hidesHint} onChange={(event) => role(row.id, { hides: event.target.value })} /></label>
+              <label className="h-dato"><span>{copy.wants}</span><textarea rows={1} className="h-campo" value={row.wants} placeholder={copy.wantsHint} onChange={(event) => role(row.id, { wants: oneLine(event.target.value) })} /></label>
+              <label className="h-dato"><span>{copy.hides}</span><textarea rows={1} className="h-campo" value={row.hides} placeholder={copy.hidesHint} onChange={(event) => role(row.id, { hides: oneLine(event.target.value) })} /></label>
               {ideas[row.id]?.map((pair, index) => <button key={index} type="button" className="wh-reh-pair" aria-pressed={row.wants === pair.wants} onClick={() => role(row.id, pair)}><span>{pair.wants}</span>{pair.hides && <small>{copy.hides.toLowerCase()} {pair.hides.charAt(0).toLowerCase()}{pair.hides.slice(1)}</small>}</button>)}
             </li>
           ))}
@@ -80,7 +80,7 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { sour
           {missing.length > 0 && <Add people={missing} label={copy.add} onAdd={(id) => again(opening.spot.paragraph, [...chosen, id])} />}
           {setup.roles.length > 0 && <button type="button" className="h-btn" disabled={busy} onClick={() => void suggest()}>{busy ? <span className="h-carga">{copy.suggesting}</span> : copy.suggest}</button>}
         </div>
-        <label className="h-dato"><span>{copy.place}</span><textarea rows={1} className="h-campo" value={setup.place} placeholder={copy.placeHint} onChange={(event) => set({ place: event.target.value })} /></label>
+        <label className="h-dato"><span>{copy.place}</span><textarea rows={1} className="h-campo" value={setup.place} placeholder={copy.placeHint} onChange={(event) => set({ place: oneLine(event.target.value) })} /></label>
         <label className="h-dato"><span>{copy.things}</span><Things key={setup.things.join('|') ? 'read' : 'none'} value={setup.things} hint={copy.thingsHint} onChange={(things) => set({ things })} /></label>
         <label className="h-dato"><span>{copy.teller}</span>
           <select className="h-sel" value={setup.teller.roleId ?? ''} onChange={(event) => set({ teller: { ...setup.teller, roleId: event.target.value || undefined } })}>
@@ -94,6 +94,9 @@ function Form({ source, writingId, at, copy, locale, onOpen, onProblem }: { sour
     </form>
   );
 }
+
+/** These grow with what is written, but they are one line of text. */
+const oneLine = (text: string): string => text.replace(/\s*\n\s*/g, ' ');
 
 function Things({ value, hint, onChange }: { value: readonly string[]; hint: string; onChange: (value: string[]) => void }) {
   const [text, setText] = useState(value.join(', '));

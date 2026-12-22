@@ -710,6 +710,12 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // Changes an agent proposes for the open chapter. An era's own version of a
   // chapter shares its id with the base one, and proposals are about the base.
   const review = useReview(openWriting && !scope.eraId ? `hoard://writer/writing/${encodeURIComponent(openWriting.id)}` : undefined, liveEditor, reviewSurfaceRef);
+  // A scene that has just come from its rehearsal is shown where it goes in.
+  const arrivingRef = useRef<string | null>(null);
+  useEffect(() => {
+    const came = arrivingRef.current && review.placed.find(({ change }) => review.proposals.some(({ id, changes }) => id === arrivingRef.current && changes.some((row) => row.id === change.id)));
+    if (came) { arrivingRef.current = null; review.select(came.change.id); }
+  }, [review]);
   // Where the chapter is left, for the day it is opened again.
   useWritingPlace(openWriting && !scope.eraId ? openWriting.id : undefined, editedTitle, liveEditor);
   const orders = useMarginOrders({ projectId, writingId: openWriting && !scope.eraId ? openWriting.id : undefined, editor: liveEditor, surface: reviewSurfaceRef, review });
@@ -2362,7 +2368,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         projectId={projectId}
         start={{ writingId: deepLinkedWritingId ?? '', id: linkedRehearsal, ...(linkedRehearsalAt && Number.isFinite(Number(linkedRehearsalAt)) ? { at: Number(linkedRehearsalAt) } : {}) }}
         onOpen={(id, writingId) => navigate(`/project/${encodeURIComponent(projectId)}/writings?${new URLSearchParams({ ...(writingId ? { writing: writingId } : {}), rehearsal: id })}`, { replace: true })}
-        onClose={(writingId) => { void Promise.resolve(onRefresh?.()).finally(() => navigate(`/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(writingId)}`, { replace: true })); }}
+        onClose={(writingId, proposal) => { arrivingRef.current = proposal ?? null; void Promise.resolve(onRefresh?.()).finally(() => navigate(`/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(writingId)}`, { replace: true })); }}
       />
     </Suspense>
   );
