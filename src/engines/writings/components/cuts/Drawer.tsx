@@ -85,7 +85,7 @@ function Collect({ projectId, copy, lang }: { projectId: string; copy: CutsCopy;
   return <div className={bar}><span className="min-w-0 flex-1 basis-48">{copy.collectAsk(past.versions, past.chapters.length, longDate(past.since!, lang))}{past.done === past.chapters.length ? ` ${copy.collectAgain}` : ''}</span><button type="button" className={act} onClick={() => void go(past.versions)}>{copy.collectGo}</button><button type="button" className={plain} onClick={() => setPast(null)}>{copy.close}</button></div>;
 }
 
-function LeafMore({ leaf, names, copy, lang, busy, alive, onBring, onBegin, onDrop, onOpen, projectId }: { leaf: Leaf; names: BookNames; copy: CutsCopy; lang: 'es' | 'en'; busy: boolean; alive: boolean; onBring: () => void; onBegin: () => void; onDrop: () => void; onOpen: (writingId: string) => void; projectId: string }) {
+function LeafMore({ leaf, names, copy, lang, busy, alive, chosen, onChoose, onBring, onBegin, onDrop, onOpen, projectId }: { leaf: Leaf; names: BookNames; copy: CutsCopy; lang: 'es' | 'en'; busy: boolean; alive: boolean; chosen: boolean; onChoose: () => void; onBring: () => void; onBegin: () => void; onDrop: () => void; onOpen: (writingId: string) => void; projectId: string }) {
   const [note, setNote] = useState(leaf.note ?? '');
   const about = [`${copy.kind[leaf.kind]}, ${longDate(leaf.at, lang)}`, leaf.tone ? copy.tones[leaf.tone] : '', [...leaf.people, ...leaf.places].map(id => names.names.get(id)?.name).filter(Boolean).join(', '), copy.by[leaf.by], leaf.times > 1 ? copy.times(leaf.times) : ''].filter(Boolean);
   const around = [[copy.before, leaf.before], [copy.instead, leaf.instead], [copy.after, leaf.after]].filter(([, text]) => text);
@@ -98,6 +98,7 @@ function LeafMore({ leaf, names, copy, lang, busy, alive, onBring, onBegin, onDr
     <div className="flex flex-wrap gap-1.5">
       {alive && !leaf.returned && <button type="button" className={act} disabled={busy} onClick={onBring}>{busy ? copy.bringing : copy.bring}</button>}
       <button type="button" className={plain} disabled={busy} onClick={onBegin}>{copy.begin}</button>
+      <button type="button" className={plain} aria-pressed={chosen} onClick={onChoose}>{chosen ? copy.unchoose : copy.choose}</button>
       {(alive || leaf.returned) && <button type="button" className={plain} onClick={() => onOpen(leaf.returned?.writingId ?? leaf.writingId)}>{copy.open}</button>}
       <button type="button" className={plain} disabled={busy} onClick={onDrop}>{leaf.dropped ? copy.undrop : copy.drop}</button>
     </div>
@@ -107,7 +108,7 @@ function LeafMore({ leaf, names, copy, lang, busy, alive, onBring, onBegin, onDr
 export default function Drawer({ projectId, onOpen }: { projectId: string; /** Open a chapter in the editor. */ onOpen: (writingId: string) => void }) {
   const { locale } = useTranslation(), lang = asLang(locale), copy = CUTS_COPY[lang], state = useDrawer(projectId);
   const [filter, setFilter] = useState<CutFilter>({}), [text, setText] = useState(''), query = useDeferredValue(text.trim()), [found, setFound] = useState<{ query: string; ids: string[] } | null>(null);
-  const [current, setCurrent] = useState<string | null>(null), [shown, setShown] = useState(PAGE), [busy, setBusy] = useState(false);
+  const [current, setCurrent] = useState<string | null>(null), [shown, setShown] = useState(PAGE), [chosen, setChosen] = useState<ReadonlySet<string>>(new Set()), [busy, setBusy] = useState(false);
   const titles = useLiveQuery(async () => { const map = new Map<string, string>(); await db.writings.where('projectId').equals(projectId).each(row => { map.set(row.id, row.title); }); return map; }, [projectId]);
   useEffect(() => {
     if (!query) return;
@@ -131,7 +132,7 @@ export default function Drawer({ projectId, onOpen }: { projectId: string; /** O
     const done = await bringBack(projectId, item.id);
     toast.withAction('success', done.as === 'proposal' ? copy.brought : done.as === 'draft' ? copy.broughtDraft(done.name) : copy.already, { label: copy.open, onAction: () => onOpen(done.writingId) });
   });
-  const begin = (item: Leaf) => void attempt(async () => { const writing = await beginWith(projectId, [item.id]); toast.success(copy.begun(writing.title)); onOpen(writing.id); });
+  const begin = (ids: readonly string[]) => void attempt(async () => { const writing = await beginWith(projectId, ids); toast.success(copy.begun(writing.title)); onOpen(writing.id); });
 
   if (!state || !titles) return <p role="status" className="py-8 text-center text-sm text-text-muted">{copy.loading}</p>;
   if (!state.leaves.length) return <div data-testid="cuts-drawer" className="flex flex-col items-center gap-3 py-12 text-center"><p className="font-serif text-lg text-text-primary">{copy.empty}</p><p className="text-sm text-text-muted">{copy.emptyHint}</p><Collect projectId={projectId} copy={copy} lang={lang} /></div>;
@@ -141,6 +142,7 @@ export default function Drawer({ projectId, onOpen }: { projectId: string; /** O
       <span className="text-xs text-text-muted">{copy.count(list.length, words)}</span>
     </div>
     <Filters leaves={state.leaves} names={state.names} filter={filter} set={next => { setFilter(next); setShown(PAGE); }} copy={copy} chapters={titles} />
+    {chosen.size > 0 && <div className={bar} role="toolbar"><span className="min-w-0 flex-1 font-semibold text-text-primary">{copy.chosen(chosen.size)}</span><button type="button" className={act} disabled={busy} onClick={() => begin(state.leaves.filter(item => chosen.has(item.id)).map(item => item.id).reverse())}>{copy.begin}</button><button type="button" className={plain} onClick={() => setChosen(new Set())}>{copy.close}</button></div>}
     {!list.length ? <div className="flex flex-col items-center gap-3 py-10"><p className="text-sm text-text-muted">{copy.none}</p><button type="button" className={plain} onClick={() => { setText(''); setFilter({}); }}>{copy.clear}</button></div> : <ul className="space-y-2">
       {list.slice(0, shown).map(item => {
         const open = item.id === current;
@@ -153,7 +155,7 @@ export default function Drawer({ projectId, onOpen }: { projectId: string; /** O
             </button>
             <button type="button" aria-pressed={!!item.star} aria-label={item.star ? copy.unstar : copy.star} title={item.star ? copy.unstar : copy.star} onClick={() => void attempt(async () => { await starCut(projectId, item.id, !item.star); })} className={`rounded p-1 transition hover:bg-elevated ${item.star ? 'text-accent-gold' : 'text-text-dim hover:text-text-primary'}`}><Star size={15} fill={item.star ? 'currentColor' : 'none'} aria-hidden="true" /></button>
           </div>
-          {open && <LeafMore leaf={item} names={state.names} copy={copy} lang={lang} busy={busy} alive={titles.has(item.writingId)} projectId={projectId} onBring={() => bring(item)} onBegin={() => begin(item)} onDrop={() => drop(item)} onOpen={onOpen} />}
+          {open && <LeafMore leaf={item} names={state.names} copy={copy} lang={lang} busy={busy} alive={titles.has(item.writingId)} chosen={chosen.has(item.id)} onChoose={() => setChosen(before => { const next = new Set(before); if (!next.delete(item.id)) next.add(item.id); return next; })} projectId={projectId} onBring={() => bring(item)} onBegin={() => begin([item.id])} onDrop={() => drop(item)} onOpen={onOpen} />}
         </li>;
       })}
     </ul>}

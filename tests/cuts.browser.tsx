@@ -139,10 +139,10 @@ export async function testCutsBrowser(): Promise<string[]> {
   await show(<Drawer projectId={PROJECT} onOpen={id => { opened = id; }} />);
   const see = <T,>(read: () => T | null | undefined | false, what: string) => until(async () => { let value: T | null | undefined | false; await act(async () => { await wait(20); value = read(); }); return value; }, what);
   const drawer = await see(() => host.querySelector('[data-testid="cut-leaf"]')?.closest('section'), 'the drawer shows its passages');
-  const button = (text: string) => [...document.querySelectorAll('button')].find(item => item.textContent?.trim().startsWith(text)), leaves = () => drawer.querySelectorAll('[data-testid="cut-leaf"]').length;
-  const people = [...drawer.querySelectorAll('select')].find(select => /Inés Valverde/.test(select.textContent ?? ''))!, all = leaves();
+  const button = (text: string) => [...document.querySelectorAll('button')].find(item => item.textContent?.trim().startsWith(text)), many = () => drawer.querySelectorAll('[data-testid="cut-leaf"]').length;
+  const people = [...drawer.querySelectorAll('select')].find(select => /Inés Valverde/.test(select.textContent ?? ''))!, all = many();
   const choose = (value: string) => act(async () => { people.value = value; people.dispatchEvent(new Event('change', { bubbles: true })); await wait(80); });
-  await choose([...people.options].find(option => option.text.startsWith('Inés Valverde'))!.value); assert(leaves() >= 1 && leaves() < all, 'by character');
+  await choose([...people.options].find(option => option.text.startsWith('Inés Valverde'))!.value); assert(many() >= 1 && many() < all, 'by character');
   await choose(''); await press(drawer.querySelector(`[data-cut="${dog.id}"] button`)); await press(button('Empezar algo') ?? button('Start something'));
   await see(() => opened, 'it opens what has just begun');
   await act(async () => { root.unmount(); }); host.remove();
