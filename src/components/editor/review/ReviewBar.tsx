@@ -92,7 +92,7 @@ export default function ReviewBar({ desk, editor, locale }: { desk: Desk; editor
   const loose = review.order.filter(change => change.path === 'title' || change.path === 'synopsis' || (change.id === review.active?.id && !inText(change.id)));
   // The line comes while the author writes: the page keeps its place under the caret.
   useLayoutEffect(() => {
-    const now = host.current?.offsetHeight ?? 0, grown = now - height.current;
+    const own = host.current, tall = own?.offsetHeight ?? 0, now = own && tall ? tall + (parseFloat(getComputedStyle(own).marginBottom) || 0) : 0, grown = now - height.current;
     height.current = now;
     if (!grown || !editor || editor.isDestroyed || !editor.isFocused) return;
     let scroller = host.current?.parentElement ?? null;
