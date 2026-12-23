@@ -26,7 +26,7 @@ const TABS: readonly Tab[] = ['proofs', 'design', 'matter', 'cover', 'export'];
 const WIDTHS = [150, 190, 240, 300, 370, 450, 550, 680, 840];
 
 function CoverPicture({ scope, revision }: { scope: { book: ReturnType<typeof buildBook>; pages: number }; revision: string }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const canvas = useRef<HTMLCanvasElement>(null), [spine, setSpine] = useState<number>();
   const latest = useRef(scope);
   useEffect(() => { latest.current = scope; });
@@ -43,7 +43,7 @@ function CoverPicture({ scope, revision }: { scope: { book: ReturnType<typeof bu
     }, 250);
     return () => { live = false; clearTimeout(timer); void pdf?.loadingTask.destroy(); };
   }, [revision, scope.pages]);
-  return <figure className="space-y-1.5"><canvas ref={canvas} className="block w-full rounded shadow-md shadow-black/50" data-testid="press-cover" />{spine !== undefined && <figcaption className="text-[11px] text-text-dim">{fill(t('press.cover.spine'), { spine: spine.toLocaleString(), pages: scope.pages })}</figcaption>}</figure>;
+  return <figure className="space-y-1.5"><canvas ref={canvas} className="block w-full rounded shadow-md shadow-black/50" data-testid="press-cover" />{spine !== undefined && <figcaption className="text-[11px] text-text-dim">{fill(t('press.cover.spine'), { spine: spine.toLocaleString(locale), pages: scope.pages })}</figcaption>}</figure>;
 }
 
 /** Which zoom shows two pages across the desk. */
