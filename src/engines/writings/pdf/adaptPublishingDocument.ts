@@ -22,6 +22,8 @@ export async function adaptPublishingDocument(document:PublishingDocument,signal
  const diagnostics:string[]=[];
  const contentWidth=request.width-request.margins.inside-request.margins.outside;
  const contentHeight=request.height-request.margins.top-request.margins.bottom;
+ // A title of two lines does not print one over the other: the text's own leading is for the text's size.
+ const headingLeading=(size:number)=>({kind:'points',value:Math.max(12*(book?.lineHeight??1.5),size*1.2)});
  const defaultStyle:PdfAttrs={fontFamily:'Source Serif 4',fontStyle:'Regular',size:12,leading:{kind:'points',value:12*(book?.lineHeight??1.5)},fill:paper.ink,language:document.locale.startsWith('es')?'Spanish':'English: USA',ligatures:true,tracking:1000*(book?.letterSpacing??0)};
  async function image(src:string,width:number,block:boolean):Promise<PdfPart|undefined>{
   aborted(signal);
@@ -104,7 +106,7 @@ export async function adaptPublishingDocument(document:PublishingDocument,signal
     if(tag==='ASIDE'||tag==='BLOCKQUOTE')for(const block of children)if(block.kind==='paragraph'){block.para={...block.para,leftIndent:12,rightIndent:12,shadingOn:tag==='ASIDE',shadingColor:paper.ink,shadingTint:0.07,spaceBefore:6,spaceAfter:6};}
     out.push(...children);continue;
    }
-   const heading=/^H[1-6]$/.test(tag);if(heading){style.fontStyle='Bold';style.size=tag==='H1'?(book?.titleSize??20):tag==='H2'?16:13;}
+   const heading=/^H[1-6]$/.test(tag);if(heading){style.fontStyle='Bold';style.size=tag==='H1'?(book?.titleSize??20):tag==='H2'?16:13;style.leading=headingLeading(Number(style.size));}
    const para:PdfAttrs={hyphenate:false,spaceAfter:heading?12:12*(book?.paragraphs==='spaced'?book.paragraphSpacing:0.15),align:format.alignment==='justify'?'leftJustified':format.alignment??(book?.align==='justify'?'leftJustified':'left'),keepWithNext:heading?1:0};
    if(format.firstLineIndent!==undefined)para.firstLineIndent=format.firstLineIndent*Number(style.size);
    if(format.indent)para.leftIndent=format.indent*1.5*Number(style.size);
@@ -122,7 +124,7 @@ export async function adaptPublishingDocument(document:PublishingDocument,signal
   await flush();return out;
  }
  async function html(value:string,width:number){return blocks(new DOMParser().parseFromString(value,'text/html').body,width)}
- const title=(value:string,size=book?.titleSize??20)=>paragraph(value,{...defaultStyle,fontStyle:'Bold',size},{align:'center',spaceAfter:16,spanColumns:{kind:'span',columns:0},keepWithNext:1});
+ const title=(value:string,size=book?.titleSize??20)=>paragraph(value,{...defaultStyle,fontStyle:'Bold',size,leading:headingLeading(size)},{align:'center',spaceAfter:16,spanColumns:{kind:'span',columns:0},keepWithNext:1});
  if(document.cover){const part=await image(document.cover.src,request.width,true);if(!part)throw Error('Captured cover image unavailable');request.segments.push({id:'cover',cover:true,columns:1,blocks:[{kind:'paragraph',parts:[part],para:{}}]})}
  if(document.includeTitlePage)request.segments.push({id:'title',columns:1,blocks:[title(document.title,26),...(document.author?[paragraph(document.author,defaultStyle,{align:'center',spaceAfter:12})]:[]),paragraph(`${document.wordCount.toLocaleString(document.locale)} ${document.wordLabel}`,defaultStyle,{align:'center'})]});
  if(document.copyright)request.segments.push({id:'copyright',columns:1,blocks:[paragraph(document.copyright,defaultStyle)]});
