@@ -33,6 +33,7 @@ async function mounted(P: string) {
   const click = async (target: Element | null | undefined, label: string) => { assert(target, `Missing ${label}`); await act(async () => { target.dispatchEvent(new MouseEvent('click', { bubbles: true })); await pause(120); }); };
   const until = async (what: string, test: () => boolean, ms = 90_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (test()) return; await act(async () => { await pause(50); }); } throw new Error(`Timed out waiting for ${what}: ${document.body.innerText.slice(0, 600)} ${JSON.stringify(useReadersRun.getState().runs)} ${pretendModel.calls}`); };
   await render(<BetaReadingEngine projectId={P} />);
+  await click(document.querySelector('[data-testid="beta-tab-reading"]'), 'reading tab');
   return { render, click, until, end: async () => { await act(async () => { root?.unmount(); await pause(20); }); } };
 }
 const type = async (input: HTMLInputElement, value: string) => { await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); await pause(40); }); };
@@ -87,7 +88,7 @@ export async function testReaders(): Promise<string[]> {
     await page.click(all('readers-finding').find((row) => row.dataset.kind === 'twist'), 'twist');
     assert(all('readers-clue').length >= 1 && /cajón/.test(all('readers-clue')[0].textContent ?? ''), 'the turn shows its clue');
     await page.click(all('readers-clue')[0], 'clue');
-    await page.until('the clue on the page', () => [...document.querySelectorAll('.rd-mark[data-on]')].some((mark) => mark.textContent?.includes('Abrió el primer cajón')));
+    await page.until('the clue on the page', () => [...document.querySelectorAll('[data-notes].decoration-accent-gold')].some((mark) => mark.textContent?.includes('Abrió el primer cajón')));
     passed.push('what happened to them is listed and leads to the exact words');
 
     await page.until('notes in the margin', () => all('readers-note').length > 3);
@@ -148,7 +149,7 @@ export async function testReaders(): Promise<string[]> {
     await page.until('what she wrote', () => Boolean(hers()));
     assert(/Carmen comenta\. Aquí ya la veo\./.test(hers()!.textContent ?? ''), hers()!.textContent ?? '');
     await page.click(hers(), 'her note');
-    assert(document.querySelector('.rd-mark[data-on]')?.textContent === quote && Boolean(one('readers-findings')), 'her words are lit and nobody made up is asked');
+    assert(document.querySelector('[data-notes].decoration-accent-gold')?.textContent === quote && Boolean(one('readers-findings')), 'her words are lit and nobody made up is asked');
     await page.click(one('beta-tab-people'), 'people tab');
     await page.until('the people', () => Boolean(one('beta-reading')));
     passed.push('readers of flesh and blood keep their place, and what they wrote is beside the text too');

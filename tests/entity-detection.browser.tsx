@@ -39,10 +39,10 @@ export async function testEntityDetection(): Promise<string[]> {
     const editor = new Editor({ element: host, extensions: [StarterKit.configure({ trailingNode: false })], content: `<p>María García <a href="/project/${projectId}/codex?entry=${entry.id}">authored prose</a></p>` });
     try {
       const original = editor.getHTML();
-      editor.registerPlugin(createInlineMentionsPlugin([entry], () => {}, undefined, { autoLinkMentions: false, animateNewLinks: true }));
+      editor.registerPlugin(createInlineMentionsPlugin([entry], () => {}, undefined, { autoLinkMentions: false, animateNewLinks: true }, projectId));
       assert(host.querySelectorAll('[data-wh-codex-mention]').length === 1 && editor.getHTML() === original, 'Auto-link off preserves authored links and prose');
       editor.unregisterPlugin(inlineMentionsKey);
-      editor.registerPlugin(createInlineMentionsPlugin([entry], () => {}, undefined, { autoLinkMentions: true, animateNewLinks: true }));
+      editor.registerPlugin(createInlineMentionsPlugin([entry], () => {}, undefined, { autoLinkMentions: true, animateNewLinks: true }, projectId));
       assert(host.querySelectorAll('[data-wh-codex-mention]').length === 2 && !host.querySelector('.wh-codex-mention-animated'), 'Animation does not flash existing links');
       editor.commands.insertContentAt(editor.state.doc.content.size, '<p>María García</p>');
       assert(host.querySelectorAll('.wh-codex-mention-animated').length === 1, 'Only newly linked mention animates');

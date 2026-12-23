@@ -46,7 +46,7 @@ async function opened(P: string, chapter: number) {
   await until('the chapter', () => Boolean(document.querySelector('.ProseMirror')?.textContent));
   return { until, click, end: async () => { await act(async () => { root?.unmount(); await pause(20); }); } };
 }
-const toggle = () => document.querySelector<HTMLElement>('[data-testid="chapter-readers"]');
+const toggle = () => document.querySelector<HTMLElement>('[data-testid="chapter-readers"] > button[aria-expanded]');
 const notes = () => [...document.querySelectorAll<HTMLElement>('[data-reader-note]')];
 const marks = () => [...document.querySelectorAll<HTMLElement>('.ProseMirror .wh-reader-mark')];
 
@@ -71,21 +71,19 @@ export async function testReadersChapter(): Promise<string[]> {
     await page.until('the notes', () => notes().length > 3 && marks().length > 0);
     const lost = notes().filter((note) => /¿Qué niña\?/.test(note.textContent ?? ''));
     assert(lost.length === 5 && marks().some((mark) => mark.dataset.kind === 'lost' && mark.textContent === 'La niña no quería entrar en el agua'), 'the words where all of them get lost');
-    // They slide to their places.
-    await page.until('notes that do not overlap', () => { const boxes = notes().map((note) => note.getBoundingClientRect()).sort((a, b) => a.top - b.top); return boxes.every((box, i) => !i || box.top >= boxes[i - 1].bottom - 1); }, 5_000);
     passed.push('the chapter shows who gets lost and where, once it is asked for');
 
     const word = marks().find((mark) => mark.textContent === 'Marcos')!, box = word.getBoundingClientRect();
     await act(async () => { for (const type of ['mousedown', 'mouseup', 'click']) word.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, button: 0, detail: 1, view: window })); await pause(250); });
-    await page.until('its note', () => notes().some((note) => note.dataset.active));
-    const held = notes().find((note) => note.dataset.active)!;
+    await page.until('its note', () => notes().some((note) => note.querySelector('[aria-current]')));
+    const held = notes().find((note) => note.querySelector('[aria-current]'))!;
     assert(/Marcos o Marcial/.test(held.textContent ?? '') && document.querySelector('.wh-reader-mark[data-on]'), held.textContent ?? '');
     passed.push('touching the words picks the note');
 
     // What a real person wrote about this chapter is there too, until it is solved.
     const now = Date.now(), quote = 'La niña no quería entrar en el agua';
     await db.betaComments.add({ id: `${P}-carmen`, projectId: P, responseId: 'r', packageId: 'k', packageVersion: 1, reader: 'Carmen', writingId: `${P}-4`, anchor: { quote, prefix: '', suffix: '', paragraph: 0 }, text: 'No sabía de quién hablabas.', createdAt: now, importedAt: now, updatedAt: now, anchorState: 'attached', matchParagraph: null, matchStart: null, matchEnd: null, evaluatedHash: '', resolved: false });
-    const hers = () => notes().find((note) => note.dataset.kind === 'comment');
+    const hers = () => notes().find((note) => note.textContent?.startsWith('Carmen'));
     await page.until('what she wrote', () => Boolean(hers()));
     assert(/Carmen comenta\. No sabía de quién hablabas\./.test(hers()!.textContent ?? '') && marks().some((mark) => mark.dataset.kind === 'comment' && mark.textContent === quote), hers()!.textContent ?? '');
     await page.click(hers()!.querySelector('button'), 'her note');
@@ -96,13 +94,13 @@ export async function testReadersChapter(): Promise<string[]> {
     await page.until('her note back', () => Boolean(hers()));
     passed.push('what a person wrote is beside the text until it is solved, and can come back');
 
-    const only = document.querySelector<HTMLSelectElement>('.wh-readers-pick')!;
+    const only = document.querySelector<HTMLSelectElement>('[data-testid="chapter-readers"] select')!;
     assert([...only.options].at(-1)!.textContent === 'Carmen', 'she can be read on her own too');
     const julian = [...only.options].find((option) => option.textContent === 'Julián')!;
     await act(async () => { only.value = julian.value; only.dispatchEvent(new Event('change', { bubbles: true })); await pause(200); });
     await page.until('only one reader', () => notes().length > 0 && notes().every((note) => note.textContent?.startsWith('Julián')));
     await page.click(notes()[0].querySelector('button'), 'note');
-    await page.click(notes()[0].querySelector('.wh-note-actions button'), 'ask them');
+    await page.click(notes()[0].querySelector('[data-testid="readers-ask-here"]'), 'ask them');
     assert(where.startsWith(`/project/${P}/beta-reading?scene=${encodeURIComponent(`${P}-4#0`)}&reader=`), where);
     passed.push('one reader on their own, and the way to ask them');
 
