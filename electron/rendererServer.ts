@@ -17,6 +17,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { wikiHostingManagement } from './wikiHosting/management';
 import { createWikiHost } from './wikiHosting/server';
+import { createFamilyPage, type FamilyPageOptions } from './familyPage/server';
 
 export const RENDERER_HOST = '127.0.0.1';
 export const RENDERER_PORT = 5174;
@@ -125,7 +126,7 @@ let wikiHost: ReturnType<typeof createWikiHost> | undefined;
  * another port: another port is another origin, which is another, empty,
  * library.
  */
-export function startRendererServer(root: string, port = RENDERER_PORT, wikiOptions?: Parameters<typeof createWikiHost>[0]): Promise<string> {
+export function startRendererServer(root: string, port = RENDERER_PORT, wikiOptions?: Parameters<typeof createWikiHost>[0], familyOptions?: Omit<FamilyPageOptions, 'hosts'>): Promise<string> {
   if (server) {const address=server.address();return Promise.resolve(`http://${RENDERER_HOST}:${address&&typeof address==='object'?address.port:port}`);}
   let actualPort=port;
   let handler=createRendererRequestHandler(root,`${RENDERER_HOST}:${actualPort}`);
@@ -134,8 +135,10 @@ export function startRendererServer(root: string, port = RENDERER_PORT, wikiOpti
   try { if (wikiOptions) publication = createWikiHost(wikiOptions); }
   catch (error) { console.warn('[wiki-hosting]', error); }
   const manage = publication && wikiHostingManagement(publication, () => [`${RENDERER_HOST}:${actualPort}`]);
+  const family = familyOptions && createFamilyPage({ ...familyOptions, hosts: () => [`${RENDERER_HOST}:${actualPort}`] });
   const candidate=http.createServer((req,res)=>{
     void (async () => {
+      if (await family?.(req,res)) return;
       if (await manage?.(req,res)) return;
       if (!await relay.handle(req,res)) await handler(req,res);
     })().catch(()=>{if(!res.headersSent)res.writeHead(500);res.end();});

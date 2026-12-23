@@ -45,6 +45,8 @@ import { publishingService } from '../publishing/service';
 import { callPublishingCompat, publishingCompatModule, publishingCompatTools } from '../publishing/compat';
 import { emitFamilyEvent, familyHealthBlock } from './family';
 import { parseOpenDelivery, type OpenDelivery } from '../familyOpen';
+import { installFamilyMaterials, RouteTable } from './familyMaterials';
+import { installFamilyProposals, isProposalTool, proposalsEngine, proposalTools, recorded } from './familyProposals';
 import {
   appendAudit,
   getAuditRecord,
@@ -68,6 +70,9 @@ const MAX_BODY_BYTES = 96 * 1024 * 1024;
 
 export const AI_BRIDGE_URL = `http://${HOST}:${PORT}`;
 export const AI_BRIDGE_PORT = PORT;
+
+/** Routes of the family's shared helpers (things, previews, materials). */
+const familyRoutes = new RouteTable();
 
 let server: http.Server | null = null;
 let appVersion = '';
@@ -157,10 +162,49 @@ async function authorize(req: http.IncomingMessage, recordUse = true): Promise<{
   return verdict.ok ? { keyLabel: verdict.label, keyId: verdict.id } : { denied: verdict.code };
 }
 
-type ToolCallBody = { name?: unknown; tool?: unknown; arguments?: unknown; args?: unknown; caller?: unknown; client?: unknown };
+type ToolCallBody = { name?: unknown; tool?: unknown; arguments?: unknown; args?: unknown; caller?: unknown; client?: unknown; mode?: unknown; proposal?: unknown; reason?: unknown };
+/** Who is calling and whether the call only proposes (`X-Hoard-Mode`, `X-Hoard-Proposal`, `X-Agent-Session`). */
+type CallHeaders = { mode: string; proposal: string; session: string; agent: string };
+const NO_HEADERS: CallHeaders = { mode: '', proposal: '', session: '', agent: '' };
+const one = (value: string | string[] | undefined): string => (Array.isArray(value) ? value[0] : value ?? '').slice(0, 120);
+const callHeaders = (req: http.IncomingMessage): CallHeaders => ({ mode: one(req.headers['x-hoard-mode']), proposal: one(req.headers['x-hoard-proposal']), session: one(req.headers['x-agent-session']), agent: one(req.headers['x-agent-id']) });
+const said = (value: unknown): string => typeof value === 'string' ? value.slice(0, 500) : '';
 
-async function handleCall(parsed: ToolCallBody, keyLabel?: string): Promise<{ status: number; body: unknown }> {
+/**
+ * The family's proposals: its own tools, and any call that comes in propose
+ * mode or from a session that has a proposal open. Null: an ordinary call.
+ */
+async function proposalCall(name: string, parsed: ToolCallBody, headers: CallHeaders, args: Record<string, unknown>): Promise<{ status: number; body: unknown } | null> {
+  const agent = headers.agent || said(parsed.client) || said(parsed.caller), session = headers.session;
+  const mode = headers.mode || said(parsed.mode), proposal = headers.proposal || said(parsed.proposal);
+  const common = isProposalTool(name);
+  if (!common && !mode && !proposal && !session && args._mode === undefined && args._proposal === undefined) return null;
+  const tool = getBridgeTool(name);
+  // The orders of the margin never touch the text: their answer is already a proposal.
+  if ((!common && !tool) || /^wh_margin_order/.test(name)) return null;
+  const work = common
+    ? () => proposalsEngine().callTool(name, args, { agent, session })
+    : proposalsEngine().plan(name, args, { write: tool!.writes, agent, session, mode, proposal, reason: said(parsed.reason) });
+  if (!work) return null;
+  const started = Date.now();
+  let answer: { status: number; body: unknown }, problem = '';
+  try {
+    if ((tool?.writes || /^proposal_(open|add|ready|decide|undo)$/.test(name)) && !(await getBridgeConfig()).writesEnabled) throw Object.assign(new Error('Writing is switched off.'), { code: 'writes-disabled' });
+    answer = { status: 200, body: { ok: true, result: await work() } };
+  } catch (error) {
+    const { code = 'failed', hint } = error as { code?: string; hint?: string };
+    problem = error instanceof Error ? error.message : String(error);
+    answer = { status: code === 'writes-disabled' ? 403 : 200, body: { ok: false, code, error: hint ? `${problem} ${hint}` : problem } };
+  }
+  emitFamilyEvent('agent.call', { tool: name, ok: !problem, ms: Date.now() - started, caller: agent, ...(problem ? { error: problem.slice(0, 200) } : {}) });
+  return answer;
+}
+
+async function handleCall(parsed: ToolCallBody, keyLabel?: string, headers: CallHeaders = NO_HEADERS): Promise<{ status: number; body: unknown }> {
   const toolName = typeof parsed.tool === 'string' ? parsed.tool : '';
+  const given = parsed.args && typeof parsed.args === 'object' && !Array.isArray(parsed.args) ? parsed.args as Record<string, unknown> : {};
+  const proposed = await proposalCall(toolName, parsed, headers, given);
+  if (proposed) return proposed;
   const tool = getBridgeTool(toolName);
   const client = typeof parsed.client === 'string' ? parsed.client.slice(0, 60) : undefined;
   if (!tool) {
@@ -175,18 +219,14 @@ async function handleCall(parsed: ToolCallBody, keyLabel?: string): Promise<{ st
     };
   }
 
-  const args =
-    parsed.args && typeof parsed.args === 'object' && !Array.isArray(parsed.args)
-      ? (parsed.args as Record<string, unknown>)
-      : {};
+  const args = given;
   const started = Date.now();
 
   // The route is a transport. Policy, scope, audit and the relay itself live
   // in the executor, shared with the in-app copilot (tasks/lessons.md #23).
-  const { args: _sent, ...outcome } = await executeTool(
-    { tool: toolName, args },
-    { origin: 'bridge', clientLabel: client, keyLabel },
-  );
+  const run = () => executeTool({ tool: toolName, args }, { origin: 'bridge', clientLabel: client, keyLabel });
+  const who = { agent: headers.agent || (client ?? ''), session: headers.session, reason: said(parsed.reason) };
+  const { args: _sent, ...outcome } = await (tool.writes && hasWindow() && (await getBridgeConfig()).writesEnabled ? recorded(toolName, args, who, run) : run());
   void _sent;
   const status = outcome.code === 'writes-disabled' ? 403 : 200;
   emitFamilyEvent('agent.call', {
@@ -250,7 +290,7 @@ export function familyDescription(description: string): string {
 }
 
 function familyCatalogue(writesEnabled: boolean) {
-  return [LINK_HEALTH, ...selectTools({ groups: [], writesEnabled }).map((tool) => ({
+  return [LINK_HEALTH, ...proposalsEngine().catalog(), ...selectTools({ groups: [], writesEnabled }).map((tool) => ({
     ...tool,
     description: familyDescription(tool.description),
   }))];
@@ -273,15 +313,15 @@ function linkHealthCall(parsed: ToolCallBody, family: boolean): { status: number
  * `{ ok:false, error, code }` when the tool is unknown or fails. The
  * `agent.call` event is posted by handleCall, once per call whatever the route.
  */
-async function handleFamilyCall(parsed: ToolCallBody, keyLabel?: string): Promise<{ status: number; body: unknown }> {
+async function handleFamilyCall(parsed: ToolCallBody, keyLabel?: string, headers: CallHeaders = NO_HEADERS): Promise<{ status: number; body: unknown }> {
   const name = typeof parsed.name === 'string' ? parsed.name : typeof parsed.tool === 'string' ? parsed.tool : '';
   const caller = typeof parsed.caller === 'string' ? parsed.caller.slice(0, 60) : 'family';
-  if (!getBridgeTool(name)) {
+  if (!getBridgeTool(name) && !isProposalTool(name)) {
     emitFamilyEvent('agent.call', { tool: name, ok: false, ms: 0, caller, error: 'unknown tool' });
     return { status: 404, body: { ok: false, code: 'unknown-tool', error: `Unknown tool "${name}". Call GET /api/agent/tools for the catalogue.` } };
   }
   const args = parsed.arguments ?? parsed.args;
-  const { status, body } = await handleCall({ tool: name, args, client: caller }, keyLabel);
+  const { status, body } = await handleCall({ tool: name, args, client: caller, mode: parsed.mode, proposal: parsed.proposal, reason: parsed.reason }, keyLabel, headers);
   const outcome = body as { ok?: boolean; result?: unknown; error?: string; code?: string };
   if (status >= 400 || outcome.ok === false) {
     return { status: status >= 400 ? status : 400, body: { ok: false, code: outcome.code ?? 'failed', error: outcome.error ?? 'The tool failed.' } };
@@ -389,6 +429,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     return;
   }
 
+  if (familyRoutes.has(req.method ?? '', url)) {
+    const body = req.method === 'POST' ? await readJsonObject(req, res) : {};
+    if (!body) return;
+    if (req.method === 'POST' && !config.writesEnabled) { sendJson(res, 403, { ok: false, code: 'writes-disabled', error: 'Writing is switched off.' }); return; }
+    await familyRoutes.handle(req, res, body);
+    return;
+  }
+
   if (compatModule && req.method === 'POST' && compatPath?.[2] === 'agent/call') {
     const body = await readJsonObject(req, res);
     if (!body) return;
@@ -485,7 +533,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     // retrieval. 'core' is always served, so the result is never unusable.
     const query = new URLSearchParams((req.url ?? '').split('?')[1] ?? '');
     const groups = (query.get('groups') ?? '').split(',').filter(Boolean);
-    const tools = selectTools({ groups, writesEnabled: config.writesEnabled });
+    const tools = [...proposalTools().filter(tool => config.writesEnabled || !tool.writes), ...selectTools({ groups, writesEnabled: config.writesEnabled })];
     sendJson(res, 200, {
       ok: true,
       tools,
@@ -602,7 +650,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
       return;
     }
     await bridgeKeys.recordUse(auth.keyId);
-    const { status, body } = await (family ? handleFamilyCall(parsed, keyLabel) : handleCall(parsed, keyLabel));
+    const { status, body } = await (family ? handleFamilyCall(parsed, keyLabel, callHeaders(req)) : handleCall(parsed, keyLabel, callHeaders(req)));
     sendJson(res, status, body);
     return;
   }
@@ -615,6 +663,21 @@ export interface StartAiBridgeOptions {
   hasWindow: () => boolean;
   /** Bring the main window forward (creating it when there is none) and deliver the URI to it. */
   openFamily?: (delivery: OpenDelivery) => Promise<{ opened: boolean }>;
+  /** The app's faustus-plugin.json, which declares the things the family routes list. */
+  manifest?: string;
+  /** Tell the window that a proposal arrived or changed. */
+  proposalChanged?: (detail: Record<string, unknown>) => void;
+}
+
+/** The shared routes, once. The proposals also serve this app's own window, with the bridge on or off. */
+export function installFamilyRoutes(options: Pick<StartAiBridgeOptions, 'manifest' | 'proposalChanged'>): void {
+  if (options.manifest && !familyRoutes.has('GET', '/api/family/things')) installFamilyMaterials(familyRoutes, options.manifest);
+  if (familyRoutes.has('GET', '/api/family/proposals')) return;
+  installFamilyProposals(familyRoutes, {
+    call: (tool, args) => executeTool({ tool, args }, { origin: 'bridge', clientLabel: 'proposal' }),
+    undo: index => undoBridgeChange(index),
+    changed: detail => options.proposalChanged?.(detail),
+  });
 }
 
 /** Resolves once listening. Rejects if the port is taken — non-fatal for the app. */
@@ -622,6 +685,7 @@ export function startAiBridge(options: StartAiBridgeOptions): Promise<void> {
   appVersion = options.version;
   hasWindow = options.hasWindow;
   if (options.openFamily) openFamily = options.openFamily;
+  installFamilyRoutes(options);
   if (server) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const instance = http.createServer((req, res) => {

@@ -17,8 +17,14 @@ import { appendAudit, getBridgeConfig } from './state';
 import { executeDocumentTool, isNativeDocumentTool } from '../documents/nativeDocumentService';
 import { fictionService, isFictionTool } from '../fiction/service';
 import { publishingService, isPublishingTool } from '../publishing/service';
+import { withFileBytes } from './files';
 
 export type { ExecuteOptions, ExecuteResult, ToolCall } from '@/services/aiRuntime/executorCore';
+
+async function callWindow(tool: string, args: Record<string, unknown>, timeoutMs?: number) {
+  const ready = await withFileBytes(tool, args);
+  return 'error' in ready ? { ok: false, code: 'bad-args', error: ready.error } : callRenderer(tool, ready.args, timeoutMs);
+}
 
 export const executeTool = createToolExecutor({
   writesEnabled: async () => (await getBridgeConfig()).writesEnabled,
@@ -28,6 +34,6 @@ export const executeTool = createToolExecutor({
     ? fictionService().tool(tool, args)
     : isNativeDocumentTool(tool)
     ? executeDocumentTool(tool, args, timeoutMs)
-    : callRenderer(tool, args, timeoutMs),
+    : callWindow(tool, args, timeoutMs),
   audit: (line) => appendAudit(line),
 });

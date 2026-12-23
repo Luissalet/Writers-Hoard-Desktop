@@ -26,6 +26,8 @@ import { buildToolResult } from './mcpContent';
 import { publishingCompatContext, publishingCompatIdentity, publishingCompatModule, publishingCompatTools } from '../publishing/compat';
 import { callSkillTool, isSkillTool, shelfDir, shelfSkills, skillPrompt, skillPrompts, skillsInstructions, skillTools } from './skills';
 
+import { randomUUID } from 'node:crypto';
+
 const SERVER_NAME = 'writers-hoard';
 const SERVER_VERSION = '1.0.0';
 const DEFAULT_PROTOCOL = '2025-06-18';
@@ -73,6 +75,8 @@ function resolveToken(): string {
 }
 
 const TOKEN = resolveToken();
+/** One per client process: what an agent proposes in a row stays in one proposal. */
+const SESSION = randomUUID();
 
 /** The skills copied beside the app's data by the hub; read on every request, so a refresh shows without a restart. */
 // A token handed over directly (WH_BRIDGE_TOKEN) with no token file and no WH_SKILLS_DIR is a harness or a one-off: no shelf, never the user's own copy.
@@ -269,6 +273,7 @@ async function callTool(name: string, args: Record<string, unknown>, meta: Recor
     '/api/call',
     { tool: name, args, client: 'mcp-stdio' },
     declared + 30_000,
+    { 'x-agent-session': SESSION, ...(process.env.HOARD_AGENT_MODE ? { 'x-hoard-mode': process.env.HOARD_AGENT_MODE } : {}), ...publishingCompatIdentity(meta) },
   );
   const body = response.body as { ok?: boolean; result?: unknown; error?: string; code?: string; auditIndex?: number };
 

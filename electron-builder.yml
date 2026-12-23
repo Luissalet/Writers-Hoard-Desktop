@@ -13,6 +13,7 @@ files:
   - dist/**/*
   - dist-electron/**/*
   - package.json
+  - faustus-plugin.json
   - electron/vendor/hoard-commons/LICENSE
   - electron/vendor/hoard-commons/manifest.json
   - '!**/*.map'
@@ -24,12 +25,18 @@ asarUnpack:
   - '**/node_modules/ffmpeg-static/**'
   - 'dist-electron/aibridge/**'
   - 'dist-electron/wikiHosting/writer-wiki-host.cjs'
+  - 'dist-electron/press/**'
+  - '**/node_modules/@myriaddreamin/**'
   - '**/node_modules/onnxruntime-node/**'
   - '**/node_modules/sharp/**'
   - '**/node_modules/@img/**'
 
 # The yt-dlp binary lives outside asar entirely (downloaded by `npm run fetch:bin`).
 extraResources:
+  - from: electron/vendor/hoard-book
+    to: book
+    filter:
+      - '**/*'
   - from: resources/visualSearch
     to: visualSearch
     filter:
