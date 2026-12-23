@@ -58,9 +58,9 @@ export default function ExportReading({ state }: { state: ChapterCast }) {
       )}
       {job?.state === 'done' && (
         <span data-testid="reading-export-done" className="flex flex-wrap items-center gap-1">
-          <button type="button" className={smallButton} onClick={() => void save('audio')}>{t('reading.saveAudio')}</button>
-          <button type="button" className={smallButton} onClick={() => void save('srt')}>{t('reading.saveSrt')}</button>
-          <button type="button" className={smallButton} onClick={() => void save('labels')}>{t('reading.saveLabels')}</button>
+          {([['audio', 'reading.saveAudio'], ['srt', 'reading.saveSrt'], ['labels', 'reading.saveLabels']] as const).filter(([kind]) => job.files?.some((file) => file.kind === kind)).map(([kind, label]) => (
+            <button key={kind} type="button" className={smallButton} onClick={() => void save(kind)}>{t(label)}</button>
+          ))}
         </span>
       )}
       {(failure ?? job?.error) && <span role="alert" className="text-red-300">{failure ?? (locale === 'es' ? job?.error?.message_es : job?.error?.message)}</span>}
