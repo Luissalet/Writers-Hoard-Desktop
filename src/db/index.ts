@@ -1082,15 +1082,11 @@ export class WritersHoardDB extends Dexie {
       translatedChapters: 'id, projectId, writingId, translationId, [translationId+updatedAt]',
     });
     // Games played inside a project's world: the prepared adventure and one row per page, each with the state of its world.
-    // A novel that has people and chapters can be played from the start.
+    // No project gets the engine by itself: it is added like any other.
     this.version(50).stores({
       playGames: 'id, projectId, updatedAt',
       playPages: 'id, projectId, gameId, parent',
-    }).upgrade(tx => tx.table('projects').toCollection().modify((project: Project) => {
-      if (!project.enabledEngines?.includes('codex') || !project.enabledEngines.includes('writings') || project.enabledEngines.includes('play')) return;
-      project.engineOrder = [...(project.engineOrder ?? project.enabledEngines).filter(id => id !== 'play'), 'play'];
-      project.enabledEngines = [...project.enabledEngines, 'play'];
-    }));
+    });
 
     installDocumentHistory(this);
   }

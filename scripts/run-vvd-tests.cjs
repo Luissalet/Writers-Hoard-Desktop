@@ -369,6 +369,7 @@ const suites = [
   ['project-duplicate.browser.ts', 'testProjectDuplicateConflicts'],
   ['project-duplicate.browser.ts', 'testProjectDuplicateRollback'],
   ['manuscript-review-migration.browser.ts', 'testManuscriptReviewMigration'],
+  ['play-upgrade.browser.ts', 'testPlayUpgrade'],
   ['writing-manuscript-home.browser.tsx', 'testManuscriptHomeSummaryIsolation'],
   ['writing-manuscript-home.browser.tsx', 'testManuscriptHomeEraAndSnapshot'],
   ['writing-manuscript-home.browser.tsx', 'testManuscriptHomeArchiveAndEmpty'],
