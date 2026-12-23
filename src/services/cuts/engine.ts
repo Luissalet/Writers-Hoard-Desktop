@@ -42,6 +42,8 @@ export interface Watch {
 export interface FoundCut {
   id: string; kind: CutKind; paragraphs: Array<{ t: string; k: BlockKind; m?: Span[] }>; words: number; hashes: string[];
   born: number; at: number; by: Hand; tool?: string; before: string; after: string; instead?: string; scene: number; place: number;
+  /** It was a paragraph by itself, however short: it goes back as one. */
+  own?: 1;
 }
 export interface Turn { from: string; to: string; fromHash: string; toHash: string; at: number; by: Hand; slip?: 1 }
 /** A state of the chapter worth keeping whole. `replaces` is the draft that this one contains entirely. */
@@ -241,7 +243,7 @@ function passage(watch: Watch, part: readonly Item[], from: number, to: number, 
   const votes = part.map(item => item.by ?? 'author'), tool = part.find(item => item.tool)?.tool;
   return {
     id: fingerprint(hashes.join(' ')), kind, paragraphs, words, hashes, born, at: gone, by: votes.find(by => by !== 'author') ?? 'author', ...(tool ? { tool } : {}),
-    before: say(items, from - 1, -1, fresh), after: say(items, to, 1, fresh), ...(instead ? { instead: instead.slice(0, CONTEXT) } : {}), scene, place: items.length ? from / items.length : 0,
+    before: say(items, from - 1, -1, fresh), after: say(items, to, 1, fresh), ...(instead ? { instead: instead.slice(0, CONTEXT) } : {}), scene, place: items.length ? from / items.length : 0, ...(whole && kind === 'sentence' ? { own: 1 as const } : {}),
   };
 }
 

@@ -100,11 +100,12 @@ export async function beginWith(projectId: string, ids: readonly string[], title
 }
 
 /** Where a passage goes when it comes back: beside the lines that were beside it, wherever they are now. */
-export function textWithCut(text: string, cut: Pick<Cut, 'before' | 'after' | 'paragraphs' | 'kind' | 'place'>, near?: string): string {
+export function textWithCut(text: string, cut: Pick<Cut, 'before' | 'after' | 'paragraphs' | 'kind' | 'place' | 'own'>, near?: string): string {
   const piece = textOfCut(cut), paragraphs = text ? text.split(PARAGRAPH_BREAK) : [];
   const join = (index: number, value: string) => [...paragraphs.slice(0, index), value, ...paragraphs.slice(index)].join(PARAGRAPH_BREAK);
   if (near) { const wanted = plain(near), at = paragraphs.findIndex(paragraph => plain(paragraph) === wanted); if (at >= 0) return join(at + 1, piece); }
-  const inline = cut.kind === 'sentence' || cut.kind === 'clause';
+  // A line of dialogue is never the end of another paragraph.
+  const inline = !cut.own && !/^[—–]/.test(piece) && (cut.kind === 'sentence' || cut.kind === 'clause');
   const lastOf = (context: string) => sentencesOf(context.replace(/^…/, '')).at(-1)?.t, firstOf = (context: string) => sentencesOf(context.replace(/…$/, ''))[0]?.t;
   const find = (sentence: string | undefined): { index: number; from: number; to: number } | null => {
     if (!sentence || plain(sentence).length < 8) return null;

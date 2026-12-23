@@ -37,6 +37,12 @@ export async function testCuts(): Promise<string[]> {
     assert.equal(more.length, 0);
     assert.deepEqual([cut.kind, cut.paragraphs[0].t, cut.before, cut.after.startsWith(C), cut.scene], ['sentence', B, A, true, 0]);
   });
+  check('a short paragraph of one sentence is known as a paragraph; the last sentence of another is not', () => {
+    const alone = start(); see(alone, p(`${A} ${B}`, D), 8 * MIN);
+    const inside = start(); see(inside, p(A, `${C} ${D}`), 8 * MIN);
+    see(alone, p(`${A} ${B}`), 9 * MIN);
+    assert.deepEqual([settle(alone, 12 * MIN).cuts.find(cut => cut.paragraphs[0].t === D)?.own, settle(inside, 12 * MIN).cuts[0].own], [1, undefined]);
+  });
   check('a clause taken out of a sentence is a cut; the sentence goes on', () => {
     const watch = emptyWatch(0), long = 'Inés dejó la taza junto a la ventana, donde su madre había puesto siempre las flores de los muertos, y no dijo nada.';
     see(watch, p(long), 0); see(watch, p('Inés dejó la taza junto a la ventana y no dijo nada.'), 5 * MIN);

@@ -83,6 +83,7 @@ export async function testCutsBrowser(): Promise<string[]> {
   assert((await getWriting(begun.id))?.status === 'idea' && chapterPlainText((await getWriting(begun.id))!.content) === DOG && begun.title.startsWith('El perro de los Salvat'), 'something new begins with it');
   done.push('agents browse, search, mark, bring back as an offer and begin something new');
   assert(textWithCut(`${CUP}\n\n${RAIN}`, { ...door, kind: 'paragraph' }) === `${CUP}\n\n${DOOR}\n\n${RAIN}`, 'a paragraph goes back as a paragraph');
+  assert(textWithCut(`${CUP}\n\n${RAIN}`, { ...door, kind: 'sentence', own: 1 }) === `${CUP}\n\n${DOOR}\n\n${RAIN}`, 'a paragraph of one short sentence goes back as a paragraph');
 
   // --- Drafts ---------------------------------------------------------------
   const random = seeded(77), [book] = novel(random, 1800, 1), start = Date.UTC(2026, 1, 1), DAY = 86_400_000;
