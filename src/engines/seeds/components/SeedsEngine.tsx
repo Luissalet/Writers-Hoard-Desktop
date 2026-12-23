@@ -206,6 +206,8 @@ export default function SeedsEngine({ projectId }: EngineComponentProps) {
         </div>
       )}
 
+      <Debts seeds={filteredSeeds} payoffsBySeed={payoffsBySeed} total={totalSeeds} paid={paidCount} onOpen={setActiveSeedId} />
+
       <ConfirmDialog
         open={pendingDeleteSeedId !== null}
         destructive
@@ -220,6 +222,48 @@ export default function SeedsEngine({ projectId }: EngineComponentProps) {
         onCancel={() => setPendingDeleteSeedId(null)}
       />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Debts: each seed over the length of the story, from where it is planted to
+// where it is paid. One nobody has paid runs on to the end.
+// ---------------------------------------------------------------------------
+
+function Debts({ seeds, payoffsBySeed, total, paid, onOpen }: { seeds: Seed[]; payoffsBySeed: Map<string, Payoff[]>; total: number; paid: number; onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const at = (value: number) => Math.min(100, Math.max(0, value));
+  const placed = seeds.filter((seed) => seed.plantedAt !== undefined).sort((a, b) => a.plantedAt! - b.plantedAt!);
+  if (!placed.length) return null;
+  return (
+    <section aria-label={t('seeds.debts')} className="border border-border rounded-xl bg-surface/50 p-4 space-y-3" data-testid="seed-debts">
+      <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-semibold text-text-primary">
+        {t('seeds.debts')}
+        <span className="text-xs font-normal text-text-dim">{t('seeds.debt').replace('{total}', String(total)).replace('{paid}', String(paid))}</span>
+      </h3>
+      <div className="space-y-1">
+        {placed.map((seed) => {
+          const payoffs = payoffsBySeed.get(seed.id) ?? [], status = computeSeedStatus(seed, payoffs), color = seed.color ?? SEED_KIND_CONFIG[seed.kind].color;
+          const from = at(seed.plantedAt!), ends = payoffs.flatMap((payoff) => payoff.paidAt === undefined ? [] : [at(payoff.paidAt)]);
+          // A payoff set before its seed is drawn back to it: it is the order that is wrong.
+          const open = status === 'orphaned', left = Math.min(from, ...ends), right = open ? 100 : Math.max(from, ...ends);
+          return (
+            <button key={seed.id} type="button" onClick={() => onOpen(seed.id)} data-testid="seed-debt" data-status={status}
+              title={`${seed.title} · ${[from, ...ends].map((value) => `${value}%`).join(' → ')} · ${t(SEED_STATUS_CONFIG[status].labelKey)}`}
+              className="grid w-full grid-cols-1 items-center gap-x-4 rounded-lg px-2 py-1.5 text-left transition hover:bg-elevated sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+              <span className={`truncate text-xs ${open ? 'text-text-primary' : 'text-text-muted'}`}>{seed.title}</span>
+              <span className="relative mx-1.5 block h-7">
+                <span className="absolute inset-x-0 top-2 h-px bg-border" />
+                <span className={`absolute top-[7px] ${open ? 'border-t-2 border-dashed border-amber-400/70' : 'h-[3px] rounded-full bg-green-400/60'}`} style={{ left: `${left}%`, width: `${right - left}%` }} />
+                <span className="absolute top-1 -ml-1 h-2.5 w-2.5 rounded-full" style={{ left: `${from}%`, backgroundColor: color }} />
+                {ends.map((value, index) => <span key={index} className="absolute top-1 -ml-1 h-2.5 w-2.5 rounded-sm bg-green-400" style={{ left: `${value}%` }} />)}
+                {[from, ...ends].map((value, index) => <span key={`n${index}`} className="absolute top-4 -translate-x-1/2 text-[10px] leading-3 tabular-nums text-text-dim" style={{ left: `${value}%` }}>{value}%</span>)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
