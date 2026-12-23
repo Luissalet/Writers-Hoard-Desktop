@@ -31,6 +31,7 @@ import HealthRecoveryPanel from './HealthRecoveryPanel';
 import CreativeDevelopmentLab from './CreativeDevelopmentLab';
 import CreativeLaunchpad from './CreativeLaunchpad';
 import AssetsLibrary from './AssetsLibrary';
+import BookSection from './front/BookSection';
 import ProjectHomeTools, { DocumentGrowthPanel } from './ProjectHomeTools';
 import {
   COCKPIT_GROUPS,
@@ -332,6 +333,8 @@ function Overview({
           )}
         </section>
       </div>
+
+      <BookSection projectId={projectId} />
     </div>
   );
 }
