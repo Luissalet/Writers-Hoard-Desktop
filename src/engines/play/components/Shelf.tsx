@@ -22,6 +22,11 @@ export default function Shelf({ projectId, games, heads }: { projectId: string; 
     if (!page) return t('play.status.ready');
     return page.state.over ? fill(t('play.status.over'), { title: page.state.over.title }) : fill(t('play.status.page'), { n: page.n, time: clock(page.state.at, game.adventure.style.lang) });
   };
+  // The game keeps it in the language of the book.
+  const momentOf = (game: PlayGame): string => {
+    const title = /«(.+)»$/.exec(game.momentLabel)?.[1], text = title ? fill(t('play.new.after'), { title }) : game.moment === null ? t('play.new.before') : game.momentLabel;
+    return text.charAt(0).toLocaleLowerCase(locale) + text.slice(1);
+  };
   async function remove(game: PlayGame) {
     setRemoving(null);
     const kept = await deleteGame(game.id);
@@ -42,7 +47,7 @@ export default function Shelf({ projectId, games, heads }: { projectId: string; 
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="font-serif text-sm font-semibold text-text-primary">{game.title}</h3>
-                  <p className={label}>{fill(t('play.new.you'), { name: game.adventure.hero.name })} · {game.momentLabel}</p>
+                  <p className={label}>{fill(t('play.new.you'), { name: game.adventure.hero.name })} · {momentOf(game)}</p>
                 </div>
                 <button type="button" className="rounded-lg p-1.5 text-text-dim transition hover:bg-danger/10 hover:text-danger" title={t('play.delete')} aria-label={`${t('play.delete')}: ${game.title}`} onClick={() => setRemoving(game)}><Trash2 size={14} aria-hidden="true" /></button>
               </div>

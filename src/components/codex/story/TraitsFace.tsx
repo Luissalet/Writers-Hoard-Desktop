@@ -13,11 +13,14 @@ import { discardFinding, keepFinding } from '@/services/cardTraits/findings';
 import { removeTraitChange, setBaseTrait, setTraitChange } from '@/services/cardTraits/ops';
 import type { CodexEntry } from '@/types';
 import { fieldName } from '../fieldLabels';
+import { fieldLabel } from '@/services/familyMaterials/labels';
 import { button, field, lower, PART_NAMES, plain, primary, say } from './copy';
 import Findings from './Findings';
 import { useActs } from './useCardStory';
 
 const LATEST = '';
+/** A trait called as its field is, in whichever language the card is written, is named in the language of the screen. */
+const ownName = (key: string, trait: string, lang: 'es' | 'en'): string => { const label = fieldLabel(key); return [label.es, label.en].some(name => name.toLowerCase() === trait.toLowerCase()) ? label[lang] : trait; };
 interface Editing { row?: TraitRow; trait: string; value: string; at: string; part: TraitPart | '' }
 
 export default function TraitsFace({ entry, eraId, context, findings }: { entry: CodexEntry; eraId?: string; context: TraitContext; findings: TraitFinding[] | null }) {
@@ -87,7 +90,7 @@ export default function TraitsFace({ entry, eraId, context, findings }: { entry:
                 <div key={row.trait} data-testid="trait-row" data-trait={row.trait} className="group">
                   {editing?.row && editing.row.part === row.part && editing.row.trait === row.trait ? <div className="py-1">{form}</div> : (
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1">
-                      <span className="w-28 shrink-0 text-text-muted">{row.field?.toLowerCase() === row.trait.toLowerCase() ? fieldName(t, row.field) : row.trait}</span>
+                      <span className="w-28 shrink-0 text-text-muted">{row.field?.toLowerCase() === row.trait.toLowerCase() ? fieldName(t, row.field) : row.field ? ownName(row.field, row.trait, lang) : row.trait}</span>
                       <span className={`min-w-0 flex-1 basis-28 sm:basis-48 ${row.change && row.change.writingId === at ? 'text-accent-gold' : 'text-text-primary'}`} title={row.change?.quote}>{row.value}</span>
                       {row.change && <span className="text-xs text-text-dim">{say(locale, 'since')} {lower(nameOf(row.change.writingId))}</span>}
                       <span className="flex gap-1 opacity-60 focus-within:opacity-100 group-hover:opacity-100">

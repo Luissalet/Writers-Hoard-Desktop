@@ -176,7 +176,7 @@ export default function Game({ gameId, onClose }: { gameId: string; onClose: () 
                     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(draft); }
                     else if (!draft && event.key === 'ArrowUp' && page?.input) { event.preventDefault(); put(page.input); }
                   }} />
-                {running ? <button type="button" className={`${button} py-2`} onClick={() => stop(gameId)}>{t('play.stop')}</button> : <button type="submit" className={`${primary} py-2`} disabled={!draft.trim() || !page}>{t('play.do')}</button>}
+                {running ? <button type="button" className={`${button} py-2`} onClick={() => stop(gameId)}>{t('play.stop')}</button> : <button type="submit" className={`${primary} shrink-0 whitespace-nowrap py-2`} disabled={!draft.trim() || !page}>{t('play.do')}</button>}
               </form>
             </>}
           </div>
