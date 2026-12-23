@@ -6561,7 +6561,10 @@ const en = {
   'engines.translation.name': 'Translation',
   'engines.translation.description': 'The book in another language, sentence by sentence beside the original',
   'engines.play.name': 'Play your novel',
-  'engines.play.description': 'Be a character of this world for twenty minutes: what you try can fail, and everybody else has plans of their own',
+  'engines.play.description': 'Play a game as a character of this project, with dice, clues and several endings',
+  'play.fromChapter': 'Play from here',
+  'play.asCard': 'Play as this character',
+  'translation.fromChapter': 'See the translation',
 
   // ── Project page, outline and seeds ──
   'front.words.one': '{n} word',

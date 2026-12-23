@@ -65,7 +65,7 @@ export const PROJECT_MODES: ProjectModeConfig[] = [
     icon: Sparkles,
     color: '#e8c577',
     defaultEngines: ['writings', 'codex', 'outline'],
-    suggestedEngines: ['notes', 'timeline', 'diary', 'writing-stats', 'character-arc', 'worldgen'],
+    suggestedEngines: ['notes', 'timeline', 'diary', 'writing-stats', 'character-arc', 'worldgen', 'play'],
   },
   {
     id: 'novelist',
@@ -73,8 +73,8 @@ export const PROJECT_MODES: ProjectModeConfig[] = [
     description: 'Fiction writers: novels, short stories, sagas',
     icon: PenLine,
     color: '#c4973b',
-    defaultEngines: ['writings', 'codex', 'timeline', 'board', 'maps', 'gallery', 'outline'],
-    suggestedEngines: ['worldgen', 'real-atlas', 'storyboard', 'notes', 'diary', 'writing-stats', 'character-arc', 'relationships', 'seeds', 'pov-audit', 'dictionary'],
+    defaultEngines: ['writings', 'codex', 'timeline', 'board', 'maps', 'gallery', 'outline', 'play'],
+    suggestedEngines: ['worldgen', 'real-atlas', 'storyboard', 'notes', 'diary', 'writing-stats', 'character-arc', 'relationships', 'seeds', 'pov-audit', 'dictionary', 'translation'],
   },
   {
     // Fiction set in the real world — as it is, or with deliberate changes

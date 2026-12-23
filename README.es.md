@@ -32,6 +32,8 @@ Es además el plugin Writer de la familia Hoard. Absorbe como módulos independi
 - Quién sabe qué: frases que un personaje no podía decir porque no estaba, y lo que sabe cada uno a la altura del cursor.
 - Radiografía de ritmo: diálogo, narración y descripción, longitud y densidad de acción por escena y capítulo, en una curva sobre los beats del esquema que señala los tramos planos o desequilibrados; la tensión de cada escena se puede fijar a mano.
 - Deriva del plan: cada capítulo escrito frente al beat del esquema que debía cumplir (quién, dónde, promesas), beats sin capítulo, capítulos fuera del esquema y el beat actualizado desde el capítulo cuando el autor lo acepta.
+- Traducción: el libro en otra lengua junto al original, frase a frase, con una carta de cómo se cuenta, palabras decididas, dudas y avisos, y exportación de la traducción sola o con el original.
+- Juega tu novela: una partida como personaje del proyecto, con dados, cuaderno y vuelta atrás; lo jugado vuelve a la novela como propuesta. Ver [docs/PLAY.md](docs/PLAY.md).
 - Importaciones: carpetas Markdown de Obsidian, Notion, World Anvil y Campfire, documentos mixtos, texto pegado, PDF con texto y manuscritos ePub.
 
 **Construcción de mundos**

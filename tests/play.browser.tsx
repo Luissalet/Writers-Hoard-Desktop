@@ -32,7 +32,7 @@ const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.qu
 const button = (name: string, within: ParentNode = document) => [...within.querySelectorAll<HTMLButtonElement>('button')].find((el) => el.textContent?.trim() === name || el.getAttribute('aria-label') === name);
 async function press(name: string, within?: ParentNode) { const found = button(name, within); assert(found, `no button «${name}»`); await act(async () => { found.click(); await pause(); }); }
 async function write(text: string, key = 'Enter') {
-  const field = $<HTMLTextAreaElement>('.wp-line textarea'); assert(field, 'no field to write in');
+  const field = $<HTMLTextAreaElement>('[data-testid=play-game-open] form textarea'); assert(field, 'no field to write in');
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, text); field.dispatchEvent(new Event('input', { bubbles: true })); await pause(); });
   await act(async () => { field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await pause(); });
 }
@@ -76,7 +76,7 @@ export async function testPlayWorld(): Promise<string[]> {
 let root: Root | null = null;
 export async function testPlay(): Promise<string[]> {
   const out = await testPlayWorld();
-  document.documentElement.lang = 'es'; document.documentElement.dataset.hoardApp = 'writer'; document.body.classList.add('h');
+  document.documentElement.lang = 'es';
   useLocaleStore.setState({ locale: 'es' });
   await db.delete(); await db.open();
   const ids = await seedValdehoz();
@@ -85,23 +85,23 @@ export async function testPlay(): Promise<string[]> {
   root = createRoot($('#root')!);
   await act(async () => { root!.render(<MemoryRouter initialEntries={[`/project/${PLAY_PROJECT}/play?hero=${ids['Nieves Cobo']}&after=chapter-3`]}><div style={{ position: 'fixed', inset: 0 }}><PlayEngine projectId={PLAY_PROJECT} /></div></MemoryRouter>); await pause(80); });
 
-  await until(() => document.querySelectorAll('.wp-form select option').length > 8, 'who can be played');
-  const [who, when] = [...document.querySelectorAll<HTMLSelectElement>('.wp-form select')].map((el) => el.value);
+  await until(() => document.querySelectorAll('[data-testid=play-setup] select option').length > 8, 'who can be played');
+  const [who, when] = [...document.querySelectorAll<HTMLSelectElement>('[data-testid=play-setup] select')].map((el) => el.value);
   assert(who === ids['Nieves Cobo'] && when === 'chapter-3', 'the address says who to be and from when');
   await press('Proponer tres comienzos');
-  await until(() => document.querySelectorAll('.wp-opening').length === 3, 'three openings');
+  await until(() => document.querySelectorAll('[data-testid=play-opening]').length === 3, 'three openings');
   await press('Jugar este');
-  await until(() => $('.wp-game'), 'the game opens by itself');
+  await until(() => $('[data-testid=play-game-open]'), 'the game opens by itself');
   await ready(1);
-  assert(document.querySelectorAll('.wp-choices .h-fila').length === 3 && $('.wp-text p'), 'a page and three ways on');
+  assert(document.querySelectorAll('[data-testid=play-choices] button').length === 3 && $('[data-testid=play-page] p'), 'a page and three ways on');
   out.push('An opening becomes a game that starts by itself');
 
   await write('Saco la pistola y disparo al cabo');
   await ready(2);
-  assert($('.wp-outcome[data-outcome="refused"]') && !(await trail())[1].state.things.pistola, 'what is not there cannot be used');
+  assert($('[data-outcome="refused"]') && !(await trail())[1].state.things.pistola, 'what is not there cannot be used');
   await write('Voy a casa de Práxedes');
   await ready(3);
-  assert($('.wp-place')?.textContent === 'La casa de Práxedes' && $('.wp-side')?.textContent?.includes('Práxedes Olmo'), 'the side follows where the lead is');
+  assert($('[data-testid=play-place]')?.textContent === 'La casa de Práxedes' && $('aside')?.textContent?.includes('Práxedes Olmo'), 'the side follows where the lead is');
   // The choices on offer are thought out while the page is read.
   await until(() => { const now = asked.asked.map((row) => row.user); return trail().then((pages) => pages.at(-1)!.choices.every((choice) => now.some((user) => user.endsWith(`«${choice}»`)))); }, 'what each choice would mean is thought out beforehand');
   const before = asked.asked.filter((row) => row.name === 'play_read').length;
@@ -135,14 +135,14 @@ export async function testPlay(): Promise<string[]> {
   out.push('A page is read aloud, each line by whoever says it');
 
   await press('Camino');
-  const first = [...document.querySelectorAll<HTMLButtonElement>('.wp-path .h-fila')][1];
+  const first = [...document.querySelectorAll<HTMLButtonElement>('[data-testid=play-path] button')][1];
   await act(async () => { first.click(); await pause(80); });
   await until(async () => (await trail()).length === 2, 'back on page two');
   const all = await gamePages((await game()).id);
   assert(all.length === 4, 'going back throws nothing away');
   const answer = await runBridgeTool('wh_play_act', { gameId: (await game()).id, does: 'Voy a la plaza' }) as { result?: { pages: number; elsewhere: unknown[]; place: { name: string } } };
   assert(answer.result?.pages === 3 && answer.result.elsewhere.length === 2 && answer.result.place.name === 'La plaza', `the bridge plays the same game: ${JSON.stringify(answer).slice(0, 200)}`);
-  await until(() => $('.wp-place')?.textContent === undefined || document.querySelectorAll('.wp-row[data-current]').length === 1, 'the screen follows');
+  await until(() => $('[data-testid=play-place]')?.textContent === undefined || document.querySelectorAll('[data-testid=play-page][data-current]').length === 1, 'the screen follows');
   const spoiled = await runBridgeTool('wh_play_read', { gameId: (await game()).id }) as { result?: Record<string, unknown> };
   assert(!('author' in (spoiled.result ?? {})) && !JSON.stringify(spoiled.result).includes('escondido en el molino'), 'the player is not told what is hidden');
   out.push('Pages branch, and the bridge and the screen share the game');
@@ -150,11 +150,11 @@ export async function testPlay(): Promise<string[]> {
   for (let page = 4; page < 60 && !(await trail()).at(-1)!.state.over; page += 1) { await act(async () => { await runBridgeTool('wh_play_act', { gameId: (await game()).id, does: 'Espero sin hacer ruido' }); await pause(5); }); }
   const row = await game();
   await act(async () => { await settled(row.id); await pause(60); });
-  assert(row.status === 'over' && $('.wp-over') && $('.wp-last dl, .wp-last h3'), 'it ends, and says what became of them');
+  assert(row.status === 'over' && $('[data-testid=play-over]') && $('[data-testid=play-last] h4'), 'it ends, and says what became of them');
   out.push(`It ends (${(await trail()).length} pages)`);
 
-  await press('Llevar a la novela', $('.wp-over')!);
-  await until(() => $('.wp-take .wp-paper'), 'the pages chosen, on paper');
+  await press('Llevar a la novela');
+  await until(() => $('[data-testid=play-take] article'), 'the pages chosen, on paper');
   await press('Proponer');
   // Without the desktop shell nothing can wait: it is done at once.
   await until(async () => (await trail()).some((page) => page.taken), 'everything is in its place');

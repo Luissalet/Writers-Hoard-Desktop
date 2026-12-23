@@ -14,9 +14,11 @@ const en: Record<string, string> = {
   'play.again': 'Begin again',
   'play.againNote': 'The same opening with other dice. What you played stays in Path.',
   'play.delete': 'Delete',
+  'play.delete.title': 'Delete the game',
+  'play.delete.body': '“{title}” and all its pages are deleted. The novel does not change.',
   'play.deleted': 'Game deleted',
   'play.undo': 'Undo',
-  'play.empty': 'Nobody has played in this world yet',
+  'play.empty': 'No games yet',
   'play.lastLines': 'Where you left it',
   'play.reads': 'Read',
 
@@ -98,7 +100,7 @@ const en: Record<string, string> = {
   'play.path.branches': '{n} ways',
 
   'play.behind.show': 'Show what you do not see',
-  'play.behind.warn': 'It spoils the game',
+  'play.behind.warn': 'This shows what happens behind the player\'s back',
   'play.behind.people': 'What each one is up to',
   'play.behind.wants': 'wants',
   'play.behind.next': 'next',

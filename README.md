@@ -32,6 +32,8 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 - Who knows what: lines a character could not say because they were not there, and what each one knows up to the cursor.
 - Pacing x-ray: dialogue, narration and description, length and action density per scene and chapter, as a curve over the outline's beats that marks flat and lopsided stretches; the author can set each scene's tension by hand.
 - Plan drift: each written chapter against the outline beat it was meant to fulfil (who, where, promises), beats without a chapter, chapters outside the outline, and the beat updated from the chapter when the author accepts it.
+- Translation: the book in another language beside the original, sentence by sentence, with a letter of how it is told, decided words, doubts and warnings, and export of the translation alone or with the original.
+- Play your novel: a game as a character of the project, with dice, a notebook and ways back; what was played returns to the novel as a proposal. See [docs/PLAY.md](docs/PLAY.md).
 - Imports: Markdown folders from Obsidian, Notion, World Anvil and Campfire, mixed documents, pasted text, text PDFs and ePub manuscripts.
 
 **Worldbuilding**
