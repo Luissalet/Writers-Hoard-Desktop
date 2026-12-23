@@ -56,7 +56,7 @@ export function ProposalLine({ review, locale }: { review: Review; locale: Local
   return <div ref={host} role="region" aria-label={copy.region} data-testid="proposal-bar" className={bar}>
     <FilePenLine size={14} className="shrink-0 text-accent-gold" aria-hidden="true" />
     <p className="flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-2" aria-live="polite">
-      <span className="font-semibold text-text-primary">{!review.waiting ? copy.decided(review.decided) : review.decided ? copy.left(review.waiting, review.total) : copy.proposes(agents.length === 1 ? agents[0] : copy.from(''), review.waiting)}</span>
+      <span className="font-semibold text-text-primary">{!review.waiting ? copy.decided(review.decided) : review.decided ? copy.left(review.waiting, review.total) : agents.length > 1 ? copy.several(review.waiting) : copy.proposes(agents[0] ?? copy.from(''), review.waiting)}</span>
       {asked && review.waiting > 0 && <span className="min-w-0 max-w-full truncate">{asked}</span>}
       {review.writing && <span>{copy.writing}</span>}
       {review.error && <span role="alert" className="text-danger">{review.error}</span>}

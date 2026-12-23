@@ -78,7 +78,7 @@ export function useReview(address: string | readonly string[] | undefined, edito
     requestAnimationFrame(() => {
       const mark = surface.current?.querySelector<HTMLElement>(`[data-proposal-change="${CSS.escape(id)}"]`);
       const box = mark?.getBoundingClientRect();
-      if (mark && box && (box.top < 140 || box.bottom > window.innerHeight - 90)) mark.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (mark && box && (box.top < 300 || box.bottom > window.innerHeight - 90)) mark.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   }, [surface]);
 
