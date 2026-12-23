@@ -89,7 +89,9 @@ function ProseLine({ prose, resting, locale }: { prose: ProseReview; /** Proposa
 export default function ReviewBar({ desk, editor, locale }: { desk: Desk; editor: Editor | null; locale: Locale }) {
   const { review, prose } = desk, host = useRef<HTMLDivElement>(null), height = useRef(0);
   const inText = (id: string) => review.placed.some(item => item.change.id === id);
-  const loose = review.order.filter(change => change.path === 'title' || change.path === 'synopsis' || (change.id === review.active?.id && !inText(change.id)));
+  // With nothing marked in the page, the first one is shown without having to go and look for it.
+  const inHand = review.active?.id ?? (review.placed.length ? undefined : review.order[0]?.id);
+  const loose = review.order.filter(change => change.path === 'title' || change.path === 'synopsis' || (change.id === inHand && !inText(change.id)));
   // The line comes while the author writes: the page keeps its place under the caret.
   useLayoutEffect(() => {
     const own = host.current, tall = own?.offsetHeight ?? 0, now = own && tall ? tall + (parseFloat(getComputedStyle(own).marginBottom) || 0) : 0, grown = now - height.current;
