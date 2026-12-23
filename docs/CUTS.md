@@ -2,7 +2,7 @@
 
 Writer keeps what is taken out of a chapter: a long clause, a sentence, a paragraph, a scene, or what an agent removed. Nobody has to ask for it. Each passage carries its chapter, its date, who took it out, what came before and after and what took its place, and the characters and places it names.
 
-**Writings → Drawer** shows them by month. They can be filtered by character, place, tone, manner and chapter, searched, starred and annotated. A passage can go back to its chapter (in a parallel draft: the chapter itself does not change) or start a new idea, alone or with others. **Look in earlier versions** goes through the history, versions and deleted chapters Writer already had.
+**Writings → What you took out** lists them, newest first. They can be filtered by character, place, tone, manner and chapter, searched, starred and annotated. A passage can go back to its chapter, where it waits as a proposal (in a parallel draft where proposals cannot be shown), or start a new idea, alone or with others. **Look in earlier versions** goes through the history, versions and deleted chapters Writer already had. The second tab, **Drafts of a scene**, shows how each scene read before: a draft can be read and named, and the changes one wants back go to the chapter as a proposal.
 
 ## What counts as cut
 
