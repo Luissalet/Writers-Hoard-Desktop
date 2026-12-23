@@ -15,6 +15,7 @@ import { useWorldEraScope } from '@/services/worldEras/hooks';
 import type { Writing } from '@/types';
 import { openChapter } from './reading/openChapters';
 import KnowledgeTab from './reading/KnowledgeTab';
+import ChapterTraits from '@/components/codex/story/ChapterTraits';
 
 const MODES: TravelMode[] = ['foot', 'horse', 'cart', 'boat', 'ship'];
 const VERDICT_STYLE: Record<string, string> = {
@@ -26,8 +27,7 @@ const VERDICT_STYLE: Record<string, string> = {
 const input = 'w-full rounded-md border border-border bg-elevated px-2 py-1 text-xs text-text-primary outline-none focus:border-accent-gold';
 const linkButton = 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-text-muted hover:bg-elevated hover:text-text-primary';
 
-/** The tabs, in order. «Rasgos» goes here as 'traits', with its own branch where the others are drawn. */
-const TABS = ['travel', 'state', 'knowledge'] as const;
+const TABS = ['travel', 'state', 'knowledge', 'traits'] as const;
 type Tab = (typeof TABS)[number];
 type Undo = { label: string; run: () => Promise<void> };
 
@@ -82,7 +82,7 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting }:
       </div>
       {open && (
         <div className="space-y-3 p-3">
-          <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-deep p-1">
+          <div role="tablist" className="grid grid-cols-4 gap-1 rounded-lg bg-deep p-1">
             {TABS.map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`continuity-tab-${id}`} onClick={() => setTab(id)}
                 className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
@@ -102,6 +102,8 @@ export default function ContinuityPanel({ projectId, writing, onUpdateWriting }:
               ? <TravelTab report={report} projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onUpdateWriting={onUpdateWriting} />
               : tab === 'knowledge'
               ? <KnowledgeTab projectId={projectId} eraId={scope.eraId} writingId={writing.id} run={run} receiptUndo={receiptUndo} onOpen={openPassage} cursor={() => openChapter(writing.id)?.cursorParagraph()} />
+              : tab === 'traits'
+              ? <ChapterTraits projectId={projectId} eraId={scope.eraId} writingId={writing.id} titles={report.titles} onOpen={openPassage} />
               : <StateTab report={report} projectId={projectId} eraId={scope.eraId} writing={writing} run={run} receiptUndo={receiptUndo} />}
         </div>
       )}
