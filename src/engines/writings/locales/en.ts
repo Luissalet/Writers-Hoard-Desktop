@@ -275,6 +275,8 @@ export default {
   'press.composing': 'Adjusting lines and pages',
   'press.unavailable': 'The book engine is not in this copy of the app. Install its dependencies and open it again.',
   'press.empty': 'This manuscript has no chapters with text yet.',
+  'press.ideas': '{n} chapters in “Ideas” are left out: {titles}',
+  'press.ideasOne': '1 chapter in “Ideas” is left out: {titles}',
   'press.retry': 'Retry',
   'press.pages': '{n} pages',
   'press.page': 'Page {n}',

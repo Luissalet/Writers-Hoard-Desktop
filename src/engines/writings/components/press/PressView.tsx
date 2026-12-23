@@ -150,7 +150,7 @@ export default function PressView({ scope, startAt, onClose, onOpenPassage }: { 
 
   const step = zoom ?? fit, width = WIDTHS[step], severe = findings.filter(f => f.weight === 3).length;
   const marks = findings.length === 1 ? t('press.mark') : findings.length ? fill(t('press.marks'), { n: findings.length }) : t('press.noMarks');
-  const empty = !!manuscript && !manuscript.rows.length;
+  const empty = !!manuscript && !manuscript.rows.length, ideas = manuscript?.ideas ?? [];
   const waiting = (text: string) => <span role="status" className="flex items-center gap-1.5 text-xs text-text-muted"><LoaderCircle size={13} className="animate-spin" aria-hidden="true" />{text}</span>;
   return (
     <div role="dialog" aria-modal="true" aria-label={t('press.open')} className="fixed inset-0 z-40 flex flex-col bg-deep" data-testid="press-view">
@@ -170,6 +170,7 @@ export default function PressView({ scope, startAt, onClose, onOpenPassage }: { 
           <button type="button" className={iconButton} onClick={() => setZoom(Math.max(0, step - 1))} disabled={step === 0} aria-label={t('press.zoomOut')} title={t('press.zoomOut')}><Minus size={15} aria-hidden="true" /></button>
           <button type="button" className={iconButton} onClick={() => setZoom(Math.min(WIDTHS.length - 1, step + 1))} disabled={step === WIDTHS.length - 1} aria-label={t('press.zoomIn')} title={t('press.zoomIn')}><Plus size={15} aria-hidden="true" /></button>
         </div>
+        {!!ideas.length && <p className="w-full truncate text-[11px] text-text-dim" title={ideas.join(' · ')} data-testid="press-ideas">{fill(t(ideas.length === 1 ? 'press.ideasOne' : 'press.ideas'), { n: ideas.length, titles: ideas.join(' · ') })}</p>}
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <div ref={desk} className="min-h-0 min-w-0 flex-1">

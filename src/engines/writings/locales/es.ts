@@ -275,6 +275,8 @@ export default {
   'press.composing': 'Ajustando renglones y páginas',
   'press.unavailable': 'El motor de libros no está en esta copia de la app. Instala las dependencias y vuelve a abrirla.',
   'press.empty': 'Este manuscrito aún no tiene capítulos con texto.',
+  'press.ideas': '{n} capítulos en «Ideas» no entran: {titles}',
+  'press.ideasOne': '1 capítulo en «Ideas» no entra: {titles}',
   'press.retry': 'Reintentar',
   'press.pages': '{n} páginas',
   'press.page': 'Página {n}',

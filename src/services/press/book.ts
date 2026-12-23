@@ -13,7 +13,7 @@ import { DEFAULT_PRESS, normalizePress, pictureKey, wordsKey, type PressSettings
 const PICTURE = /^data:image\/(?:png|jpe?g|gif|webp);base64,/i;
 
 export interface PressScope { projectId: string; eraId?: string; manuscriptId: string }
-export interface PressManuscript { project: Project; rows: Writing[]; settings: PressSettings; map?: { src: string; title: string } }
+export interface PressManuscript { project: Project; rows: Writing[]; /** The titles of the chapters left out because they are still ideas, in order. */ ideas?: string[]; settings: PressSettings; map?: { src: string; title: string } }
 
 /** The chapters that go in the book, in order; ideas and pieces held back stay out. */
 export async function loadManuscript(scope: PressScope): Promise<PressManuscript> {
@@ -23,9 +23,10 @@ export async function loadManuscript(scope: PressScope): Promise<PressManuscript
   ]);
   if (!stored) throw Error('The project no longer exists.');
   const selection = { kind: 'manuscript' as const, id: scope.manuscriptId };
-  const rows = selectManuscriptWritings(writings, selection).filter(row => row.status !== 'idea' && !row.heldBack).sort(compareManuscriptOrder);
+  const all = selectManuscriptWritings(writings, selection).filter(row => !row.heldBack).sort(compareManuscriptOrder), rows = all.filter(row => row.status !== 'idea');
+  const ideas = all.filter(row => row.status === 'idea' && row.chapter !== undefined).map(row => row.title);
   const settings = normalizePress(stored.press?.[scope.manuscriptId] ?? DEFAULT_PRESS), map = settings.map && await db.worldMaps.get(settings.map.id);
-  return { project: manuscriptProject(stored, selection, scope.eraId), rows, settings, ...(map?.projectId === scope.projectId && map.backgroundImage && PICTURE.test(map.backgroundImage) ? { map: { src: map.backgroundImage, title: map.title } } : {}) };
+  return { project: manuscriptProject(stored, selection, scope.eraId), rows, ideas, settings, ...(map?.projectId === scope.projectId && map.backgroundImage && PICTURE.test(map.backgroundImage) ? { map: { src: map.backgroundImage, title: map.title } } : {}) };
 }
 
 const COMMON = { es: /\b(?:que|los|las|una|con|por|para|pero|había|como)\b/giu, en: /\b(?:the|and|that|with|was|had|for|from|but|his|her)\b/giu };

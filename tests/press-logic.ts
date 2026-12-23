@@ -49,6 +49,16 @@ export async function runPressTests(paths: { templates: string; worker: string }
     assert(touched.includes('begincmap') && !/<(?=[0-9A-Fa-f]{8})(?:[0-9A-Fa-f]{4})*2060(?:[0-9A-Fa-f]{4})*>/.test(touched), 'a dash is searched and copied with its word');
     done.push('the lines read back from the file stand on one grid, and its words can be searched');
 
+    const opening = async (word: string) => {
+      const one = await run({ action: 'set', proofs: false, book: { ...book, chapters: [{ id: 'q', kind: 'chapter', number: 1, blocks: [{ t: 'p', id: 'q:0', c: `${word} ${SENTENCES.join('. ')}.` }] }] } });
+      const read = new PressPdf(one.pdf, inflate), all = read.pages.flatMap((_, i) => read.lines(i)), lines = all.filter(line => line.size === 11.5 && line.page === one.info!.places.find(([id]) => id === 'q:0')![2] && line.y > 170);
+      return { capital: all.find(line => line.text === word[0] && line.size > 30), third: lines[2].y };
+    };
+    // One that stands on the third line belongs to it and is not a line of its own.
+    const [plain, tail] = [await opening('Había'), await opening('Quien')];
+    assert(!plain.capital && tail.capital && tail.third - tail.capital.y > 2 && tail.third - tail.capital.y < 14.2 / 2, `a capital with a tail stands a little higher than the third line: ${JSON.stringify([plain, tail])}`);
+    done.push('a drop capital with a tail is a little smaller, so that it does not tread on the line under it');
+
     const composed = await run({ action: 'compose', book });
     assert(composed.after! < composed.before! * 0.6, `composing removes most marks (${composed.before} → ${composed.after})`);
     assert(Object.values(composed.adjust!).every(a => Math.abs(a.tracking ?? 0) <= 0.012), 'no paragraph is stretched where it would show');

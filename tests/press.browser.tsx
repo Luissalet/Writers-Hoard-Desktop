@@ -52,7 +52,7 @@ async function seed() {
   const writing = (id: string, title: string, content: string, more: Partial<Writing> = {}): Writing => ({ id, projectId: P, title, status: 'draft', content, wordCount: 1, tags: [], createdAt: 1, updatedAt: 1, ...more });
   await db.writings.bulkPut([
     writing('p1', 'Primera parte: El sobre', '<p>Un lema.</p>', { kicker: 'Primera parte', chapter: 0 }), writing('c1', 'La llave', HTML, { chapter: 1 }), writing('c2', 'Capítulo 2', '<p>La torre olía a salitre, y nadie subía.</p>', { chapter: 2 }),
-    writing('no', 'Ideas', '<p>Nada.</p>', { status: 'idea' }), writing('held', 'Fuera', '<p>Fuera.</p>', { heldBack: true, chapter: 3 }),
+    writing('no', 'Ideas', '<p>Nada.</p>', { status: 'idea' }), writing('yet', 'Aún no', '<p>Ya veremos.</p>', { status: 'idea', chapter: 4 }), writing('held', 'Fuera', '<p>Fuera.</p>', { heldBack: true, chapter: 3 }),
   ]);
 }
 
@@ -70,6 +70,7 @@ export async function testPress(): Promise<string[]> {
   equal([chapter.blocks[7].place, chapter.blocks[7].signature, chapter.blocks[5].source, chapter.blocks[9].head], ['Cádiz, martes', 'Tu padre', 'Cuaderno de guardias', ['Barco', 'Año']], 'letters, sources and tables');
   const manuscript = await loadManuscript({ projectId: P, manuscriptId: 'main' });
   equal(manuscript.rows.map(row => row.id), ['p1', 'c1', 'c2'], 'ideas and pieces held back stay out');
+  equal(manuscript.ideas, ['Aún no'], 'the chapters left out for being ideas are said');
   const book = buildBook(manuscript);
   equal(book.chapters.map(c => [c.kind, c.label ?? c.number ?? null, c.title ?? null]), [['part', 'Primera parte', 'El sobre'], ['chapter', 1, 'La llave'], ['chapter', 2, null]], 'parts, numbers and titles');
   const [plan] = picturesOf(book);
