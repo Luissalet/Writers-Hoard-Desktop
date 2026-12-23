@@ -36,6 +36,12 @@ export function rememberReading(id: string, editor: Editor, text: string, range?
   kept.splice(0, kept.length, ...rest, { id, doc: editor.state.doc, text, range, since: [], at: now });
 }
 
+/** What was read of a chapter before a change was written into it says nothing about the next one: undoing leads back to the old words, not to the old page. */
+export function forgetReadings(id: string, editor: Editor): void {
+  const kept = readings.get(editor);
+  if (kept) kept.splice(0, kept.length, ...kept.filter(reading => reading.id !== id));
+}
+
 const distance = (from: string, to: string): number => from === to ? 0 : diffText(from, to).reduce((sum, hunk) => sum + hunk.end - hunk.start + hunk.text.length, 0);
 
 /** The reading a new text was made from: the one it changes least. */

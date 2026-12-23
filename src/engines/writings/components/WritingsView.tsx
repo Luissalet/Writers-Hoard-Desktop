@@ -69,6 +69,9 @@ import { FOCUS_MODE_SHORTCUT, matchesShortcut, shortcutCaps } from '@/components
 import BookEditor from './BookEditor';
 import ParallelDraftWorkspace, { type ParallelWorkspaceStart } from './ParallelDraftWorkspace';
 import FocusChrome from './FocusChrome';
+import FocusControls from './FocusControls';
+import { useFocusPage, useFocusPrefs } from './chapterPage';
+import { useAskForChange } from '@/components/editor/review/desk';
 import { liveChapter, registerLiveTitle } from '../proposals/liveChapters';
 import Slot from './extras/Slot';
 import { writingsExtras, writingsPage } from './extras/index';
@@ -619,6 +622,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
   const pageSurfaceRef = useRef<HTMLDivElement>(null);
+  const askForChange = useAskForChange(pageSurfaceRef);
+  const focusRootRef = useRef<HTMLDivElement>(null);
+  const [focusPrefs, setFocusPrefs] = useFocusPrefs();
   const [recoveredDraft, setRecoveredDraft] = useState(false);
   // A crash draft whose chapter moved on underneath it. Held here rather than
   // pushed into the editor: the row is what opens, and the writer decides.
@@ -670,6 +676,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     liveEditor.commands.setTextSelection({ from: Math.min(position.from, liveEditor.state.doc.content.size), to: Math.min(position.to, liveEditor.state.doc.content.size) });
     parallelReturnSelection.current = null;
   }, [liveEditor, openWriting?.id]);
+  const focusSession = useFocusPage({ active: focusMode, editor: liveEditor, root: focusRootRef, prefs: focusPrefs, words: focusMode ? countWords(editedContent) : 0 });
   const referencePrefs = useReferencePrefs(pane?.primary ? undefined : pane?.instanceId);
   const ghostText = useGhostText(projectId);
   const [pendingJudgeNavigation, setPendingJudgeNavigation] = useState<{
@@ -2945,6 +2952,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             content={editedContent}
             onChange={setEditedContent}
             placeholder={t('writings.startWriting')}
+            onOrder={askForChange}
             onGenerateImage={(sel) => void generateImageFromSelection(projectId, sel)}
             extensions={CHAPTER_EDITOR_EXTENSIONS}
             onEditorReady={acceptEditor}
@@ -2997,6 +3005,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
               onChange={setEditedContent}
               placeholder={t('writings.startWriting')}
               onAnnotate={(anchor) => setPendingAnchor(anchor)}
+              onOrder={askForChange}
               onGenerateImage={(sel) => void generateImageFromSelection(projectId, sel)}
               extensions={CHAPTER_EDITOR_EXTENSIONS}
               onEditorReady={acceptEditor}
@@ -3071,6 +3080,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 onPlacementChange={handleFootnotePlacement}
               />
               <ToolDockPanel scope={scope} owner={{kind:'writings',documentId:openWriting.id}}/>
+              {/* Of its own height, so that what sticks in it does not go over the panels after it. */}
+              <div>
               <AnnotationSurface
                 projectId={projectId}
                 engineId="writings"
@@ -3079,6 +3090,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 pendingAnchor={pendingAnchor}
                 onPendingAnchorConsumed={() => setPendingAnchor(null)}
               />
+              </div>
               <Slot at="Panel" chapter={chapter} />
             </div>
           </div>
@@ -3167,10 +3179,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     );
 
     return focusMode ? (
-      <div className="fixed inset-0 z-40 overflow-y-auto bg-deep" data-focus-mode>
+      <div ref={focusRootRef} className="fixed inset-0 z-40 overflow-y-auto bg-deep" data-focus-mode data-focus-dim={focusPrefs.dim} data-focus-typewriter={focusPrefs.typewriter || undefined}>
         {/* The header, at the top edge, out of sight until asked for. */}
         <FocusChrome hint={t('writings.focusHint').replace('{shortcut}', focusShortcut)}>
           {headerRow}
+          <div className="mt-2 flex items-center gap-3"><FocusControls prefs={focusPrefs} onChange={setFocusPrefs} locale={locale === 'es' ? 'es' : 'en'} /></div>
         </FocusChrome>
         {/* The reading column in flow; in page mode a sheet plus the desk's
             padding, or the paper would be clipped by its own column. */}
@@ -3186,6 +3199,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             getProjectWords={getProjectWords}
             menuPlacement="above"
           />
+          {focusSession(wc, locale === 'es') && <span className="hidden text-xs text-text-muted sm:inline" data-testid="focus-session">{focusSession(wc, locale === 'es')}</span>}
           {metaRow}
         </div>
       </div>

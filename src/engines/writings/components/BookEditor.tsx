@@ -86,7 +86,10 @@ import {
 } from '../operations';
 import { writeWritingRecoveryDraft, registerWritingRecoveryOwner } from '../recoveryJournal';
 import { useEraWritingOperations, useEraSnapshotOperations } from '@/services/worldEras/writings';
-import { registerLiveChapter } from '../proposals/liveChapters';
+import { registerLiveChapter, registerLiveTitle } from '../proposals/liveChapters';
+import { PROPOSAL_WRITE } from '@/components/editor/proposals/meta';
+import { useAskForChange } from '@/components/editor/review/desk';
+import { BookDesk, DeskCards, DeskLine } from './ChapterDesk';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 
 /** Debounce for the autosave (ms) — the single-chapter editor's. */
@@ -297,6 +300,20 @@ function chapterPart(doc: ProseMirrorNode, writingId: string): { from: number; t
   return block ? { from: heading ? block.headingPos! + heading.nodeSize : block.from, to: block.to } : null;
 }
 
+/** The title of a chapter, which in the book is its heading. */
+function chapterTitle(editor: Editor, writingId: string) {
+  const heading = () => { const { doc, schema } = editor.state, block = chapterBlocks(doc, schema.nodes[CHAPTER_HEADING_NAME]).find((item) => item.writingId === writingId); return block && block.headingPos !== null ? { at: block.headingPos, node: doc.nodeAt(block.headingPos)! } : null; };
+  return {
+    read: () => heading()?.node.textContent ?? '',
+    write: (title: string) => {
+      const found = heading();
+      if (!found) return;
+      const from = found.at + 1, to = from + found.node.content.size, { tr, schema } = editor.state;
+      editor.view.dispatch((title ? tr.replaceWith(from, to, schema.text(title)) : tr.delete(from, to)).setMeta(PROPOSAL_WRITE, true).setMeta('addToHistory', false));
+    },
+  };
+}
+
 export default function BookEditor({
   manuscriptId='main',
   projectId,
@@ -314,6 +331,8 @@ export default function BookEditor({
   const { takeSnapshot } = useEraSnapshotOperations(projectId);
   const recoveryOwner = scope.eraId ? `${pane?.instanceId ?? 'main'}:era:${scope.eraId}` : pane?.primary ? undefined : pane?.instanceId;
   useEffect(() => { const release = writings.map(writing => registerWritingRecoveryOwner(projectId, writing.id, recoveryOwner)); return () => release.forEach(cleanup => cleanup()); }, [projectId, recoveryOwner, writings]);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const askForChange = useAskForChange(surfaceRef);
   const saveOwner = `book:${pane?.instanceId ?? 'main'}:${projectId}`;
   // Flow or Word-style sheets, from the writer's reading preferences. The
   // editor swaps the page plugin on the live document, so a change of layout
@@ -769,7 +788,8 @@ export default function BookEditor({
   useEffect(() => {
     if (!editorInstance || !loaded || scope.eraId) return;
     const release = loaded.rows.map((row) => registerLiveChapter(row.id, { editor: editorInstance, range: () => chapterPart(editorInstance.state.doc, row.id), save: () => flushSaveRef.current() }));
-    return () => release.forEach((off) => off());
+    const titles = loaded.rows.map((row) => registerLiveTitle(row.id, chapterTitle(editorInstance, row.id)));
+    return () => [...release, ...titles].forEach((off) => off());
   }, [editorInstance, loaded, scope.eraId]);
 
   /** Every edit: mark the book dirty and (re)arm the debounce. */
@@ -1155,6 +1175,8 @@ export default function BookEditor({
   const rangeToIndex = toId ? numbered.findIndex((row) => row.id === toId) : -1;
   const editor = editorInstance && loaded && editorHolds(editorInstance, loaded) ? editorInstance : null;
   const chapterCount = loaded?.rows.length ?? 0;
+  const lang = locale === 'es' ? 'es' : 'en';
+  const deskIds = scope.eraId ? [] : loaded?.rows.map((row) => row.id) ?? [];
 
   const indicator = (
     <span
@@ -1366,6 +1388,9 @@ export default function BookEditor({
         </div>
       )}
 
+      <BookDesk ids={deskIds} projectId={projectId} editor={editor} surface={surfaceRef} part={chapterPart} locale={lang} />
+      <DeskLine surface={surfaceRef} editor={editor} locale={lang} />
+
       {/* The book */}
       {numbered.length === 0 ? (
         <p className="text-sm text-text-muted py-8 text-center">{t('writings.book.empty')}</p>
@@ -1384,6 +1409,7 @@ export default function BookEditor({
           // where the exported chapters' do.
           data-footnote-placement={footnotePlacement}
         >
+          <div ref={surfaceRef} className="relative min-w-0">
           <TiptapEditor
             key={loaded.key}
             referenceContext={{ projectId, scopeId: bookScopeId(projectId,manuscriptId) }}
@@ -1394,6 +1420,7 @@ export default function BookEditor({
             content={loaded.html}
             onDocumentChange={handleChange}
             placeholder={t('writings.startWriting')}
+            onOrder={askForChange}
             extensions={loaded.extensions}
             onEditorReady={acceptEditor}
             layout={readingPrefs.layout}
@@ -1408,6 +1435,8 @@ export default function BookEditor({
               />
             }
           />
+          <DeskCards surface={surfaceRef} editor={editor} projectId={projectId} locale={lang} />
+          </div>
           {/* "Consultar" over the book: the same codex panel as a temporary
               drawer (the book has no side column for it). Pins are the book's
               own, kept apart from any chapter's. */}

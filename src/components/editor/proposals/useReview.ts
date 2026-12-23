@@ -42,10 +42,13 @@ export function useReview(address: string | readonly string[] | undefined, edito
   const { store, state } = useProposals(address);
   const uri = typeof address === 'string' ? address : address?.join('\n') || undefined;
   const [active, setActive] = useState<string | null>(null);
-  const last = useRef<{ proposal: string; ids: string[] }[]>([]);
+  /** One entry for each time the author has decided, with everything that was decided then. */
+  const last = useRef<{ proposal: string; ids: string[] }[][]>([]);
   /** How many decisions of this sitting can still be taken back. */
   const [undoable, setUndoable] = useState(0);
-  const recount = () => setUndoable(last.current.reduce((sum, step) => sum + step.ids.length, 0));
+  /** A decision on its way: Ctrl+Z before it is written takes it back as soon as it is, and nothing else. */
+  const deciding = useRef({ count: 0, undo: false });
+  const recount = () => setUndoable(last.current.reduce((sum, step) => sum + step.reduce((all, part) => all + part.ids.length, 0), 0));
   const proposals = state.proposals;
   const waiting = useMemo(() => proposals.flatMap(proposal => proposal.changes.filter(change => change.status === 'pending' || change.status === 'stale')), [proposals]);
 
@@ -84,21 +87,28 @@ export function useReview(address: string | readonly string[] | undefined, edito
     if (!chosen.length) return;
     const at = order.findIndex(change => change.id === chosen[0]);
     const next = order.filter(change => !chosen.includes(change.id))[Math.max(0, at)] ?? order.filter(change => !chosen.includes(change.id)).at(-1) ?? null;
+    deciding.current.count += 1;
     void store.decide(verb === 'keep' ? chosen : [], verb === 'discard' ? chosen : []).then(answers => {
       const touched = proposals.map(proposal => ({ proposal: proposal.id, ids: answers.flatMap(answer => [...(answer.kept ?? []), ...(answer.also_kept ?? []), ...(answer.discarded ?? []), ...(answer.also_discarded ?? [])]).filter(id => proposal.changes.some(change => change.id === id)) })).filter(item => item.ids.length);
       if (!touched.length) return;
-      last.current.push(...touched);
+      last.current.push(touched);
       recount();
+      if (deciding.current.undo && deciding.current.count <= 1) return;
       const left = store.waiting();
       select(left.some(change => change.id === next?.id) ? next!.id : null, ids === undefined || ids.length === 1);
-    });
+    }).finally(() => { deciding.current.count -= 1; if (!deciding.current.count && deciding.current.undo) { deciding.current.undo = false; undoRef.current(); } });
   }, [active, order, proposals, select, store]);
 
   const undo = useCallback(() => {
+    if (deciding.current.count) { deciding.current.undo = true; return; }
     const step = last.current.pop();
     if (!step) return;
     recount();
-    void store.undo(step.proposal, step.ids).then(answers => { if (answers.some(answer => answer.undone?.length)) select(step.ids[0]); });
+    void (async () => {
+      let done = false;
+      for (const part of [...step].reverse()) if ((await store.undo(part.proposal, part.ids)).some(answer => answer.undone?.length)) done = true;
+      if (done) select(step[0].ids[0], step.length === 1 && step[0].ids.length === 1);
+    })();
   }, [select, store]);
   const step = useCallback((by: number) => {
     if (!order.length) return;
@@ -108,7 +118,7 @@ export function useReview(address: string | readonly string[] | undefined, edito
 
   useLayoutEffect(() => {
     selectRef.current = select;
-    undoRef.current = () => { if (!last.current.length) return false; undo(); return true; };
+    undoRef.current = () => { if (deciding.current.count) { deciding.current.undo = true; return true; } if (!last.current.length) return false; undo(); return true; };
   });
 
   // J, K, A, X and Z where nothing is being typed; with Alt, also from the text.

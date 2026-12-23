@@ -35,7 +35,7 @@ export function useInspector(room?: number) {
 /** Under this the card of the chapter goes over the page instead of taking its place. */
 export const INSPECTOR_ROOM = 800;
 export const usePaperTone = () => useStored<PaperTone>('writers-hoard:chapter:paper', 'light', isPaper);
-export const useFocusPrefs = () => useStored<FocusPrefs>('writers-hoard:chapter:focus', { dim: 'none', typewriter: true }, isFocus);
+export const useFocusPrefs = () => useStored<FocusPrefs>('writers-hoard:chapter:focus', { dim: 'none', typewriter: false }, isFocus);
 
 const onResize = (changed: () => void) => { window.addEventListener('resize', changed); return () => window.removeEventListener('resize', changed); };
 export const useViewportWidth = (): number => useSyncExternalStore(onResize, () => window.innerWidth, () => 1440);
@@ -92,16 +92,17 @@ export function useFocusPage({ active, editor, root, prefs, words }: { active: b
     if (always || Math.abs(by) > 2) scroller.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'auto' });
   }, [editor, root]);
 
-  // Entering and leaving keep the place: the caret's line, not the scroll position, is what the eye follows.
-  const seen = useRef(active);
-  useLayoutEffect(() => {
-    if (seen.current === active) return;
-    seen.current = active;
+  useEffect(() => {
+    if (!active) return;
+    const id = requestAnimationFrame(() => { const at = Date.now(); setStart({ words: wordsRef.current, at }); setNow(at); });
+    return () => { cancelAnimationFrame(id); setStart(null); };
+  }, [active]);
+  // Focus mode has a page of its own: it opens with the caret's line in view, ready to go on.
+  useEffect(() => {
+    if (!active || !editor || editor.isDestroyed || editor.state.selection.from <= 2) return;
     const id = requestAnimationFrame(() => {
-      const at = Date.now();
-      setStart(active ? { words: wordsRef.current, at } : null);
-      setNow(at);
-      if (editor && !editor.isDestroyed) editor.commands.focus(undefined, { scrollIntoView: false });
+      if (editor.isDestroyed) return;
+      editor.commands.focus(undefined, { scrollIntoView: false });
       centre(false, true);
     });
     return () => cancelAnimationFrame(id);

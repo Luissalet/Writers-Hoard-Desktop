@@ -1,0 +1,46 @@
+/* What is proposed, asked for or pointed at in a text. Read like the pending
+   revisions (revisionMarks.css): nothing here is in the document. */
+.wh-prop-ins {
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.16em;
+  background-color: rgb(201 168 84 / 12%);
+  cursor: pointer;
+}
+
+.wh-prop-del {
+  text-decoration-line: line-through;
+  text-decoration-thickness: 0.1em;
+  text-decoration-skip-ink: none;
+  background-color: rgb(205 102 84 / 10%);
+  cursor: pointer;
+}
+
+.wh-prop-ins.is-active { background-color: rgb(201 168 84 / 28%); }
+.wh-prop-del.is-active { background-color: rgb(205 102 84 / 24%); }
+.wh-prop-line { display: block; margin-top: 0.5em; }
+
+.wh-prop-fresh { animation: wh-prop-fresh 500ms ease-out forwards; }
+@keyframes wh-prop-fresh {
+  from { background-color: rgb(201 168 84 / 28%); }
+  to { background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .wh-prop-fresh { animation: none; } }
+[data-reduced-motion=true] .wh-prop-fresh { animation: none; }
+
+.wh-order-range { background-color: rgb(201 168 84 / 16%); }
+
+.wh-prose {
+  text-decoration: underline dotted var(--color-accent-amber);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+.wh-prose.is-strong { text-decoration-style: solid; }
+.wh-prose.is-active { background-color: rgb(201 168 84 / 16%); }
+
+/* Focus mode: the paragraph or the sentence of the caret, and the rest in a lower tone. */
+[data-focus-dim=paragraph] .ProseMirror,
+[data-focus-dim=sentence] .ProseMirror { color: var(--color-text-dim); }
+[data-focus-dim=paragraph] .ProseMirror .wh-focus-paragraph,
+[data-focus-dim=sentence] .ProseMirror .wh-focus-sentence { color: var(--color-text-primary); }
+[data-focus-typewriter] .ProseMirror { padding-bottom: 52vh; }

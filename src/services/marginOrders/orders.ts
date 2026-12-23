@@ -21,7 +21,7 @@ import type { Proposal, ProposalRequest } from '@/services/proposals/protocol';
 import { proposalPort } from '@/services/proposals/store';
 import { useAiStore } from '@/stores/aiStore';
 import { askFor, readAnswer, type OrderAnswer } from './ask';
-import { changesOf, passageAt, type Passage, type PieceChange } from './passage';
+import { changesOf, overMeanwhile, passageAt, type Passage, type PieceChange } from './passage';
 
 export type OrderNote = Annotation & { order: MarginOrder };
 export const isOrder = (row: Annotation): row is OrderNote => !!row.order;
@@ -136,8 +136,14 @@ export async function attendNow(id: string): Promise<void> {
     const answer = await polished(readAnswer(raw, taken.passage.pieces.length), taken.passage, question);
     if (run.stopped) throw null;
     // The author may have gone on writing meanwhile: the answer goes where the passage is now.
-    const fresh = await takeOrder(id), same = fresh.passage.pieces.length === taken.passage.pieces.length;
-    await answerOrder(same ? { ...fresh, passage: { ...taken.passage, all: fresh.passage.all, first: fresh.passage.first } } : taken, answer, 'model', open);
+    const fresh = await takeOrder(id), { pieces } = fresh.passage;
+    if (pieces.length !== taken.passage.pieces.length) throw new Error(t('writings.orders.lost'));
+    const changes = answer.changes.map(change => {
+      const before = taken.passage.pieces[change.n - 1], over = before === undefined ? change.text : overMeanwhile(before.trim(), change.text.trim(), pieces[change.n - 1].trim());
+      if (over === null) throw new Error(t('writings.orders.lost'));
+      return { ...change, text: over };
+    });
+    await answerOrder(fresh, { ...answer, changes }, 'model', open);
     open = '';
   } catch (error) {
     if (open) await toProposals({ op: 'withdraw', id: open }).catch(() => undefined);

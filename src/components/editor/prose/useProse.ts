@@ -14,7 +14,7 @@ import type { Project } from '@/types';
 import { toast } from '@/components/common/toast';
 import { anchorAt } from '../orders/orderMarks';
 import { PROSE_COPY } from './copy';
-import { createProseMarks, proseMarksKey, showProse } from './proseMarks';
+import { createProseMarks, PROSE_WRITE, proseMarksKey, showProse } from './proseMarks';
 
 export interface ProseMark {
   id: string; kind: string; why: string; hint: string; quote: string; strong: boolean;
@@ -77,8 +77,8 @@ export function placeMarks(doc: Editor['state']['doc'], findings: readonly Prose
   return out.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
-export function useProse({ project, writingId, editor, surface, resting, canRewrite, locale }: { project: Project | null | undefined; writingId: string | undefined; editor: Editor | null; surface: React.RefObject<HTMLElement | null>; /** Proposals wait: they go first. */ resting: boolean; canRewrite: boolean; locale: 'es' | 'en' }): ProseReview {
-  const [openFor, setOpenFor] = useState<string | null>(null), on = !!writingId && openFor === writingId;
+export function useProse({ project, writingId, editor, surface, resting, canRewrite, locale, startOn = false }: { project: Project | null | undefined; writingId: string | undefined; editor: Editor | null; surface: React.RefObject<HTMLElement | null>; /** Proposals wait: they go first. */ resting: boolean; canRewrite: boolean; locale: 'es' | 'en'; /** It was already on before the page was drawn again. */ startOn?: boolean }): ProseReview {
+  const [openFor, setOpenFor] = useState<string | null>(startOn ? writingId ?? null : null), on = !!writingId && openFor === writingId;
   const [findings, setFindings] = useState<{ list: ProseFinding[]; voice: VoiceDistance | null; doc: Editor['state']['doc'] } | null>(null);
   const [reading, setReading] = useState(false), [active, setActive] = useState<string | null>(null);
   const done = useRef<Array<{ say: 'kept' | 'left'; id: string }>>([]), [undoable, setUndoable] = useState(0);
@@ -152,7 +152,7 @@ export function useProse({ project, writingId, editor, surface, resting, canRewr
     if (!editor || editor.isDestroyed) return;
     const tr = editor.state.tr;
     for (const mark of [...chosen].sort((a, b) => b.from - a.from)) if (mark.fix) tr.insertText(mark.fix.text, mark.fix.from, mark.fix.to);
-    if (tr.docChanged) editor.view.dispatch(tr);
+    if (tr.docChanged) editor.view.dispatch(tr.setMeta(PROSE_WRITE, true));
   }, [editor]);
   const keep = useCallback((id = active ?? marks[0]?.id) => {
     const mark = marks.find(item => item.id === id);

@@ -19,6 +19,10 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 - Rich document editor: styles, fonts, colours, tables, footnotes, page breaks, a "/" menu with 26 blocks (callouts, read-aloud boxes, messages, letters, game-prep blocks), chapters with kickers and header images, several manuscripts per world.
 - Native document engine (Rust) for DOCX, PDF and other formats, a Changes panel with anchored proposals, named editorial styles, headers and footers, local Spanish spelling and optional grammar (LanguageTool, needs Java 17+), and a document check against documentation rules.
 - Suggested continuation (ghost text): off by default, local models only, Tab to accept.
+- Proposals inside the chapter: what an agent would change is marked in the text with its reason, to keep, discard or take back one by one or all at once, also over the whole book and field by field in a Codex card. Select a passage to ask for a change now, tonight or later.
+- Going over the prose: worn phrases and tics marked where they are, to rewrite, keep as yours or stop marking, and your own voice worked out from the chapters you choose.
+- What you cut: every passage taken out of a chapter, to search, mark, annotate and bring back as a proposal, and the earlier drafts of each scene with the changes you want back.
+- A chapter opens where you left the cursor, and focus mode can dim everything but the paragraph or the sentence, hold the line still and count the sitting's words.
 - Notes with to-do lists and kanban boards, outlines, diary, storyboards, a video planner, beta-reading and a POV audit.
 - Continuity: every character's journeys checked against the chapters' world dates with the route engine (impossible legs marked on the map, earliest valid date offered), and a chapter-by-chapter state ledger of where each character is, what they know and carry, their condition and whether they live, with contradiction checks.
 - Voice by character: each character's dialogue profile from the manuscript (sentence length, own vocabulary, catchphrases, form of address, register), lines that sound like someone else, and a blind test of who says what.

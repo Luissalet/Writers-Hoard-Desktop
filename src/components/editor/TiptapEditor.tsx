@@ -36,7 +36,9 @@ import {
   Superscript,
   Sparkles,
   Languages,
+  PenLine,
 } from 'lucide-react';
+import { ORDER_COPY } from '@/components/editor/orders/copy';
 import { askCopilotAbout, copilotAvailable } from '@/stores/copilotHandoffStore';
 import { registerCopilotEditor, type WriterEditorIdentity } from '@/services/copilot/faustusContext';
 import { useEnginePane, paneReferenceScope } from '@/engines/_shared/EnginePaneContext';
@@ -166,6 +168,8 @@ interface TiptapEditorProps {
    * hands the anchor to the host so it can stage a margin-note composer.
    */
   onAnnotate?: (anchor: AnnotationAnchor) => void;
+  /** Ask for a change of the selection. */
+  onOrder?: () => void;
   /**
    * Optional. When provided, the editor renders a "Generar imagen" button above
    * a non-empty selection. Clicking it hands the selected text plus surrounding
@@ -244,6 +248,7 @@ export default function TiptapEditor({
   onDocumentChange,
   placeholder,
   onAnnotate,
+  onOrder,
   onGenerateImage,
   extensions,
   onEditorReady,
@@ -517,10 +522,11 @@ export default function TiptapEditor({
     }
   }, [content, editor,richProfile]);
 
+  const hasOrder = !!onOrder;
   // Track selection → position the floating "Annotate" button over the
   // active range. Hidden when no editor, no callback, or selection collapses.
   useEffect(() => {
-    if (!editor || (!onAnnotate && !onGenerateImage && !copilotAvailable() && !dictionaryEnabled)) return;
+    if (!editor || (!onAnnotate && !hasOrder && !onGenerateImage && !copilotAvailable() && !dictionaryEnabled)) return;
 
     const update = () => {
       const { from, to, empty } = editor.state.selection;
@@ -557,7 +563,7 @@ export default function TiptapEditor({
       // (the host passes inline callbacks, so it re-runs on each keystroke).
       editor.off('blur', onBlur);
     };
-  }, [editor, onAnnotate, onGenerateImage, dictionaryEnabled]);
+  }, [editor, onAnnotate, hasOrder, onGenerateImage, dictionaryEnabled]);
 
   const handleAnnotateClick = () => {
     if (!editor || !onAnnotate) return;
@@ -667,7 +673,7 @@ export default function TiptapEditor({
     >
       {/* Floating selection actions over a non-empty selection. */}
       {dictionarySelection && dictionarySelection.projectId === editorialProjectId && dictionarySelection.eraId === editorialEraId && <Suspense fallback={null}><SelectionDictionaryDialog key={`${editorialProjectId}:${editorialEraId ?? 'base'}`} projectId={dictionarySelection.projectId} eraId={dictionarySelection.eraId} selection={dictionarySelection.text} onClose={() => { setDictionarySelection(undefined); editor.commands.focus(); }} /></Suspense>}
-      {menu.visible && (onAnnotate || onGenerateImage || copilotAvailable() || dictionaryEnabled) && (
+      {menu.visible && (onAnnotate || onOrder || onGenerateImage || copilotAvailable() || dictionaryEnabled) && (
         <div
           data-editor-selection-actions
           className="absolute z-20 flex w-max max-w-full flex-wrap items-center justify-center gap-0.5 p-0.5 rounded-lg bg-surface border border-accent-gold/40 shadow-lg"
@@ -677,6 +683,21 @@ export default function TiptapEditor({
             const { from, to } = editor.state.selection, text = editor.state.doc.textBetween(from, to, ' ', ' ');
             if (text.trim()) { setDictionarySelection({ projectId: editorialProjectId, eraId: editorialEraId, text }); setMenu(HIDDEN_MENU); }
           }}><Languages size={13} />{locale === 'es' ? 'Diccionario' : 'Dictionary'}</button>}
+          {onOrder && (
+            <button
+              type="button"
+              title="Alt+O"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setMenu(HIDDEN_MENU);
+                onOrder();
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-accent-gold text-xs font-medium hover:bg-accent-gold hover:text-deep transition"
+            >
+              <PenLine size={13} />
+              {ORDER_COPY[locale === 'es' ? 'es' : 'en'].ask}
+            </button>
+          )}
           {onAnnotate && (
             <button
               type="button"

@@ -4,6 +4,7 @@
 import { resolveTextRangeAnchor } from '@/engines/_shared/anchoring/anchorResolver';
 import type { AnnotationAnchor } from '@/engines/annotations/types';
 import { readEmphasis } from '@/engines/writings/proposals/emphasis';
+import { diffText } from '@/engines/writings/proposals/diff';
 import { PARAGRAPH_BREAK } from '@/engines/writings/proposals/textMap';
 
 export interface Passage {
@@ -40,6 +41,14 @@ export function passageAt(chapter: string, anchor: AnnotationAnchor): Passage | 
   last = Math.max(first, last);
   const said = body.slice(start, end).trim();
   return { pieces: all.slice(first, last + 1), first, all, words: first === last && said !== plain[first].trim() ? said : null, whole: false };
+}
+
+/** `mine`, worked out from `before`, over what the author has written there meanwhile; null when both change the same words. */
+export function overMeanwhile(before: string, mine: string, theirs: string): string | null {
+  if (before === theirs) return mine;
+  const own = diffText(before, mine), other = diffText(before, theirs);
+  if (own.some(a => other.some(b => a.start <= b.end && b.start <= a.end))) return null;
+  return [...own, ...other].sort((a, b) => b.start - a.start).reduce((text, hunk) => text.slice(0, hunk.start) + hunk.text + text.slice(hunk.end), before);
 }
 
 /** The chapter around the passage, as much of it as fits in so many characters. */
