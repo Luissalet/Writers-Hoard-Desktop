@@ -8,6 +8,7 @@ import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
 import { useAppStore } from '@/stores/appStore';
 import { useGhostTextStore } from '@/stores/ghostTextStore';
 import { useTranslation } from '@/i18n/useTranslation';
+import { routeLabel } from '@/services/aiService';
 
 interface SettingsModalProps {
   open: boolean;
@@ -243,7 +244,7 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
               <p className="text-[10px] text-text-dim mt-0.5 truncate">
                 {enabled
                   ? defaults.chat
-                    ? t('settings.ai.page.summary').replace('{model}', defaults.chat.modelId)
+                    ? t('settings.ai.page.summary').replace('{model}', routeLabel(defaults.chat))
                     : t('settings.ai.page.summaryNoModel')
                   : t('settings.ai.page.summaryDisabled')}
               </p>

@@ -14,11 +14,12 @@ export default function DuplicateProjectModal({project,onClose,onOpen}:{project:
  const apply=async()=>{if(!preview&&!result)return;setBusy(true);setError('');try{const copied=result?await resumeProjectDuplicate(operation.current):await duplicateProject({projectId:project.id,title,operationId:operation.current,expectedSourceVersion:preview!.sourceVersion});setResult(copied);if(copied.complete)onOpen(copied.projectId);}catch(reason){setError(String(reason));}finally{setBusy(false);}};
  const field='w-full rounded-lg border border-border bg-deep px-3 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-accent-gold';
  const details:[string,string[]][]=[
-  [es?'Fichas':'Cards',['codexEntries']],[es?'Capítulos y escenas':'Chapters and scenes',['writings','scenes','dialogBlocks']],
+  [es?'Fichas':'Cards',['codexEntries']],[es?'Capítulos y escenas':'Chapters and scenes',['writings','scenes','dialogBlocks','rehearsals']],
   [es?'Mapas, lugares y cronologías':'Maps, places and timelines',['worldMaps','mapPins','generatedWorlds','worldWaypoints','atlasPlaces','atlasDivergences','timelines','timelineEvents','timelineConnections']],
   [es?'Tableros e imágenes':'Boards and images',['boards','boardNodes','boardEdges','boardLayers','boardViews','imageCollections','inspirationImages','storyboards','storyboardPanels','storyboardConnectors']],
   [es?'Historial y recuperación':'History and recovery',['writingSnapshots','documentHistory','documentArchives','worldEraVariants','worldEraAssets','manuscriptSources']],
   [es?'Comentarios y respuestas':'Comments and replies',['annotations','annotationReferences','betaComments','betaResponses']],
+  [es?'Lectores y sus notas':'Readers and their notes',['betaReaders','betaReadings','betaTalks']],
  ];
  return <Modal open onClose={onClose} title={es?'Duplicar proyecto':'Duplicate project'} busy={busy} initialFocusRef={nameRef}>
   <div className="space-y-5" data-testid="project-duplicate-modal">

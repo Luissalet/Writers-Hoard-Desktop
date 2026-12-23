@@ -3,7 +3,7 @@ import ReaderBookCover from './ReaderBookCover';
 import {safeReaderPresentation} from '../readerPresentation';
 import ManuscriptsPanel from './ManuscriptsPanel';
 import {manuscriptProject,manuscriptMetadata,manuscriptSummary,manuscriptChapterUpdatedIso,selectManuscriptWritings,writingManuscriptId} from '../manuscripts';
-import {saveAuthoredWriting,dockMetadataAdvance} from '../toolDock/authoredSave';
+import {saveAuthoredWriting,cardOnlyChange} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import { useEraNavigate } from '@/services/worldEras/navigation';
@@ -69,6 +69,7 @@ import { FOCUS_MODE_SHORTCUT, matchesShortcut, shortcutCaps } from '@/components
 import BookEditor from './BookEditor';
 import ParallelDraftWorkspace, { type ParallelWorkspaceStart } from './ParallelDraftWorkspace';
 import FocusChrome from './FocusChrome';
+import { liveChapter, registerLiveTitle } from '../proposals/liveChapters';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
@@ -491,6 +492,14 @@ const collectPageNotes = (doc: ProseMirrorNode): PageNote[] =>
 const CHAPTER_EDITOR_EXTENSIONS = [FootnoteNode];
 
 const AUTOSAVE_MS = 1200;
+/**
+ * Somebody who types without stopping is saved too, this often. The journal alone
+ * does not cover them: the browser takes minutes to put a long chapter's draft on
+ * the disk, and a power cut took everything written since the last pause.
+ */
+const AUTOSAVE_MAX_MS = 8000;
+/** A save that failed (a full disk) is tried again by itself: whoever has stopped writing must not have to notice. */
+const RETRY_MS = 6000;
 /** Throttled journal writes protect active typing without blocking every keypress. */
 const RECOVERY_JOURNAL_MS = 250;
 /** Cap per-flush "active seconds" so idle pauses don't inflate session time. */
@@ -540,6 +549,8 @@ interface EditorSession {
    */
   contested: boolean;
   lastFlushAt: number;
+  /** When the oldest words not saved yet were written; null when there are none. */
+  unsavedSince: number | null;
   savePromise: Promise<boolean> | null;
   journalTimer: number | null;
 }
@@ -729,6 +740,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     savedVersion: 0,
     contested: false,
     lastFlushAt: 0,
+    unsavedSince: null,
     savePromise: null,
     journalTimer: null,
   });
@@ -820,6 +832,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         const writingId = session.openId;
         const content = session.content;
         const title = session.title;
+        session.unsavedSince = null;
         const wordCount = countWords(content);
         const previousWordCount = session.savedWordCount;
         const now = Date.now();
@@ -949,11 +962,18 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         persistRecoveryDraft(s);
       }, RECOVERY_JOURNAL_MS);
     }
+    s.unsavedSince ??= Date.now();
     const autosaveTimer = window.setTimeout(() => {
       void flushSave();
-    }, AUTOSAVE_MS);
+    }, Math.max(0, Math.min(AUTOSAVE_MS, s.unsavedSince + AUTOSAVE_MAX_MS - Date.now())));
     return () => window.clearTimeout(autosaveTimer);
   }, [editedContent, editedTitle, flushSave, incoming, persistRecoveryDraft, projectId, recoveryOwner]);
+
+  useEffect(() => {
+    if (saveState !== 'error') return;
+    const timer = window.setTimeout(() => { void flushSave(); }, RETRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [saveState, flushSave]);
 
   // Flush on unmount (sidebar navigation, global-search jumps, etc.). The
   // journal is synchronous; the DB flush is best-effort once React is leaving.
@@ -1069,6 +1089,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [openWriting, flushSave, pane, referencePrefs,canLeaveOwned]);
+
+  // A proposed title is written into the field that is open, like a proposed text into the page.
+  const liveTitleId = openWriting && !scope.eraId ? openWriting.id : undefined;
+  useEffect(() => liveTitleId ? registerLiveTitle(liveTitleId, { read: () => editorRef.current.title, write: setEditedTitle }) : undefined, [liveTitleId]);
 
   // Focus mode is the page and nothing else: the overlay below hides the
   // app's own furniture, and the window goes to full screen for the rest —
@@ -1268,6 +1292,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       savedVersion: writing.updatedAt,
       contested: false,
       lastFlushAt: Date.now(),
+      unsavedSince: null,
       savePromise: null,
       journalTimer: null,
     };
@@ -1311,14 +1336,20 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     if (!target) return;
     if(openWriting?.id===target.id){deepLinkOpened.current=target.id;return;}
     let live=true;
-    const open=()=>{if(!live)return;deepLinkOpened.current=target.id;setActiveStatus(target.status);handleOpenWriting(target);};
+    const open=()=>{
+      if(!live)return;
+      deepLinkOpened.current=target.id;setActiveStatus(target.status);
+      if(!bookMode){handleOpenWriting(target);return;}
+      // The whole book is open over it: what it holds is saved first, and the chapter opens as it was left there.
+      void (async()=>{await liveChapter(target.id)?.save?.();const fresh=await getWriting(target.id).catch(()=>undefined);setBookMode(false);handleOpenWriting(fresh??target);})();
+    };
     if(!openWriting)open();
     else if(canLeaveOwned()&&canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId))void flushSave().then(saved=>{
       if(!live)return;
       if(saved)open();else setPendingLeave(true);
     });
     return()=>{live=false;};
-  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned]);
+  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned,bookMode,getWriting]);
 
   // The writer's answer to a draft whose chapter moved on. Both answers are
   // safe by the time they are offered — the draft is already a version — so
@@ -1399,7 +1430,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           // question up twice.
           if (session.savePromise) return;
 
-          if(dockMetadataAdvance({title:session.savedTitle,content:session.savedContent,wordCount:session.savedWordCount,updatedAt:session.savedVersion,toolDock:session.savedToolDock},row)){
+          // Only the chapter's card changed (its synopsis, its tags, a tool):
+          // the page is still the one that was saved, with or without the
+          // author's new words over it.
+          if(cardOnlyChange({title:session.savedTitle,content:session.savedContent,wordCount:session.savedWordCount,updatedAt:session.savedVersion,toolDock:session.savedToolDock},row)){
             session.savedVersion=row.updatedAt;session.savedToolDock=row.toolDock;
             setOpenWriting(current=>current?.id===row.id?row:current);
             return;
@@ -1567,6 +1601,18 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     setRecoveryConflict(null);
     setIncoming(null);
   }, []);
+
+  // The address stops naming the open chapter (the sidebar's «Escritos», the
+  // Back button): the list is what it names now.
+  const linkedBefore = useRef(deepLinkedWritingId);
+  useEffect(() => {
+    const before = linkedBefore.current;
+    linkedBefore.current = deepLinkedWritingId;
+    if (!before || deepLinkedWritingId || parallelWorkspace || editorRef.current.openId !== before) return;
+    if (!canLeaveOwned() || !canLeaveToolDocks(projectId, scope.eraId, pane?.instanceId)) return;
+    deepLinkOpened.current = null;
+    void flushSave().then(saved => { if (editorRef.current.openId !== before) return; if (saved) leaveEditor(); else setPendingLeave(true); });
+  }, [deepLinkedWritingId, parallelWorkspace, flushSave, leaveEditor, canLeaveOwned, projectId, scope.eraId, pane?.instanceId]);
 
   const handleOpenParallelWorkspace = useCallback(async (start: ParallelWorkspaceStart) => {
     if (!canLeaveOwned()||!canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId)) return;

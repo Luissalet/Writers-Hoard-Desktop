@@ -424,9 +424,9 @@ export default function ConnectionsSection() {
             <div key={connection.id} className={`rounded-lg border px-3 py-2.5 ${connection.enabled ? 'border-border' : 'border-border/50 opacity-60'}`}>
               <div className="flex items-center gap-2 flex-wrap">
                 {connection.builtin ? <Globe size={13} className="text-accent-gold" /> : <Server size={13} className="text-text-muted" />}
-                <span className="text-sm text-text-primary font-medium">{connection.name}</span>
+                <span className="text-sm text-text-primary font-medium">{connection.kind === 'hub' ? t('settings.ai.hub.name') : connection.name}</span>
                 <span className="px-1.5 py-0.5 rounded bg-elevated text-[9px] text-text-dim uppercase tracking-wide">
-                  {connection.kind === 'ollama' ? 'Ollama' : connection.kind === 'sdcpp' ? t('settings.ai.kind.sdcpp') : 'OpenAI API'}
+                  {connection.kind === 'ollama' ? 'Ollama' : connection.kind === 'hub' ? 'Hoard Hub' : connection.kind === 'sdcpp' ? t('settings.ai.kind.sdcpp') : 'OpenAI API'}
                 </span>
                 <LocalityBadge locality={connection.locality} />
                 {connection.hasSecret && (

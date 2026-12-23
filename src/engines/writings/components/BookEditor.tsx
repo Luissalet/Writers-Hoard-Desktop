@@ -1,6 +1,6 @@
 import {localToolAtomKey,localToolAtomPending} from '@/engines/local/blocks/pending';
 import {selectManuscriptWritings} from '../manuscripts';
-import {dockMetadataAdvance} from '../toolDock/authoredSave';
+import {cardOnlyChange} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import {chapterBlocks as sourceChapterBlocks,CHAPTER_HEADING_NAME as SOURCE_CHAPTER_HEADING} from '@/components/editor/chapterHeading/chapterBlocks';
@@ -86,10 +86,15 @@ import {
 } from '../operations';
 import { writeWritingRecoveryDraft, registerWritingRecoveryOwner } from '../recoveryJournal';
 import { useEraWritingOperations, useEraSnapshotOperations } from '@/services/worldEras/writings';
+import { registerLiveChapter } from '../proposals/liveChapters';
 import { useWorldEraScope } from '@/services/worldEras/hooks';
 
 /** Debounce for the autosave (ms) — the single-chapter editor's. */
 const AUTOSAVE_MS = 1200;
+/** Somebody who types without stopping is saved too, this often. */
+const AUTOSAVE_MAX_MS = 8000;
+/** A save that failed (a full disk) is tried again by itself. */
+const RETRY_MS = 6000;
 /** A book this size or smaller opens whole. */
 const WHOLE_BOOK_MAX_CHAPTERS = 60;
 const WHOLE_BOOK_MAX_WORDS = 120_000;
@@ -168,6 +173,8 @@ interface BookSession {
   confirmedDeletes: Set<string>;
   contested: Map<string, BookConflict>;
   dirty: boolean;
+  /** When it last went from saved to not saved. */
+  dirtySince: number;
   savePromise: Promise<boolean> | null;
   timer: number | null;
   firstChapter: number;
@@ -215,6 +222,7 @@ function newSession(): BookSession {
     confirmedDeletes: new Set(),
     contested: new Map(),
     dirty: false,
+    dirtySince: 0,
     savePromise: null,
     timer: null,
     firstChapter: 1,
@@ -280,6 +288,13 @@ function ChapterToolButton({ editor, title, label }: { editor: Editor | null; ti
       {label}
     </button>
   );
+}
+
+/** Where a chapter's text is in the book, under its heading. */
+function chapterPart(doc: ProseMirrorNode, writingId: string): { from: number; to: number } | null {
+  const type = doc.type.schema.nodes[CHAPTER_HEADING_NAME], block = type ? chapterBlocks(doc, type).find((item) => item.writingId === writingId) : undefined;
+  const heading = block && block.headingPos !== null ? doc.nodeAt(block.headingPos) : null;
+  return block ? { from: heading ? block.headingPos! + heading.nodeSize : block.from, to: block.to } : null;
 }
 
 export default function BookEditor({
@@ -569,7 +584,7 @@ export default function BookEditor({
           const entry = session.baseline.get(id);
           if (!entry || session.contested.has(id)) return;
           if (!row) moved.push({ writingId: id, kind: 'gone' });
-          else if(row.updatedAt!==entry.version){if(dockMetadataAdvance({title:entry.persistedTitle??entry.title,content:entry.persisted,wordCount:entry.wordCount,updatedAt:entry.version,toolDock:entry.toolDock},row))session.baseline.set(id,{...entry,version:row.updatedAt,toolDock:row.toolDock});else moved.push({writingId:id,kind:'moved',current:row});}
+          else if(row.updatedAt!==entry.version){if(cardOnlyChange({title:entry.persistedTitle??entry.title,content:entry.persisted,wordCount:entry.wordCount,updatedAt:entry.version,toolDock:entry.toolDock},row))session.baseline.set(id,{...entry,version:row.updatedAt,toolDock:row.toolDock});else moved.push({writingId:id,kind:'moved',current:row});}
         });
         if (moved.length === 0) return;
         if (!session.dirty && session.contested.size === 0) {
@@ -750,11 +765,19 @@ export default function BookEditor({
     journalRef.current = journalDirtySections;
   });
 
+  // A change kept from another app is written into the chapter as it stands here.
+  useEffect(() => {
+    if (!editorInstance || !loaded || scope.eraId) return;
+    const release = loaded.rows.map((row) => registerLiveChapter(row.id, { editor: editorInstance, range: () => chapterPart(editorInstance.state.doc, row.id), save: () => flushSaveRef.current() }));
+    return () => release.forEach((off) => off());
+  }, [editorInstance, loaded, scope.eraId]);
+
   /** Every edit: mark the book dirty and (re)arm the debounce. */
   const handleChange = () => {
     const live = liveEditor();
     if (!live) return;
     const session = ensureSession(live.editor, live.book);
+    if (!session.dirty) session.dirtySince = Date.now();
     session.dirty = true;
     setSaveError(null);
     setSaveState((state) => (state === 'conflict' ? state : 'dirty'));
@@ -762,8 +785,14 @@ export default function BookEditor({
     session.timer = window.setTimeout(() => {
       session.timer = null;
       void flushSave();
-    }, AUTOSAVE_MS);
+    }, Math.max(0, Math.min(AUTOSAVE_MS, session.dirtySince + AUTOSAVE_MAX_MS - Date.now())));
   };
+
+  useEffect(() => {
+    if (saveState !== 'error') return;
+    const timer = window.setTimeout(() => { void flushSaveRef.current(); }, RETRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [saveState]);
 
   // Flush on unmount (sidebar navigation, a jump from search). Best effort:
   // React is leaving, and the write goes out behind it.

@@ -14,6 +14,8 @@ if (typeof window !== 'undefined' && window.electronAPI?.aiBridge) {
   void import('./services/aiBridge/dispatch')
 }
 
+// What was left for tonight with nobody there to take it goes along as soon as there is.
+setTimeout(() => { void import('./services/marginOrders/orders').then(orders => orders.keepTakingAlong()); }, 8000);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

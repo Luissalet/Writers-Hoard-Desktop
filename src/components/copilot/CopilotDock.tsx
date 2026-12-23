@@ -33,6 +33,9 @@ interface FaustusPanel extends HTMLElement {
   onToolUndo?: (receipt: Record<string, unknown>) => Promise<void>;
 }
 
+/** Faustus is not there, or is not the one this panel needs: said in words, with the detail as its cause. */
+class Away extends Error { key: 'copilot.error.away' | 'copilot.error.oldPanel'; constructor(key: Away['key'], cause: string) { super(cause); this.key = key; } }
+
 let panelLoad: Promise<void> | null = null;
 function loadPanel(url: string): Promise<void> {
   if (customElements.get('faustus-chat')) return Promise.resolve();
@@ -42,9 +45,9 @@ function loadPanel(url: string): Promise<void> {
     script.src = url;
     script.onload = () => {
       if (customElements.get('faustus-chat')) resolve();
-      else { panelLoad = null; script.remove(); reject(new Error('The Faustus panel version is incompatible.')); }
+      else { panelLoad = null; script.remove(); reject(new Away('copilot.error.oldPanel', 'no faustus-chat in the panel')); }
     };
-    script.onerror = () => { panelLoad = null; script.remove(); reject(new Error('Faustus panel is unavailable.')); };
+    script.onerror = () => { panelLoad = null; script.remove(); reject(new Away('copilot.error.away', url)); };
     document.head.appendChild(script);
   });
 }
@@ -90,7 +93,7 @@ function WriterDock({ projectId, engine, fiction = false, publishing, onClose }:
   const panel = useRef<FaustusPanel | null>(null);
   const current = useRef({ projectId, engine, locale });
   useEffect(() => { current.current = { projectId, engine, locale }; }, [projectId, engine, locale]);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'' | 'copilot.error.away' | 'copilot.error.oldPanel' | 'copilot.error.generic'>('');
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
@@ -126,7 +129,7 @@ function WriterDock({ projectId, engine, fiction = false, publishing, onClose }:
       const query = new URLSearchParams({ app_id: context.origin.app_id, data_space_id: info.data_space_id, external_project_id: publishing ? context.project.external_project_id : projectId });
       if (publishing && !context.project.external_project_id) query.delete('external_project_id');
       const response = await transport(`${info.server}/api/hoard-copilot/conversations?${query}`);
-      if (!response.ok) throw new Error(`Faustus is unavailable (${response.status}).`);
+      if (!response.ok) throw new Away('copilot.error.away', String(response.status));
       const result = await response.json() as { conversations: Array<{ session_id: string; external_project_id?: string }> };
       if (publishing && !context.project.external_project_id) result.conversations = result.conversations.filter(row => !row.external_project_id);
       const viewKey = `faustus.active.${info.data_space_id}.${publishing ? context.project.external_project_id : projectId}`;
@@ -158,7 +161,7 @@ function WriterDock({ projectId, engine, fiction = false, publishing, onClose }:
       container.current?.replaceChildren(element);
       if (sessionId) await element.loadHistory();
       if (!cancelled) { setLoading(false); setError(''); }
-    })().catch((failure) => { if (!cancelled) { setError(String(failure instanceof Error ? failure.message : failure)); setLoading(false); } });
+    })().catch((failure) => { if (!cancelled) { console.warn('Faustus panel', failure); setError(failure instanceof Away ? failure.key : 'copilot.error.generic'); setLoading(false); } });
     return () => { cancelled = true; cleanup?.(); panel.current = null; };
   }, [projectId, attempt, fiction, publishing]);
 
@@ -182,7 +185,7 @@ function WriterDock({ projectId, engine, fiction = false, publishing, onClose }:
       <div role="separator" aria-orientation="vertical" onMouseDown={resize} className="absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent-gold/40" />
       <div className="flex items-center gap-2 border-b border-border px-3 py-2"><FaustusMark size={20} /><span className="flex-1 text-sm">Faustus</span><button type="button" title={t('common.close')} onClick={() => { setDockOpen(false); onClose?.(); }}><X size={16} /></button></div>
       {loading && <div role="status" className="p-3"><Loader2 size={18} className="animate-spin" /></div>}
-      {error && <div role="alert" className="p-3 text-sm text-warning"><p>{error}</p><button type="button" className="mt-2 underline" onClick={() => { setLoading(true); setError(''); setAttempt((value) => value + 1); }}>{t('copilot.retry')}</button></div>}
+      {error && <div role="alert" className="p-3 text-sm text-warning"><p>{t(error)}</p><button type="button" className="mt-2 underline" onClick={() => { setLoading(true); setError(''); setAttempt((value) => value + 1); }}>{t('copilot.retry')}</button></div>}
       <div ref={container} className="flex flex-1 min-h-0" />
     </aside>
   </>;

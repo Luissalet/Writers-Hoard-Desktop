@@ -10,6 +10,7 @@ import EngineManager from '@/components/project/EngineManager';
 import EngineErrorBoundary from '@/components/common/EngineErrorBoundary';
 import ProjectCockpit from '@/components/project/ProjectCockpit';
 import EditProjectModal from '@/components/project/EditProjectModal';
+import { db } from '@/db';
 import { updateProject } from '@/db/operations';
 import { rememberProjectTab } from '@/services/projectIntelligence';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -92,10 +93,15 @@ export default function ProjectDetail() {
   // redirect to Overview before IndexedDB has returned the project.
   useEffect(() => {
     if (loading || !project || !id) return;
-    if (!tab || (tab !== 'overview' && !engineIds.includes(tab))) {
-      navigate(`/project/${encodeURIComponent(id)}/overview`, { replace: true });
-    }
-  }, [id, engineIds, loading, project, tab, navigate]);
+    if (tab && (tab === 'overview' || engineIds.includes(tab))) return;
+    let active = true;
+    const leave = () => { if (active) navigate(`/project/${encodeURIComponent(id)}/overview`, { replace: true }); };
+    // An address can turn its engine on and arrive before this page has read the project again.
+    void (tab && getEngine(tab) ? db.projects.get(id) : Promise.resolve(undefined)).then(saved => {
+      if (tab && saved?.enabledEngines?.includes(tab)) { if (active) void refresh(); } else leave();
+    }, leave);
+    return () => { active = false; };
+  }, [id, engineIds, loading, project, tab, navigate, refresh]);
 
   // Where the writer is, for the dashboard's "Continue". Recorded here rather
   // than only on the Continue button, which could offer nothing but the chapter

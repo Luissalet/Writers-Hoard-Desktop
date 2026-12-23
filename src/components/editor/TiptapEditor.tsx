@@ -53,6 +53,7 @@ import type { Citation } from '@/types/projectTools';
 import { AdvancedEditorToolbar, TableControls, createAdvancedExtensions } from './advanced';
 import DocumentTools from './documents/DocumentTools';
 import { createRevisionExtensions } from '@/engines/writings/revisions';
+import { registerLiveChapter } from '@/engines/writings/proposals/liveChapters';
 import RevisionControls from './revisions/RevisionControls';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
@@ -402,6 +403,11 @@ export default function TiptapEditor({
     return () => { if (!editor.isDestroyed) editor.unregisterPlugin(inlineMentionsKey); };
   }, [editor, editorialProjectId, mentionEntries, referenceEntryId, referenceScopeId, projectDictionaries, pane?.navigate, entityDetectionPreferences]);
   const copilotKind = copilotIdentity?.kind;
+  // A change kept from anywhere is written into the chapter that is open, not under it.
+  const liveWritingId = copilotKind === 'writings' && !editorialEraId ? copilotObjectId : undefined;
+  const saveNow = useRef(prepareExternal);
+  useEffect(() => { saveNow.current = prepareExternal; }, [prepareExternal]);
+  useEffect(() => editor && liveWritingId ? registerLiveChapter(liveWritingId, { editor, save: async () => saveNow.current?.() }) : undefined, [editor, liveWritingId]);
   useEffect(() => {
     if (!editor || !copilotProjectId || !copilotObjectId || !copilotKind) return;
     return registerCopilotEditor(editor, { projectId: copilotProjectId, objectId: copilotObjectId, kind: copilotKind, paneId: pane?.instanceId });
