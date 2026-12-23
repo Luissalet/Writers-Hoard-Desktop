@@ -16,7 +16,7 @@ import { eraWritingOperations } from '@/services/worldEras/writings';
 import { markdownToTiptapHtml } from '@/services/aiBridge/markdown';
 import { BridgeError, type ToolArgs } from '@/services/aiBridge/tools/shared';
 import { isAliasField, readAliases, replaceAliases } from '@/services/codexReference/aliases';
-import { applyOverMeanwhile, MeanwhileError, nearestReading, rememberReading } from '@/engines/writings/proposals/meanwhile';
+import { applyOverMeanwhile, forgetReadings, MeanwhileError, nearestReading, rememberReading } from '@/engines/writings/proposals/meanwhile';
 import { changedChapterHtml, chapterRichText, parseChapter } from '@/engines/writings/proposals/chapterText';
 import { liveChapter, liveTitle } from '@/engines/writings/proposals/liveChapters';
 import { richTextOf } from '@/engines/writings/proposals/richText';
@@ -86,6 +86,8 @@ async function writeChapter(id: string, path: string, value: string): Promise<vo
       // Not a step of the author's own history: it is taken back from the proposal, whole.
       if (!tr) return;
       live.editor.view.dispatch(tr.setMeta(PROPOSAL_WRITE, true).setMeta('addToHistory', false));
+      forgetReadings(id, live.editor);
+      chapterText(id, row.content);
       // «Kept» is said once it is in the library too, not only on the page.
       await new Promise(resolve => setTimeout(resolve, 40));
       await live.save?.();
@@ -119,6 +121,7 @@ async function writeCard(id: string, parts: string[], value: unknown, remove: bo
   }
   else throw new BridgeError('bad-args', `A card has no «${parts.join('/')}».`);
   await updateCodexEntry(id, changes);
+  cardsRead.delete(id);
   told('codexEntries', id, entry.projectId);
 }
 

@@ -75,7 +75,7 @@ export async function testChapterProposals(): Promise<string[]> {
   out.push('conservar escribe con formato, sin mover el cursor, y Ctrl+Z lo deshace');
 
   // The decision is worked out from a reading, and the author goes on writing until it comes back.
-  const { rememberReading, applyOverMeanwhile, MeanwhileError } = await import('@/engines/writings/proposals/meanwhile');
+  const { rememberReading, applyOverMeanwhile, forgetReadings, MeanwhileError } = await import('@/engines/writings/proposals/meanwhile');
   const typed = (where: string, letters: string) => { editor.state.doc.descendants((node, position) => { if (node.isText && node.text?.includes(where)) spot = position + node.text.indexOf(where) + where.length; }); for (const letter of letters) { editor.commands.insertContentAt(spot, letter); spot += letter.length; } };
   editor.commands.setContent(HTML);
   const read = text(); rememberReading('w1', editor, read);
@@ -88,6 +88,12 @@ export async function testChapterProposals(): Promise<string[]> {
   const again = applyOverMeanwhile('w1', editor, first.replace('El', 'El')); assert(!again || again.steps.length === 0, 'nada que cambiar no quita nada');
   const back = applyOverMeanwhile('w1', editor, first.replace('doce días', 'once días')); assert(back, 'vuelve'); editor.view.dispatch(back);
   assert(text().includes('Decía: ay, otra vez,') && text().includes('once días'), text());
+  // Taken back a moment after it was kept: the old words are written again, and what was typed in between stays.
+  const old = text(); rememberReading('w1', editor, old);
+  editor.view.dispatch(applyOverMeanwhile('w1', editor, old.replace('once días', 'trece días'))!); forgetReadings('w1', editor); rememberReading('w1', editor, text());
+  const newer = text(); typed('Decía:', ' eh,');
+  const undone2 = applyOverMeanwhile('w1', editor, newer.replace('trece días', 'once días')); assert(undone2?.docChanged, 'se deshace'); editor.view.dispatch(undone2);
+  assert(text() === old.replace('Decía:', 'Decía: eh,'), text());
   // Inside the very words it takes out: it is not written, and the page stays as it is.
   const same = text(); rememberReading('w1', editor, same); typed('No abrir', ' jamás'); const now = text();
   let refused = false; try { applyOverMeanwhile('w1', editor, same.replace('No abrir la despensa', 'Cierra')); } catch (error) { refused = error instanceof MeanwhileError; }
