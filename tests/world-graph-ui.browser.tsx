@@ -53,11 +53,11 @@ export async function testWorldGraphUi(): Promise<string[]> {
     await act(async () => { typeInto(node<HTMLSelectElement>('world-graph-focus'), ''); typeInto(node<HTMLSelectElement>('world-graph-type'), 'location'); await pause(100); });
     assert(node('world-graph-counts').textContent?.includes('1/1'), 'Card category filter changes graph and reported counts');
     await click(`world-graph-node-${port.id}`); await click('world-graph-open-card');
-    await waitFor('Graph card did not open existing Codex details', () => !!document.querySelector('.wh-codex-card'));
-    assert(document.querySelector('.wh-codex-card')!.textContent?.includes('Puerto de Sal') && !host.querySelector('[data-testid="world-graph-workspace"]') && node('codex-show-cards').getAttribute('aria-pressed') === 'true', 'Direct graph action reuses the existing card detail/editor route');
+    await waitFor('Graph card did not open existing Codex details', () => !!document.querySelector('[role="dialog"]'));
+    assert(document.querySelector('[role="dialog"]')!.textContent?.includes('Puerto de Sal') && !host.querySelector('[data-testid="world-graph-workspace"]') && node('codex-show-cards').getAttribute('aria-pressed') === 'true', 'Direct graph action reuses the existing card detail/editor route');
     assert((await db.codexEntries.get(port.id))!.content === '', 'Graph analysis/filtering/opening never writes card content');
     await click('graph-later-deep-link');
-    assert(document.querySelector('.wh-codex-card h2')?.textContent?.includes('Salt guild'), 'A consumed graph-open request cannot override subsequent search/backlink deep links');
+    assert(document.querySelector('[role="dialog"] h2')?.textContent?.includes('Salt guild'), 'A consumed graph-open request cannot override subsequent search/backlink deep links');
     passed.push('Codex UI: lazy graph view, exact cap/expansion counts, aliases, neighborhoods and category filters operate on the visible graph');
     passed.push('Codex UI: contextual edge evidence distinguishes inference; direct open returns to the existing card detail modal without changing authored content');
     return passed;

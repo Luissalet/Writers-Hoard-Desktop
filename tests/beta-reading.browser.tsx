@@ -80,7 +80,6 @@ export async function testBetaReading(): Promise<string[]> {
 
     // ---- Create a package from the screen ----------------------------------------------------------
     await render(<BetaReadingEngine projectId={P} />);
-    await click(byTestId('beta-tab-people'), 'people tab');
     await waitFor('the chapter list', () => Boolean(byTestId(`beta-pick-${A}`)));
     await click(byTestId('beta-create'), 'create button without a selection');
     await waitFor('the pick-some error', () => toasts().some(text => /al menos un cap|at least one/i.test(text)));

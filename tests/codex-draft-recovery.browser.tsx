@@ -132,9 +132,9 @@ export async function testCodexDraftRecovery(): Promise<string[]> {
     assert(drafts.has(fixture.id), 'Edit draft missing before delete');
     let deleted = '';
     await render(list([saved], async id => { deleted = id; await db.codexEntries.delete(id); }));
-    const card = [...host.querySelectorAll('button')].find(row => row.querySelector('.h-crece')?.textContent === saved.title);
+    const card = [...host.querySelectorAll('button')].find(row => row.querySelector('h3')?.textContent === saved.title);
     await click(card, 'entry card');
-    await click(button(t('common.delete'), document.querySelector('.wh-codex-card')!), 'delete button');
+    await click(button(t('common.delete'), topDialog()!), 'delete button');
     await click(button(t('common.delete'), topDialog()!), 'delete confirmation');
     assert(deleted === fixture.id && !drafts.has(fixture.id) && !storedDraft(fixture.id), 'Deleting the entry left its draft');
     await unmount();

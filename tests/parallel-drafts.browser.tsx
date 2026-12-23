@@ -33,7 +33,7 @@ export async function testParallelDrafts(): Promise<string[]> {
   const unmount = async () => { await act(async () => { root?.unmount(); root = null; await pause(); }); };
   const render = async (element: React.ReactNode, path = `/project/${pid}/writings`) => { await unmount(); await act(async () => { root = createRoot(host); root.render(<StrictMode><MemoryRouter initialEntries={[path]}><LocationProbe />{element}</MemoryRouter></StrictMode>); await pause(80); }); };
   const wait = async (what: string, predicate: () => boolean | Promise<boolean>) => { const end = Date.now() + 10000; while (Date.now() < end) { if (await predicate()) return; await act(async () => { await pause(40); }); } throw new Error(`Timed out: ${what}`); };
-  const button = (label: string, scope: ParentNode = document) => [...scope.querySelectorAll<HTMLButtonElement>('button')].find(node => node.textContent?.trim() === label || node.getAttribute('aria-label') === label);
+  const button = (label: string, scope: ParentNode = document) => [...scope.querySelectorAll<HTMLButtonElement>('button')].find(node => node.textContent?.trim() === label);
   const click = async (label: string, scope: ParentNode = document) => { const node = button(label, scope); assert(node, `Missing button ${label}`); await act(async () => { node.click(); await pause(50); }); };
   const editor = (side: string): Editor | undefined => (byId(`parallel-editor-${side}`)?.querySelector('.ProseMirror') as (HTMLElement & { editor?: Editor }) | null)?.editor;
   const choose = async (side: string, index: number, value: string) => { await act(async () => { input(byId(`parallel-${side}`)!.querySelectorAll('select')[index]!, value); await pause(50); }); };

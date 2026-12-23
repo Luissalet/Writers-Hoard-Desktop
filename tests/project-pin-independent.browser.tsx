@@ -63,7 +63,7 @@ export async function testProjectPinIndependentUi(){
   try{
    const n=++seq;qa.__want={w:width,h:900,n};await until(()=>qa.__sizeAck===n);await act(async()=>{root.render(<Harness/>);await pause();});
    const pin=()=>document.querySelector<HTMLButtonElement>('article button[aria-pressed]')!;
-   check(pin()&&getComputedStyle(pin()).visibility==='visible'&&pin().getBoundingClientRect().width>=(width<=640?36:28),'Pin not reachable without hover');
+   check(pin()&&getComputedStyle(pin()).visibility==='visible'&&pin().getBoundingClientRect().width>=36,'Pin not reachable without hover');
    await setProjectPinned(P,true,false);pin().focus();await native([{type:'keyDown',keyCode:'Space'},{type:'keyUp',keyCode:'Space'}]);
    await until(()=>!!document.querySelector('[role="alert"]'));check((await db.projects.get(P))!.pinned===true&&navigations===0,'Stale UI overwrote pin or navigated');
    const shot=`project-pin-independent-conflict-${width}`;qa.__shot={name:shot,forcePaint:true};await until(()=>qa.__shotDone===shot);

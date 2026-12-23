@@ -17,7 +17,7 @@ function assert(value:unknown,message:string):asserts value{if(!value)throw Erro
 const pause=(ms=60)=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(test:()=>boolean|Promise<boolean>,label:string){const deadline=Date.now()+12000;while(Date.now()<deadline){if(await test())return;await act(async()=>{await pause();});}throw Error(label);}
 async function click(element:HTMLElement){await act(async()=>{element.click();await pause();});}
-function button(label:string,scope:ParentNode=document){const found=[...scope.querySelectorAll('button')].find(node=>node.textContent?.trim()===label||node.getAttribute('aria-label')===label);assert(found,`Button ${label}`);return found;}
+function button(label:string,scope:ParentNode=document){const found=[...scope.querySelectorAll('button')].find(node=>node.textContent?.trim()===label);assert(found,`Button ${label}`);return found;}
 interface Summary {chapterCount:number;wordCount:number;lastChapterUpdatedAt:number|null;lastChapterId:string|null}
 interface Listing {manuscripts:({id:string;summary:Summary})[]}
 async function fixture(id:string){
@@ -81,19 +81,19 @@ export async function testManuscriptHomeEngineUi(){
   await act(async()=>{root.render(<MemoryRouter initialEntries={[`/project/${project.id}/writings?manuscript=a`]}><WritingsEngine projectId={project.id}/></MemoryRouter>);await pause();});
   await until(()=>!!host.querySelector('[aria-label="Manuscript overview"]'),'Normal Writings has manuscript overview');
   const overview=host.querySelector('[aria-label="Manuscript overview"]')!;
-  assert(overview.textContent?.includes('Author A')&&overview.textContent.includes('Only the blurb of A')&&overview.textContent.includes('Chapters2')&&overview.textContent.includes('Words7'),'Home projects author/blurb/counts for all A statuses');
-  assert(overview.querySelector('time')?.dateTime===new Date(250).toISOString()&&overview.textContent?.includes('Last edited'),'Explicit chapter timestamp ignores high catalogue/world dates');
+  assert(overview.textContent?.includes('Author A')&&overview.textContent.includes('Only the blurb of A')&&overview.textContent.includes('2 chapters')&&overview.textContent.includes('7 words'),'Home projects author/blurb/counts for all A statuses');
+  assert(overview.querySelector('time')?.dateTime===new Date(250).toISOString()&&overview.textContent?.includes('Chapters last updated'),'Explicit chapter timestamp ignores high catalogue/world dates');
   assert(overview.querySelector('[role="img"]')?.getAttribute('aria-label')?.includes('Harbour A'),'Home reuses existing cover projection');
   assert(host.textContent?.includes(t('writings.recent.title'))&&host.textContent.includes(t('writings.book.button')),'Existing recent changes and actions remain visible');
   await click(button('Open last edited chapter',overview));await until(()=>!!host.querySelector('.ProseMirror[contenteditable="true"]'),'Normal latest-chapter editor opens');
-  assert([...host.querySelectorAll<HTMLInputElement>('input,textarea')].some(field=>field.value===last.title)||host.textContent?.includes(last.title),'Latest own chapter opens, not newer B or only current Drafts');
+  assert((host.querySelector('input') as HTMLInputElement)?.value===last.title||host.textContent?.includes(last.title),'Latest own chapter opens, not newer B or only current Drafts');
   await click(button(t('common.back')));await until(()=>!!host.querySelector('[aria-label="Manuscript overview"]'),'Back returns to overview');
   await click(button('Manuscripts'));await until(()=>!!host.querySelector('li h2'),'Library rows loaded');
   const bRow=[...host.querySelectorAll('li')].find(row=>row.querySelector('h2')?.textContent==='Harbour B')!;assert(bRow.querySelector('time')?.dateTime===new Date(900).toISOString(),'Library per-book timestamp');await click(button('Open',bRow));
   await until(()=>host.querySelector('h1')?.textContent==='Harbour B','B opens without remounting engine');assert(!host.querySelector('[aria-label="Manuscript overview"]')?.textContent?.includes('Author A'),'Book retarget does not retain A metadata');
   await click(button(t('writings.newWriting')));const dialog=document.querySelector('[role="dialog"]')!;await act(async()=>{const input=dialog.querySelector('input')!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'B newly saved');input.dispatchEvent(new Event('input',{bubbles:true}));});await click(button(t('common.create'),dialog));
   await until(async()=>!!await db.writings.where('projectId').equals(project.id).filter(row=>row.title==='B newly saved').first(),'Existing new chapter form persists');assert((await db.writings.where('projectId').equals(project.id).filter(row=>row.title==='B newly saved').first())?.manuscriptId==='b','Home leaves normal chapter owner creation intact');
-  const created=(await db.writings.where('projectId').equals(project.id).filter(row=>row.title==='B newly saved').first())!;await click(button(t('common.back')));await until(()=>!!host.querySelector('[aria-label="Manuscript overview"]'),'Saved B chapter returns home');const savedOverview=host.querySelector('[aria-label="Manuscript overview"]')!;assert(savedOverview.textContent?.includes('Chapters2')&&savedOverview.querySelector('time')?.dateTime===new Date(created.updatedAt).toISOString(),'Saved creation refreshes B home count and exact persisted timestamp');assert((await summary(project.id,'a')).lastChapterUpdatedAt===250,'Creating B through normal UI keeps A date unchanged');
+  const created=(await db.writings.where('projectId').equals(project.id).filter(row=>row.title==='B newly saved').first())!;await click(button(t('common.back')));await until(()=>!!host.querySelector('[aria-label="Manuscript overview"]'),'Saved B chapter returns home');const savedOverview=host.querySelector('[aria-label="Manuscript overview"]')!;assert(savedOverview.textContent?.includes('2 chapters')&&savedOverview.querySelector('time')?.dateTime===new Date(created.updatedAt).toISOString(),'Saved creation refreshes B home count and exact persisted timestamp');assert((await summary(project.id,'a')).lastChapterUpdatedAt===250,'Creating B through normal UI keeps A date unchanged');
   return['Real engine home/library retarget, cover/counts, latest owned editor and existing B create flow work together'];
  }finally{await act(async()=>{root.unmount();await pause();});}
 }
