@@ -5,7 +5,7 @@ import { followErrand, worldCall, worldPicture, type WorldAnswer, type WorldView
 export interface WorldState { view: WorldView | null; down: boolean; loading: boolean; error: string | null; busy: ReadonlySet<string>; reload: () => void; start: (key: string, path: string, body: Record<string, unknown>) => Promise<WorldAnswer | null>; tell: (path: string, body: Record<string, unknown>) => Promise<boolean> }
 
 export function useWorld(uri: string | null, stamp: unknown): WorldState {
-  const [view, setView] = useState<WorldView | null>(null), [down, setDown] = useState(false), [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null);
+  const [held, setHeld] = useState<{ uri: string; view: WorldView | null } | null>(null), [down, setDown] = useState(false), [loading, setLoading] = useState(true), [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set()), turn = useRef(0), alive = useRef(true);
   const reload = useCallback(() => {
     if (!uri) return;
@@ -13,7 +13,7 @@ export function useWorld(uri: string | null, stamp: unknown): WorldState {
     void worldCall(`/api/world?uri=${encodeURIComponent(uri)}`).then(answer => {
       if (mine !== turn.current || !alive.current) return;
       setLoading(false);
-      if (answer.ok) { setView(answer as unknown as WorldView); setDown(false); } else { setDown(answer.reason === 'hub_unavailable' || answer.reason === 'desktop_only'); if (answer.reason !== 'not_found') setView(null); }
+      if (answer.ok) { setHeld({ uri, view: answer as unknown as WorldView }); setDown(false); } else { setDown(answer.reason === 'hub_unavailable' || answer.reason === 'desktop_only'); if (answer.reason !== 'not_found') setHeld(null); }
     });
   }, [uri]);
   useEffect(() => {
@@ -40,6 +40,8 @@ export function useWorld(uri: string | null, stamp: unknown): WorldState {
     reload();
     return answer.ok;
   }, [reload]);
+  // What was asked of one card is never shown on the next.
+  const view = held?.uri === uri ? held?.view ?? null : null;
   return { view, down, loading, error, busy, reload, start, tell };
 }
 

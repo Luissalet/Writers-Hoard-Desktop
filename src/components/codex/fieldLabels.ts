@@ -9,6 +9,8 @@ export const FIELD_LABEL_KEYS: Record<string, string> = {
   backstory: 'codex.field.backstory',
   abilities: 'codex.field.abilities',
   goals: 'codex.field.goals',
+  summary: 'codex.field.summary',
+  voice: 'codex.field.voice',
   flaws: 'codex.field.flaws',
   region: 'codex.field.region',
   climate: 'codex.field.climate',
@@ -42,3 +44,9 @@ export const FIELD_LABEL_KEYS: Record<string, string> = {
   end: 'codex.field.end',
   location: 'codex.field.location',
 };
+
+/** What a field is called on screen: the name its template gives it, the app's own name for it, or its key set apart in words. */
+export function fieldName(t: (key: string) => string, key: string, label?: string): string {
+  if (label && label !== key) return label;
+  return FIELD_LABEL_KEYS[key] ? t(FIELD_LABEL_KEYS[key]) : key.replace(/([A-Z])/g, ' $1');
+}

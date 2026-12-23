@@ -17,19 +17,19 @@ export async function testDocumentRenameRow(): Promise<string[]> {
   const host = document.body.appendChild(document.createElement('div')), root = createRoot(host), asked: string[] = [];
   function Row() {
     const [items, setItems] = useState([{ id: 'a', title: 'La trama', createdAt: 1 }]);
-    return <CollectionDashboard icon={Clock} title="Tus líneas" itemNoun="Línea" items={items} activeId="a" onSelect={() => undefined} onCreate={() => undefined} onDelete={async () => undefined}
+    return <CollectionDashboard icon={Clock} title="Tus líneas" itemNoun="Línea" items={items} activeId="a" onSelect={() => undefined} onCreate={async () => undefined} onDelete={async () => undefined}
       onRename={(id, title) => { asked.push(`${id}:${title}`); setItems(rows => rows.map(row => row.id === id ? { ...row, title } : row)); }} />;
   }
   const field = () => host.querySelector<HTMLInputElement>('input');
   const write = (value: string) => act(async () => { const input = field()!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); await pause(); });
   const press = (key: string) => act(async () => { field()!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await pause(); });
-  const name = () => [...host.querySelectorAll('.wh-docs-row span')].map(node => node.textContent).join();
-  const twice = () => act(async () => { host.querySelector('.wh-docs-row button')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await pause(); });
+  const name = () => host.querySelector('button p')?.previousElementSibling?.textContent;
+  const twice = () => act(async () => { host.querySelector('p')!.closest('button')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await pause(); });
   try {
     await act(async () => { root.render(<Row />); await pause(); });
-    const menu = [...host.querySelectorAll<HTMLButtonElement>('.wh-menu-body button')];
-    assert(menu.length === 1 && menu[0].textContent === 'Cambiar el nombre', `The only document can be renamed and not deleted: ${menu.map(node => node.textContent)}`);
-    await act(async () => { menu[0].click(); await pause(); });
+    const pencil = host.querySelector<HTMLButtonElement>('[data-testid="rename-document"]');
+    assert(pencil?.title === 'Cambiar el nombre' && !host.querySelector('[title="Eliminar Línea"]'), 'The only document can be renamed and not deleted');
+    await act(async () => { pencil.click(); await pause(); });
     assert(field()?.value === 'La trama' && field()?.getAttribute('aria-label') === 'Cambiar el nombre', 'The name is there to be changed');
     await write('  La trama de verdad '); await press('Enter');
     assert(asked.join() === 'a:La trama de verdad' && name() === 'La trama de verdad' && !field(), `Enter keeps it, tidied: ${asked}`);
@@ -38,7 +38,7 @@ export async function testDocumentRenameRow(): Promise<string[]> {
     await twice(); await press('Enter');
     assert(asked.length === 1 && !field(), 'The same name is not a change');
   } finally { await act(async () => root.unmount()); host.remove(); }
-  return ['A document is renamed in its own row, from the menu or pressing its name twice; Escape leaves it alone'];
+  return ['A document is renamed in its own card, with its pencil or pressing its name twice; Escape leaves it alone'];
 }
 
 export async function testDocumentRenameBridge(): Promise<string[]> {

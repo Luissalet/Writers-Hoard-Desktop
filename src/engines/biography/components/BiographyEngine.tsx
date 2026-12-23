@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n/useTranslation';
 import type { EngineComponentProps } from '@/engines/_types';
 import EngineSpinner from '@/engines/_shared/components/EngineSpinner';
 import NewItemForm from '@/engines/_shared/components/NewItemForm';
+import { RenameButton, RenameField } from '@/engines/_shared/components/RenameField';
 import { useAutoSelect, useEnsureDefault, ConfirmDialog, useDeepLinkParam } from '@/engines/_shared';
 import { useBiographies } from '../hooks';
 import BiographyView from './BiographyView';
@@ -15,6 +16,7 @@ export default function BiographyEngine({ projectId }: EngineComponentProps) {
   const [activeBiographyId, setActiveBiographyId] = useState<string>('');
   const [showNewBio, setShowNewBio] = useState(false);
   const [newBioName, setNewBioName] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [pendingDeleteBioId, setPendingDeleteBioId] = useState<string | null>(null);
 
   // Deep link (?bio=<id>): backlinks and global search navigate here through
@@ -139,7 +141,8 @@ export default function BiographyEngine({ projectId }: EngineComponentProps) {
                       className="w-full h-20 object-cover rounded-t-[6px]"
                     />
                   )}
-                  <button onClick={() => setActiveBiographyId(bio.id)} className="w-full text-left p-3">
+                  {renamingId === bio.id ? <div className="p-2"><RenameField value={bio.subjectName} onSave={subjectName => editBiography(bio.id, { subjectName })} onClose={() => setRenamingId(null)} /></div> : <>
+                  <button onClick={() => setActiveBiographyId(bio.id)} onDoubleClick={() => setRenamingId(bio.id)} className="w-full text-left p-3">
                     <div className="flex items-center gap-2 mb-1">
                       <BookUser size={12} className={isActive ? 'text-accent-gold' : 'text-text-dim'} />
                       <span
@@ -151,6 +154,7 @@ export default function BiographyEngine({ projectId }: EngineComponentProps) {
                     <p className="text-[10px] text-text-dim">{new Date(bio.createdAt).toLocaleDateString()}</p>
                   </button>
 
+                  <RenameButton onClick={() => setRenamingId(bio.id)} className={`absolute top-1.5 ${biographies.length > 1 ? 'right-7' : 'right-1.5'}`} />
                   {/* Delete button */}
                   {biographies.length > 1 && (
                     <button
@@ -164,6 +168,7 @@ export default function BiographyEngine({ projectId }: EngineComponentProps) {
                       <Trash2 size={11} />
                     </button>
                   )}
+                  </>}
                 </div>
               );
             })}

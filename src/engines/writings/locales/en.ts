@@ -429,6 +429,8 @@ export default {
   'press.export.done': '{name} saved to Downloads',
   'press.export.show': 'Show',
   'press.export.pending': '{n} serious marks left',
+  'press.export.pendingOne': '1 serious mark left',
+  'press.panel.title': 'Printed page',
   'press.panel.whole': 'See the book',
   'press.previous': 'Previous page',
   'press.next': 'Next page',

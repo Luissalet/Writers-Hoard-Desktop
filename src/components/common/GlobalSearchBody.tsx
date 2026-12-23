@@ -4,12 +4,17 @@ import {
   Bookmark,
   BookmarkPlus,
   BookOpenCheck,
+  CircleCheck,
   HeartPulse,
   Home,
   Layers,
   LayoutDashboard,
+  Lightbulb,
   Loader2,
+  Maximize2,
+  MessageSquarePlus,
   Pencil,
+  PenLine,
   Search,
   Settings2,
   StickyNote,
@@ -17,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { db } from '@/db';
 import { useAppStore } from '@/stores/appStore';
 import type { SearchResult } from '@/hooks/useGlobalSearch';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -39,18 +45,35 @@ import {
 import { releaseProjectSearchIndex } from '@/services/projectSearchIndex';
 import {
   completeSearchField,
+  foldSearchText,
   parseSearchQuery,
   type ParsedSearchQuery,
 } from '@/services/searchQuery';
 import { useCommandCenterSearch, type CommandCenterGroup } from './useCommandCenterSearch';
 import { getActiveEnginePaneScope } from '@/engines/_shared/EnginePaneContext';
-import { COMMAND_CENTRE_SHORTCUT, matchesShortcut } from './shortcuts';
+import { COMMAND_CENTRE_SHORTCUT, FOCUS_MODE_SHORTCUT, getShortcut, isMacPlatform, matchesShortcut } from './shortcuts';
+import { toast } from './toast';
+import { openChapter } from '@/engines/writings/openChapter';
+import { attend, leaveOrder } from '@/services/marginOrders/orders';
 import { buildQuickCreateActions } from '@/services/commandCenter';
 import { quickCreateProjectDocument, type QuickCreateEngine } from '@/services/projectQuickCreate';
 
 interface PresentedAction extends CommandCenterAction {
   title: string;
   subtitle: string;
+}
+
+/** Something to do with the chapter that is open. */
+interface ChapterItem {
+  type: 'chapter';
+  key: string;
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: typeof Search;
+  run: () => Promise<void> | void;
+  /** The same thing, left for the night. */
+  tonight?: () => Promise<void> | void;
 }
 
 interface SavedSearchItem {
@@ -62,7 +85,7 @@ interface SavedSearchItem {
   query: string;
 }
 
-type CommandCenterItem = PresentedAction | SearchResult | SavedSearchItem;
+type CommandCenterItem = PresentedAction | SearchResult | SavedSearchItem | ChapterItem;
 
 interface PaletteSection {
   key: string;
@@ -120,8 +143,15 @@ const ACTION_ICONS: Record<Exclude<CommandCenterActionIcon, 'engine'>, typeof Se
   manage: Settings2,
 };
 
+/** The keys of the shortcut itself, so the chapter answers as it does to the keyboard. */
+function shortcutEvent(id: string): KeyboardEvent {
+  const chord = getShortcut(id)?.keys[0].split('+') ?? [];
+  return new KeyboardEvent('keydown', { key: chord.at(-1), bubbles: true, cancelable: true, shiftKey: chord.includes('Shift'), altKey: chord.includes('Alt'), ctrlKey: chord.includes('Mod') && !isMacPlatform(), metaKey: chord.includes('Mod') && isMacPlatform() });
+}
+
 function ResultIcon({ item }: { item: CommandCenterItem }) {
   if (item.type === 'saved') return <Bookmark size={16} className="text-accent-gold" />;
+  if (item.type === 'chapter') { const Icon = item.icon; return <Icon size={16} className="text-accent-gold" />; }
   if (item.type === 'project') return <Layers size={16} className="text-accent-gold" />;
   if (item.engineId) {
     const engine = getEngine(item.engineId);
@@ -187,6 +217,7 @@ export default function GlobalSearch() {
   const { searchOpen, setSearchOpen } = useAppStore();
   const { id: projectId } = useParams<{ id?: string }>();
   const [searchPane, setSearchPane] = useState(() => getActiveEnginePaneScope());
+  const [chapter, setChapter] = useState(() => openChapter(projectId));
   const eraId = searchPane?.projectId === projectId ? searchPane?.eraId : undefined;
   const { project } = useProject(projectId);
   const activeProject = project?.id === projectId ? project : undefined;
@@ -263,6 +294,7 @@ export default function GlobalSearch() {
     setWasOpen(searchOpen);
     if (searchOpen) {
       setSearchPane(getActiveEnginePaneScope());
+      setChapter(openChapter(projectId));
       returnFocusRef.current = document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
@@ -378,6 +410,25 @@ export default function GlobalSearch() {
     ...item, title: `${t('home.create')} ${t(item.labelKey)}: ${item.createTitle}`, subtitle: t('home.createQuery'),
   })) : [];
 
+  const askChange = (when: 'now' | 'tonight') => async () => {
+    if (!chapter) return;
+    const words = query.trim(), id = await leaveOrder({ projectId: chapter.projectId, writingId: chapter.writing.id, anchor: { type: 'entity' }, words, when });
+    // The answer takes its time and arrives as a proposal: the search does not wait for it.
+    void attend(id, when).then(async () => { const error = (await db.annotations.get(id))?.order?.error; if (error) toast.error(error); }).catch(error => toast.error(error instanceof Error ? error.message : String(error)));
+    toast.success(t(when === 'now' ? 'search.chapter.asked' : 'search.chapter.askedTonight'));
+  };
+  const plain = parsed.hasText && !parsed.hasFilters;
+  const chapterItems: ChapterItem[] = !chapter || !(parsed.isEmpty || plain) ? [] : [
+    ...([['finished', CircleCheck], ['draft', PenLine], ['idea', Lightbulb]] as const).filter(([status]) => status !== chapter.writing.status).map(([status, icon]) => ({
+      id: `status:${status}`, title: t(`search.chapter.status.${status}`), icon, run: () => chapter.update(chapter.writing.id, { status }),
+    })),
+    ...(chapter.focusMode ? [] : [{ id: 'focus', title: t('writings.focusMode'), icon: Maximize2, run: () => { document.body.dispatchEvent(shortcutEvent(FOCUS_MODE_SHORTCUT)); } }]),
+  ].filter(item => parsed.isEmpty || foldSearchText(item.title).includes(foldSearchText(parsed.text))).map(item => ({ ...item, type: 'chapter' as const, key: `chapter:${item.id}`, subtitle: chapter.title || t('writings.untitled') }));
+  // Only with a sentence: one word is somebody looking for something.
+  if (chapter && plain && !chapter.eraId && query.trim().includes(' ')) chapterItems.push({
+    type: 'chapter', key: 'chapter:order', id: 'order', title: t('writings.orders.askText').replace('{text}', query.trim()), subtitle: chapter.title || t('writings.untitled'), icon: MessageSquarePlus, run: askChange('now'), tonight: askChange('tonight'),
+  });
+
   const sections: PaletteSection[] = [];
   let cursor = 0;
   const addSection = (key: string, label: string, items: CommandCenterItem[], count?: number) => {
@@ -388,6 +439,9 @@ export default function GlobalSearch() {
 
   addSection('saved', t('search.commandCenter.saved.title'), savedItems, savedItems.length);
   addSection('actions', t('search.commandCenter.actions'), actionResults);
+  // What the words name goes before making something called that.
+  const named = !parsed.isEmpty && chapterItems.some(item => !item.tonight);
+  if (named) addSection('chapter', t('search.chapter.title'), chapterItems);
   addSection('create', t('home.createQuery'), createActions);
   for (const group of groups) {
     const label = group.engineId === ''
@@ -397,6 +451,8 @@ export default function GlobalSearch() {
         : t('search.commandCenter.results');
     addSection(`engine:${group.engineId}`, label, group.items, group.count);
   }
+
+  if (!named) addSection('chapter', t('search.chapter.title'), chapterItems);
 
   const items: CommandCenterItem[] = sections.flatMap(section => section.items);
   const activeIndex = items.length > 0 ? Math.min(selectedIdx, items.length - 1) : 0;
@@ -424,8 +480,10 @@ export default function GlobalSearch() {
     input?.focus();
   };
 
-  const openItem = async (item: PresentedAction | SearchResult) => {
-    if (item.type === 'action') {
+  const openItem = async (item: PresentedAction | SearchResult | ChapterItem) => {
+    if (item.type === 'chapter') {
+      await item.run();
+    } else if (item.type === 'action') {
       if (item.createTitle && item.engineId && projectId) {
         const created = await quickCreateProjectDocument({ projectId, eraId }, item.engineId as QuickCreateEngine, item.createTitle);
         const navigateResult = (path: string) => {
@@ -481,7 +539,7 @@ export default function GlobalSearch() {
       setCreateError(true);
       return;
     } finally { creatingRef.current = false; setCreating(false); }
-    if (!keepOpen || creates) {
+    if (!keepOpen || creates || item.type === 'chapter') {
       closeSearch(false);
       return;
     }
@@ -656,6 +714,15 @@ export default function GlobalSearch() {
                               className="mr-2 rounded p-1.5 text-text-muted hover:bg-elevated hover:text-danger"
                             >
                               <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          ) : item.type === 'chapter' && item.tonight ? (
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              onClick={() => { void Promise.resolve(item.tonight?.()).then(() => closeSearch(false), () => setCreateError(true)); }}
+                              className="mr-3 shrink-0 rounded-lg border border-border px-2 py-1 text-xs text-text-muted hover:border-accent-gold/40 hover:text-accent-gold"
+                            >
+                              {t('search.chapter.tonight')}
                             </button>
                           ) : undefined}
                         />

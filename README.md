@@ -34,10 +34,14 @@ It is also the Writer plugin of the Hoard family. It absorbs the former interact
 - Plan drift: each written chapter against the outline beat it was meant to fulfil (who, where, promises), beats without a chapter, chapters outside the outline, and the beat updated from the chapter when the author accepts it.
 - Translation: the book in another language beside the original, sentence by sentence, with a letter of how it is told, decided words, doubts and warnings, and export of the translation alone or with the original.
 - Play your novel: a game as a character of the project, with dice, a notebook and ways back; what was played returns to the novel as a proposal. See [docs/PLAY.md](docs/PLAY.md).
+- Book layout: facing pages in five designs, front matter and cover, proofreader's marks, and a reading PDF, a printer's PDF and an EPUB; the printed page also shows beside the chapter.
+- The outline line by line (Enter, Tab, Shift+Tab, and dragging a line with all under it), and what is owed to the reader: each seed from where it is planted to where it is paid.
 - Imports: Markdown folders from Obsidian, Notion, World Anvil and Campfire, mixed documents, pasted text, text PDFs and ePub manuscripts.
 
 **Worldbuilding**
 - Codex of typed cards with properties, aliases, private types, frozen cards, relations, a world graph, genealogy and family trees.
+- The traits of each card chapter by chapter, what the text says that the card does not, and what the other apps have made of it.
+- Relief models cut out of a world, to 3D print from the app that models them.
 - World generator and cartography: generated worlds with editable labels, stamps, roads, rivers, fog by chapter, journeys planned with the world's own pace, cities, regional sheets, a 3D view and hand-drawn or image-based classic maps with pins, regions, routes and a measuring tool. Seeded weather and sky follow the world's calendar; narrator place references connect terrain, materials, food, languages, nearby markets and the chapter's setting. Dated weather can optionally delay journeys. A seeded history simulation raises and topples realms over the centuries, explains every ruin and offers its realms, wars and rulers as Codex cards and timeline events. In History, Compare years highlights changes in territorial control in amber and links each changed place to the map and its local events. In-world maps draw what a culture or place knew at a given date, with its own names for foreign places, and export to PNG, SVG and PDF or open a chapter.
 - Timelines with custom calendars, moons, eras, repeats, banners and saved views; relation trees; radar charts; dictionaries and constructed-language glyphs; typed tables and spreadsheets with formulas and Excel import and export.
 - Annotations and comments with read state and board pins; boards with cards, audio and video.

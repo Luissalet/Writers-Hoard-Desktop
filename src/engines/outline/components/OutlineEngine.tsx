@@ -7,6 +7,7 @@ import { useAllProjectBeats, useOutlines, useOutlineBeats } from '../hooks';
 import { createOutlineFromTemplate, getBeatCountsByOutline } from '../operations';
 import { useScenes } from '@/engines/dialog-scene/hooks';
 import { useWritings } from '@/engines/writings/hooks';
+import { RenameButton, RenameField } from '@/engines/_shared/components/RenameField';
 import { BEAT_SHEET_TEMPLATES } from '../types';
 import type { Outline, OutlineBeat } from '../types';
 import { generateId } from '@/utils/idGenerator';
@@ -39,6 +40,7 @@ export default function OutlineEngine({ projectId }: EngineComponentProps) {
   // the ACTIVE outline's beats, so counting it per card showed "0 beats" on
   // every inactive outline.
   const [beatCounts, setBeatCounts] = useState<Record<string, number>>({});
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [pendingDeleteOutline, setPendingDeleteOutline] = useState<Outline | null>(null);
   const deepLinkedOutlineId = useDeepLinkParam('outline');
   const deepLinkedView = useDeepLinkParam('view');
@@ -194,10 +196,11 @@ export default function OutlineEngine({ projectId }: EngineComponentProps) {
                 updatedAt: Date.now(),
               };
               await addBeat(beat);
+              return beat.id;
             }}
             onUpdateBeat={editBeat}
             onDeleteBeat={removeBeat}
-            onReorder={(orderedIds) => { void reorderBeats(orderedIds); }}
+            onReorder={reorderBeats}
           />
         </div>
       )}
@@ -300,13 +303,16 @@ export default function OutlineEngine({ projectId }: EngineComponentProps) {
                   >
                     <Trash2 size={13} />
                   </button>
+                  <RenameButton size={13} onClick={() => setRenamingId(outline.id)} className="absolute top-1 right-7" />
                   <ListTree
                     size={20}
                     className={isActive ? 'text-accent-gold mb-1' : 'text-text-dim mb-1'}
                   />
-                  <p className="text-xs font-medium text-text-primary truncate w-full">
-                    {outline.title}
-                  </p>
+                  {renamingId === outline.id
+                    ? <RenameField value={outline.title} onSave={(title) => editOutline(outline.id, { title })} onClose={() => setRenamingId(null)} className="text-center text-xs" />
+                    : <p className="text-xs font-medium text-text-primary truncate w-full" onDoubleClick={() => setRenamingId(outline.id)}>
+                      {outline.title}
+                    </p>}
                   {isSession(outline) && (
                     <p className="text-xs text-accent-gold" data-testid="outline-session-badge">{t('outline.session.badge')}</p>
                   )}

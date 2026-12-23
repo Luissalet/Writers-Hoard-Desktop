@@ -211,7 +211,7 @@ export async function testCardTraits(): Promise<void> {
   const burned = (await run('wh_trait_findings', { entryId: 'faro' })).findings as typeof found;
   equal(burned.map(row => [row.trait, row.value, row.writingId]), [['Estado', 'quemado', 't2']], 'the lighthouse burned down');
   await act(async () => { setShown('faro'); });
-  await until(() => all('[data-testid="codex-face-traits"]')[0]?.textContent === 'Rasgos1', 'its card says there is something');
+  await until(() => all('[data-testid="codex-face-traits"]')[0]?.textContent === 'En la historia (1)', 'its card says there is something');
   await click('[data-testid="codex-face-traits"]');
   await until(() => all('[data-testid="card-traits"] [data-testid="trait-finding"]')[0]?.textContent!.includes('había ardido'), 'and shows it');
   await run('wh_trait_finding_decide', { findingId: burned[0].id, keep: true });

@@ -3,12 +3,13 @@
 // ============================================
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { EngineComponentProps } from '@/engines/_types';
 import EngineSpinner from '@/engines/_shared/components/EngineSpinner';
 import NewItemForm from '@/engines/_shared/components/NewItemForm';
 import { useAutoSelect, useEnsureDefault, ConfirmDialog, useDeepLinkParam } from '@/engines/_shared';
+import { RenameField } from '@/engines/_shared/components/RenameField';
 import { useStoryboards, useStoryboardPanels, useStoryboardConnectors } from './hooks';
 import { findStoryboardIdForEntity, getPanelCountsByStoryboard } from './operations';
 import { generateId } from '@/utils/idGenerator';
@@ -21,6 +22,7 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
   const [activeStoryboardId, setActiveStoryboardId] = useState<string>('');
   const [showNewStoryboard, setShowNewStoryboard] = useState(false);
   const [newStoryboardName, setNewStoryboardName] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [pendingDeleteStoryboardId, setPendingDeleteStoryboardId] = useState<string | null>(null);
 
   const { items: panels, addItem: addPanel, editItem: updatePanel, removeItem: deletePanel, reorder: reorderPanels } = useStoryboardPanels(activeStoryboardId);
@@ -171,10 +173,20 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
                   : 'border-border bg-surface hover:border-accent-gold'
               }`}
             >
-              <div className="flex items-start justify-between">
-                <button type="button" onClick={() => setActiveStoryboardId(sb.id)} aria-pressed={activeStoryboardId === sb.id} className="min-w-0 flex-1 text-left">
+              {renamingId === sb.id ? <RenameField value={sb.title} onSave={title => updateStoryboard(sb.id, { title })} onClose={() => setRenamingId(null)} /> : <div className="flex items-start justify-between">
+                <button type="button" onClick={() => setActiveStoryboardId(sb.id)} onDoubleClick={() => setRenamingId(sb.id)} aria-pressed={activeStoryboardId === sb.id} className="min-w-0 flex-1 text-left">
                   <h4 className="font-semibold text-text-primary text-sm mb-1">{sb.title}</h4>
                   <p className="text-text-muted text-xs">{panelCounts[sb.id] ?? 0} {t('storyboard.panels')} • {sb.columns} {t('storyboard.columns')}</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRenamingId(sb.id)}
+                  className="p-2 text-text-muted hover:text-accent-gold focus-visible:text-accent-gold transition"
+                  title={t('shared.dashboard.rename')}
+                  aria-label={t('shared.dashboard.rename')}
+                  data-testid="rename-document"
+                >
+                  <Pencil size={14} />
                 </button>
                 <button
                   onClick={(e) => {
@@ -186,7 +198,7 @@ export default function StoryboardEngine({ projectId }: EngineComponentProps) {
                 >
                   <Trash2 size={14} />
                 </button>
-              </div>
+              </div>}
             </div>
           ))}
         </div>

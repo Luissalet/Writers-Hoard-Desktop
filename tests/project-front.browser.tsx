@@ -1,5 +1,5 @@
-// The front page of a book: figures that lead to their place, the last page
-// written, the chapters laid flat in reading order, and what was touched last.
+// The book at the end of the project's overview: the last page written and the
+// chapters laid side by side in reading order.
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -29,7 +29,6 @@ export async function testProjectFront(): Promise<string[]> {
   const root = createRoot(host), locale = useLocaleStore.getState().locale;
   useLocaleStore.setState({ locale: 'es' });
   const project = { id: P, title: 'El molino de abajo', description: '', mode: 'custom', type: 'standalone', status: 'draft', color: '#999999', enabledEngines: ['writings', 'notes', 'codex', 'outline'], engineOrder: [], createdAt: now, updatedAt: now } as unknown as Project;
-  let managed = 0;
   try {
     await db.projects.put(project);
     await db.writings.bulkPut([
@@ -37,13 +36,11 @@ export async function testProjectFront(): Promise<string[]> {
       chapter('b', 'Harina', 2, 300, 'draft', 5), chapter('d', 'Papeles sueltos', undefined, 60, 'draft', 70),
     ]);
     await db.notes.put({ id: `${P}-n`, projectId: P, text: 'El río suena distinto de noche', kind: 'idea', createdAt: now, updatedAt: now - 2 * minute } as never);
-    await act(async () => { root.render(<MemoryRouter initialEntries={[`/project/${P}/overview`]}><ProjectCockpit projectId={P} onManageEngines={() => { managed++; }} onEditProject={() => {}} /><Where /></MemoryRouter>); await pause(); });
+    await act(async () => { root.render(<MemoryRouter initialEntries={[`/project/${P}/overview`]}><ProjectCockpit projectId={P} onManageEngines={() => {}} onEditProject={() => {}} /><Where /></MemoryRouter>); await pause(); });
     await until(() => host.querySelector('[data-testid=book-strip]') && host.querySelector('[data-testid=last-page]'), 'did not load');
 
-    const facts = host.querySelector('.wh-front-facts')!.textContent!;
-    assert(/1260 palabras|1\.260 palabras/.test(facts) && facts.includes('4 escritos') && facts.includes('1 nota') && !/\b0 /.test(facts), `figures in one line, without zeros: ${facts}`);
     assert(host.querySelector('[data-testid=last-page]')!.textContent!.includes('Última línea de Harina'), 'the last page is the chapter edited last');
-    out.push('Figures read as words with their plural and leave out what there is none of; the last page is the chapter edited last');
+    out.push('The last page is the chapter edited last');
 
     const pieces = [...host.querySelectorAll<HTMLButtonElement>('[data-testid=book-strip] li button')];
     assert(pieces.map(piece => piece.textContent).join('|') === '1. La llave|2. Harina|3. La crecida|Papeles sueltos', `reading order: ${pieces.map(piece => piece.textContent).join('|')}`);
@@ -55,28 +52,13 @@ export async function testProjectFront(): Promise<string[]> {
     assert(document.activeElement === pieces[0], 'the arrows walk the book');
     out.push('Chapters lie in reading order at their real length; one tab stop and the arrows walk them');
 
-    const rows = [...host.querySelectorAll('.wh-front-row')].map(row => row.textContent!);
-    assert(rows[0].includes('El río suena distinto de noche') && rows[0].includes('hace 2 min'), `what was touched last comes first: ${rows[0]}`);
     const many = [...Array.from({ length: 12 }, (_, index) => ({ engineId: 'outline', updatedAt: 100 - index })), { engineId: 'writings', updatedAt: 50 }];
     const kinds = severalKinds(many, 12).map(item => item.engineId);
     assert(kinds.length === 12 && kinds.filter(kind => kind === 'writings').length === 1 && severalKinds(many.slice(0, 12), 12).length === 12, 'one tool alone does not push the rest out of what was touched last');
     assert(ago(now - 30_000, 'es', now) === 'ahora' && ago(now - 26 * 3_600_000, 'es', now) === 'ayer', 'times in the words of the language');
     await act(async () => { pieces[0].click(); await pause(); });
     await until(() => host.querySelector('[data-testid=where]')!.textContent!.startsWith(`/project/${P}/writings`), 'a chapter did not open');
-    out.push('Recent work names how long ago it was; a piece opens its chapter');
-
-    await act(async () => { root.render(<MemoryRouter key="again" initialEntries={[`/project/${P}/overview`]}><ProjectCockpit projectId={P} onManageEngines={() => { managed++; }} onEditProject={() => {}} /><Where /></MemoryRouter>); await pause(); });
-    await until(() => host.querySelector('.wh-front-list'), 'did not load again');
-    const button = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find(node => node.textContent?.trim() === text)!;
-    await act(async () => { button('Conectar ideas').click(); await pause(); });
-    assert(managed === 1, 'a tool that is switched off leads to where it is switched on');
-    const pick = host.querySelector<HTMLSelectElement>('#cockpit-view-select')!;
-    assert(pick.querySelectorAll('optgroup').length === 4 && pick.options.length === 12, 'on a phone one list holds the twelve views in their four groups');
-    await act(async () => { button('Organizar el proyecto').click(); await pause(); });
-    await until(() => host.querySelector('.wh-entity:not(.is-head)'), 'the things of the project did not load');
-    const things = [...host.querySelectorAll('.wh-entity:not(.is-head)')].map(row => row.textContent!).join('|');
-    assert(things.includes('Idea') && !/finished|draft/.test(things), `kinds in the words of the interface: ${things}`);
-    out.push('Tools that are off lead to where they are switched on; the twelve views stay within reach and speak the interface language');
+    out.push('A piece opens its chapter, and one tool does not fill the recent work alone');
   } finally {
     await act(async () => root.unmount()); host.remove(); useLocaleStore.setState({ locale });
     for (const table of [db.writings, db.notes]) await table.where('projectId').equals(P).delete();

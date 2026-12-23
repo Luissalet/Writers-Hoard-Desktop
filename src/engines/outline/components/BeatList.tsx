@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Plus, Trash2, GripVertical, Link2, Pencil, PenLine, Waypoints } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Trash2, GripVertical, Link2, ListIndentIncrease, Pencil, PenLine, Waypoints } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -22,6 +22,7 @@ import type { Scene } from '@/engines/dialog-scene/types';
 import type { Writing } from '@/types';
 import { BEAT_STATUS_CONFIG, BEAT_LEVEL_LABEL } from '../types';
 import BeatEditor from './BeatEditor';
+import BeatLines, { type BeatLinesHandle } from './BeatLines';
 import { ConfirmDialog } from '@/engines/_shared';
 import EmptyState from '@/components/common/EmptyState';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -99,6 +100,10 @@ function SortableBeatRow({
   );
 }
 
+const BY_LINES_KEY = 'writers-hoard:outline:byLines';
+const readByLines = (): boolean => { try { return window.localStorage.getItem(BY_LINES_KEY) === '1'; } catch { return false; } };
+const keepByLines = (on: boolean): void => { try { window.localStorage.setItem(BY_LINES_KEY, on ? '1' : '0'); } catch { /* only the preference is forgotten */ } };
+
 interface BeatListProps {
   beats: OutlineBeat[];
   /**
@@ -109,9 +114,10 @@ interface BeatListProps {
    */
   outlineId: string;
   projectId: string;
-  onAddBeat: (beat: Omit<OutlineBeat, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  onUpdateBeat: (beatId: string, changes: Partial<OutlineBeat>) => void;
-  onDeleteBeat: (beatId: string) => void;
+  /** Adds it and gives back its id, so the writing can go on in it. */
+  onAddBeat: (beat: Omit<OutlineBeat, 'id' | 'createdAt' | 'updatedAt'>) => Promise<string>;
+  onUpdateBeat: (beatId: string, changes: Partial<OutlineBeat>) => Promise<unknown> | void;
+  onDeleteBeat: (beatId: string) => Promise<unknown> | void;
   /**
    * Guardar el orden nuevo de TODO el esquema, de arriba abajo.
    *
@@ -123,7 +129,7 @@ interface BeatListProps {
    * recrear los beats de en medio, perdiendo sus enlaces a escena y a
    * manuscrito.
    */
-  onReorder?: (orderedIds: string[]) => void;
+  onReorder: (orderedIds: string[]) => Promise<unknown> | void;
   /** Scenes available for linking */
   scenes?: Scene[];
   /** Writings available for linking */
@@ -159,6 +165,8 @@ export default function BeatList({
   // boolean so two rows cannot show the same spinner, and so a second click on
   // the SAME row is refused here as well as inside the transaction.
   const [writingBeatId, setWritingBeatId] = useState<string | null>(null);
+  const [byLines, setByLines] = useState(readByLines);
+  const lines = useRef<BeatLinesHandle>(null);
 
   // Which chapters exist right now, for the same "a link counts only when its
   // target is alive" test the proofreader applies. Rebuilt with the prop, so a
@@ -169,7 +177,7 @@ export default function BeatList({
   // empty state both mint one and a writer who used the second must not get a
   // different row from the writer who used the first.
   const addBeat = () => {
-    onAddBeat({
+    void onAddBeat({
       outlineId,
       projectId,
       // max+1, not the count: deletes leave `order` sparse, and a count-based
@@ -190,7 +198,7 @@ export default function BeatList({
       // The list the spine renders comes from the parent's hook, which has no
       // idea this wrote anything; telling it through the same callback the
       // editor uses keeps the linked-chapter badge honest without a refetch.
-      onUpdateBeat(beat.id, { linkedWritingId: created.writingId });
+      void onUpdateBeat(beat.id, { linkedWritingId: created.writingId });
       toast.success(t('outline.beat.chapterCreated').replace('{title}', created.title));
       navigateTo(
         `/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(created.writingId)}`,
@@ -282,7 +290,7 @@ export default function BeatList({
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id || !onReorder) return;
+    if (!over || active.id === over.id) return;
     const movido = beats.find((b) => b.id === active.id);
     const destino = beats.find((b) => b.id === over.id);
     // Sin reparentar: arrastrar entre niveles distintos es otra función, y
@@ -298,60 +306,12 @@ export default function BeatList({
     const hasta = grupo.indexOf(String(over.id));
     if (desde < 0 || hasta < 0) return;
 
-    onReorder(flatten({ parentId: movido.parentId ?? undefined, ids: arrayMove(grupo, desde, hasta) }));
+    void onReorder(flatten({ parentId: movido.parentId ?? undefined, ids: arrayMove(grupo, desde, hasta) }));
   };
 
-  const renderBeatRow = (beat: OutlineBeat, depth: number = 0) => {
-    const isExpanded = expandedBeats.has(beat.id) || focusedAncestors.has(beat.id);
-    const hasChildBeats = hasChildren(beat.id);
-    const statusConfig = BEAT_STATUS_CONFIG[beat.status];
-
-    return (
-      <div key={beat.id}>
-        <SortableBeatRow
-          id={beat.id}
-          depth={depth}
-          dragTitle={t('outline.beat.dragHint')}
-          focused={focusedBeatId === beat.id}
-          elementRef={node => {
-            if (node) rowRefs.current.set(beat.id, node);
-            else rowRefs.current.delete(beat.id);
-          }}
-          expandControl={hasChildBeats ? (
-            <button
-              onClick={() => toggleExpanded(beat.id)}
-              className="text-text-dim hover:text-text-primary transition"
-              title={isExpanded ? t('common.collapse') : t('common.expand')}
-            >
-              {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-          ) : (
-            <div className="w-4" />
-          )}
-        >
-          {/* Color Dot */}
-          <div
-            className="w-3 h-3 rounded-full flex-shrink-0"
-            style={{ backgroundColor: beat.color || '#c4973b' }}
-          />
-
-          {/* Level Label */}
-          <span className="text-xs font-medium text-text-dim uppercase w-12 flex-shrink-0">
-            {t(BEAT_LEVEL_LABEL[beat.level])}
-          </span>
-
-          {/* Title and Description */}
-          <div className="flex-1 min-w-0">
-            <div className="font-medium text-text-primary truncate">
-              {beat.title}
-            </div>
-            {beat.description && (
-              <div className="text-xs text-text-dim line-clamp-1">
-                {beat.description}
-              </div>
-            )}
-          </div>
-
+  /** What a beat is linked to, how far it has got and its state: the same at the end of a row and of a line. */
+  const badges = (beat: OutlineBeat) => (
+    <>
           {/* Linked Scene indicator */}
           {beat.linkedSceneId && (() => {
             const linkedScene = scenes.find((s) => s.id === beat.linkedSceneId);
@@ -439,11 +399,15 @@ export default function BeatList({
 
           {/* Status Badge */}
           <div
-            className={`text-xs font-medium px-2 py-1 rounded flex-shrink-0 ${statusConfig.color}`}
+            className={`text-xs font-medium px-2 py-1 rounded flex-shrink-0 ${BEAT_STATUS_CONFIG[beat.status].color}`}
           >
-            {t(statusConfig.labelKey)}
+            {t(BEAT_STATUS_CONFIG[beat.status].labelKey)}
           </div>
+    </>
+  );
 
+  const actions = (beat: OutlineBeat, more?: React.ReactNode) => (
+    <>
           {/* Actions */}
           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition">
             {/* The spine's one verb. Shown only while the beat has nothing
@@ -461,6 +425,7 @@ export default function BeatList({
                 <PenLine size={14} aria-hidden="true" />
               </button>
             )}
+            {more}
             <button
               onClick={() => setEditingBeat(beat)}
               className="p-1.5 hover:bg-accent-gold/10 rounded text-accent-gold transition"
@@ -476,6 +441,61 @@ export default function BeatList({
               <Trash2 size={14} />
             </button>
           </div>
+    </>
+  );
+
+  const renderBeatRow = (beat: OutlineBeat, depth: number = 0) => {
+    const isExpanded = expandedBeats.has(beat.id) || focusedAncestors.has(beat.id);
+    const hasChildBeats = hasChildren(beat.id);
+
+    return (
+      <div key={beat.id}>
+        <SortableBeatRow
+          id={beat.id}
+          depth={depth}
+          dragTitle={t('outline.beat.dragHint')}
+          focused={focusedBeatId === beat.id}
+          elementRef={node => {
+            if (node) rowRefs.current.set(beat.id, node);
+            else rowRefs.current.delete(beat.id);
+          }}
+          expandControl={hasChildBeats ? (
+            <button
+              onClick={() => toggleExpanded(beat.id)}
+              className="text-text-dim hover:text-text-primary transition"
+              title={isExpanded ? t('common.collapse') : t('common.expand')}
+            >
+              {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            </button>
+          ) : (
+            <div className="w-4" />
+          )}
+        >
+          {/* Color Dot */}
+          <div
+            className="w-3 h-3 rounded-full flex-shrink-0"
+            style={{ backgroundColor: beat.color || '#c4973b' }}
+          />
+
+          {/* Level Label */}
+          <span className="text-xs font-medium text-text-dim uppercase w-12 flex-shrink-0">
+            {t(BEAT_LEVEL_LABEL[beat.level])}
+          </span>
+
+          {/* Title and Description */}
+          <div className="flex-1 min-w-0">
+            <div className="font-medium text-text-primary truncate">
+              {beat.title}
+            </div>
+            {beat.description && (
+              <div className="text-xs text-text-dim line-clamp-1">
+                {beat.description}
+              </div>
+            )}
+          </div>
+
+          {badges(beat)}
+          {actions(beat)}
         </SortableBeatRow>
 
         {/* Child Beats */}
@@ -500,12 +520,23 @@ export default function BeatList({
       <div className="flex gap-2">
         <button
           onClick={() => {
-            addBeat();
+            if (byLines) lines.current?.add();
+            else addBeat();
           }}
           className="flex items-center gap-1.5 px-3 py-2 text-xs bg-accent-gold/10 text-accent-gold rounded-lg hover:bg-accent-gold/20 transition"
         >
           <Plus size={13} />
           {t('outline.addBeat')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={byLines}
+          data-testid="outline-by-lines"
+          onClick={() => { setByLines(!byLines); keepByLines(!byLines); }}
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border transition ${byLines ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-dim hover:text-text-primary'}`}
+        >
+          <ListIndentIncrease size={13} />
+          {t('outline.lines')}
         </button>
       </div>
 
@@ -518,6 +549,9 @@ export default function BeatList({
             message={t('outline.noBeats.message')}
             action={{ label: t('outline.addBeat'), onClick: addBeat }}
           />
+        ) : byLines ? (
+          <BeatLines ref={lines} beats={beats} outlineId={outlineId} projectId={projectId} focusedBeatId={focusedBeatId} sensors={sensors} badges={badges} actions={actions}
+            onAddBeat={onAddBeat} onUpdateBeat={onUpdateBeat} onDeleteBeat={onDeleteBeat} onReorder={onReorder} />
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext
@@ -537,7 +571,7 @@ export default function BeatList({
         <BeatEditor
           beat={editingBeat}
           onSave={(changes) => {
-            onUpdateBeat(editingBeat.id, changes);
+            void onUpdateBeat(editingBeat.id, changes);
           }}
           onClose={() => setEditingBeat(null)}
           scenes={scenes}
@@ -551,7 +585,7 @@ export default function BeatList({
         destructive
         message={t('outline.beat.deleteConfirm').replace('{name}', pendingDeleteBeat?.title ?? '')}
         onConfirm={() => {
-          if (pendingDeleteBeat) onDeleteBeat(pendingDeleteBeat.id);
+          if (pendingDeleteBeat) void onDeleteBeat(pendingDeleteBeat.id);
           setPendingDeleteBeat(null);
         }}
         onCancel={() => setPendingDeleteBeat(null)}
