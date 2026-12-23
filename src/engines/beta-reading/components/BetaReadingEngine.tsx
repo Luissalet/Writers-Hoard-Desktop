@@ -15,11 +15,10 @@ import {
 import { statusOf, type BetaCommentRow, type BetaPackageRow, type BetaResponseRow, type BetaStatus } from '@/services/betaReading/types';
 import type { Writing } from '@/types';
 import '../i18n';
-
-const fieldClass = 'rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent-gold';
-const buttonClass = 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-primary transition hover:border-accent-gold hover:text-accent-gold focus-visible:outline focus-visible:outline-accent-gold disabled:opacity-50';
-const primaryClass = 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-gold px-3 py-1.5 text-sm font-medium text-background transition hover:brightness-110 focus-visible:outline focus-visible:outline-accent-gold disabled:opacity-50';
-const cardClass = 'rounded-xl border border-border bg-surface';
+import { useDeepLinkParam } from '@/engines/_shared/useDeepLinkParam';
+import { useRoomWords } from '@/services/readers/words';
+import ReadersRoom from './readers/ReadersRoom';
+import { buttonClass, cardClass, fieldClass, primaryClass } from './readers/ui';
 
 const CHIP: Record<BetaStatus, string> = {
   attached: 'border-emerald-500 text-emerald-400',
@@ -78,7 +77,8 @@ function useBetaReading(projectId: string) {
 const byChapterOrder = (a: Writing, b: Writing) =>
   (a.chapter ?? Number.MAX_SAFE_INTEGER) - (b.chapter ?? Number.MAX_SAFE_INTEGER) || a.createdAt - b.createdAt;
 
-export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
+/** What is sent to people, and what they answer. */
+function People({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const navigateTo = usePaneNavigate();
   const { model, failed, retry } = useBetaReading(projectId);
@@ -199,11 +199,8 @@ export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6" data-testid="beta-reading">
-      <header className="space-y-2">
-        <h2 className="font-serif text-xl font-semibold text-text-primary">{t('engines.beta-reading.name')}</h2>
-        <p className="max-w-prose text-sm text-text-dim">{t('betaReading.intro')}</p>
-      </header>
+    <div className="space-y-5" data-testid="beta-people">
+      <p className="max-w-prose text-sm text-text-dim">{t('betaReading.intro')}</p>
 
       <section className={`${cardClass} space-y-3 p-4`} aria-label={t('betaReading.create.title')}>
         <h3 className="text-base font-semibold text-text-primary">{t('betaReading.create.title')}</h3>
@@ -348,6 +345,34 @@ export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
           <button type="button" className={buttonClass} data-testid="beta-undo-button" onClick={() => void undoDelete()}>{t('betaReading.comments.undo')}</button>
         </div>
       )}
+    </div>
+  );
+}
+
+const TABS = ['people', 'reading', 'readers'] as const;
+type Tab = (typeof TABS)[number];
+
+export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
+  const { t } = useTranslation(), words = useRoomWords();
+  const [tab, setTab] = useState<Tab>('people');
+  // A link may ask for a tab, a book, a scene or a reader; each one is followed once.
+  const link = { tab: useDeepLinkParam('tab'), book: useDeepLinkParam('book'), scene: useDeepLinkParam('scene'), reader: useDeepLinkParam('reader') };
+  const asked = [link.tab, link.book, link.scene, link.reader].join('|'), [followed, setFollowed] = useState('|||');
+  if (asked !== followed) {
+    setFollowed(asked);
+    const next = link.scene ? 'reading' : TABS.find(id => id === link.tab);
+    if (next) setTab(next);
+  }
+  return (
+    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6" data-testid="beta-reading">
+      <h2 className="font-serif text-xl font-semibold text-text-primary">{t('engines.beta-reading.name')}</h2>
+      <div role="tablist" aria-label={words.tabsLabel} className="flex gap-1 border-b border-border">
+        {TABS.map(id => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`beta-tab-${id}`} onClick={() => setTab(id)}
+            className={`-mb-px rounded-t-lg border px-3 py-1.5 text-sm transition ${tab === id ? 'border-border border-b-background bg-background text-accent-gold' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{words.tabs[id]}</button>
+        ))}
+      </div>
+      {tab === 'people' ? <People projectId={projectId} /> : <ReadersRoom key={projectId} projectId={projectId} tab={tab} onTab={setTab} book={link.book} scene={link.scene} reader={link.reader} />}
     </div>
   );
 }
