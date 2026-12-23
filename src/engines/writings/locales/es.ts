@@ -156,6 +156,7 @@ export default {
   'reading.openApp': 'Abrir Boltagon',
   'reading.opening': 'Abriendo…',
   'reading.system': 'Leer con la voz del sistema',
+  'reading.systemFailed': 'El sistema no ha podido leerlo.',
   'reading.retry': 'Reintentar',
   'reading.undo': 'Deshacer',
   'reading.cast': 'Reparto',

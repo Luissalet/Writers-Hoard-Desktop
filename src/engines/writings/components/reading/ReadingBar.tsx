@@ -244,7 +244,7 @@ export default function ReadingBar({ projectId, writingId, title, content, edito
       {(undo ?? failure ?? snapshot?.error) && (
         <p className="mt-1 flex items-center gap-2 text-[11px] text-text-muted">
           {undo && <><span className="truncate">{undo.label}</span><button type="button" data-testid="reading-undo" className={smallButton} onClick={() => { const { run: back } = undo; setUndo(null); back().catch((error: unknown) => setFailure(error instanceof Error ? error.message : String(error))); }}><Undo2 size={11} aria-hidden="true" />{t('reading.undo')}</button></>}
-          {(failure ?? snapshot?.error) && <span role="alert" className="text-red-300">{failure ?? snapshot?.error}</span>}
+          {(failure ?? snapshot?.error) && <span role="alert" className="text-red-300">{failure ?? (system ? t('reading.systemFailed') : snapshot?.error)}</span>}
         </p>
       )}
     </section>

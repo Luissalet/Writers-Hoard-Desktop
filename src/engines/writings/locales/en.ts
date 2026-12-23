@@ -156,6 +156,7 @@ export default {
   'reading.openApp': 'Open Boltagon',
   'reading.opening': 'Opening…',
   'reading.system': 'Read with the system voice',
+  'reading.systemFailed': 'The system could not read it.',
   'reading.retry': 'Try again',
   'reading.undo': 'Undo',
   'reading.cast': 'Cast',
