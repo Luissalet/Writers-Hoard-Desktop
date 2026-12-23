@@ -1,11 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { trackPlace } from '@/services/familyGestures/place';
-import { deriveWritingHeadings } from './navigation/index';
 
-/** A spot of the text that survives edits made meanwhile: the position and the words just before it. */
-export interface WritingSpot { from: number; to: number; near: string }
+/** A spot of the text that survives edits made meanwhile: the position, the words just before it and, at the start of a paragraph, the ones it begins with. */
+export interface WritingSpot { from: number; to: number; near: string; next?: string }
 
 const NEAR = 60;
 
@@ -26,7 +24,9 @@ export function writingSpot(editor: Pick<Editor, 'state'>): WritingSpot {
   const { from, to } = editor.state.selection;
   const at = editor.state.doc.resolve(from);
   const start = at.parent.isTextblock ? at.start() : from;
-  return { from, to, near: editor.state.doc.textBetween(Math.max(start, from - NEAR), from, '', '\ufffc') };
+  const near = editor.state.doc.textBetween(Math.max(start, from - NEAR), from, '', '\ufffc');
+  const next = near || !at.parent.isTextblock ? '' : editor.state.doc.textBetween(from, Math.min(at.end(), from + NEAR), '', '\ufffc');
+  return { from, to, near, ...(next ? { next } : {}) };
 }
 
 /** Where that spot is now: the same words, nearest to where they were; without them, the same position. */
@@ -34,7 +34,12 @@ export function findWritingSpot(doc: ProseMirrorNode, spot: WritingSpot): { from
   const end = Math.max(1, doc.content.size - 1);
   const clamp = (n: number) => Math.min(Math.max(1, Math.round(n)), end);
   let from: number | null = null;
-  if (spot.near) doc.descendants((node, pos) => {
+  if (!spot.near && spot.next) doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    if (node.textBetween(0, Math.min(node.content.size, NEAR), '', '\ufffc').startsWith(spot.next!) && (from === null || Math.abs(pos + 1 - spot.from) < Math.abs(from - spot.from))) from = pos + 1;
+    return false;
+  });
+  else if (spot.near) doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
     const text = node.textBetween(0, node.content.size, '', '\ufffc');
     if (text.length !== node.content.size) return false;
@@ -53,38 +58,53 @@ const isSpot = (value: unknown): value is WritingSpot => {
   return !!spot && typeof spot === 'object' && Number.isFinite(spot.from) && Number.isFinite(spot.to) && typeof spot.near === 'string';
 };
 
+const PLACES = 'writers-hoard:writing:places', MOST = 400, SETTLE_MS = 600;
+
+/** The spots of this browser, the last ones left at the end. A blocked store only forgets them. */
+function readSpots(): Record<string, unknown> {
+  try { const read: unknown = JSON.parse(window.localStorage.getItem(PLACES) ?? '{}'); return read && typeof read === 'object' && !Array.isArray(read) ? read as Record<string, unknown> : {}; } catch { return {}; }
+}
+export function keepWritingSpot(id: string, spot: WritingSpot): void {
+  const { [id]: before, ...rest } = readSpots(), now = Object.entries(rest).slice(-(MOST - 1));
+  void before;
+  try { window.localStorage.setItem(PLACES, JSON.stringify({ ...Object.fromEntries(now), [id]: spot })); } catch { /* not kept */ }
+}
+export function keptWritingSpot(id: string): WritingSpot | null {
+  const spot = readSpots()[id];
+  return isSpot(spot) ? spot : null;
+}
+
 /**
- * Tells the family where a chapter is left: the last sentence, the open boxes,
- * the heading one was under and the cursor. On opening it again the cursor goes
- * back there, unless a search, a note or a finding has already placed it.
+ * Notes where the cursor of a chapter is left, and puts it back there when the
+ * chapter opens again, unless a search, a note or a finding has placed it.
  */
-export function useWritingPlace(id: string | undefined, title: string, editor: Editor | null): void {
-  const named = useRef(title);
-  useEffect(() => { named.current = title; }, [title]);
+export function useWritingPlace(id: string | undefined, editor: Editor | null): void {
   useEffect(() => {
     if (!id || !editor || editor.isDestroyed) return;
-    const live = () => !editor.isDestroyed;
-    const began = editor.state.selection.from;
-    const placed = began > 2 && began < editor.state.doc.content.size - 2;
-    return trackPlace(`hoard://writer/writing/${encodeURIComponent(id)}`, {
-      title: () => named.current,
-      text: () => (live() ? chapterOutlineText(editor.state.doc) : undefined),
-      where: () => {
-        if (!live()) return undefined;
-        const from = editor.state.selection.from;
-        return deriveWritingHeadings(editor.state.doc).filter(heading => heading.from <= from).at(-1)?.text || undefined;
-      },
-      view: () => (live() ? writingSpot(editor) : undefined),
-      restore: (view, _found, asked) => {
-        if (!live() || !isSpot(view) || (!asked && (placed || editor.state.selection.from !== began))) return;
-        const spot = findWritingSpot(editor.state.doc, view);
-        // Ready to go on writing, unless the author is already somewhere else in the window.
-        const free = asked || document.activeElement === document.body || document.activeElement === null;
-        (free ? editor.chain().focus(null, { scrollIntoView: false }) : editor.chain()).setTextSelection(spot).run();
-        // The editor scrolls to its selection only while it has the focus; the place is shown in any case.
-        const { node } = editor.view.domAtPos(spot.from);
-        (node instanceof Element ? node : node.parentElement)?.scrollIntoView({ block: 'center' });
-      },
-    });
+    const began = editor.state.selection.from, spot = keptWritingSpot(id);
+    let left: WritingSpot | null = null, timer = 0, frame = 0;
+    const keep = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      if (left) keepWritingSpot(id, left);
+      left = null;
+    };
+    const later = () => { left = writingSpot(editor); if (!timer) timer = window.setTimeout(keep, SETTLE_MS); };
+    if (spot && spot.from > 2 && (began <= 2 || began >= editor.state.doc.content.size - 2)) {
+      const place = findWritingSpot(editor.state.doc, spot);
+      // Ready to go on writing, unless the author is already somewhere else in the window.
+      const free = document.activeElement === document.body || document.activeElement === null;
+      (free ? editor.chain().focus(null, { scrollIntoView: false }) : editor.chain()).setTextSelection(place).run();
+      frame = requestAnimationFrame(() => {
+        // Something else has taken the cursor in the meantime.
+        if (editor.isDestroyed || editor.state.selection.from !== place.from) return;
+        const { node } = editor.view.domAtPos(place.from), line = node instanceof Element ? node : node.parentElement, box = line?.getBoundingClientRect();
+        if (line && box && (box.top < 80 || box.bottom > window.innerHeight - 80)) line.scrollIntoView({ block: 'center' });
+      });
+    }
+    editor.on('selectionUpdate', later);
+    editor.on('update', later);
+    window.addEventListener('pagehide', keep);
+    return () => { cancelAnimationFrame(frame); keep(); editor.off('selectionUpdate', later); editor.off('update', later); window.removeEventListener('pagehide', keep); };
   }, [editor, id]);
 }
