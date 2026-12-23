@@ -153,10 +153,10 @@ export async function testWorldWorkspaceUi(): Promise<string[]> {
     await settle(() => !!document.querySelector('[data-testid="workspace-primary"] button[title="Ctrl+S"]'), 'primary chapter');
     await act(async () => { document.querySelector<HTMLButtonElement>('[data-testid="workspace-open"]')!.click(); await pause(200); });
     await act(async () => { document.querySelector<HTMLButtonElement>('[data-testid="workspace-duplicate-main"]')!.click(); await pause(200); });
-    let pane = document.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')!;
+    let pane = document.querySelector<HTMLElement>('[data-testid^="workspace-panel-"]:not([hidden])')!;
     await settle(() => !!pane.querySelector('button[title="Ctrl+S"]'), 'same logical chapter beside');
     await act(async () => { select(pane.querySelector<HTMLSelectElement>('[aria-label="Era in this pane"]')!, B.eraId); await pause(300); });
-    pane = document.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')!;
+    pane = document.querySelector<HTMLElement>('[data-testid^="workspace-panel-"]:not([hidden])')!;
     await settle(() => !!pane.querySelector('button[title="Ctrl+S"]'), 'era switch retained chapter route');
     const primary = document.querySelector<HTMLElement>('[data-testid="workspace-primary"]')!;
     const primaryTitle = [...primary.querySelectorAll<HTMLInputElement>('input')].find(field => field.value === writing.title)!;
@@ -182,7 +182,7 @@ export async function testWorldWorkspaceUi(): Promise<string[]> {
     assert((await eraWritingOperations(B).getWriting(writing.id))?.title === 'Future chapter in second pane', 'Era archive lost own prose on restore');
     await act(async () => { document.querySelector<HTMLButtonElement>('[role="dialog"] button[aria-label="Close"]')!.click(); await pause(200); });
     await act(async () => { select(pane.querySelector<HTMLSelectElement>('[aria-label="Era in this pane"]')!, ''); await pause(300); });
-    pane = document.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')!;
+    pane = document.querySelector<HTMLElement>('[data-testid^="workspace-panel-"]:not([hidden])')!;
     await settle(() => [...pane.querySelectorAll<HTMLInputElement>('input')].some(field => field.value === writing.title), 'return to Shared base');
     assert(primary.querySelector<HTMLSelectElement>('[aria-label="Era in this pane"]')?.value === A.eraId && (await db.worldEraVariants.where('projectId').equals(P).toArray()).every(row => row.eraId === B.eraId), 'Switching one pane changed another or created read copies');
     return ['Normal ProjectWorkspace duplicates one chapter, switches only its pane era, saves through Writings UI, tracks focused Library/Archive scope, archives/restores own prose and returns to Base without copies'];

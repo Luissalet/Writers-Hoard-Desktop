@@ -41,9 +41,9 @@ export async function testCodexTemplates(): Promise<string[]> {
   try {
     await db.projects.put(project); await db.codexEntries.bulkPut([source, location, secondLocation]); codexDraftStore(P).clear();
     await render(<Harness />);
-    await waitFor('source card', () => !![...host.querySelectorAll('button')].find(button => button.querySelector('h3')?.textContent === source.title));
-    await click([...host.querySelectorAll('button')].find(button => button.querySelector('h3')?.textContent === source.title), 'source card');
-    await click(button(t('codex.templates.fromEntry'), topDialog()), 'create template from existing entry');
+    await waitFor('source card', () => !![...host.querySelectorAll('button')].find(button => button.querySelector('.h-crece')?.textContent === source.title));
+    await click([...host.querySelectorAll('button')].find(button => button.querySelector('.h-crece')?.textContent === source.title), 'source card');
+    await click(button(t('codex.templates.fromEntry'), document.querySelector('.wh-codex-card')!), 'create template from existing entry');
     await waitFor('template manager', () => !!document.querySelector('[data-testid="codex-template-manager"]'));
     await act(async () => { inputValue(byLabel<HTMLInputElement>(t('codex.templates.name')), 'Desert species'); inputValue(byLabel<HTMLTextAreaElement>(`${t('codex.templates.fields')} · habitat`), 'arid dunes'); inputValue(byLabel<HTMLInputElement>(t('codex.templates.fieldName')), 'Territory'); selectValue(byLabel<HTMLSelectElement>(t('codex.fields.kind')), 'reference'); await pause(); });
     await click(button(t('codex.templates.addField'), topDialog()), 'add typed reference property');
@@ -60,7 +60,7 @@ export async function testCodexTemplates(): Promise<string[]> {
     assert(reference && [...reference.options].some(option => option.value === location.id) && ![...reference.options].some(option => option.value === source.id), 'Typed reference chooser did not restrict the target category');
     await act(async () => { selectValue(reference, location.id); await pause(); });
     await click(button(t('codex.createEntry'), topDialog()), 'save entry from template');
-    await waitFor('new detail', () => topDialog()?.textContent?.includes('Dune fox') === true);
+    await waitFor('new detail', () => document.querySelector('.wh-codex-card')?.textContent?.includes('Dune fox') === true);
     const created = await db.codexEntries.where('projectId').equals(P).filter(entry => entry.title === 'Dune fox').first();
     assert(created?.templateId === template.id && created.fields.habitat === 'arid dunes' && created.referenceFields?.Territory[0] === location.id, 'New entry did not preserve template defaults and typed links');
     assert((await db.codexEntries.get(source.id))!.fields.habitat === 'desert', 'Template creation edited the source card');

@@ -31,7 +31,7 @@ export async function testCodexReadBlocks():Promise<string[]>{
  function Harness({eraId}:{eraId?:string}){const {items,addItem,editItem,removeItem}=useCodexEntries(P);return <CodexEntryList projectId={P} entries={items} onAdd={addItem} onEdit={editItem} onDelete={removeItem} focusEntryId={owner.id}/>;}
  const render=async(eraId?:string)=>{await act(async()=>{root.render(<StrictMode><MemoryRouter><EnginePaneContext.Provider value={{instanceId:'codex-reader',projectId:P,eraId,visible:true}}><Harness key={eraId??'base'}/></EnginePaneContext.Provider></MemoryRouter></StrictMode>);await pause();});};
  const until=async(check:()=>boolean,message:string)=>{for(let i=0;i<100;i++){if(check())return;await act(async()=>{await pause();});}throw Error(message);};
- const reader=()=>document.querySelector<HTMLElement>('[role="dialog"] [data-testid="codex-card-faces"] [role="tabpanel"]')!;
+ const reader=()=>document.querySelector<HTMLElement>('.wh-codex-card [data-testid="codex-card-faces"] [role="tabpanel"]')!;
  try{
   useLocaleStore.setState({locale:'en',loaded:true});await db.projects.bulkPut([project,{...project,id:Q,title:'FOREIGN_PROJECT_SECRET'}]);sheet=await saveSheet(P,sheet,null);await db.projects.update(Q,{characterSheets:[{...sheet,title:'FOREIGN_SHEET_SECRET'}]});await db.codexEntries.bulkPut([owner,linked]);
   const before=JSON.stringify(await db.projects.get(P)),ownerBefore=JSON.stringify(await db.codexEntries.get(owner.id));

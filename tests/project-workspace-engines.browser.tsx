@@ -37,7 +37,7 @@ export async function testProjectWorkspaceEngines(): Promise<string[]> {
   const addWritingTab = async (writingId: string) => {
     await change(node<HTMLSelectElement>('workspace-engine-choice'), 'writings'); await click('workspace-add-tab');
     await waitFor(() => !![...active().querySelectorAll('button')].find(item => item.textContent?.includes(writingId === W1 ? 'Harbour chapter' : 'Forest chapter')), 'Companion manuscript list missing');
-    const button = [...active().querySelectorAll<HTMLButtonElement>('button')].find(item => item.className.includes('flex-1') && item.textContent?.includes(writingId === W1 ? 'Harbour chapter' : 'Forest chapter')); assert(button, 'Chapter list button'); await click(button);
+    const button = [...active().querySelectorAll<HTMLButtonElement>('button')].find(item => item.className.includes('wh-chapter-open') && item.textContent?.includes(writingId === W1 ? 'Harbour chapter' : 'Forest chapter')); assert(button, 'Chapter list button'); await click(button);
     await waitFor(() => !!active().querySelector('.ProseMirror'), 'Companion chapter did not open');
     return active().dataset.enginePaneId!;
   };

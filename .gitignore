@@ -55,9 +55,13 @@ __pycache__/
 /_stage/
 
 # Agent verification notes and evidence stay local
-tasks/evidence/
-tasks/vvd1095/
-tasks/*1041.md
+/tasks/*
+!/tasks/lessons.md
+!/tasks/desktop-transition.md
+!/tasks/architecture-unified-app.md
+!/tasks/ARQUITECTURA-TESELAS.md
+!/tasks/release-notes-*.md
+/native/verification-*
 # Local agent and tool state (created per user at runtime)
 .faustus/
 .odysseus/
@@ -74,3 +78,8 @@ OBJETIVOS.md
 PENDIENTES.md
 # What the native package runs write down
 /tests/local-runtime-packages-native/runs/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
