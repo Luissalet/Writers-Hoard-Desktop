@@ -2,7 +2,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { CodexEntry } from '@/types';
-import { createMentionIndex } from './indexedMentions';
+import { createMentionIndex, type IndexedMention } from './indexedMentions';
 import type { WordGloss } from '@/engines/dictionary/glosses';
 import { codexTextLinkTarget } from '@/components/editor/codexBlocks/inlineLinks';
 import { codexLinkOccurrences } from '@/components/editor/codexBlocks/CodexLink';
@@ -17,6 +17,18 @@ export interface OpenCodexReferenceDetail { projectId: string; entryId: string; 
 export function createInlineMentionsPlugin(entries: CodexEntry[], open: (id: string) => void, dictionaryMatches?: (text: string) => WordGloss[], preferences: { autoLinkMentions: boolean; animateNewLinks: boolean } = { autoLinkMentions: true, animateNewLinks: false }, projectId?: string, excludeAutoEntryId?: string): Plugin<DecorationSet> {
   const index = createMentionIndex(entries.filter(entry => entry.id !== excludeAutoEntryId));
   const entryMap = new Map(entries.map(entry => [entry.id, entry]));
+  // A piece of text that has not been touched is the same object from one keystroke to the next: it is read once.
+  // Reading the whole book again at every letter was most of what typing in it cost.
+  const known = new WeakMap<ProseMirrorNode, IndexedMention[]>();
+  const mentionsIn = (node: ProseMirrorNode): IndexedMention[] => {
+    let found = known.get(node);
+    if (!found) {
+      const dictionary = dictionaryMatches?.(node.text!) ?? [];
+      found = index.find(node.text!).filter(match => !match.ambiguous && match.entryIds.length === 1 && !dictionary.some(word => word.from < match.to && word.to > match.from));
+      known.set(node, found);
+    }
+    return found;
+  };
   const decorate = (doc: ProseMirrorNode, existing?: DecorationSet) => {
     const decorations: Decoration[] = [];
     for (const occurrence of codexLinkOccurrences(doc)) {
@@ -34,9 +46,7 @@ export function createInlineMentionsPlugin(entries: CodexEntry[], open: (id: str
         return;
       }
       if (!preferences.autoLinkMentions) return;
-      const dictionary = dictionaryMatches?.(node.text) ?? [];
-      for (const match of index.find(node.text)) {
-        if (match.ambiguous || match.entryIds.length !== 1 || dictionary.some(word => word.from < match.to && word.to > match.from)) continue;
+      for (const match of mentionsIn(node)) {
         const id = match.entryIds[0]; const entry = entryMap.get(id)!;
         const from = position + match.from, to = position + match.to;
         const animate = preferences.animateNewLinks && existing && !existing.find(from, to).some(decoration => decoration.from === from && decoration.to === to);
