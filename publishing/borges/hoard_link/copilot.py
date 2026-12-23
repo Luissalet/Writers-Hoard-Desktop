@@ -3,6 +3,9 @@ import json
 import logging
 import urllib.request
 
+from . import modelq
+from .fam_gestures import GESTURES_PUBLIC_PATHS
+
 _log = logging.getLogger(__name__)
 
 
@@ -93,7 +96,7 @@ class CopilotClient:
             envelope['raw_body'] = base64.b64encode(raw_body).decode('ascii')
             envelope['content_type'] = content_type or 'application/octet-stream'
         request = urllib.request.Request(self.url, data=json.dumps(envelope, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}, method="POST")
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json", **modelq.passing()}, method="POST")
         return self.opener.open(request, timeout=900)
 
     def request(self, path, *, method="GET", body=None):
@@ -404,7 +407,7 @@ def make_copilot_router(app_id, data_dir, *, faustus_urls=None, token=None, app_
         receive = request.receive if request is not None else None
         try:
             outgoing = client.build_request(method, target["url"] + path, content=body,
-                                            headers={**headers, **extra_headers, "Content-Type": content_type})
+                                            headers={**headers, **modelq.passing(), **extra_headers, "Content-Type": content_type})
             upstream = await relay_response(client, outgoing, receive, stream=not panel_asset,
                                             timeout=panel_timeout if panel_asset else header_timeout)
         except (httpx.HTTPError, TimeoutError) as exc:
@@ -526,7 +529,8 @@ def has_copilot(app):
 LAUNCHER_PATH = "/api/copilot/launcher.js"
 # What an app's own session guard must let through for the copilot to start: the page loads the launcher before the
 # session cookie exists. ``/info``, ``panel.js`` and ``/proxy`` stay behind the guard.
-COPILOT_PUBLIC_PATHS = (LAUNCHER_PATH,)
+# The gestures, the theme and its fonts are there too: they arrive with the page and say nothing about the person.
+COPILOT_PUBLIC_PATHS = (LAUNCHER_PATH, *GESTURES_PUBLIC_PATHS)
 # The anti-CSRF header the launcher sends with its own requests (``/info`` and ``/proxy``): an app that refuses
 # state-changing requests without it needs no exception for the relay.
 COPILOT_REQUEST_HEADER = ("X-Hoard-Request", "1")
