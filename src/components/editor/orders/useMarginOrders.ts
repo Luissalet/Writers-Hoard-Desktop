@@ -77,20 +77,20 @@ export function useMarginOrders({ projectId, writingId, editor, surface, review,
     editor.registerPlugin(createOrderMarks());
     return () => { if (!editor.isDestroyed) editor.unregisterPlugin(orderMarksKey); };
   }, [editor, available]);
-  const known = items.map(row => `${row.id}:${row.isOrphaned}`).join('|');
+  const watch = useCallback((changed: () => void) => { editor?.on('transaction', changed); return () => { editor?.off('transaction', changed); }; }, [editor]);
+  const marks = useSyncExternalStore(watch, () => editor && !editor.isDestroyed ? orderMarksKey.getState(editor.state) ?? null : null);
+  const known = `${items.map(row => `${row.id}:${row.isOrphaned}`).join('|')} ${marks?.spots.filter(spot => spot.lost && spot.id !== DRAFT).length ?? 0}`;
   const itemsRef = useRef(items);
   useLayoutEffect(() => { itemsRef.current = items; });
   useLayoutEffect(() => {
     if (!editor || editor.isDestroyed || !available) return;
     const before = orderMarksKey.getState(editor.state)?.spots ?? [], spots = itemsRef.current.flatMap(row => {
-      const part = place(row.sourceEntityId), kept = before.find(spot => spot.id === row.id), found = kept ?? (part && spotOf(editor.state.doc, row.anchor, part));
+      const part = place(row.sourceEntityId), kept = before.find(spot => spot.id === row.id), found = kept && !kept.lost ? kept : (part && spotOf(editor.state.doc, row.anchor, part));
       return found ? [{ id: row.id, from: found.from, to: found.to }] : [];
     });
     const own = before.find(spot => spot.id === DRAFT);
     showOrders(editor, { spots: own ? [...spots, own] : spots });
   }, [available, editor, known, place]);
-  const watch = useCallback((changed: () => void) => { editor?.on('transaction', changed); return () => { editor?.off('transaction', changed); }; }, [editor]);
-  const marks = useSyncExternalStore(watch, () => editor && !editor.isDestroyed ? orderMarksKey.getState(editor.state) ?? null : null);
   const shown = draft ? DRAFT : refusing && items.some(row => row.id === refusing) ? refusing : held;
   useEffect(() => { if (editor && available) showOrders(editor, { active: shown }); }, [available, editor, shown]);
 

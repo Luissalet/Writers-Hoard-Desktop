@@ -9,6 +9,8 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 export interface ProseSpot { id: string; from: number; to: number; strong: boolean; fix?: { from: number; to: number; text: string } }
 interface Marks { spots: ProseSpot[]; active: string | null }
+/** On what a kept mark writes, so nobody mistakes it for typing. */
+export const PROSE_WRITE = 'whProseWrite';
 export const proseMarksKey = new PluginKey<Marks>('whProseMarks');
 
 function added(text: string, id: string): HTMLElement {

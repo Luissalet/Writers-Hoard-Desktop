@@ -8,7 +8,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { resolveTextRangeAnchor } from '@/engines/_shared/anchoring/anchorResolver';
 import type { AnnotationAnchor } from '@/engines/annotations/types';
 
-export interface OrderSpot { id: string; from: number; to: number }
+export interface OrderSpot { id: string; from: number; to: number; /** Its words have been taken out or the page has been laid again: it has to be looked for. */ lost?: true }
 interface Spots { spots: OrderSpot[]; active: string | null }
 export const orderMarksKey = new PluginKey<Spots>('whOrderMarks');
 const CONTEXT = 40;
@@ -21,7 +21,7 @@ export function createOrderMarks(): Plugin<Spots> {
       apply(tr, value) {
         const update = tr.getMeta(orderMarksKey) as Partial<Spots> | undefined;
         if (!update && (!tr.docChanged || !value.spots.length)) return value;
-        const spots = update?.spots ?? value.spots.map(spot => ({ ...spot, from: tr.mapping.map(spot.from, 1), to: tr.mapping.map(spot.to, -1) }));
+        const spots = update?.spots ?? value.spots.map(spot => { const from = tr.mapping.map(spot.from, 1), to = tr.mapping.map(spot.to, -1); return { ...spot, from, to, ...(to <= from && spot.to > spot.from ? { lost: true as const } : {}) }; });
         return { spots, active: update && 'active' in update ? update.active ?? null : value.active };
       },
     },
