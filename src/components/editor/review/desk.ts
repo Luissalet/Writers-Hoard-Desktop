@@ -38,6 +38,9 @@ const whole = (desk: Desk | undefined): Desk | null => desk ?? null;
 export const useDesk = (surface: Surface): Desk | null => useWatched(surface, whole);
 
 const canAsk = (desk: Desk | undefined): boolean => !!desk?.orders.available;
+/** The same for whoever is outside the page, like the search: opens the request over the open chapter. */
+export const canAskForChange = (surface: Surface): boolean => canAsk(desks.get(surface));
+export const askForChangeAt = (surface: Surface): void => desks.get(surface)?.orders.start();
 /** Asks for a change where the selection is; undefined where nobody can answer. */
 export function useAskForChange(surface: Surface): (() => void) | undefined {
   const available = useWatched(surface, canAsk);

@@ -54,6 +54,8 @@ import { getActiveEnginePaneScope } from '@/engines/_shared/EnginePaneContext';
 import { COMMAND_CENTRE_SHORTCUT, FOCUS_MODE_SHORTCUT, getShortcut, isMacPlatform, matchesShortcut } from './shortcuts';
 import { toast } from './toast';
 import { openChapter } from '@/engines/writings/openChapter';
+import { ORDER_COPY } from '@/components/editor/orders/copy';
+import { askForChangeAt, canAskForChange } from '@/components/editor/review/desk';
 import { attend, leaveOrder } from '@/services/marginOrders/orders';
 import { buildQuickCreateActions } from '@/services/commandCenter';
 import { quickCreateProjectDocument, type QuickCreateEngine } from '@/services/projectQuickCreate';
@@ -71,7 +73,9 @@ interface ChapterItem {
   title: string;
   subtitle: string;
   icon: typeof Search;
-  run: () => Promise<void> | void;
+  run?: () => Promise<void> | void;
+  /** What needs the page in front: it is done once the search has gone. */
+  after?: () => void;
   /** The same thing, left for the night. */
   tonight?: () => Promise<void> | void;
 }
@@ -422,6 +426,7 @@ export default function GlobalSearch() {
     ...([['finished', CircleCheck], ['draft', PenLine], ['idea', Lightbulb]] as const).filter(([status]) => status !== chapter.writing.status).map(([status, icon]) => ({
       id: `status:${status}`, title: t(`search.chapter.status.${status}`), icon, run: () => chapter.update(chapter.writing.id, { status }),
     })),
+    ...(chapter.eraId || !canAskForChange(chapter.surface) ? [] : [{ id: 'ask', title: ORDER_COPY[chapter.locale].ask, icon: MessageSquarePlus, after: () => askForChangeAt(chapter.surface) }]),
     ...(chapter.focusMode ? [] : [{ id: 'focus', title: t('writings.focusMode'), icon: Maximize2, run: () => { document.body.dispatchEvent(shortcutEvent(FOCUS_MODE_SHORTCUT)); } }]),
   ].filter(item => parsed.isEmpty || foldSearchText(item.title).includes(foldSearchText(parsed.text))).map(item => ({ ...item, type: 'chapter' as const, key: `chapter:${item.id}`, subtitle: chapter.title || t('writings.untitled') }));
   // Only with a sentence: one word is somebody looking for something.
@@ -482,7 +487,7 @@ export default function GlobalSearch() {
 
   const openItem = async (item: PresentedAction | SearchResult | ChapterItem) => {
     if (item.type === 'chapter') {
-      await item.run();
+      await item.run?.();
     } else if (item.type === 'action') {
       if (item.createTitle && item.engineId && projectId) {
         const created = await quickCreateProjectDocument({ projectId, eraId }, item.engineId as QuickCreateEngine, item.createTitle);
@@ -541,6 +546,7 @@ export default function GlobalSearch() {
     } finally { creatingRef.current = false; setCreating(false); }
     if (!keepOpen || creates || item.type === 'chapter') {
       closeSearch(false);
+      if (item.type === 'chapter' && item.after) window.setTimeout(item.after);
       return;
     }
     setSelectedIdx(index => moveCommandCenterSelection(index, items.length, 1));
