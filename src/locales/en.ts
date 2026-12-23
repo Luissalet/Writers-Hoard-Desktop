@@ -6594,6 +6594,8 @@ const en = {
   'outline.beat.name': 'Beat name',
   'outline.beat.keys': 'Enter, next line. Tab, inside the one above. Shift+Tab, back out.',
   'seeds.debt': '{paid} of {total} paid',
+  'codex.field.summary': 'Summary',
+  'codex.field.voice': 'Voice',
   'dashboard.goOn': 'Go on writing',
 } as const;
 

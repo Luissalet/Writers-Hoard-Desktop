@@ -6594,6 +6594,8 @@ const es = {
   'outline.beat.name': 'Nombre del beat',
   'outline.beat.keys': 'Intro, otra línea. Tab, dentro de la de arriba. Mayús+Tab, fuera.',
   'seeds.debt': '{paid} de {total} pagadas',
+  'codex.field.summary': 'Resumen',
+  'codex.field.voice': 'Voz',
   'dashboard.goOn': 'Seguir escribiendo',
 } as const;
 

@@ -11,6 +11,7 @@ import CodexEntryForm from './CodexEntryForm';
 import CharacterConnections from './CharacterConnections';
 import CharacterVoice from '@/engines/writings/components/voice/CharacterVoice';
 import CodexCardFaces from './CodexCardFaces';
+import { fieldName } from './fieldLabels';
 import { cardExtras, useCardFaces } from './extras/index';
 import EmptyState from '@/components/common/EmptyState';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -379,7 +380,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
                 <div className="grid grid-cols-2 gap-3">
                   {Object.entries(selectedProjection?.fields ?? selectedEntry.fields).filter(([key, v]) => v && !isAliasField(key) && !hiddenFields.has(key)).map(([key, value]) => (
                     <div key={key} className="p-3 bg-elevated rounded-lg">
-                      <div className="text-xs text-text-muted mb-1 capitalize">{selectedProjection?.properties[key]?.label ?? key.replace(/([A-Z])/g, ' $1')}</div>
+                      <div className="text-xs text-text-muted mb-1 first-letter:uppercase">{fieldName(t, key, selectedProjection?.properties[key]?.label)}</div>
                       <div className="text-sm text-text-primary">{selectedProjection?.properties[key]?.displayValue ?? value}</div>
                     </div>
                   ))}
@@ -397,7 +398,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
             <div className="grid grid-cols-2 gap-3">
               {Object.entries(selectedProjection?.fields ?? selectedEntry.fields).filter(([key, v]) => v && !isAliasField(key)).map(([key, value]) => (
                 <div key={key} className="p-3 bg-elevated rounded-lg">
-                  <div className="text-xs text-text-muted mb-1 capitalize">{selectedProjection?.properties[key]?.label ?? key.replace(/([A-Z])/g, ' $1')}</div>
+                  <div className="text-xs text-text-muted mb-1 first-letter:uppercase">{fieldName(t, key, selectedProjection?.properties[key]?.label)}</div>
                   <div className="text-sm text-text-primary">{selectedProjection?.properties[key]?.displayValue??value}</div>
                 </div>
               ))}
