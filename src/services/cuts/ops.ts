@@ -138,7 +138,8 @@ export async function offer({ projectId, writingId, eraId, text, request, reason
   if (chapterPlainText(row.content) === text) return { as: 'same' };
   const port = typeof window === 'undefined' || eraId ? undefined : (window as unknown as { electronAPI?: { proposals?: ProposalsPort } }).electronAPI?.proposals;
   if (port) {
-    const answer = await port.call({ op: 'make', uri: `hoard://writer/writing/${encodeURIComponent(writingId)}`, request, summary: request, changes: [{ path: 'text', after: text, reason }] }).catch(() => null) as { ok?: boolean; id?: string } | null;
+    const uri = `hoard://writer/writing/${encodeURIComponent(writingId)}`;
+    const answer = await port.call({ op: 'make', uri, request, summary: request, agent: 'cuts', items: [{ uri, path: 'text', after: text, reason }] }).catch(() => null) as { ok?: boolean; id?: string } | null;
     if (answer?.ok && answer.id) return { as: 'proposal', id: answer.id };
   }
   const html = changedChapterHtml(row.content, text);
