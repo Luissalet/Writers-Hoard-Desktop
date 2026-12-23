@@ -4,7 +4,7 @@
 import Dexie from 'dexie';
 import { readJson, registerBackupStrategy, type ImportContext } from '@/engines/_shared/backupRegistry';
 import { base64ToBytes, bytesToBase64 } from './bytes';
-import { cutsDb, type Asset, type Cut, type Draft, type TurnRow } from './store';
+import { cutsDb, ownerOf, type Asset, type Cut, type Draft, type TurnRow } from './store';
 
 interface Portable { v: 1; cuts: Cut[]; turns: TurnRow[]; drafts: Array<Draft & { gz: string }>; assets: Asset[] }
 const pathOf = (projectDir: string) => `${projectDir}/cuts/drawer.json`;
@@ -33,6 +33,19 @@ export async function importDrawer(projectId: string, raw: unknown): Promise<voi
     await store.cuts.bulkPut(cuts); await store.turns.bulkPut(turns); await store.assets.bulkPut(assets);
     await store.bodies.bulkPut(drafts.map(({ key, gz }) => ({ key, gz: base64ToBytes(gz) })));
     await store.drafts.bulkPut(drafts.map(({ gz: _gz, ...draft }) => { void _gz; return draft; }));
+  });
+}
+
+/** The drawer of a project for a copy of it: the same passages and drafts, of the chapters and the eras of the copy. */
+export async function copyDrawer(from: string, to: string, chapters: ReadonlyMap<string, string>, eras: ReadonlyMap<string, string>): Promise<void> {
+  const data = await exportDrawer(from);
+  if (!data) return;
+  const own = <T extends { projectId: string; writingId: string; eraId?: string }>(row: T): T => ({ ...row, projectId: to, writingId: chapters.get(row.writingId) ?? row.writingId, ...(row.eraId ? { eraId: eras.get(row.eraId) ?? row.eraId } : {}) });
+  await importDrawer(to, {
+    ...data,
+    cuts: data.cuts.map(cut => ({ ...own(cut), ...(cut.returned ? { returned: { ...cut.returned, writingId: chapters.get(cut.returned.writingId) ?? cut.returned.writingId } } : {}) })),
+    turns: data.turns.map(turn => ({ ...own(turn), id: `${to}:${turn.id}` })),
+    drafts: data.drafts.map(draft => { const mine = own(draft), owner = ownerOf(to, mine.writingId, mine.eraId); return { ...mine, owner, key: `${owner}${draft.key.startsWith(draft.owner) ? draft.key.slice(draft.owner.length) : `:${draft.key}`}` }; }),
   });
 }
 

@@ -185,6 +185,18 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(table==='inquiryClaims')for(const field of ['subject','object'])if(object(value[field])&&value[field].kind==='codex')value[field].id=remap(String(value[field].id),'codex');
     if(table==='inquiryRatings')value.id=`${value.hypothesisId}|${value.claimId}`;
     if(table==='genealogyLinks')value.id=genealogyLinkKey(targetProjectId,String(value.linkId));
+    if(table==='playGames'||table==='playPages'){
+      // A fact of the game says what it was taken from: the kind of thing tells its table.
+      const origin:Record<string,string>={card:'codexEntries',chapter:'writings',event:'timelineEvents',rule:'storyClaims',belief:'storyClaims'};
+      const visit=(item:unknown):void=>{
+        if(Array.isArray(item)){item.forEach(visit);return;}
+        if(!object(item))return;
+        const from=item.source;
+        if(object(from)&&typeof from.id==='string'&&origin[String(from.kind)]&&snapshot.tables[origin[String(from.kind)]]?.some(known=>known.id===from.id))from.id=remap(from.id,origin[String(from.kind)]);
+        Object.values(item).forEach(visit);
+      };
+      visit(value);
+    }
     if(table==='translations')at(value,['charter','address','*'],item=>object(item)?{...item,id:`${String(item.from)}>${String(item.to)}`}:item);
     if(table==='translatedChapters')value.id=`${String(value.translationId)}:${String(value.writingId)}`;
     if(table==='referencePins'){value.scopeId=String(input.scopeId).startsWith('book:')?entity('writings',String(input.scopeId)):remap(String(input.scopeId),'wr');value.id=value.scopeId;at(value,['entryIds','*'],id=>remap(String(id),'codex'));}

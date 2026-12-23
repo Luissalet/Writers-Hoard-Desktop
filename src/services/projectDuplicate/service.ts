@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { db } from '@/db';
 import { deleteProject, notifyProjectsChanged } from '@/db/operations';
+import { copyDrawer } from '@/services/cuts/backup';
 import { suppressDocumentHistoryForTransaction } from '@/services/documentHistory/context';
 import { eraDocumentVersion } from '@/services/worldEras/adapters';
 import { captureProjectDuplicate, duplicateSnapshotVersion, readProjectDuplicate, snapshotManagedPaths } from './capture';
@@ -80,7 +81,11 @@ async function apply(input:DuplicateProjectInput):Promise<ProjectDuplicateResult
       for(const[table,rows]of Object.entries(transformed.tables))if(rows.length)await tx.table(table).bulkAdd(rows);
       if(current.parent)await tx.table('projects').put({...current.parent,children:[...new Set([...current.parent.children??[],targetProjectId])],updatedAt:Math.max(Date.now(),current.parent.updatedAt+1)});
       await tx.table('settings').add({id:receiptKey(input.operationId),key:receiptKey(input.operationId),value:JSON.stringify(saved)});
-    });committed=true;notifyProjectsChanged();
+    });committed=true;
+    // What was cut lives in a database of its own: it follows once the copy is in, and the copy stands without it.
+    const pairs=(before:readonly {id?:unknown}[],after:readonly {id?:unknown}[])=>new Map(before.map((row,i)=>[String(row.id),String(after[i]?.id??row.id)]));
+    await copyDrawer(input.projectId,targetProjectId,pairs(snapshot.tables.writings??[],transformed.tables.writings??[]),pairs(snapshot.project.worldEras??[],transformed.project.worldEras??[])).catch(error=>console.warn('[cuts] the drawer is not in the copy',error));
+    notifyProjectsChanged();
     return finish(saved);
   }catch(error){if(staged&&!committed)await bridge!.discard({operationId:input.operationId}).catch(()=>undefined);throw error;}
 }
