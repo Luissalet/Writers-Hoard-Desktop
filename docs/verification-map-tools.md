@@ -57,8 +57,6 @@ Tras leer plan/payloads/script/API y cotejar27inputs y baselines completos, Root
 
 Source2382 quedó Done tras integración y coordinación documental. Su autor original retiró únicamente writer-map-tools2382 y codex/map-tools2382 por git worktree remove/git branch -d normales:6ancestros/41887hijos inspeccionados sin reparse,0procesos, limpio/ancestro de main,17Source RAW/índice exactos y main/ajenos/remotos/untracked intactos, sin force/push. El texto inicial del cierre decía8ancestros por transcripción; se conservó y se corrigió públicamente, con los recibos ejecutados siempre6 y sin repetir la retirada. Research y los perfiles históricos rechazados wh-inline-review-7oayFi/finite-debug permanecen; no se intentó retirarlos ni se afirma limpieza total. Los leasesSource quedaron liberados. DocsWT2444 se conserva para revisión e integración de este estado final; tiene ciclo de retirada propio.
 
-Referencias bajo `E:/Development/IA/Research/writer-parity-20261110/`:
-
 - `map-tools-source2382/CUT-r1.json`, `ARTIFACTS-r1-final.json`, `CUT-r2.json`, `SOURCE-SUBMIT-r2.md`, `r2/DELTA-r2.diff`, `r2/ORACLE-DELTA-CHECK.json`, `r2/LINT-r2.json` y `MCP-INDEPENDENT-REVIEW-final.json`.
 - `map-tools-source2382/observations/20261110T060835Z-testActualMapReviewReadonly-863fab2c/RUNNER.json` y `cleanup.json`; los seis gates anteriores están referenciados por el corte r1.
 - `map-tools-mcp-root2382/APPROVE-SOURCE2382-r2.md` y `SOURCE2382-ROOT-INPUT-CHECK-r2.json`.

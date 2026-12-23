@@ -375,4 +375,4 @@ In a saved generated sheet, open Scale of this map in its controls. Enter the ph
 
 This changes how far, how large and how long the existing map reads: ruler, areas, journeys and true-size comparison outlines use the calibration while terrain and authored positions remain fixed. An inherited era uses Base settings until it owns a map variant; a normal automatic preview may create a variant independently. The same calibration survives supported JSON/ZIP project transfer and normal project duplication.
 
-This does not create independent rectangular width/height or grow/crop the world. Existing regional-sheet frames keep their separate purpose. [Scope, API, cold behavior and evidence](../tasks/vvd1095/verification-world-scale.md).
+This does not create independent rectangular width/height or grow/crop the world. Existing regional-sheet frames keep their separate purpose.

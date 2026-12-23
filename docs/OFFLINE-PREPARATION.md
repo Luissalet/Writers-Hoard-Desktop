@@ -39,4 +39,4 @@ While the Sessions view remains mounted, closing preparation or switching sessio
 - wh_wiki_profile_get includeDocuments:true returns the effective catalogue of refs/titles; save accepts additionalDocuments/excludedDocuments and section parentId.
 - wh_workspace_appearance_save patch accepts effect/effectIntensity via the existing CAS operation.
 
-The catalogue remains pure data in Node. Existing tools and native controls remain available. Verification and exact review evidence are in tasks/vvd1095/verification-next.md.
+The catalogue remains pure data in Node. Existing tools and native controls remain available.
