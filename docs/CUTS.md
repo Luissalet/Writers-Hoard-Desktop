@@ -15,10 +15,11 @@ Writer keeps what is taken out of a chapter: a long clause, a sentence, a paragr
 
 `src/services/cuts/watch.ts` listens to the notice the document history gives after a write has finished, reads the row and hands it to a worker. No save path calls it, waits for it or shares a transaction with it. The drawer has a database of its own, `WriterCuts`; `WritersHoardDB` keeps its version. After five failures in a row it stops for the session, and writing goes on. On start it catches up from the history with whatever changed while it was not looking. With several windows open, one of them does the work.
 
-The drawer travels in the project's ZIP backup, in `cuts/drawer.json`.
+The drawer travels in the project's ZIP backup, in `cuts/drawer.json`, and goes along when a project is duplicated.
 
 ## Limits
 
+- A passage goes back to the shared base of the project. In a named era the page says so.
 - The text of a chapter in an era is followed as it is saved; what changed there while the app was not looking is not caught up on start.
 - Search by sense needs the family's encoder (`embed_texts` of the library). Without it, search is by words.
 - Tone and manner are worked out from words, on this computer; they are a way in, not a reading of the passage.

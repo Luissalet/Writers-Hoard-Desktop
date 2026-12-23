@@ -8,9 +8,11 @@ Elige quién eres, tras qué capítulo empieza, cuánto dura y, si quieres, qué
 
 Lo que la novela cuenta después de ese momento no se da por hecho: al acabar se ve dónde se separó la partida.
 
+La partida lee la base compartida del proyecto, no una de sus eras; dentro de una era la pantalla lo dice.
+
 ## Jugar
 
-Las páginas van una debajo de otra, con el narrador y el tiempo verbal de la novela. Sobre cada una quedan lo que pediste, los dados y cómo salió. Con el motor puesto, el capítulo tiene «Jugar desde aquí» y la ficha de un personaje, «Jugar con este personaje».
+Las páginas van una debajo de otra, con el narrador y el tiempo verbal de la novela. Sobre cada una quedan lo que pediste, los dados y cómo salió. Con el motor puesto, el capítulo tiene «Jugar desde aquí» (dentro de «Más» si el proyecto lleva también la traducción) y la ficha de un personaje, «Jugar con este personaje».
 
 - Escribe lo que hace tu personaje, o elige una de las tres propuestas (teclas 1 a 3). `Intro` lo hace, `Esc` para, `↑` recupera lo último escrito, `RePág` y `AvPág` mueven el texto sin dejar de escribir.
 - Cuando la historia puede acabar ya, pasado el primer tramo, sale una línea más con lo que la cerraría. Si no la eliges, sigue; si lo haces antes con tus palabras, también vale. Un mal final sí puede caerte encima, y a la hora señalada acaba siempre.

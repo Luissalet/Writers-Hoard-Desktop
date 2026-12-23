@@ -158,6 +158,41 @@ el capítulo de este beat».
   dónde aparece. Solo se escribe al pulsar «Actualizar el beat», con Deshacer.
 - **MCP.** `wh_plan_drift` (lectura) y `wh_plan_drift_apply` (escritura, con Deshacer).
 
+## Propuestas, encargos y repaso dentro del capítulo
+
+- **Propuestas.** Lo que cambiaría un agente, un ensayo, una partida o un pasaje recuperado se marca en el texto del capítulo abierto, con quién
+  lo propone y su motivo. Se conserva, se descarta o se deshace una a una o todas a la vez, también con el libro entero abierto. Las de una
+  ficha salen en una pestaña suya, campo a campo. En una era con nombre entran como inserciones con control de cambios.
+- **Pedir un cambio.** Con un pasaje seleccionado, o desde el buscador general para el capítulo entero: ahora, esta noche o más adelante. MCP:
+  `wh_margin_orders`, `wh_margin_order_add` y `wh_margin_order_answer`.
+- **Repasar la prosa y Tu voz.** `docs/PROSE.md`. MCP: `wh_prose_check` y `wh_author_voice`. Si hay propuestas por decidir, van primero.
+- **Lo que has quitado.** Botón sobre la lista de capítulos; guarda lo que sale de cada capítulo y los borradores de cada escena. `docs/CUTS.md`. MCP:
+  `wh_cuts_*`, `wh_scene_drafts` y `wh_scene_draft_get`.
+
+## Lectores, ensayo, reparto y quién sabe qué
+
+- **Lectores inventados.** Pestañas «Lectura» y «Lectores» de Lectura beta; sus notas salen también junto al capítulo. `docs/BETA-READING.md`. MCP: `wh_beta_read*`,
+  `wh_beta_notes`, `wh_beta_ask` y `wh_beta_finding_set`.
+- **Ensayar la escena.** Botón del capítulo: los personajes improvisan desde un párrafo, cada uno con lo que sabe. Se corta, se vuelve a un turno, se
+  comparan tomas y se lleva contada al capítulo como propuesta. Funciona también dentro de una era. MCP: `wh_rehearsal_*`.
+- **Leer con reparto.** Botón del capítulo: una voz por personaje, con la frase seguida en el texto y exportación de audio, subtítulos y marcas de
+  tiempo cuando el motor de voz las da. MCP: `wh_reading_*`.
+- **Quién sabe qué.** En Continuidad, frases que un personaje no podía decir. MCP: `wh_knowledge*` y `wh_voice_similarity`.
+- **Rasgos por capítulo.** Pestaña «Rasgos» de Continuidad y «En la historia» de cada ficha. MCP: `wh_traits` y `wh_trait_*`.
+
+## El libro fuera del editor: maqueta, traducción, partida y relieves
+
+- **Maqueta.** Botón sobre la lista de capítulos y panel «Página impresa» junto al capítulo. PDF de lectura y de imprenta, cubierta y EPUB. Los
+  capítulos en estado «Ideas» no entran. `docs/SETTING-BOOKS.md`. MCP: `wh_book_*`.
+- **Traducción.** Motor del proyecto: carta, palabras decididas, original y traducción frente a frente y exportación sola o con el original. MCP: `wh_translation*`
+  y `wh_translate_text`.
+- **Juega tu novela.** Motor del proyecto. `docs/PLAY.md`. MCP: `wh_play_*`.
+- **Desde el capítulo.** «Jugar desde aquí» y «Ver la traducción»; con los dos motores puestos, dentro de «Más».
+- **Maquetas en relieve.** Un trozo de un mundo como receta; el sólido lo hace la app de modelado de la familia a través del Hub.
+- **Eras.** La traducción, la partida, los lectores y los pasajes quitados trabajan con la base compartida. Dentro de una era lo dicen, y los botones del
+  capítulo que no sirven ahí no salen.
+- **Copias.** Todo ello viaja en la copia de un proyecto, en la completa y al duplicar. Las propuestas sin decidir de otras apps no van en la copia.
+
 ## Historia simulada del mundo
 
 Pestaña «Historia» en el panel del mapa del mundo, junto a «Comercio».

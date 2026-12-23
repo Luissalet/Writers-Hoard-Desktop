@@ -6,8 +6,8 @@ Writer sets a manuscript as a printed book: facing pages, a proofreader's marks,
 
 ### At the window
 
-- **Layout**, under the cover on the manuscript's front page, opens the book. Five tabs: Proofs, Interior, Front matter, Cover, Export.
-- **Page**, beside an open chapter, shows the page the cursor is on and is set again as you type.
+- **Layout**, in the row of buttons over the list of chapters, opens the book. Five tabs: Proofs, Interior, Front matter, Cover, Export.
+- **Printed page**, a panel beside an open chapter, shows the page the cursor is on and is set again as you type.
 - A click on a page goes to its paragraph in the manuscript.
 - Settings are kept with the project, one set for each manuscript. Exported files go to Downloads; those asked for through MCP, to `books/` in the profile.
 
@@ -64,8 +64,8 @@ Writer compone un manuscrito como libro impreso: pliegos enfrentados, marcas de 
 
 ### En la ventana
 
-- **Maqueta**, bajo la cubierta en la portada del relato, abre el libro. Cinco pestañas: Pruebas, Interior, Preliminares, Cubierta y Exportar.
-- **Página**, junto a un capítulo abierto, enseña la página donde está el cursor y se vuelve a componer mientras escribes.
+- **Maqueta**, en la fila de botones sobre la lista de capítulos, abre el libro. Cinco pestañas: Pruebas, Interior, Preliminares, Cubierta y Exportar.
+- **Página impresa**, un panel junto al capítulo abierto, enseña la página donde está el cursor y se vuelve a componer mientras escribes.
 - Pulsar en una página lleva a su párrafo en el manuscrito.
 - Los ajustes se guardan con el proyecto, unos por manuscrito. Lo que exportas va a Descargas; lo que se pide por MCP, a `books/` en el perfil.
 
