@@ -19,6 +19,8 @@ export interface Proposal {
 export type ProposalItem =
   | { uri: string; path: string; after: string; anchor?: ProposalAnchor; label?: string; reason: string; split?: boolean }
   | { tool: string; arguments: Record<string, unknown>; reason: string };
+/** A proposal still to be decided, as the rows of its store: what a backup carries. */
+export interface ProposalCopy { proposal: Record<string, unknown>; changes: Array<Record<string, unknown>> }
 export type ProposalRequest =
   | { op: 'make'; uri: string; request: string; summary?: string; title?: string; agent?: string; items: ProposalItem[] }
   | { op: 'list'; uri?: string; full?: boolean }
@@ -26,6 +28,8 @@ export type ProposalRequest =
   | { op: 'decide'; id: string; keep?: string[] | 'all'; discard?: string[] | 'all' }
   | { op: 'undo'; id: string; changes?: string[] }
   | { op: 'withdraw'; id: string }
+  | { op: 'copy' }
+  | { op: 'bring'; copies: ProposalCopy[] }
   | { op: 'open'; uri: string; title?: string; request: string; agent?: string }
   | { op: 'add'; id: string; changes: Array<Record<string, unknown>> }
   | { op: 'ready'; id: string; summary?: string };

@@ -22,6 +22,7 @@ import type { ProposalRequest } from '@/services/proposals/protocol';
 // @ts-expect-error Upstream ships pure JavaScript without TypeScript declarations.
 import * as shared from '../vendor/hoard-commons/fam-proposals.js';
 import { emitFamilyEvent } from './family';
+import { bringProposals, waitingProposals } from './proposalCopies';
 import type { RouteRequest, RouteResponse, RouteTable } from './familyMaterials';
 import { callRenderer } from './rpc';
 
@@ -40,6 +41,9 @@ interface Changes {
   keep: (row: unknown) => Json;
 }
 interface Engine {
+  db: Parameters<typeof waitingProposals>[0];
+  run: <T>(make: () => Generator<unknown, T, unknown>) => Promise<T>;
+  norm: (uri: string) => string;
   changes: Changes;
   kind: (name: string, how: Json) => Engine;
   tools: (list: Json[], how: Json) => Engine;
@@ -191,6 +195,9 @@ async function makeWhole(made: Engine, request: Extract<ProposalRequest, { op: '
   return made.get(id);
 }
 
+/** One more operation of the store, after the ones before it. */
+function* inTurn<T>(work: () => T): Generator<unknown, T, unknown> { yield undefined; return work(); }
+
 /** What the window asks about its own proposals (`proposals:call`). */
 export async function proposalRequest(raw: unknown): Promise<unknown> {
   const request = (raw && typeof raw === 'object' ? raw : {}) as ProposalRequest;
@@ -206,6 +213,14 @@ export async function proposalRequest(raw: unknown): Promise<unknown> {
       case 'decide': return await made.decide(String(request.id), { keep: request.keep, discard: request.discard, by: 'person' });
       case 'undo': return await made.undo(String(request.id), request.changes);
       case 'withdraw': return await made.withdraw(String(request.id));
+      // For a backup and from one, between two operations of the store.
+      case 'copy': return { ok: true, copies: await made.run(() => inTurn(() => waitingProposals(made.db))) };
+      case 'bring': {
+        const known = { thing: (uri: string) => { try { return made.norm(uri) === uri; } catch { return false; } }, tool: (name: string) => BRIDGE_TOOLS.some(tool => tool.writes && tool.name === name) };
+        const uris = await made.run(() => inTurn(() => bringProposals(made.db, Array.isArray(request.copies) ? request.copies : [], known)));
+        for (const uri of new Set(uris)) host?.changed({ type: 'proposal.ready', uri });
+        return { ok: true, brought: uris.length };
+      }
       // The window's own proposals: what the author asked for at the margin of a chapter.
       case 'open': return { ok: true, ...await made.callTool('proposal_open', { uri: String(request.uri), request: String(request.request), ...(request.title ? { title: String(request.title) } : {}) }, { agent: String(request.agent ?? ''), session: `margin-${randomUUID()}` }) };
       case 'add': return { ok: true, ...await made.callTool('proposal_add', { proposal: String(request.id), changes: request.changes }, {}) };
