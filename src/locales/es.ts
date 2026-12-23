@@ -6590,6 +6590,7 @@ const es = {
   'front.explore': 'Explorar',
   'front.due': 'Por revisar',
   'outline.itemNoun': 'Esquema',
+  'outline.lines': 'Línea a línea',
   'outline.beat.addInside': 'Añadir dentro',
   'outline.beat.name': 'Nombre del beat',
   'outline.beat.keys': 'Intro, otra línea. Tab, dentro de la de arriba. Mayús+Tab, fuera.',

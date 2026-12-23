@@ -6590,6 +6590,7 @@ const en = {
   'front.explore': 'Explore',
   'front.due': 'To look at',
   'outline.itemNoun': 'Outline',
+  'outline.lines': 'Line by line',
   'outline.beat.addInside': 'Add inside',
   'outline.beat.name': 'Beat name',
   'outline.beat.keys': 'Enter, next line. Tab, inside the one above. Shift+Tab, back out.',

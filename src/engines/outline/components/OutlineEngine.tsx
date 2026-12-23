@@ -194,10 +194,11 @@ export default function OutlineEngine({ projectId }: EngineComponentProps) {
                 updatedAt: Date.now(),
               };
               await addBeat(beat);
+              return beat.id;
             }}
             onUpdateBeat={editBeat}
             onDeleteBeat={removeBeat}
-            onReorder={(orderedIds) => { void reorderBeats(orderedIds); }}
+            onReorder={reorderBeats}
           />
         </div>
       )}
