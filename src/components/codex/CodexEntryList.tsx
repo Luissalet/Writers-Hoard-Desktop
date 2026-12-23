@@ -11,6 +11,7 @@ import CodexEntryForm from './CodexEntryForm';
 import CharacterConnections from './CharacterConnections';
 import CharacterVoice from '@/engines/writings/components/voice/CharacterVoice';
 import CodexCardFaces from './CodexCardFaces';
+import { cardExtras, useCardFaces } from './extras/index';
 import EmptyState from '@/components/common/EmptyState';
 import { useTranslation } from '@/i18n/useTranslation';
 import CodexReadContent from './CodexReadContent';
@@ -195,6 +196,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
     };
   }, [projectId, characterOpened, appearanceIndex]);
 
+  const cardFaces = useCardFaces(selectedEntry && !playerView ? { projectId, eraId: scope.eraId, entry: selectedEntry } : null);
   const visibleEntries = playerView ? playerVisibleEntries(entries, project?.codexTemplates, project ?? undefined) : entries;
   const hiddenFields = playerView ? playerHiddenFields(project ?? undefined) : new Set<string>();
   const typeEntries = visibleEntries.filter(e => (filterType === 'all' || e.type === filterType) && (!filterTemplate || templateIsWithin(e.templateId, filterTemplate, project?.codexTemplates ?? [])) && (playerView || matchesRevealFilter(e, revealFilter)));
@@ -384,7 +386,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
                 </div>
                 {selectedEntry.content && <div className="tiptap-editor border border-border rounded-lg p-4 bg-elevated"><CodexReadContent key={`${projectId}:${scope.eraId??'base'}:${selectedEntry.id}:player`} html={playerSafeHtml(selectedEntry.content, playerBlocks)} projectId={projectId} eraId={scope.eraId} locale={locale} player /></div>}
               </div>
-            ) : <CodexCardFaces key={selectedEntry.id} entry={selectedEntry} project={project} about={<>
+            ) : <CodexCardFaces key={selectedEntry.id} entry={selectedEntry} project={project} extra={cardFaces} about={<>
             {readAliases(selectedEntry.fields).length > 0 && (
               <p className="text-sm text-text-muted break-words"><span className="font-semibold">{t('codex.aliases')}:</span> {readAliases(selectedEntry.fields).join(' · ')}</p>
             )}
@@ -430,6 +432,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
             {selectedEntry.type === 'character' && !playerView && (
               <CharacterVoice projectId={projectId} characterId={selectedEntry.id} />
             )}
+            {cardExtras.map(({ id, Section }) => Section && <Section key={id} projectId={projectId} eraId={scope.eraId} entry={selectedEntry} />)}
 
             </>} notes={<>
             {/* Annotation surface — margin notes + backlinks */}
@@ -461,6 +464,7 @@ export default function CodexEntryList({ projectId, entries, onAdd, onEdit, onDe
               >
                 {t('common.delete')}
               </button>
+              {cardExtras.map(({ id, Actions }) => Actions && <Actions key={id} projectId={projectId} eraId={scope.eraId} entry={selectedEntry} />)}
             </div>}
           </div>
         )}

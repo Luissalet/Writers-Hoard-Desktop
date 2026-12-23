@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Sparkles, Users, Loader2, X, Check, CloudDownload, Merge, ArrowRight } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import { useAiStore } from '@/stores/aiStore';
@@ -16,9 +16,11 @@ interface AiToolbarProps {
   onSynopsisUpdate: (synopsis: string) => void;
   /** Optional async function that fetches content (e.g. from Google Docs) when writing.content is empty */
   contentFetcher?: () => Promise<string>;
+  /** More things to do with the chapter, at the end of the row. */
+  more?: ReactNode;
 }
 
-export default function AiToolbar({ writing, projectId, onSynopsisUpdate, contentFetcher }: AiToolbarProps) {
+export default function AiToolbar({ writing, projectId, onSynopsisUpdate, contentFetcher, more }: AiToolbarProps) {
   const { config } = useAiStore();
   const { items: codexEntries, addItem: addEntry, editItem: editEntry } = useCodexEntries(projectId);
 
@@ -324,6 +326,7 @@ ${extracted.citasRelevantes.length > 0
             : <Users size={13} />}
           {fetchingContent && !summaryLoading ? t('ai.loadingDoc') : t('ai.extractCharacters')}
         </button>
+        {more}
 
         {/* Fetched content indicator */}
         {fetchedContent && (

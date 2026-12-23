@@ -29,11 +29,12 @@ import { useLocation } from 'react-router-dom';
  * @param name query parameter to watch, e.g. `'entry'`, `'writing'`, `'pin'`.
  */
 export function useDeepLinkParam(name: string): string | null {
+  return new URLSearchParams(useLinkedSearch()).get(name);
+}
+
+/** All of them, as the text after the question mark. */
+export function useLinkedSearch(): string {
   const location = useLocation();
-
-  const search =
-    location.search ||
+  return location.search ||
     (location.hash.includes('?') ? `?${location.hash.split('?').slice(1).join('?')}` : '');
-
-  return new URLSearchParams(search).get(name);
 }

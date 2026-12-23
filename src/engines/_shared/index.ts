@@ -9,7 +9,7 @@ export { deleteEntityAnnotations } from './deleteEntityAnnotations';
 export { reorderItems } from './reorderItems';
 export { useAutoSelect } from './useAutoSelect';
 export { useDebouncedField } from './useDebouncedField';
-export { useDeepLinkParam } from './useDeepLinkParam';
+export { useDeepLinkParam, useLinkedSearch } from './useDeepLinkParam';
 export { useEnsureDefault } from './useEnsureDefault';
 export { default as EngineSpinner } from './components/EngineSpinner';
 export { default as NewItemForm } from './components/NewItemForm';

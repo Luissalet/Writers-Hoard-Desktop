@@ -7,7 +7,7 @@ import {saveAuthoredWriting,cardOnlyChange} from '../toolDock/authoredSave';
 import ToolDockPanel from '../toolDock/ToolDockPanel';
 import {canLeaveToolDocks} from '../toolDock/pending';
 import { useEraNavigate } from '@/services/worldEras/navigation';
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { Suspense, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -70,6 +70,9 @@ import BookEditor from './BookEditor';
 import ParallelDraftWorkspace, { type ParallelWorkspaceStart } from './ParallelDraftWorkspace';
 import FocusChrome from './FocusChrome';
 import { liveChapter, registerLiveTitle } from '../proposals/liveChapters';
+import Slot from './extras/Slot';
+import { writingsExtras, writingsPage } from './extras/index';
+import type { ChapterContext } from './extras/types';
 import TagInput from '@/components/common/TagInput';
 import Modal from '@/components/common/Modal';
 import EmptyState from '@/components/common/EmptyState';
@@ -82,7 +85,7 @@ import JudgePanel from './JudgePanel';
 import ContinuityPanel from './ContinuityPanel';
 import VoicePanel from './voice/VoicePanel';
 import type { DialogueAnchor } from '../voice/dialogue';
-import { navigateEditorToDialogue } from '../voice/navigation';
+import { mapManuscript, navigateEditorToDialogue, placeIn } from '../voice/navigation';
 import PacingPanel from './pacing/PacingPanel';
 import EvidenceDraftPanel from './evidenceDraft/EvidenceDraftPanel';
 import DriftPanel from './planDrift/DriftPanel';
@@ -117,7 +120,7 @@ import {
 } from '@/services/closeGuard';
 import { isDesktop } from '@/utils/platform';
 import { t as translateNow, useTranslation } from '@/i18n/useTranslation';
-import { ConfirmDialog, onDataChanged, useDebouncedField, useDeepLinkParam } from '@/engines/_shared';
+import { ConfirmDialog, onDataChanged, useDebouncedField, useDeepLinkParam, useLinkedSearch } from '@/engines/_shared';
 import AnnotationSurface from '@/engines/annotations/components/AnnotationSurface';
 import type { AnnotationAnchor } from '@/engines/annotations/types';
 import { captureContext, getAnchorAdapter } from '@/engines/_shared/anchoring';
@@ -615,6 +618,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const [focusMode, setFocusMode] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const pageSurfaceRef = useRef<HTMLDivElement>(null);
   const [recoveredDraft, setRecoveredDraft] = useState(false);
   // A crash draft whose chapter moved on underneath it. Held here rather than
   // pushed into the editor: the row is what opens, and the writer decides.
@@ -1234,6 +1238,9 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const deepLinkedDraft = useDeepLinkParam('draft');
   const deepLinkedCompare = useDeepLinkParam('compareWriting');
   const deepLinkedCompareDraft = useDeepLinkParam('compareDraft');
+  // A page of its own over the list (./extras): the address says which one, so a link opens it and Back leaves it.
+  const search = useLinkedSearch();
+  const linkedPage = useMemo(() => writingsPage(new URLSearchParams(search)), [search]);
   const deepLinkedQuote = useDeepLinkParam('quote');
   const voiceParagraph = useDeepLinkParam('voiceParagraph');
   const voiceColumn = useDeepLinkParam('voiceColumn');
@@ -1331,6 +1338,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const deepLinkOpened = useRef<string | null>(null);
   useEffect(() => {
     if (parallelWorkspace) return;
+    if (linkedPage) { deepLinkOpened.current = null; return; }
     if (!deepLinkedWritingId || deepLinkOpened.current === deepLinkedWritingId) return;
     const target = writings.find((w) => w.id === deepLinkedWritingId);
     if (!target) return;
@@ -1349,7 +1357,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       if(saved)open();else setPendingLeave(true);
     });
     return()=>{live=false;};
-  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned,bookMode,getWriting]);
+  }, [deepLinkedWritingId, writings, openWriting, handleOpenWriting, parallelWorkspace,linkedPage,flushSave,projectId,scope.eraId,pane?.instanceId,canLeaveOwned,bookMode,getWriting]);
 
   // The writer's answer to a draft whose chapter moved on. Both answers are
   // safe by the time they are offered — the draft is already a version — so
@@ -1614,6 +1622,15 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     void flushSave().then(saved => { if (editorRef.current.openId !== before) return; if (saved) leaveEditor(); else setPendingLeave(true); });
   }, [deepLinkedWritingId, parallelWorkspace, flushSave, leaveEditor, canLeaveOwned, projectId, scope.eraId, pane?.instanceId]);
 
+  useEffect(() => {
+    if (!linkedPage || !openWriting) return;
+    void flushSave().then(saved => { if (saved) leaveEditor(); else setPendingLeave(true); });
+  }, [linkedPage, openWriting, flushSave, leaveEditor]);
+  const openPage = useCallback((param: string, value = '1', more: Record<string, string> = {}) => {
+    if (!canLeaveOwned() || !canLeaveToolDocks(projectId, scope.eraId, pane?.instanceId)) return;
+    navigate(`/project/${encodeURIComponent(projectId)}/writings?${new URLSearchParams({ ...(editorRef.current.openId ? { writing: editorRef.current.openId } : {}), [param]: value, ...more })}`);
+  }, [canLeaveOwned, navigate, pane?.instanceId, projectId, scope.eraId]);
+
   const handleOpenParallelWorkspace = useCallback(async (start: ParallelWorkspaceStart) => {
     if (!canLeaveOwned()||!canLeaveToolDocks(projectId,scope.eraId,pane?.instanceId)) return;
     if (!await flushSave()) { setPendingLeave(true); return; }
@@ -1731,6 +1748,12 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   const handleVoiceNavigate = useCallback((writingId: string, anchor: DialogueAnchor) => {
     handleJudgeNavigate(writingId, anchor.quote, undefined, anchor);
   }, [handleJudgeNavigate]);
+
+  const cursorParagraph = useCallback(
+    // A cursor nobody has placed is at the very start.
+    () => (liveEditor && !liveEditor.isDestroyed && liveEditor.state.selection.from > 1 ? placeIn(mapManuscript(liveEditor.state.doc), liveEditor.state.selection.from).paragraph : undefined),
+    [liveEditor],
+  );
 
   const handleJudgeNavigateEntity = useCallback((engineId: string, entityId: string, quote: string) => {
     if (engineId === 'writings') {
@@ -2295,6 +2318,21 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     navigate(`/project/${encodeURIComponent(projectId)}/writings?writing=${encodeURIComponent(writingId)}`, { replace: true });
     await onRefresh?.();
   }} />;
+  if (linkedPage && !openWriting) {
+    const { Page, value } = linkedPage, base = `/project/${encodeURIComponent(projectId)}/writings`;
+    const back = (id?: string | null) => navigate(id ? `${base}?writing=${encodeURIComponent(id)}` : base, { replace: true });
+    return (
+      <Suspense fallback={null}>
+        <Page
+          projectId={projectId} eraId={scope.eraId} manuscriptId={manuscriptId ?? 'main'} writings={writings}
+          value={value} params={new URLSearchParams(search)} writingId={deepLinkedWritingId ?? undefined}
+          onClose={(id) => { void Promise.resolve(onRefresh?.()).finally(() => back(id ?? deepLinkedWritingId)); }}
+          onOpenPassage={(id, quote) => { if (quote) navigate(`${base}?${new URLSearchParams({ writing: id, quote })}`, { replace: true }); else back(id); }}
+          onGo={(params) => navigate(`${base}?${new URLSearchParams(params)}`, { replace: true })}
+        />
+      </Suspense>
+    );
+  }
   if (bookMode) {
     return (
       <BookEditor
@@ -2778,6 +2816,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
         </div>
     );
 
+    const chapter: ChapterContext = {
+      projectId, eraId: scope.eraId, project: worldProject ?? undefined, writing: openWriting, writings, title: editedTitle, content: editedContent, editor: liveEditor, surface: pageSurfaceRef,
+      focusMode, locale: locale === 'es' ? 'es' : 'en', save: flushSave, update: handleMetaUpdate, cursorParagraph, openPassage: handleJudgeNavigate, openPage, navigate,
+    };
+
     const editorBody = (
       <>
         {/* Header — in focus mode it lives in the strip at the top edge. */}
@@ -2818,6 +2861,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             writing={{ ...openWriting, content: editedContent }}
             projectId={projectId}
             onSynopsisUpdate={handleSynopsisUpdate}
+            more={<Slot at="Actions" chapter={chapter} />}
           />
         )}
 
@@ -2889,8 +2933,10 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           </div>
         )}
 
+        <Slot at="Above" chapter={chapter} />
         {focusMode ? (
           <>
+          <div ref={pageSurfaceRef} className="relative space-y-4">
           <TiptapEditor
             key={`focus-editor-${openWriting.id}`}
             entityCandidateContext={{ kind: 'writings', documentId: openWriting.id }} copilotIdentity={{ projectId, objectId: openWriting.id, kind: 'writings' }}
@@ -2907,6 +2953,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             footnoteStyle={footnoteStyle}
             ghostText={ghostText}
           />
+          <Slot at="Below" chapter={chapter} />
+          </div>
           {/* Focus mode has no side column: "Consultar" is a temporary
               drawer over the page, opened from its own floating button or
               Ctrl+Alt+R, closed with Esc, and never moves the selection. */}
@@ -2939,6 +2987,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 : undefined
             }
           >
+            <div ref={pageSurfaceRef} className="relative min-w-0 space-y-4">
             <TiptapEditor
               key={`editor-${openWriting.id}`}
               entityCandidateContext={{ kind: 'writings', documentId: openWriting.id }} copilotIdentity={{ projectId, objectId: openWriting.id, kind: 'writings' }}
@@ -2956,6 +3005,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
               footnoteStyle={footnoteStyle}
               ghostText={ghostText}
             />
+            <Slot at="Below" chapter={chapter} />
+            </div>
             <div
               className={`space-y-5 ${
                 pane?.width !== undefined ? pane.width >= referenceDockPx(pageMode) ? 'sticky top-4' : '' : pageMode ? 'min-[1440px]:sticky min-[1440px]:top-4' : 'lg:sticky lg:top-4'
@@ -3028,6 +3079,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
                 pendingAnchor={pendingAnchor}
                 onPendingAnchorConsumed={() => setPendingAnchor(null)}
               />
+              <Slot at="Panel" chapter={chapter} />
             </div>
           </div>
         )}
@@ -3311,6 +3363,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           <Plus size={16} />
           {t('writings.newWriting')}
         </button>
+        {writingsExtras.map(({ id, ListActions }) => ListActions && <ListActions key={id} projectId={projectId} eraId={scope.eraId} manuscriptId={manuscriptId ?? 'main'} writings={writings} openPage={openPage} />)}
       </div>
 
       {/* What moved lately — the question the manuscript order cannot answer. */}
