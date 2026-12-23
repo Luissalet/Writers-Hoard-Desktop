@@ -71,11 +71,11 @@ export function OrdersPanel({ desk, editor, locale }: { desk: Desk; editor: Edit
 }
 
 export function ProsePanel({ desk, locale }: { desk: Desk; locale: Locale }) {
-  const { prose } = desk, copy = PROSE_COPY[locale];
+  const { prose, review } = desk, copy = PROSE_COPY[locale];
   if (!prose?.on) return null;
   return <SidePanel title={copy.panel} icon={ScanText} count={prose.marks.length} startOpen testId="prose-panel">{() => <>
     {prose.voice && prose.voice.verdict !== 'near' && prose.voice.traits.length > 0 && <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-text-muted">{prose.voice.traits.slice(0, 3).map(trait => <li key={trait.id}>{trait.why}</li>)}</ul>}
-    {!prose.marks.length && <p className="text-[10px] text-text-dim">{prose.reading ? copy.reading : copy.nothing}</p>}
+    {!prose.marks.length && <p className="text-[10px] text-text-dim">{review.waiting ? copy.after : prose.reading ? copy.reading : copy.nothing}</p>}
     <ul className="max-h-96 space-y-2 overflow-auto">{groupMarks(prose).map(({ mark, more, active }) => <li key={mark.block}><button type="button" data-testid="prose-row" aria-current={active || undefined} className={`${row} ${tone(active)}`} onClick={() => prose.select(mark.id)}>
       <span className="text-text-primary">{mark.why}</span>
       <span className="mt-0.5 block text-[10px] text-text-muted">«{short(mark.quote)}»{more > 0 ? ` ${copy.more(more)}` : ''}</span>

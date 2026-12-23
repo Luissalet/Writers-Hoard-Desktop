@@ -68,11 +68,12 @@ export default function ReaderNotesPanel({ chapter }: { chapter: ChapterContext 
         {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
         <Users size={15} className="text-accent-gold" aria-hidden="true" />
         <h2 className="flex-1 text-xs font-bold text-text-primary">{words.inChapter}</h2>
-        {on && <span className="rounded-full bg-elevated px-1.5 text-[10px] font-semibold text-text-muted">{found.length}</span>}
+        {on && found.length > 0 && <span className="rounded-full bg-elevated px-1.5 text-[10px] font-semibold text-text-muted">{found.length}</span>}
       </button>
       {open && (
         <div className="space-y-2 p-3">
           {readers.length > 1 && <select className={field} aria-label={words.filter} value={only} onChange={(event) => setOnly(event.target.value)}><option value="">{words.everybody}</option>{readers.map((reader) => <option key={reader.id} value={reader.id}>{reader.name}</option>)}</select>}
+          {!found.length && group && <p className="text-[10px] text-text-dim">{words.nothing}</p>}
           <ul ref={list} className="max-h-96 divide-y divide-border overflow-y-auto">
             {found.map(({ note, sceneId, from }) => (
               <li key={note.id} data-reader-note={note.id} className="py-1.5 text-[11px]">

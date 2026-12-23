@@ -70,12 +70,12 @@ export function ProposalLine({ review, locale }: { review: Review; locale: Local
   </div>;
 }
 
-function ProseLine({ prose, locale }: { prose: ProseReview; locale: Locale }) {
+function ProseLine({ prose, resting, locale }: { prose: ProseReview; /** Proposals wait: they go first. */ resting: boolean; locale: Locale }) {
   const copy = PROSE_COPY[locale];
   return <div role="region" aria-label={copy.name} data-testid="prose-bar" className={bar}>
     <ScanText size={14} className="shrink-0 text-accent-gold" aria-hidden="true" />
     <p className="flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-2" aria-live="polite">
-      <span className="font-semibold text-text-primary">{prose.reading ? copy.reading : prose.marks.length ? copy.marks(prose.marks.length) : copy.nothing}</span>
+      <span className="font-semibold text-text-primary">{resting ? copy.after : prose.reading ? copy.reading : prose.marks.length ? copy.marks(prose.marks.length) : copy.nothing}</span>
       {prose.voice && <span>{copy.voice[prose.voice.verdict]}</span>}
       {prose.quiet > 0 && <button type="button" className={quiet} title={copy.back} onClick={prose.listen}>{copy.quieted(prose.quiet)}</button>}
     </p>
@@ -103,6 +103,6 @@ export default function ReviewBar({ desk, editor, locale }: { desk: Desk; editor
   return <div ref={host} className="space-y-2 empty:hidden" data-testid="review-line">
     <ProposalLine review={review} locale={locale} />
     {loose.map(change => <LooseChange key={change.id} change={change} review={review} locale={locale} />)}
-    {prose?.on && !review.waiting && <ProseLine prose={prose} locale={locale} />}
+    {prose?.on && <ProseLine prose={prose} resting={review.waiting > 0} locale={locale} />}
   </div>;
 }
