@@ -1,7 +1,8 @@
-// Playing as a card, and what it is called in another language.
+// Playing as a card.
 import type { CardExtra, UseCardFaces } from './types';
+import WorldsActions from './WorldsActions';
 
-export const worldsCardExtras: readonly CardExtra[] = [];
+export const worldsCardExtras: readonly CardExtra[] = [{ id: 'worlds', Actions: WorldsActions }];
 
 const NONE: never[] = [];
 /** Called on every render, with null when no card is open. */
