@@ -7,6 +7,7 @@ import { AudioLines, Box, Clapperboard, ExternalLink, FileText, LoaderCircle, Un
 import { judgeMade, momentLabel, stagesOf, type Judged, type TraitContext } from '@/engines/codex/traits/model';
 import { START, type OwnResult } from '@/engines/codex/traits/types';
 import { useTranslation } from '@/i18n/useTranslation';
+import { useFamilyOpen } from '@/components/family/useFamilyOpen';
 import { castRow } from '@/services/reading/chapter';
 import { fetchVoices, suggestCast } from '@/services/reading/boltagon';
 import { setReadingVoice } from '@/services/reading/ops';
@@ -18,7 +19,6 @@ import { useActs } from './useCardStory';
 import { useWorldPicture, type WorldState } from './useWorld';
 
 type Lang = 'es' | 'en';
-const openThing = (uri: string) => { void window.electronAPI?.family?.open({ uri }); };
 
 const ICONS: Record<string, typeof Box> = { voice: AudioLines, audio: AudioLines, video: Clapperboard, mesh: Box, character: UserRound };
 function Picture({ uri, data, alt, type }: { uri?: string | null; data?: string; alt: string; type?: string }) {
@@ -55,6 +55,7 @@ function Moments({ value, context, stages, onPick, label }: { value: string; con
 const Spin = () => <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />;
 
 export default function WorldFace({ entry, eraId, context, world }: { entry: CodexEntry; eraId?: string; context: TraitContext; world: WorldState }) {
+  const openThing = useFamilyOpen();
   const { locale } = useTranslation(), lang: Lang = locale === 'en' ? 'en' : 'es', scope = { projectId: entry.projectId, eraId };
   const acts = useActs(entry.projectId), [voices, setVoices] = useState<Record<string, string>>({}), [proposal, setProposal] = useState<{ voice: string; name: string } | 'same' | null>(null), [asking, setAsking] = useState(false);
   const [asks, setAsks] = useState<{ make: WorldMake; values: Record<string, string> } | null>(null), [decided, setDecided] = useState<{ id: number; keep: boolean } | null>(null);
@@ -125,7 +126,7 @@ export default function WorldFace({ entry, eraId, context, world }: { entry: Cod
             {stale && !row.offer && row.can_redo && <button type="button" data-testid="world-redo" disabled={busy} className={button} onClick={() => void world.start(`redo:${row.id}`, '/api/world/redo', { id: row.id, ...(row.state === 'until' && row.until ? { at: row.until.at } : {}) })}>{busy && <Spin />}{say(locale, busy ? 'working' : 'redo')}</button>}
             {stale && !row.offer && !row.via && <button type="button" data-testid="world-fine" className={plain} onClick={() => void world.tell('/api/world/accept', { id: row.id })}>{say(locale, 'fine')}</button>}
             {row.type === 'image' && !row.offer && <button type="button" data-testid="world-portrait" disabled={acts.busy} className={plain} onClick={() => void takePortrait(row)}>{say(locale, 'asPortrait')}</button>}
-            {row.result.uri && <button type="button" className={plain} onClick={() => openThing(row.result.uri!)}><ExternalLink size={12} aria-hidden="true" />{say(locale, 'open')}</button>}
+            {row.result.uri && <button type="button" className={plain} onClick={() => void openThing(row.result.uri!)}><ExternalLink size={12} aria-hidden="true" />{say(locale, 'open')}</button>}
           </div>
         </div>
       </li>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { Box, LoaderCircle } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import { useTranslation } from '@/i18n/useTranslation';
+import { useFamilyOpen } from '@/components/family/useFamilyOpen';
 import type { WorldEraScope } from '@/services/worldEras/types';
 import { generateId } from '@/utils/idGenerator';
 import { renderCartoCanvas } from '../cartography/texture';
@@ -23,7 +24,6 @@ import { drawRelief } from './view';
 const button = 'inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm text-text-primary hover:bg-elevated focus-visible:outline-accent-gold disabled:opacity-50 aria-pressed:border-accent-gold/60 aria-pressed:text-accent-gold';
 const field = 'block w-full min-w-0 rounded-lg border border-border bg-elevated px-2 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent-gold/60';
 const line = 'grid min-h-8 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-2 text-xs text-text-muted';
-const openThing = (uri: string) => { void window.electronAPI?.family?.open({ uri }); };
 const Busy = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span role="status" className={`inline-flex items-center gap-1.5 text-xs text-text-muted ${className}`}><LoaderCircle size={13} className="animate-spin" aria-hidden="true" />{children}</span>;
 
 const MAP_W = 1200;
@@ -57,6 +57,7 @@ export default function ReliefPanel({ scope, row }: { scope: WorldEraScope; row:
 }
 
 function Editor({ scope, row, saved, check, onSaved, onRemoved }: { scope: WorldEraScope; row: GeneratedWorld; saved: ReliefModel | null; check: React.RefObject<() => boolean>; onSaved: (id: string) => void; onRemoved: () => void }) {
+  const openThing = useFamilyOpen();
   const { locale } = useTranslation(), copy = reliefCopy[locale];
   const [world] = useState(row), [source, setSource] = useState<CartographerSource>(), [stage, setStage] = useState<string>(copy.forging);
   const [draft, setDraft] = useState<ReliefModel | null>(saved), [base, setBase] = useState(saved);
@@ -189,7 +190,7 @@ function Editor({ scope, row, saved, check, onSaved, onRemoved }: { scope: World
         <div className="flex flex-wrap gap-2">
           <button type="button" className="inline-flex min-h-9 items-center justify-center rounded-lg bg-accent-gold px-3 py-1.5 text-sm font-semibold text-deep hover:bg-accent-amber disabled:opacity-50" disabled={inWork} onClick={() => void make()}>{made ? copy.remake : copy.make}</button>
           <button type="button" className={button} disabled={inWork || (!!saved && !dirty)} onClick={() => void save()}>{copy.save}</button>
-          {made && <button type="button" className={button} onClick={() => openThing(made.uri)}>{copy.view}</button>}
+          {made && <button type="button" className={button} onClick={() => void openThing(made.uri)}>{copy.view}</button>}
           {saved && <button type="button" className="inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-sm text-text-muted hover:bg-danger/10 hover:text-danger disabled:opacity-50" disabled={inWork} onClick={() => void remove()}>{copy.remove}</button>}
         </div>
       </div>
