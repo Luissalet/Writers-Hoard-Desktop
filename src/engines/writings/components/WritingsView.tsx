@@ -933,6 +933,13 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     return session.savePromise;
   }, [persistRecoveryDraft, projectId, writeWriting, recoveryOwner]);
 
+  // What is typed counts as the author's from its first moment: a text that comes from
+  // elsewhere before the page is drawn again must not take that letter away.
+  const takeTyped = useCallback((html: string) => {
+    if (editorRef.current.openId) editorRef.current.content = html;
+    setEditedContent(html);
+  }, []);
+
   // Keep the ref in sync with typed state + debounce the flush.
   useEffect(() => {
     const s = editorRef.current;
@@ -2950,7 +2957,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             prepareExternal={flushSave}
             canAcceptExternalBlock={()=>{const session=editorRef.current;return !session.savePromise&&session.content===session.savedContent&&session.title===session.savedTitle;}}
             content={editedContent}
-            onChange={setEditedContent}
+            onChange={takeTyped}
             placeholder={t('writings.startWriting')}
             onOrder={askForChange}
             onGenerateImage={(sel) => void generateImageFromSelection(projectId, sel)}
@@ -3002,7 +3009,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             prepareExternal={flushSave}
             canAcceptExternalBlock={()=>{const session=editorRef.current;return !session.savePromise&&session.content===session.savedContent&&session.title===session.savedTitle;}}
               content={editedContent}
-              onChange={setEditedContent}
+              onChange={takeTyped}
               placeholder={t('writings.startWriting')}
               onAnnotate={(anchor) => setPendingAnchor(anchor)}
               onOrder={askForChange}

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { handTouched, readHand } from '@/components/editor/handFirst';
 
 /** A spot of the text that survives edits made meanwhile: the position, the words just before it and, at the start of a paragraph, the ones it begins with. */
 export interface WritingSpot { from: number; to: number; near: string; next?: string }
@@ -76,11 +77,13 @@ export function keptWritingSpot(id: string): WritingSpot | null {
 
 /**
  * Notes where the cursor of a chapter is left, and puts it back there when the
- * chapter opens again, unless a search, a note or a finding has placed it.
+ * chapter opens again, unless a search, a note or a finding has placed it or
+ * the author is already in the page.
  */
 export function useWritingPlace(id: string | undefined, editor: Editor | null): void {
   useEffect(() => {
     if (!id || !editor || editor.isDestroyed) return;
+    readHand(editor.view);
     const began = editor.state.selection.from, spot = keptWritingSpot(id);
     let left: WritingSpot | null = null, timer = 0, frame = 0;
     const keep = () => {
@@ -90,14 +93,15 @@ export function useWritingPlace(id: string | undefined, editor: Editor | null): 
       left = null;
     };
     const later = () => { left = writingSpot(editor); if (!timer) timer = window.setTimeout(keep, SETTLE_MS); };
-    if (spot && spot.from > 2 && (began <= 2 || began >= editor.state.doc.content.size - 2)) {
+    if (spot && !handTouched(editor.view) && spot.from > 2 && (began <= 2 || began >= editor.state.doc.content.size - 2)) {
       const place = findWritingSpot(editor.state.doc, spot);
       // Ready to go on writing, unless the author is already somewhere else in the window.
-      const free = document.activeElement === document.body || document.activeElement === null;
-      (free ? editor.chain().focus(null, { scrollIntoView: false }) : editor.chain()).setTextSelection(place).run();
+      const free = () => document.activeElement === document.body || document.activeElement === null;
+      editor.commands.setTextSelection(place);
       frame = requestAnimationFrame(() => {
         // Something else has taken the cursor in the meantime.
-        if (editor.isDestroyed || editor.state.selection.from !== place.from) return;
+        if (editor.isDestroyed || handTouched(editor.view) || editor.state.selection.from !== place.from) return;
+        if (free()) editor.view.focus();
         const { node } = editor.view.domAtPos(place.from), line = node instanceof Element ? node : node.parentElement, box = line?.getBoundingClientRect();
         if (line && box && (box.top < 80 || box.bottom > window.innerHeight - 80)) line.scrollIntoView({ block: 'center' });
       });

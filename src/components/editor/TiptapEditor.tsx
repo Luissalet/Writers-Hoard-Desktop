@@ -46,6 +46,7 @@ import type { AnnotationAnchor } from '@/engines/annotations/types';
 import { useAppStore } from '@/stores/appStore';
 import FindReplaceBar from './FindReplaceBar';
 import FootnoteLayer from './footnotes/FootnoteLayer';
+import { HandFirst, handTouched } from './handFirst';
 import { GhostText, ghostSuggestionOf, type GhostTextHost } from './ghostText/GhostTextExtension';
 import type { GhostTextBinding } from './ghostText/useGhostText';
 import { GHOST_DEBOUNCE_MS } from '@/services/ghostText/ghostText';
@@ -55,6 +56,7 @@ import type { Citation } from '@/types/projectTools';
 import { AdvancedEditorToolbar, TableControls, createAdvancedExtensions } from './advanced';
 import DocumentTools from './documents/DocumentTools';
 import { createRevisionExtensions } from '@/engines/writings/revisions';
+import { findWritingSpot, writingSpot } from '@/engines/writings/useWritingPlace';
 import { registerLiveChapter } from '@/engines/writings/proposals/liveChapters';
 import RevisionControls from './revisions/RevisionControls';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -268,6 +270,8 @@ export default function TiptapEditor({
   const editorialEraId = referenceContext&&Object.hasOwn(referenceContext,'eraId')?referenceContext.eraId:pane?.projectId === editorialProjectId ? pane?.eraId : undefined;
   const blockScopeId = paneReferenceScope(referenceContext?.scopeId ?? copilotIdentity?.objectId, pane);
   const emittedHtmlRef=useRef<string|null>(null);
+  // Emitted before that one, and not handed back yet.
+  const waitingRef=useRef<string[]>([]);
   const sourceEditorRef=useRef<Editor|null>(null),sourceContext=useRef<LocalToolEditorContext>({projectId:editorialProjectId??'',owner:()=>undefined});
   useLayoutEffect(()=>{sourceContext.current={projectId:editorialProjectId??'',eraId:editorialEraId,allowOwnedBlockPanel:allowOwnedBlockPanel??(copilotIdentity?.kind==='writings'&&documentOwner===undefined),prepareExternal,acceptExternal:canAcceptExternalBlock,committed:(owner,root)=>{if(typeof documentOwner!=='function'&&typeof root.content==='string')emittedHtmlRef.current=root.content;onExternalBlockCommit?.(owner,root);},owner:(editor,position)=>typeof documentOwner==='function'?documentOwner(editor,position):documentOwner??(copilotIdentity?.kind==='writings'?{kind:'writings',documentId:copilotIdentity.objectId}:undefined)};},[editorialProjectId,editorialEraId,allowOwnedBlockPanel,prepareExternal,onExternalBlockCommit,canAcceptExternalBlock,documentOwner,copilotIdentity]);
   const [sourceHost]=useState<LocalToolEditorHost>(()=>({context:()=>sourceContext.current,editor:()=>sourceEditorRef.current}));
@@ -330,6 +334,7 @@ export default function TiptapEditor({
       StarterKit.configure({ link: false, document: ownDocument ? false : undefined }),
       CodexLink.configure({ openOnClick: false }),
       Image.configure({ allowBase64: true }),
+      HandFirst,
       Placeholder.configure({ placeholder: resolvedPlaceholder }),
       ...(!richProfile?[
       GhostText.configure({ host: () => ghostHost, delayMs: GHOST_DEBOUNCE_MS }),
@@ -354,6 +359,7 @@ export default function TiptapEditor({
     onUpdate: ({ editor }) => {
       if (onChange) {
         const html = editor.getHTML();
+        if (emittedHtmlRef.current !== null) waitingRef.current.push(emittedHtmlRef.current);
         emittedHtmlRef.current = html;
         onChange(html);
       }
@@ -513,12 +519,19 @@ export default function TiptapEditor({
     // Effect reconnection may still capture the editor just replaced by useEditor.
     // Its destroy() clears the schema; the live replacement will sync next render.
     if (!editor || editor.isDestroyed) return;
-    if (content === emittedHtmlRef.current) return;
+    if (content === emittedHtmlRef.current) { waitingRef.current = []; return; }
+    // The host is still handing back what was typed a letter ago: the page is ahead of it.
+    const late = waitingRef.current.lastIndexOf(content);
+    if (late >= 0) { waitingRef.current.splice(0, late + 1); return; }
     const incoming=richProfile?richProseHtml(content):stripCodexThumbnails(content);
     if (editor.getHTML() !== incoming) {
+      // The caret stays by the words it was beside, for whoever is already in this page.
+      const spot = handTouched(editor.view) ? writingSpot(editor) : null;
       editor.commands.setContent(incoming, { emitUpdate: false });
+      if (spot) editor.commands.setTextSelection(findWritingSpot(editor.state.doc, spot));
       // What was emitted is no longer what the editor holds.
       emittedHtmlRef.current = null;
+      waitingRef.current = [];
     }
   }, [content, editor,richProfile]);
 
