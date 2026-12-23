@@ -1,6 +1,6 @@
 # Juega tu novela
 
-El motor `play` convierte el mundo de un proyecto en una partida: eres uno de sus personajes, escribes lo que intentas y el mundo responde. Una partida dura diez, veinte o cuarenta minutos y siempre termina. Está encendido en todos los proyectos con Códex y Escritos.
+El motor `play` convierte el mundo de un proyecto en una partida: eres uno de sus personajes, escribes lo que intentas y el mundo responde. Una partida dura diez, veinte o cuarenta minutos y siempre termina. Se añade a un proyecto desde «Gestionar motores»; los proyectos nuevos de novela lo traen puesto.
 
 ## Empezar
 
@@ -10,9 +10,9 @@ Lo que la novela cuenta después de ese momento no se da por hecho: al acabar se
 
 ## Jugar
 
-La página se lee como un libro, con el narrador y el tiempo verbal de la novela. En el margen quedan lo que pediste, los dados y cómo salió.
+Las páginas van una debajo de otra, con el narrador y el tiempo verbal de la novela. Sobre cada una quedan lo que pediste, los dados y cómo salió. Con el motor puesto, el capítulo tiene «Jugar desde aquí» y la ficha de un personaje, «Jugar con este personaje».
 
-- Escribe lo que hace tu personaje, o elige una de las tres propuestas (teclas 1 a 3). `Intro` lo hace, `Esc` para, `↑` recupera lo último escrito, `RePág` y `AvPág` mueven la hoja sin dejar de escribir.
+- Escribe lo que hace tu personaje, o elige una de las tres propuestas (teclas 1 a 3). `Intro` lo hace, `Esc` para, `↑` recupera lo último escrito, `RePág` y `AvPág` mueven el texto sin dejar de escribir.
 - Cuando la historia puede acabar ya, pasado el primer tramo, sale una línea más con lo que la cerraría. Si no la eliges, sigue; si lo haces antes con tus palabras, también vale. Un mal final sí puede caerte encima, y a la hora señalada acaba siempre.
 - Lo que escribes es un intento. Nadie lleva una pistola porque lo digas, las reglas del mundo no se saltan y una puerta sin llave está cerrada.
 - Si algo es incierto se tiran dos dados con lo que ayuda y lo que estorba. Con 10 o más sale; de 7 a 9 sale y cuesta algo; con 6 o menos no sale y pasa otra cosa. Lo que pasaría en cada caso se decide antes de tirar.
