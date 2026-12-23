@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { EngineComponentProps } from '@/engines/_types';
 import { EngineSpinner } from '@/engines/_shared';
+import BaseOnlyNote from '@/services/worldEras/BaseOnlyNote';
 import '../i18n';
 import { CLOSED, showPlay, usePlayView } from '../view';
 import Game from './Game';
@@ -10,6 +11,10 @@ import Shelf from './Shelf';
 import { useGames } from './useGame';
 
 export default function PlayEngine({ projectId }: EngineComponentProps) {
+  return <div className="space-y-4"><BaseOnlyNote projectId={projectId} /><Games projectId={projectId} /></div>;
+}
+
+function Games({ projectId }: { projectId: string }) {
   const view = usePlayView((state) => state.byProject[projectId]) ?? CLOSED;
   const { games, heads } = useGames(projectId);
   const [params, setParams] = useSearchParams();

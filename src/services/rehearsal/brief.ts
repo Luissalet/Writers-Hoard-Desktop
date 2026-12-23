@@ -59,7 +59,8 @@ export async function readBrief(projectId: string, eraId?: string, options: { li
     db.projects.get(projectId),
     eraId ? listEraRows<Writing>(scope, 'writings') : db.writings.where('projectId').equals(projectId).toArray(),
     eraId ? listEraRows<CodexEntry>(scope, 'codexEntries') : db.codexEntries.where('projectId').equals(projectId).toArray(),
-    eraId ? listEraRows<Relationship>(scope, 'relationships') : db.relationships.where('projectId').equals(projectId).toArray(),
+    // An era has no relationships of its own: those of the project hold in all of them.
+    db.relationships.where('projectId').equals(projectId).toArray(),
     readVoiceInputs(projectId, eraId), db.rehearsals.where('projectId').equals(projectId).toArray(),
   ]);
   const chaptersAsTheyAre = live ? rows.map((row) => row.id === live.writingId ? { ...row, content: live.content } : row) : rows;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
+import BaseOnlyNote from '@/services/worldEras/BaseOnlyNote';
 import '@/components/editor/changeMarks.css';
 import type { WritingsPageProps } from '../extras/types';
 import { asLang, CUTS_COPY } from './copy';
@@ -21,6 +22,6 @@ export default function DrawerPage({ projectId, eraId, writings, value, writingI
       <button type="button" role="tab" aria-selected={!drafts} className={tab(!drafts)} onClick={() => go('1')}>{copy.passages}</button>
       <button type="button" role="tab" aria-selected={drafts} className={tab(drafts)} onClick={() => go('drafts')}>{copy.life}</button>
     </div>
-    {drafts ? <SceneDrafts projectId={projectId} eraId={eraId} writings={writings} writingId={chapter} onChapter={setChapter} onOpen={onClose} /> : <Drawer projectId={projectId} onOpen={onClose} />}
+    {drafts ? <SceneDrafts projectId={projectId} eraId={eraId} writings={writings} writingId={chapter} onChapter={setChapter} onOpen={onClose} /> : <><BaseOnlyNote projectId={projectId} /><Drawer projectId={projectId} onOpen={onClose} /></>}
   </div>;
 }

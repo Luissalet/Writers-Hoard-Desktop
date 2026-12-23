@@ -17,6 +17,7 @@ import type { Writing } from '@/types';
 import '../i18n';
 import { useDeepLinkParam } from '@/engines/_shared/useDeepLinkParam';
 import { useRoomWords } from '@/services/readers/words';
+import BaseOnlyNote from '@/services/worldEras/BaseOnlyNote';
 import ReadersRoom from './readers/ReadersRoom';
 import { buttonClass, cardClass, fieldClass, primaryClass } from './readers/ui';
 
@@ -372,7 +373,7 @@ export default function BetaReadingEngine({ projectId }: EngineComponentProps) {
             className={`-mb-px rounded-t-lg border px-3 py-1.5 text-sm transition ${tab === id ? 'border-border border-b-background bg-background text-accent-gold' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{words.tabs[id]}</button>
         ))}
       </div>
-      {tab === 'people' ? <People projectId={projectId} /> : <ReadersRoom key={projectId} projectId={projectId} tab={tab} onTab={setTab} book={link.book} scene={link.scene} reader={link.reader} />}
+      {tab === 'people' ? <People projectId={projectId} /> : <><BaseOnlyNote projectId={projectId} /><ReadersRoom key={projectId} projectId={projectId} tab={tab} onTab={setTab} book={link.book} scene={link.scene} reader={link.reader} /></>}
     </div>
   );
 }

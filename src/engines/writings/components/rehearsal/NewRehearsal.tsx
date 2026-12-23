@@ -19,7 +19,9 @@ interface Props { projectId: string; writingId: string; eraId?: string; at?: num
 
 export default function NewRehearsal({ projectId, writingId, eraId, at, copy, locale, onOpen, onProblem }: Props) {
   const [source, setSource] = useState<BriefSource | null>(null), [narrator, setNarrator] = useState<{ writingId: string; id: string }>();
-  useEffect(() => { let alive = true; void readBrief(projectId, eraId, { narrator }).then((read) => { if (alive) setSource(read); }); return () => { alive = false; }; }, [projectId, eraId, narrator]);
+  const [turn, setTurn] = useState(0), problem = useRef(onProblem);
+  useEffect(() => { problem.current = onProblem; });
+  useEffect(() => { let alive = true; void readBrief(projectId, eraId, { narrator }).then((read) => { if (alive) setSource(read); }, (error: unknown) => { if (alive) problem.current({ error, retry: () => setTurn((n) => n + 1) }); }); return () => { alive = false; }; }, [projectId, eraId, narrator, turn]);
   const past = useLiveQuery(() => listRehearsals(projectId, writingId), [projectId, writingId]) ?? [];
   if (!source) return <p className="py-10 text-center text-sm text-text-muted" role="status"><span className="animate-pulse">{copy.loading}</span></p>;
   return (

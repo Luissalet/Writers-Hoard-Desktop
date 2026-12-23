@@ -15,6 +15,7 @@ import { unitsOf } from '@/services/translation/source';
 import { listTranslations, removeTranslation, restoreTranslation } from '@/services/translation/store';
 import type { Translation } from '@/services/translation/types';
 import { Menu, type MenuItem } from './bits';
+import BaseOnlyNote from '@/services/worldEras/BaseOnlyNote';
 import Checks from './Checks';
 import ExportDialog from './ExportDialog';
 import Letter from './Letter';
@@ -29,6 +30,10 @@ type Tab = (typeof TABS)[number];
 interface Row { chapter: BookChapter; progress: Progress; pending: Pending[] }
 
 export default function TranslationEngine({ projectId }: EngineComponentProps) {
+  return <div className="space-y-4"><BaseOnlyNote projectId={projectId} /><Translations projectId={projectId} /></div>;
+}
+
+function Translations({ projectId }: { projectId: string }) {
   const [params, setParams] = useSearchParams(), [adding, setAdding] = useState(false);
   const list = useLiveQuery(() => listTranslations(projectId), [projectId]);
   if (!list) return <EngineSpinner />;

@@ -37,6 +37,7 @@ export function ReadersBelow({ chapter }: { chapter: ChapterContext }) {
 }
 
 export const ReadersPanels = ({ chapter }: { chapter: ChapterContext }) => <>
-  <ReaderNotesPanel chapter={chapter} />
+  {/* What was read is the text of the shared base. */}
+  {!chapter.eraId && <ReaderNotesPanel chapter={chapter} />}
   <RehearsalPanel projectId={chapter.projectId} writingId={chapter.writing.id} onOpen={(id) => rehearse(chapter, id)} />
 </>;
