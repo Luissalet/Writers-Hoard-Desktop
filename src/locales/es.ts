@@ -6590,6 +6590,7 @@ const es = {
   'front.explore': 'Explorar',
   'front.due': 'Por revisar',
   'outline.itemNoun': 'Esquema',
+  'shared.dashboard.rename': 'Cambiar el nombre',
   'outline.lines': 'Línea a línea',
   'outline.beat.addInside': 'Añadir dentro',
   'outline.beat.name': 'Nombre del beat',

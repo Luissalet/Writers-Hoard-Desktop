@@ -254,6 +254,7 @@ export default function WorldgenEngine({ projectId }: EngineComponentProps) {
         activeId={activeWorldId}
         onSelect={id => { void requestChange(() => setActiveWorldId(id)); }}
         onCreate={handleCreate}
+        onRename={(id, title) => editWorld(id, { title })}
         onDelete={handleDelete}
         placeholder={t('worldgenEngine.namePlaceholder')}
         preview={item => item.coverImage || item.thumbnail ? { src: item.coverImage || item.thumbnail!, alt: worldCoverCopy(locale).preview(item.title) } : null}

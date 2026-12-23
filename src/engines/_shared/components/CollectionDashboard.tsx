@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import NewItemForm from './NewItemForm';
+import { RenameButton, RenameField } from './RenameField';
 import ConfirmDialog from './ConfirmDialog';
 import { useTranslation } from '@/i18n/useTranslation';
 
@@ -20,6 +21,8 @@ export interface CollectionDashboardProps<T extends { id: string; title: string;
   onSelect: (id: string) => void;
   /** Called when user creates a new item. Receives the trimmed name string. */
   onCreate: (name: string) => Promise<void>;
+  /** Gives one another name: with its pencil, or pressing its name twice. */
+  onRename?: (id: string, title: string) => Promise<unknown> | void;
   /** Called when user deletes an item */
   onDelete: (id: string) => Promise<void>;
   /** Placeholder for the new item input */
@@ -38,6 +41,7 @@ export default function CollectionDashboard<T extends { id: string; title: strin
   activeId,
   onSelect,
   onCreate,
+  onRename,
   onDelete,
   placeholder,
   tourAnchor,
@@ -46,6 +50,7 @@ export default function CollectionDashboard<T extends { id: string; title: strin
   const { t } = useTranslation();
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   // `pendingDeleteId` drives a React-owned confirmation dialog. We deliberately
   // do NOT use native `window.confirm()` here: it can be auto-dismissed (and on
   // some browser/OS combinations auto-resolved as confirmed) when the tab is
@@ -123,7 +128,8 @@ export default function CollectionDashboard<T extends { id: string; title: strin
                   isActive ? 'border-accent-gold bg-accent-gold/10' : 'border-border bg-elevated hover:border-accent-gold/40'
                 }`}
               >
-                <button onClick={() => onSelect(item.id)} className="w-full text-left p-3">
+                {onRename && renamingId === item.id ? <div className="p-2"><RenameField value={item.title} onSave={name => onRename(item.id, name)} onClose={() => setRenamingId(null)} /></div> : <>
+                <button onClick={() => onSelect(item.id)} onDoubleClick={onRename && (() => setRenamingId(item.id))} className="w-full text-left p-3">
                   {image?.src && <img src={image.src} alt={image.alt} className="mb-2 h-24 w-full rounded object-cover" data-testid="collection-preview" data-item-id={item.id} />}
                   <div className="flex items-center gap-2 mb-1">
                     <Icon size={12} className={isActive ? 'text-accent-gold' : 'text-text-dim'} />
@@ -137,6 +143,7 @@ export default function CollectionDashboard<T extends { id: string; title: strin
                   </div>
                   <p className="text-[10px] text-text-dim">{new Date(item.createdAt).toLocaleDateString()}</p>
                 </button>
+                {onRename && <RenameButton onClick={() => setRenamingId(item.id)} className={`absolute top-1.5 ${items.length > 1 ? 'right-7' : 'right-1.5'}`} />}
                 {items.length > 1 && (
                   <button
                     onClick={e => {
@@ -149,6 +156,7 @@ export default function CollectionDashboard<T extends { id: string; title: strin
                     <Trash2 size={11} />
                   </button>
                 )}
+                </>}
               </div>
             );
           })}

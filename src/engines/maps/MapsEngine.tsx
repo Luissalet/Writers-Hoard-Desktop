@@ -296,6 +296,7 @@ export default function MapsEngine({ projectId }: EngineComponentProps) {
         activeId={activeMapId}
         onSelect={id => { void requestChange(() => setActiveMapId(id)); }}
         onCreate={handleCreateMap}
+        onRename={(id, title) => editMap(id, { title })}
         onDelete={handleDeleteMap}
         placeholder={t('mapsEngine.namePlaceholder')}
       />
