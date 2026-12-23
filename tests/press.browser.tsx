@@ -124,8 +124,8 @@ export async function testPress(): Promise<string[]> {
   await until(() => host.querySelectorAll('[data-press-page]').length === 6, 'the pages are shown');
   await until(() => { const canvas = host.querySelector<HTMLCanvasElement>('[data-press-page="2"] canvas'); return canvas && canvas.width > 200; }, 'a page is drawn');
   assert(host.querySelector('[data-testid="press-status"]')!.textContent!.includes('6 páginas') && host.querySelector('[data-testid="press-status"]')!.textContent!.includes('5 marcas'), 'the foot of the window counts them');
-  const page = host.querySelector<HTMLElement>('[data-press-page="3"]')!, box = page.getBoundingClientRect();
-  await act(async () => { page.querySelector<HTMLButtonElement>('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + 80, clientY: box.top + box.height * (222 / 595.3) })); });
+  const page = host.querySelector<HTMLElement>('[data-press-page="3"]')!, { left, top } = page.querySelector('button')!.getBoundingClientRect(), high = page.getBoundingClientRect().height;
+  await act(async () => { page.querySelector<HTMLButtonElement>('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: left + 80, clientY: top + high * (222 / 595.3) })); });
   equal(opened.at(-1), ['c1', '- No lo sé —dijo Tomás.—'], 'a click on the page goes to its paragraph');
   await act(async () => { host.querySelector<HTMLButtonElement>('[data-press-correct-all]')!.click(); });
   await until(async () => (await db.writings.get('c1'))!.content.includes('—dijo Tomás—.'), 'the safe corrections reach the manuscript');
