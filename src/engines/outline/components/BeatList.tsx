@@ -533,7 +533,7 @@ export default function BeatList({
           aria-pressed={byLines}
           data-testid="outline-by-lines"
           onClick={() => { setByLines(!byLines); keepByLines(!byLines); }}
-          className={`flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border transition ${byLines ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-dim hover:text-text-primary'}`}
+          className={`flex items-center gap-1.5 px-3 py-[7px] text-xs rounded-lg border transition ${byLines ? 'border-accent-gold bg-accent-gold/10 text-accent-gold' : 'border-border text-text-dim hover:text-text-primary'}`}
         >
           <ListIndentIncrease size={13} />
           {t('outline.lines')}
