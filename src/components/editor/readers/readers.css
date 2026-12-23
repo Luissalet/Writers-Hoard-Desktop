@@ -1,0 +1,6 @@
+/* The words the readers left a note at. */
+.wh-reader-mark { text-decoration: underline; text-decoration-color: var(--color-text-dim); text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
+.wh-reader-mark[data-kind='lost'] { text-decoration-style: wavy; }
+.wh-reader-mark[data-kind='question'], .wh-reader-mark[data-kind='guess'] { text-decoration-style: dashed; }
+.wh-reader-mark[data-kind='comment'] { text-decoration-color: var(--color-accent-gold); }
+.wh-reader-mark[data-on] { background: color-mix(in srgb, var(--color-accent-gold) 22%, transparent); text-decoration-color: var(--color-accent-gold); }

@@ -144,5 +144,9 @@ export function runVoiceLogicTests(): string[] {
   assert.equal(result.correct, sample.filter((s) => s.answerId === 'ana').length);
   assert.deepEqual(result.confusions.map((c) => `${c.actualId}>${c.guessedId}`), ['bo>ana']);
   passed.push('the blind test is seeded, mixes speakers and reports who is confused with whom');
+  const ranked = extractDialogue([{ writingId: 'w9', chapter: 1, title: 'La cena', text: 'Rosa entró.\n—¿Espera a alguien? —preguntó el cabo Ruiz.\nRosa puso los platos.\n—Diecisiete piedras —dijo el cabo—. Hay que contarlas.\nRosa miró la puerta.\n—Se cierra —dijo el alcalde Pons.' }],
+    [{ id: 'rosa', name: 'Rosa', aliases: [] }, { id: 'ruiz', name: 'Cabo Ruiz', aliases: [], epithets: ['cabo'] }, { id: 'pons', name: 'Alcalde Pons', aliases: [], epithets: ['alcalde'] }]);
+  assert.deepEqual(ranked.map((line) => line.speakerId), ['ruiz', 'ruiz', 'pons']);
+  passed.push('a rank or an office before the surname is not a name of its own');
   return passed;
 }

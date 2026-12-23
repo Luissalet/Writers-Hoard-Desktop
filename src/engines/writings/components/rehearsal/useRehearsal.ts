@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { useTranslation } from '@/i18n/useTranslation';
@@ -41,20 +41,6 @@ export function useRehearsal(id: string): OpenRehearsal | null | undefined {
       order: new Map(turnsOf(path).map((beat, index) => [beat.id, index + 1])),
     };
   }, [data, session, live]);
-}
-
-/** The screen fills what the window leaves: its columns scroll, it does not. */
-export function useRoom(root: RefObject<HTMLElement | null>): void {
-  useLayoutEffect(() => {
-    const element = root.current, scroller = element?.closest<HTMLElement>('.wh-pane-scroll');
-    if (!element || !scroller) return;
-    const measure = () => { const box = scroller.getBoundingClientRect(); element.style.setProperty('--wh-reh-above', `${Math.round(box.top + window.innerHeight - box.bottom)}px`); };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(scroller);
-    watch.observe(document.body);
-    return () => watch.disconnect();
-  }, [root]);
 }
 
 export interface SceneVoices {

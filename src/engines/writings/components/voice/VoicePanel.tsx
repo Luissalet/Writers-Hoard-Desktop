@@ -3,13 +3,31 @@ import { useNavigate } from 'react-router-dom';
 import { BookUser, ChevronDown, ChevronRight, MessageSquareQuote } from 'lucide-react';
 import { useTranslation } from '@/i18n/useTranslation';
 import type { DialogueAnchor } from '@/engines/writings/voice/dialogue';
+import type { VoiceReport } from '@/services/voice/report';
 import { useVoiceReport } from '@/services/voice/useVoiceReport';
+import AlikeVoices from '../reading/AlikeVoices';
+import CastEditor from '../reading/CastEditor';
+import ReadingProblem from '../reading/ReadingProblem';
+import SpeakerLines, { type DoubtsElsewhere } from '../reading/SpeakerLines';
+import { useChapterCast } from '../reading/useChapterCast';
 import BlindTest from './BlindTest';
 import VoiceOutliers from './VoiceOutliers';
 import VoiceProfileCard from './VoiceProfileCard';
 import { fillVoice, voiceButton } from './voiceUi';
 
-type Tab = 'profiles' | 'outliers' | 'blind';
+/** Chapters other than the open one with lines nobody could be given to. */
+function doubtsElsewhere(report: VoiceReport, writingId: string): DoubtsElsewhere[] {
+  const chapters = new Map<string, DoubtsElsewhere>();
+  for (const line of report.lines) {
+    if (line.speakerId || line.unknownName || !line.writingId || line.writingId === writingId) continue;
+    const row = chapters.get(line.writingId) ?? { writingId: line.writingId, title: report.sources[line.writingId] ?? '', count: 0, anchor: line.anchor };
+    chapters.set(line.writingId, { ...row, count: row.count + 1 });
+  }
+  return [...chapters.values()];
+}
+
+const TABS = ['profiles', 'outliers', 'blind', 'cast', 'lines', 'alike'] as const;
+type Tab = (typeof TABS)[number];
 
 /**
  * Voice by character beside the manuscript: each character's profile from
@@ -24,6 +42,8 @@ export default function VoicePanel({ projectId, writingId, onOpenLine }: { proje
   const [tab, setTab] = useState<Tab>('profiles');
   const [pick, setPick] = useState('');
   const [all, setAll] = useState(false);
+  const casting = useChapterCast(projectId, writingId, undefined, !open || (tab !== 'cast' && tab !== 'lines'));
+  const alike = report?.similarity.pairs.filter((pair) => pair.alike).length ?? 0;
   const profiles = report?.profiles ?? [];
   const profile = profiles.find((p) => p.characterId === pick) ?? profiles[0];
   const outliers = (report?.outliers ?? []).filter((o) => all || report?.lines.find((l) => l.id === o.lineId)?.writingId === writingId);
@@ -33,12 +53,12 @@ export default function VoicePanel({ projectId, writingId, onOpenLine }: { proje
         {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
         <MessageSquareQuote size={15} className="text-accent-gold" aria-hidden="true" />
         <h2 className="flex-1 text-xs font-bold text-text-primary">{t('charVoice.title')}</h2>
-        {report && report.outliers.length > 0 && <span className="rounded-full bg-amber-500/20 px-1.5 text-[10px] font-semibold text-amber-300">{report.outliers.length}</span>}
+        {report && report.outliers.length + alike > 0 && <span className="rounded-full bg-amber-500/20 px-1.5 text-[10px] font-semibold text-amber-300">{report.outliers.length + alike}</span>}
       </button>
       {open && (
         <div className="space-y-3 p-3">
           <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-deep p-1">
-            {(['profiles', 'outliers', 'blind'] as const).map((id) => (
+            {TABS.map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`voice-tab-${id}`} onClick={() => setTab(id)}
                 className={`rounded-md px-1.5 py-1.5 text-[10px] ${tab === id ? 'bg-elevated font-semibold text-accent-gold shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>{t(`charVoice.tab.${id}`)}</button>
             ))}
@@ -71,6 +91,9 @@ export default function VoicePanel({ projectId, writingId, onOpenLine }: { proje
                 </div>
               )}
               {tab === 'blind' && <BlindTest report={report} />}
+              {tab === 'alike' && <AlikeVoices report={report} onOpenLine={onOpenLine} />}
+              {tab === 'cast' && (casting.problem ? <ReadingProblem problem={casting.problem} onRetry={casting.retry} /> : <CastEditor projectId={projectId} writingId={writingId} state={casting} />)}
+              {tab === 'lines' && <SpeakerLines projectId={projectId} writingId={writingId} state={casting} elsewhere={doubtsElsewhere(report, writingId)} onOpenLine={onOpenLine} />}
             </>
           )}
         </div>
