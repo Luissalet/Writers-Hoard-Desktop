@@ -1,6 +1,6 @@
 // The book at the end of the project's overview: the last page written, open at
 // its last lines, and the chapters laid side by side, each as wide as it is long.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PenLine } from 'lucide-react';
 import { db } from '@/db';
@@ -49,7 +49,16 @@ export default function BookSection({ projectId }: { projectId: string }) {
 }
 
 function Strip({ title, rows, here, onOpen }: { title?: string; rows: readonly Writing[]; here?: string; onOpen: (id: string) => void }) {
-  const { t, locale } = useTranslation();
+  const { t, locale } = useTranslation(), strip = useRef<HTMLOListElement>(null);
+  // One stop for the keyboard, on the chapter in hand; the arrows walk the rest.
+  const stop = rows.some(row => row.id === here) ? here : rows[0].id;
+  const step = (event: React.KeyboardEvent) => {
+    const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : event.key === 'Home' ? -Infinity : event.key === 'End' ? Infinity : 0;
+    if (!by || !strip.current) return;
+    event.preventDefault();
+    const keys = [...strip.current.querySelectorAll('button')], at = keys.indexOf(document.activeElement as HTMLButtonElement);
+    keys[Math.min(keys.length - 1, Math.max(0, at + by))]?.focus();
+  };
   // Nothing written yet still takes a sliver: a chapter is there before its words.
   const least = Math.max(1, rows.reduce((sum, row) => sum + row.wordCount, 0) * 0.012);
   return (
@@ -58,12 +67,12 @@ function Strip({ title, rows, here, onOpen }: { title?: string; rows: readonly W
         {title && <span className="font-medium text-text-primary">{title}</span>}
         {STATES.map(([state, color]) => { const n = rows.filter(row => row.status === state).length; return n > 0 && <span key={state} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />{counted(t, locale, `front.state.${state}`, n)}</span>; })}
       </div>
-      <ol className="flex gap-0.5">
+      <ol ref={strip} onKeyDown={step} className="flex gap-0.5">
         {rows.map(row => {
           const name = [row.chapter === undefined ? '' : `${row.chapter}.`, row.title].filter(Boolean).join(' '), words = counted(t, locale, 'front.words', row.wordCount);
           return (
             <li key={row.id} className="min-w-1.5" style={{ flex: `${Math.max(row.wordCount, least)} 1 0` }}>
-              <button type="button" onClick={() => onOpen(row.id)} aria-current={row.id === here ? 'true' : undefined} title={`${name} · ${words}`} aria-label={`${name}, ${words}`} className="group block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold">
+              <button type="button" onClick={() => onOpen(row.id)} aria-current={row.id === here ? 'true' : undefined} tabIndex={row.id === stop ? 0 : -1} title={`${name} · ${words}`} aria-label={`${name}, ${words}`} className="group block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold">
                 <span className="block h-7 rounded opacity-80 transition group-hover:opacity-100" style={{ backgroundColor: COLORS[row.status] }} />
                 <span className={`mt-1 block truncate text-[11px] ${row.id === here ? 'text-accent-gold' : 'text-text-dim group-hover:text-text-primary'}`}>{name}</span>
               </button>
