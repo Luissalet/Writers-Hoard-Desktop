@@ -123,6 +123,8 @@ function Margin({ beat, open, voices, copy, locale, act, out, onClose, onChoose,
   const inner = (name: string, value?: string | number) => value !== undefined && value !== '' ? <p key={name}><span className="text-text-dim">{name}</span> {value}</p> : null;
   const done = () => { setAsking(null); setText(''); };
   const inHand = picked.includes(beat.id), others = picked.filter((id) => id !== beat.id);
+  // The new way of saying it takes the place of this one, also in hand.
+  const again = (order?: { note: string }) => act(async () => { const made = await session.again(beat.id, order); if (made) onChoose(made); });
   const put = async () => {
     const before = { takes: rehearsal.takes, active: rehearsal.active }, made = await bringTurns(rehearsal.id, beat.id, others);
     onPick([]);
@@ -156,7 +158,7 @@ function Margin({ beat, open, voices, copy, locale, act, out, onClose, onChoose,
         <form className="max-w-md space-y-2" onSubmit={(event) => {
           event.preventDefault();
           const said = text.trim();
-          if (asking === 'lie') void session.lie(beat.id, said || true).then(done); else { done(); act(() => session.again(beat.id, { note: said || copy.notLike })); }
+          if (asking === 'lie') void session.lie(beat.id, said || true).then(done); else { done(); again({ note: said || copy.notLike }); }
         }}>
           <label className={label}>{asking === 'lie' ? copy.truth : copy.how}<textarea className={field} rows={2} autoFocus placeholder={asking === 'lie' ? copy.truthHint : copy.howHint} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} /></label>
           <span className="flex gap-1"><button type="submit" className={small}>{asking === 'lie' ? copy.lies : copy.say}</button><button type="button" className={quiet} onClick={done}>{copy.cancel}</button></span>
@@ -165,7 +167,7 @@ function Margin({ beat, open, voices, copy, locale, act, out, onClose, onChoose,
         <div className="flex flex-wrap gap-1">
           <button type="button" className={small} disabled={playing} onClick={() => setAsking('how')}>{copy.notLike}</button>
           <button type="button" className={small} disabled={playing} onClick={() => act(() => session.ways(beat.id))}>{copy.ways}</button>
-          <button type="button" className={quiet} disabled={playing} onClick={() => act(() => session.again(beat.id))}>{copy.redo}</button>
+          <button type="button" className={quiet} disabled={playing} onClick={() => again()}>{copy.redo}</button>
           <button type="button" className={quiet} onClick={() => { setSays(beat.says ?? ''); setDoes(beat.does ?? ''); setAsking('edit'); }}>{copy.edit}</button>
           {beat.says && (beat.lie ? <button type="button" className={quiet} onClick={() => void session.lie(beat.id, undefined)}>{copy.honest}</button> : <button type="button" className={quiet} onClick={() => { setText(''); setAsking('lie'); }}>{copy.lies}</button>)}
           <button type="button" className={quiet} onClick={() => void session.cut(beat.id)}>{copy.cutHere}</button>

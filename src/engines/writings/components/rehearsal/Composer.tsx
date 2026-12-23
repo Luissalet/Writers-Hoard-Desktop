@@ -12,10 +12,12 @@ const MODES: readonly Mode[] = ['event', 'turn', 'note', 'goal', 'enter', 'exit'
 
 export default function Composer({ open, copy, act, note }: { open: OpenRehearsal; copy: RehearsalCopy; act: (work: () => Promise<unknown>) => void; /** Somebody's ear, asked for from the cast. */ note: { role: string; n: number } | null }) {
   const { rehearsal, stage, live, session, path } = open, line = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<Mode>('event'), [role, setRole] = useState(''), [text, setText] = useState('');
+  const [picked, setMode] = useState<Mode>('event'), [role, setRole] = useState(''), [text, setText] = useState('');
   const [answered, setAnswered] = useState(note);
   if (note && note !== answered) { setAnswered(note); setMode('note'); setRole(note.role); }
   useEffect(() => { if (note) line.current?.focus(); }, [note]);
+  // Nobody can come in when everybody is in, nor leave or speak when the room is empty.
+  const inside = rehearsal.setup.roles.filter(({ id }) => stage.present.has(id)).length, modes = MODES.filter((id) => id === 'enter' ? inside < rehearsal.setup.roles.length : id === 'exit' || id === 'turn' ? inside > 0 : true), mode = modes.includes(picked) ? picked : 'event';
   const roles = rehearsal.setup.roles.filter(({ id }) => mode === 'enter' ? !stage.present.has(id) : mode === 'exit' || mode === 'turn' ? stage.present.has(id) : true);
   const forAll = mode === 'event' || mode === 'note', who = roles.some(({ id }) => id === role) ? role : forAll ? '' : roles[0]?.id ?? '';
   const playing = live.phase === 'playing', busy = live.phase !== 'idle' && !playing;
@@ -25,6 +27,7 @@ export default function Composer({ open, copy, act, note }: { open: OpenRehearsa
     const said = text.trim();
     void session.interject(mode === 'event' ? { kind: mode, text: said, ...(who ? { heard: [who] } : {}) } : mode === 'turn' ? { kind: mode, role: who, ...writtenTurn(said, roles.find(({ id }) => id === who)?.name) } : mode === 'goal' ? { kind: mode, role: who, wants: said } : { kind: mode, ...(who ? { role: who } : {}), ...(said ? { text: said } : {}) });
     setText('');
+    if (mode === 'enter' || mode === 'exit') setRole('');
   };
   const go = () => playing ? void session.stop() : act(() => session.play());
   return (
@@ -34,8 +37,8 @@ export default function Composer({ open, copy, act, note }: { open: OpenRehearsa
         <button type="button" className={button} disabled={busy || playing} onClick={() => act(() => session.play({ turns: 1 }))}>{copy.one}</button>
       </span>
       <form className="flex min-w-0 flex-[1_1_18rem] flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); send(); }}>
-        <select className={`${field} max-w-[8rem]`} aria-label={copy.modes[mode]} value={mode} onChange={(event) => { setMode(event.target.value as Mode); line.current?.focus(); }}>
-          {MODES.map((id) => <option key={id} value={id}>{copy.modes[id]}</option>)}
+        <select className={`${field} max-w-[8rem]`} aria-label={copy.modes[mode]} value={mode} onChange={(event) => { setMode(event.target.value as Mode); setRole(''); line.current?.focus(); }}>
+          {modes.map((id) => <option key={id} value={id}>{copy.modes[id]}</option>)}
         </select>
         {(!forAll || roles.length > 1) && <select className={`${field} max-w-[8rem]`} aria-label={copy.cast} value={who} onChange={(event) => setRole(event.target.value)}>
           {forAll && <option value="">{mode === 'event' ? copy.everybody : copy.all}</option>}

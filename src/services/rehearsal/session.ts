@@ -157,9 +157,10 @@ export class RehearsalSession {
   }
 
   /** The same turn again, with something said to whoever plays it. The turn as it was stays beside the new one. */
-  async again(beatIdToRedo: string, order: Omit<TurnOrder, 'roleId' | 'tried'> = {}): Promise<void> {
+  async again(beatIdToRedo: string, order: Omit<TurnOrder, 'roleId' | 'tried'> = {}): Promise<string | null> {
     const { beats } = await readTake(this.id), beat = beats.find(({ id }) => id === beatIdToRedo);
-    if (!beat?.role || beat.kind !== 'turn') return;
+    let id: string | null = null;
+    if (!beat?.role || beat.kind !== 'turn') return id;
     await this.run('ways', async (craft) => {
       await this.readFirst(craft);
       const rehearsal = await getRehearsal(this.id), setup = setupOf(rehearsal), before = pathTo(beats, beat.parent), used = siblings(beats, beat);
@@ -167,7 +168,9 @@ export class RehearsalSession {
       const first = { ...made, ...(order.note ? { asked: order.note } : {}) };
       await keepWays(this.id, [first]);
       await moveTo(this.id, first.id, [...beats, first]);
+      id = first.id;
     }, { moment: beat.id });
+    return id;
   }
 
   /** The same moment played several other ways, to choose from. The take does not move until one is chosen. */
