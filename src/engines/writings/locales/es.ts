@@ -428,6 +428,8 @@ export default {
   'press.export.done': '{name} guardado en Descargas',
   'press.export.show': 'Mostrar',
   'press.export.pending': 'Quedan {n} marcas graves',
+  'press.export.pendingOne': 'Queda 1 marca grave',
+  'press.panel.title': 'Página impresa',
   'press.panel.whole': 'Ver el libro',
   'press.previous': 'Página anterior',
   'press.next': 'Página siguiente',
