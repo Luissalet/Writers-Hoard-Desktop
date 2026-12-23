@@ -305,7 +305,7 @@ interface NameIndex {
   after: RegExp;
 }
 
-const TITLES = new Set('don dona senor senora senorita doctor doctora dr dra capitan capitana sargento teniente coronel general comisario comisaria inspector inspectora agente profesor profesora padre madre fray sor hermano hermana tio tia rey reina principe princesa conde condesa duque duquesa san santa el la los las captain sergeant lieutenant colonel detective officer professor father mother brother sister uncle aunt king queen prince princess lord lady sir mr mrs ms miss mister the'.split(' '));
+const TITLES = new Set('don dona senor senora senorita doctor doctora dr dra capitan capitana cabo alferez comandante sargento teniente coronel general comisario comisaria inspector inspectora agente profesor profesora padre madre fray sor hermano hermana tio tia rey reina principe princesa conde condesa duque duquesa san santa el la los las captain corporal sergeant lieutenant colonel detective officer professor father mother brother sister uncle aunt king queen prince princess lord lady sir mr mrs ms miss mister the'.split(' '));
 const PARTICLES = new Set('del las los von van der den dos das and'.split(' '));
 const TITLED = `(?:(?:${[...TITLES].filter((title) => title.length > 3 || /^(don|sor|sir|mr|mrs|ms|dr|dra)$/.test(title)).join('|')})\\.?\\s+)?`;
 
@@ -317,7 +317,8 @@ export function nameIndex(characters: readonly VoiceCharacter[]): NameIndex[] {
       const folded = foldText(name.trim());
       if (folded.length >= 2) names.push({ characterId: c.id, folded });
     }
-    const words = (foldText(c.name).match(/[\p{L}\p{N}'’-]+/gu) ?? []).filter((word, n, all) => !(TITLES.has(word) && n < all.length - 1));
+    // «Cabo Ruiz», «Alcalde Pons»: what they are is not one of their names, and the text says it in small letters.
+    const words = (foldText(c.name).match(/[\p{L}\p{N}'’-]+/gu) ?? []).filter((word, n, all) => !((TITLES.has(word) || c.epithets?.includes(word)) && n < all.length - 1));
     for (const word of new Set(words)) if (word.length >= 3 && !PARTICLES.has(word)) single.set(word, [...(single.get(word) ?? []), c.id]);
   }
   // A first name or a surname counts when only one character has it, and only with its capital: «Luna» is not «la luna».
