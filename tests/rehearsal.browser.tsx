@@ -1,11 +1,11 @@
 // Rehearsing a scene over the real database and screen, with pretend actors:
 // setting it up, playing it, directing it, its takes, and the way to the
-// chapter. `shotsRehearsal` leaves a picture of each step.
+// chapter.
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { db } from '@/db';
-import RehearsalView, { type RehearsalStart } from '@/engines/writings/components/rehearsal/RehearsalView';
+import RehearsalView from '@/engines/writings/components/rehearsal/RehearsalView';
 import { figuresOf } from '@/engines/writings/rehearsal/measure';
 import { actorFile } from '@/engines/writings/rehearsal/prompts';
 import { keptBeats, pathTo, turnsOf } from '@/engines/writings/rehearsal/tree';
@@ -22,13 +22,11 @@ import { duplicateProject, previewProjectDuplicate } from '@/services/projectDup
 import { draftSetup, presentIn, readBrief } from '@/services/rehearsal/brief';
 import { RehearsalModelError, setRehearsalModel } from '@/services/rehearsal/model';
 import { sessionFor } from '@/services/rehearsal/session';
-import { beatsOf, getRehearsal, listRehearsals, moveTo, readTake, removeRehearsal, restoreRehearsal } from '@/services/rehearsal/store';
+import { beatsOf, getRehearsal, listRehearsals, readTake, removeRehearsal, restoreRehearsal } from '@/services/rehearsal/store';
 import { useLocaleStore } from '@/stores/localeStore';
 import { pretendActors, SCENE_PROJECT, sceneCards, sceneChapters, sceneProject, type PretendActors } from './fixtures/pretendActors';
 import '@/index.css';
-import '@/engines/writings/components/chapterPage.css';
 
-declare global { interface Window { shot?: (name: string) => Promise<void>; size?: (width: number, height: number) => Promise<void> } }
 
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 const equal = (a: unknown, b: unknown, message: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${message}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
@@ -49,9 +47,10 @@ async function type(field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectEl
 
 let root: Root | null = null;
 const closed: string[] = [];
+interface RehearsalStart { writingId: string; id: string }
 function Screen({ first }: { first: RehearsalStart }) {
   const [start, setStart] = useState(first);
-  return <MemoryRouter><div className="wh-pane-scroll" style={{ position: 'fixed', inset: 0, overflow: 'auto' }}><RehearsalView projectId={SCENE_PROJECT} start={start} onOpen={(id, writingId) => setStart({ writingId, id })} onClose={(id) => closed.push(id)} /></div></MemoryRouter>;
+  return <MemoryRouter><div className="wh-pane-scroll" style={{ position: 'fixed', inset: 0, overflow: 'auto' }}><RehearsalView projectId={SCENE_PROJECT} manuscriptId="main" writings={[]} value={start.id} params={new URLSearchParams()} writingId={start.writingId} onGo={(next) => setStart({ writingId: next.writing ?? start.writingId, id: next.rehearsal })} onOpenPassage={() => undefined} onClose={(id) => closed.push(id ?? '')} /></div></MemoryRouter>;
 }
 async function show(start: RehearsalStart) {
   await act(async () => { root?.unmount(); await pause(); });
@@ -61,8 +60,6 @@ async function show(start: RehearsalStart) {
 }
 async function seed(actors: PretendActors) {
   document.documentElement.lang = 'es';
-  document.documentElement.dataset.hoardApp = 'writer';
-  document.body.classList.add('h');
   useLocaleStore.setState({ locale: 'es' });
   await db.delete();
   await db.open();
@@ -103,14 +100,14 @@ export async function testRehearsal(): Promise<string[]> {
 
   // Setting it up: who is named in the opening is there already, with what each one knows.
   await show({ writingId: 'wr-2', id: 'new' });
-  await until(() => $('.wh-reh-form'), 'the form');
-  equal([...document.querySelectorAll('.wh-reh-who-is li header b')].map((el) => el.textContent), ['Marta', 'Julio'], 'whoever is named in the scene is there');
-  assert($('.wh-reh-form .wh-reh-opening')!.innerText.startsWith('Marta entró en la cocina') && !$('.wh-reh-form .wh-reh-opening')!.innerText.includes('montacargas'), 'it starts at the last change of scene');
-  assert(($('.wh-reh-form select.h-sel[aria-label]') as HTMLSelectElement).innerText.includes('Teo'), 'the rest can be added');
+  await until(() => $('[data-testid="rehearsal-new"] form'), 'the form');
+  equal([...document.querySelectorAll('[data-testid="rehearsal-who"] header b')].map((el) => el.textContent), ['Marta', 'Julio'], 'whoever is named in the scene is there');
+  assert($('[data-testid="rehearsal-new"] form > section:first-child > div')!.innerText.startsWith('Marta entró en la cocina') && !$('[data-testid="rehearsal-new"] form > section:first-child > div')!.innerText.includes('montacargas'), 'it starts at the last change of scene');
+  assert(($('select[aria-label="Añadir a alguien"]') as HTMLSelectElement).innerText.includes('Teo'), 'the rest can be added');
   await press('Proponer');
-  await until(() => document.querySelectorAll('.wh-reh-pair').length === 6, 'three pairs each');
-  await act(async () => { document.querySelectorAll<HTMLButtonElement>('.wh-reh-pair')[0].click(); document.querySelectorAll<HTMLButtonElement>('.wh-reh-pair')[3].click(); await pause(); });
-  equal([...document.querySelectorAll<HTMLInputElement>('.wh-reh-who-is li .h-campo')].map((el) => el.value), ['Que firme la venta esta noche', 'Que ya ha cobrado la señal', 'Quedarse a dormir sin decir por qué', 'Que Ana lo ha echado'], 'a pair fills both lines');
+  await until(() => document.querySelectorAll('[data-testid="rehearsal-who"] button[aria-pressed]').length === 6, 'three pairs each');
+  await act(async () => { document.querySelectorAll<HTMLButtonElement>('[data-testid="rehearsal-who"] button[aria-pressed]')[0].click(); document.querySelectorAll<HTMLButtonElement>('[data-testid="rehearsal-who"] button[aria-pressed]')[3].click(); await pause(); });
+  equal([...document.querySelectorAll<HTMLTextAreaElement>('[data-testid="rehearsal-who"] textarea')].map((el) => el.value), ['Que firme la venta esta noche', 'Que ya ha cobrado la señal', 'Quedarse a dormir sin decir por qué', 'Que Ana lo ha echado'], 'a pair fills both lines');
   out.push('setup: the cast, the opening and the place come from the book; what each one wants is offered and chosen');
 
   await press('Empezar');
@@ -132,34 +129,36 @@ export async function testRehearsal(): Promise<string[]> {
   assert(julio.speech.exchange?.some(({ by, text }) => by === 'Teo' && /Y Ana/.test(text)) && actors.calls.some(({ who, text }) => who === 'Julio' && text.includes('Teo: «¿Y Ana?»')) && !actors.calls.some(({ who, text }) => who === 'Marta' && text.includes('Teo: «')), 'how he answers is shown to him with a talk of his own from the book');
   const figures = figuresOf(scene.rehearsal.setup, scene.path);
   equal(figures.leaks, [], 'nobody knows too much');
-  assert($('.wh-reh-cut') && button('Contarla'), 'the cut is on the page');
+  assert($('article ol > li:last-child')?.innerText.includes('Corte') && button('Contarla'), 'the cut is on the page');
   out.push(`played: ${turns.length} turns on its own to the cut, ${actors.calls.filter(({ kind }) => kind === 'actor').length} calls with one file each, ${figures.returned} lines sent back`);
 
   // Read whole: what does not stand is said beside its turn, and nothing changes.
+  await press('Tomas');
+  const remarks = () => [...document.querySelectorAll<HTMLButtonElement>('[data-testid="rehearsal-takes"] button')].filter((el) => /^\d+\. /.test(el.textContent ?? ''));
   await press('Repasar la escena');
-  await until(() => document.querySelectorAll('.wh-reh-remark').length === 2, 'two remarks');
+  await until(() => remarks().length === 2, 'two remarks');
   equal(turnsOf((await current()).path).map(({ says, remark }) => remark ? says : null).filter(Boolean).length, 2, 'kept with their turns');
-  await act(async () => { $('.wh-reh-remark')!.click(); await pause(); });
+  await act(async () => { remarks()[0].click(); await pause(); });
   assert($('[data-testid="rehearsal-turn"]')?.innerText.includes('contesta demasiado bien'), 'and it is there with the turn in hand');
-  await act(async () => { $('[data-chosen] .wh-reh-text')!.click(); await pause(); });
+  await act(async () => { $('[data-chosen] button[aria-expanded]')!.click(); await pause(); });
   out.push('reader: goes over the whole scene and points at the turns that do not stand');
 
   // One turn in hand: its inside, other ways, and the take following the one chosen.
   const fourth = turns[3];
-  await act(async () => { $(`[data-beat="${fourth.id}"] .wh-reh-text`)!.click(); await pause(); });
+  await act(async () => { $(`[data-beat="${fourth.id}"] button[aria-expanded]`)!.click(); await pause(); });
   assert($('[data-testid="rehearsal-turn"]')?.innerText.includes(fourth.inner!.kept!), 'what they kept is beside the turn');
   await press('Otras maneras');
-  await until(() => $(`[data-beat="${fourth.id}"] .wh-reh-ways`)?.innerText.includes('1 de 4'), 'three more ways');
+  await until(() => $(`[data-beat="${fourth.id}"]`)?.innerText.includes('1 de 4'), 'three more ways');
   await press('La manera siguiente', $(`[data-beat="${fourth.id}"]`)!);
   await until(async () => (await getRehearsal(scene.rehearsal.id)).takes.length === 2, 'leaving the rest behind opens a take');
   scene = await current();
   equal([scene.take.name, turnsOf(scene.path).length], ['Toma 2', 4], 'the new take starts where they part');
   assert(turnsOf(pathTo(await beatsOf(scene.rehearsal.id), scene.rehearsal.takes[0].head)).length === turns.length, 'the first take is whole');
-  await until(() => $('.wh-reh-takes')?.innerText.includes('Se separa de Toma 1 en el turno 4'), 'where they part is said');
+  await until(() => $('[data-testid="rehearsal-takes"]')?.innerText.includes('Se separa de Toma 1 en el turno 4'), 'where they part is said');
   out.push('takes: other ways of one turn, and going another way leaves the first take whole');
 
   // Directing: something happens, somebody is told something, a goal changes.
-  const composer = $('.wh-reh-composer')!, mode = composer.querySelector('select')!, field = composer.querySelector('input')!;
+  const composer = $('[data-testid="rehearsal-composer"]')!, mode = composer.querySelector('select')!, field = composer.querySelector('input')!;
   await type(field, 'suena el telefonillo');
   await press('Meterlo');
   await type(mode, 'note');
@@ -178,6 +177,7 @@ export async function testRehearsal(): Promise<string[]> {
   const sent = actors.calls.slice(before).filter(({ kind }) => kind === 'actor');
   assert(sent.length >= 1 && sent.every(({ text }) => text.includes('Suena el telefonillo.')), 'everybody hears the buzzer');
   assert(sent.every(({ who, text }) => text.includes('se te nota que mientes') === (who === 'Julio') && text.includes('antes de las doce') === (who === 'Marta')), 'an ear is one ear');
+  await press('Quién está');
   assert($('[data-testid^="rehearsal-role-"]')?.innerText.includes('que se vaya antes de las doce'), 'the cast says what she wants now');
   // The author plays one of them for a turn, and the other answers what was said.
   await type(mode, 'turn');
@@ -195,7 +195,7 @@ export async function testRehearsal(): Promise<string[]> {
   await type(composer.querySelectorAll('select')[1], '');
   await type(field, 'todo más deprisa');
   await press('Meterlo');
-  await until(() => $('.wh-reh-beats')?.innerText.includes('A todos todo más deprisa'), 'it is on the page');
+  await until(() => $('article ol')?.innerText.includes('A todos todo más deprisa'), 'it is on the page');
   const all = actors.calls.length;
   await act(async () => { await sessionFor(scene.rehearsal.id).play({ turns: 2 }); });
   equal([...new Set(actors.calls.slice(all).filter(({ kind, text }) => kind === 'actor' && text.includes('El autor te pide') && text.includes('Todo más deprisa.') || text.includes('todo más deprisa')).map(({ who }) => who).filter(Boolean))].sort(), ['Julio', 'Marta'], 'both of them');
@@ -220,15 +220,16 @@ export async function testRehearsal(): Promise<string[]> {
   // The best of several takes: a turn of the first one, put after one of this one.
   scene = await current();
   const wanted = turns[8], spot = turnsOf(scene.path)[4], length = scene.path.length, first = async () => pathTo(await beatsOf(scene.rehearsal.id), scene.rehearsal.takes[0].head).map(({ id }) => id).join();
-  const whole = await first(), row = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.wh-reh-takes .h-fila')].find((el) => el.textContent?.startsWith(name))!;
+  await press('Tomas');
+  const whole = await first(), row = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('[data-testid="rehearsal-takes"] li button[aria-pressed]')].find((el) => el.textContent?.startsWith(name))!;
   await act(async () => { row('Toma 1').click(); await pause(); });
   await until(() => $(`[data-beat="${wanted.id}"]`), 'the first take');
-  await act(async () => { $(`[data-beat="${wanted.id}"] .wh-reh-text`)!.click(); await pause(); });
+  await act(async () => { $(`[data-beat="${wanted.id}"] button[aria-expanded]`)!.click(); await pause(); });
   await press('Coger');
-  assert($(`[data-beat="${wanted.id}"] .wh-reh-mark`)?.innerText.includes('Cogida') && !button('Poner aquí detrás'), 'in hand, and not after itself');
+  assert($(`[data-beat="${wanted.id}"]`)?.innerText.includes('Cogida') && !button('Poner aquí detrás'), 'in hand, and not after itself');
   await act(async () => { row('Toma 2').click(); await pause(); });
   await until(() => $(`[data-beat="${spot.id}"]`), 'back at the second');
-  await act(async () => { $(`[data-beat="${spot.id}"] .wh-reh-text`)!.click(); await pause(); });
+  await act(async () => { $(`[data-beat="${spot.id}"] button[aria-expanded]`)!.click(); await pause(); });
   await press('Poner aquí detrás');
   await until(async () => (await current()).path.length === length + 1, 'one turn more');
   const mixed = await current(), places = mixed.path.map(({ says, does }) => `${says}${does}`), at = scene.path.findIndex(({ id }) => id === spot.id);
@@ -236,24 +237,24 @@ export async function testRehearsal(): Promise<string[]> {
   equal(await first(), whole, 'and the first take keeps it');
   // Side by side: what they share is said once, and a turn can be picked up from either.
   await press('Leer al lado: Toma 1');
-  await until(() => document.querySelectorAll('.wh-reh-two section').length === 2, 'both takes');
-  const two = $('.wh-reh-two')!, columns = [...two.querySelectorAll('section')].map((el) => el.querySelectorAll('li').length), keptOf = (path: Beat[], take: { out?: string[] }) => keptBeats(path, take).length, now = await current(), firstTake = now.rehearsal.takes[0];
-  equal(two.querySelector('.wh-reh-shared p')?.textContent, '3 turnos iguales en las dos', 'they part at the fourth');
+  await until(() => document.querySelectorAll('[data-testid="rehearsal-compare"] section').length === 2, 'both takes');
+  const two = $('[data-testid="rehearsal-compare"]')!, columns = [...two.querySelectorAll('section')].map((el) => el.querySelectorAll('li').length), keptOf = (path: Beat[], take: { out?: string[] }) => keptBeats(path, take).length, now = await current(), firstTake = now.rehearsal.takes[0];
+  equal(two.querySelector('p')?.textContent, '3 turnos iguales en las dos', 'they part at the fourth');
   equal(columns, [keptOf(now.path, now.take) - 3, keptOf(pathTo(now.beats, firstTake.head), firstTake) - 3], 'the rest of each');
-  await act(async () => { two.querySelectorAll<HTMLButtonElement>('section:nth-of-type(2) .wh-reh-text')[1].click(); await pause(); });
+  await act(async () => { two.querySelectorAll<HTMLButtonElement>('section:nth-of-type(2) li button')[1].click(); await pause(); });
   assert(two.querySelector('section:nth-of-type(2) [aria-pressed=true]')?.textContent?.includes('Cogida'), 'one in hand');
   await act(async () => { two.querySelector<HTMLButtonElement>('section:nth-of-type(2) [aria-pressed=true]')!.click(); await pause(); });
   await press('Quedarme con esta', two.querySelector('section')!);
-  await until(() => !$('.wh-reh-two') && $('.wh-reh-beats'), 'back to the scene');
+  await until(() => !$('[data-testid="rehearsal-compare"]') && $('article ol'), 'back to the scene');
   equal((await current()).take.name, 'Toma 2', 'with the one chosen');
   out.push('montage: a turn of one take goes into another, which goes on behind it, and two takes are read side by side');
 
   // Pages, and to the chapter.
   await press('Contarla');
-  await until(() => document.querySelectorAll('.wh-reh-para').length >= 3, 'the pages', 20000);
-  assert(document.querySelectorAll('.wh-reh-versions .h-seg button').length === 3, 'told three ways');
-  const paragraphs = document.querySelectorAll('.wh-reh-para').length;
-  await act(async () => { $('.wh-reh-para .wh-reh-text')!.click(); await pause(); });
+  await until(() => document.querySelectorAll('[data-testid="rehearsal-paragraph"]').length >= 3, 'the pages', 20000);
+  assert(document.querySelectorAll('[data-testid="rehearsal"] [role=group] button').length === 3, 'told three ways');
+  const paragraphs = document.querySelectorAll('[data-testid="rehearsal-paragraph"]').length;
+  await act(async () => { $('[data-testid="rehearsal-paragraph"] button')!.click(); await pause(); });
   await press('Dejar fuera');
   const asked: Array<Record<string, unknown>> = [];
   const electron = window as unknown as { electronAPI?: unknown }, real = electron.electronAPI;
@@ -266,10 +267,10 @@ export async function testRehearsal(): Promise<string[]> {
   assert(asked.at(-1)?.op !== 'withdraw' && asked.some(({ op, id }) => op === 'ready' && id === 'p1') && proposal.uri === 'hoard://writer/writing/wr-2' && proposal.changes.length === 1 && proposal.changes[0].path === 'text', 'one proposal on the chapter');
   assert(proposal.changes[0].anchor.start === chapter.length && proposal.changes[0].after.startsWith('\n\n') && proposal.changes[0].after.trim().split('\n\n').length === paragraphs - 1, 'after the last paragraph, without the one left out');
   equal((await db.writings.get('wr-2'))!.content, sceneChapters()[1].content, 'the chapter is as it was');
-  assert(!$('.wh-reh-versions')?.innerText.includes('ha cambiado'), 'the pages are those of the take');
+  assert(!$('[data-testid="rehearsal"]')?.innerText.includes('ha cambiado'), 'the pages are those of the take');
   const kept = turnsOf((await current()).path)[1];
   await act(async () => { await session.mend(kept.id, { says: 'Otra cosa.' }); await pause(); });
-  await until(() => $('.wh-reh-versions')?.innerText.includes('La toma ha cambiado desde que se contó'), 'and say so when it changes');
+  await until(() => $('[data-testid="rehearsal"]')?.innerText.includes('La toma ha cambiado desde que se contó'), 'and say so when it changes');
   await act(async () => { await session.unmend(kept.id); await pause(); });
   out.push('chapter: the pages arrive as one proposal in their place, and the text is not touched');
 
@@ -280,12 +281,12 @@ export async function testRehearsal(): Promise<string[]> {
 
   // Somebody without a card is there with a name and a line about them.
   await show({ writingId: 'wr-2', id: 'new' });
-  await until(() => $('.wh-reh-form'), 'the form');
-  await type($<HTMLSelectElement>('.wh-reh-add select'), '+');
-  await type($<HTMLInputElement>('.wh-reh-who-is li header input.h-campo'), 'El camarero');
-  await type([...document.querySelectorAll<HTMLTextAreaElement>('.wh-reh-who-is li')].at(-1)!.querySelector('textarea'), 'Quiere cerrar. Llama de usted a todo el mundo');
+  await until(() => $('[data-testid="rehearsal-new"] form'), 'the form');
+  await type($<HTMLSelectElement>('select[aria-label="Añadir a alguien"]'), '+');
+  await type($<HTMLInputElement>('[data-testid="rehearsal-who"] header input:not([type=checkbox])'), 'El camarero');
+  await type([...document.querySelectorAll<HTMLTextAreaElement>('[data-testid="rehearsal-who"]')].at(-1)!.querySelector('textarea'), 'Quiere cerrar. Llama de usted a todo el mundo');
   await press('Un párrafo antes');
-  assert($<HTMLInputElement>('.wh-reh-who-is li header input.h-campo')?.value === 'El camarero', 'still there with another paragraph');
+  assert($<HTMLInputElement>('[data-testid="rehearsal-who"] header input:not([type=checkbox])')?.value === 'El camarero', 'still there with another paragraph');
   await press('Empezar');
   await until(async () => (await current()).rehearsal.setup.roles.length === 3 && turnsOf((await current()).path).length > 0, 'it starts with the three of them');
   const guest = (await current()).rehearsal.setup;
@@ -299,9 +300,9 @@ export async function testRehearsal(): Promise<string[]> {
   let asleep = true;
   setRehearsalModel(async () => ({ ask: async (...call) => { if (asleep) throw new RehearsalModelError('unavailable', 'nobody'); return actors.ask(...call); }, name: 'actores de mentira' }));
   await show({ writingId: 'wr-2', id: 'new' });
-  await until(() => $('.wh-reh-form'), 'the form');
+  await until(() => $('[data-testid="rehearsal-new"] form'), 'the form');
   await press('Empezar');
-  await until(() => $('.h-aviso')?.innerText.includes('El modelo no contesta'), 'it says so');
+  await until(() => $('[role="alert"]')?.innerText.includes('El modelo no contesta'), 'it says so');
   scene = await current();
   assert(!scene.rehearsal.setup.read && scene.rehearsal.setup.roles.every(({ name, saw }) => saw && (name === 'Marta' || !saw.includes('cuatro mil'))), 'nobody is told what somebody else thought');
   await sessionFor(scene.rehearsal.id).interject({ kind: 'turn', role: 'marta', says: 'Firma aquí.', does: '' });
@@ -390,75 +391,4 @@ export async function testRehearsalBridge(): Promise<string[]> {
   assert(scene.turns.length > 5, 'and restored');
   setRehearsalModel(null);
   return out;
-}
-
-/** The same scene to be looked at: each step, light and dark, wide and narrow. */
-export async function shotsRehearsal(): Promise<string[]> {
-  const actors = pretendActors({ cutAt: 14, tired: 'Julio' }), taken: string[] = [];
-  const snap = async (name: string) => { await act(async () => { await pause(120); }); await window.shot?.(name); taken.push(name); };
-  const theme = (value: 'dark' | 'light') => { if (value === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; };
-  await seed(actors);
-  await window.size?.(1440, 900);
-  await show({ writingId: 'wr-2', id: 'new' });
-  await until(() => $('.wh-reh-form'), 'the form');
-  await press('Proponer');
-  await until(() => document.querySelectorAll('.wh-reh-pair').length === 6, 'pairs');
-  await act(async () => { document.querySelectorAll<HTMLButtonElement>('.wh-reh-pair')[0].click(); document.querySelectorAll<HTMLButtonElement>('.wh-reh-pair')[3].click(); await pause(); });
-  await snap('1-nuevo');
-  await press('Empezar');
-  await until(async () => (await listRehearsals(SCENE_PROJECT)).length && turnsOf((await current()).path).length >= 6, 'six turns', 30000);
-  actors.delay = 100_000;
-  await until(() => $('.wh-reh-coming .h-carga'), 'somebody is thinking');
-  await snap('2-en-marcha');
-  const id = (await current()).rehearsal.id;
-  await act(async () => { await sessionFor(id).stop(); });
-  actors.delay = 0;
-  await act(async () => { await sessionFor(id).interject({ kind: 'event', text: 'suena el telefonillo, dos veces' }); await sessionFor(id).interject({ kind: 'note', role: 'julio', text: 'que no se te note lo de Ana' }); await sessionFor(id).interject({ kind: 'turn', role: 'marta', says: '¿Esperas a alguien?', does: 'mira el telefonillo' }); });
-  await act(async () => { await sessionFor(id).play(); });
-  await until(() => $('.wh-reh-cut'), 'the cut', 20000);
-  const turns = turnsOf((await current()).path), pick = turns[2] as Beat;
-  await act(async () => { await sessionFor(id).ways(pick.id); $(`[data-beat="${pick.id}"] .wh-reh-text`)!.click(); $(`[data-beat="${pick.id}"]`)!.scrollIntoView({ block: 'center' }); await pause(); });
-  await act(async () => { button('Coger')!.click(); await pause(); const rows = document.querySelectorAll<HTMLElement>('.wh-reh-beat .wh-reh-text'); rows[5].click(); await pause(); rows[5].scrollIntoView({ block: 'center' }); });
-  await snap('3-un-turno');
-  await act(async () => { $('.wh-reh-scroll')!.scrollTop = 99999; await pause(); });
-  await act(async () => { await sessionFor(id).reread(); });
-  await snap('4-corte');
-  const first = turnsOf((await current()).path).find(({ role, says }) => role === 'marta' && says)!;
-  await act(async () => { await sessionFor(id).mend(first.id, { says: 'Las once y cuarto.' }); });
-  await act(async () => { $<HTMLButtonElement>('.wh-reh-name')!.click(); await pause(); });
-  await act(async () => { $<HTMLElement>('.wh-reh-file section details summary')?.click(); await pause(); });
-  await snap('5-ficha');
-  await act(async () => { $<HTMLButtonElement>('.wh-reh-file header button')!.click(); await pause(); });
-  await act(async () => { const { path, beats } = await current(), third = turnsOf(path)[3], way = beats.find((beat) => beat.parent === third.parent && beat.id !== third.id && beat.role === third.role) ?? third; await moveTo(id, way.id, beats); await sessionFor(id).play({ turns: 6 }); await pause(); });
-  await press('Leer al lado: Toma 1');
-  await until(() => $('.wh-reh-two'), 'two takes');
-  await snap('11-dos-tomas');
-  await window.size?.(390, 844);
-  await snap('12-dos-tomas-movil');
-  await window.size?.(1440, 900);
-  await press('Quedarme con esta', document.querySelectorAll('.wh-reh-two section')[1]);
-  theme('light');
-  await act(async () => { $('.wh-reh-scroll')!.scrollTop = 0; await pause(); });
-  await snap('6-claro');
-  theme('dark');
-  await press('Contarla');
-  await until(() => document.querySelectorAll('.wh-reh-para').length >= 3, 'pages');
-  await act(async () => { document.querySelectorAll<HTMLElement>('.wh-reh-para .wh-reh-text')[1].click(); await pause(); });
-  await snap('7-paginas');
-  await press('Volver al ensayo');
-  await window.size?.(390, 844);
-  await snap('8-movil');
-  await act(async () => { [...document.querySelectorAll<HTMLButtonElement>('.wh-reh-tabs button')][1].click(); await pause(); });
-  await snap('9-movil-reparto');
-  await show({ writingId: 'wr-2', id: 'new' });
-  await until(() => $('.wh-reh-form'), 'the form');
-  await type($<HTMLSelectElement>('.wh-reh-add select'), '+');
-  await type($<HTMLInputElement>('.wh-reh-who-is li header input.h-campo'), 'El camarero');
-  await act(async () => { $('.wh-reh-who-is li header input.h-campo')!.scrollIntoView({ block: 'center' }); await pause(); });
-  await snap('10-movil-nuevo');
-  const wide = document.documentElement.scrollWidth;
-  assert(wide <= 390, `at 390 the page is ${wide} wide`);
-  await act(async () => { root?.unmount(); });
-  setRehearsalModel(null);
-  return taken;
 }
