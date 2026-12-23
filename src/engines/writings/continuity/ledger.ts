@@ -1,8 +1,8 @@
 // The state ledger: what each character carries, knows, where they are and
 // whether they live, chapter by chapter. Pure: no database, no DOM.
 import {
-  LEDGER_KINDS, LEDGER_TEXT_MAX,
-  type ChapterRef, type LedgerEntry, type LedgerKind, type LedgerPlace,
+  LEARNING_HOW, LEDGER_KINDS, LEDGER_TEXT_MAX,
+  type ChapterRef, type LearningHow, type LedgerEntry, type LedgerKind, type LedgerPlace,
 } from './types';
 
 const text = (value: unknown, max = LEDGER_TEXT_MAX): string | undefined =>
@@ -38,6 +38,12 @@ export function normalizeLedgerEntry(input: unknown): LedgerEntry {
     if (id(raw.seedId)) out.seedId = id(raw.seedId);
     if (id(raw.entryId)) out.entryId = id(raw.entryId);
     if (!out.fact && !out.seedId && !out.entryId) throw new Error('A fact needs fact text, a seedId or an entryId.');
+    if (text(raw.quote)) out.quote = text(raw.quote);
+    if (kind === 'learns' && raw.how !== undefined) {
+      if (!LEARNING_HOW.includes(raw.how as LearningHow)) throw new Error(`how must be one of ${LEARNING_HOW.join(', ')}.`);
+      out.how = raw.how as LearningHow;
+    }
+    if (kind === 'learns' && id(raw.fromId)) out.fromId = id(raw.fromId);
   }
   if (kind === 'gains' || kind === 'loses' || kind === 'uses') {
     if (id(raw.itemId)) out.itemId = id(raw.itemId);

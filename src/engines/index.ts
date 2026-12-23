@@ -38,6 +38,7 @@ import '@/engines/archive';
 import '@/engines/character-sheets';
 import '@/engines/radar';
 import '@/services/projectToolsBackup';
+import '@/services/screenlessEnginesBackup';
 import '@/services/copilot/backup';
 import {registerInstalledLocalTools} from './local/bootstrap';
 registerInstalledLocalTools();

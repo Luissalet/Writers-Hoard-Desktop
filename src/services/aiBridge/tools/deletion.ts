@@ -26,6 +26,7 @@ import {
 } from '@/engines/timeline/operations';
 import { deleteOutline, deleteBeat } from '@/engines/outline/operations';
 import { deleteSeed, deletePayoff } from '@/engines/seeds/operations';
+import { deleteGame } from '@/engines/play/store';
 import { deleteArc, deleteBeat as deleteArcBeat } from '@/engines/character-arc/operations';
 import { deleteRelationship } from '@/engines/relationships/operations';
 import { deleteBiography, deleteFact } from '@/engines/biography/operations';
@@ -74,6 +75,7 @@ export const DELETABLE: Record<string, DeletableType> = {
   beat: { table: 'outlineBeats', remove: deleteBeat },
   seed: { table: 'seeds', cascade: true, remove: deleteSeed },
   payoff: { table: 'payoffs', remove: deletePayoff },
+  'play-game': { table: 'playGames', cascade: true, remove: async (id) => { await deleteGame(id); } },
   arc: { table: 'characterArcs', cascade: true, remove: deleteArc },
   'arc-beat': { table: 'arcBeats', remove: deleteArcBeat },
   relationship: { table: 'relationships', titleField: 'label', remove: deleteRelationship },

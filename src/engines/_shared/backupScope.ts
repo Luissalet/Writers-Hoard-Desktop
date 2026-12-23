@@ -68,13 +68,15 @@ const ENGINE_TABLES: Readonly<Record<string, readonly string[]>> = {
   diary: ['diaryEntries'],
   gallery: ['imageCollections', 'inspirationImages'],
   'image-studio': ['visualRefs', 'imageRecipes', 'inspirationImages'],
-  'beta-reading': ['betaPackages', 'betaResponses', 'betaComments'],
+  'beta-reading': ['betaPackages', 'betaResponses', 'betaComments', 'betaReaders', 'betaReadings', 'betaTalks', 'betaReadingStates'],
+  translation: ['translations', 'translatedChapters'],
   inquiry: ['inquiryCases', 'inquiryClaims', 'inquiryHypotheses', 'inquiryRatings', 'enrichmentRuns'],
   links: ['snapshots'],
   maps: ['worldMaps', 'mapPins'],
   media: ['localMediaAssets'],
   notes: ['notes'],
   outline: ['outlines', 'outlineBeats'],
+  play: ['playGames', 'playPages'],
   'project-tools': [
     'entityLinks',
     'citations',
@@ -137,6 +139,10 @@ const nestedEngine = (field: string): ((row: Row) => readonly string[]) =>
 const allEntityTables = [...new Set(Object.values(ENGINE_TABLES).flat())];
 
 const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
+  playPages: [
+    { label: 'gameId', values: one('gameId'), targets: fixed('playGames'), contained: true },
+    { label: 'parent', values: one('parent'), targets: fixed('playPages'), contained: true },
+  ],
   annotationReferences: [
     { label: 'annotationId', values: one('annotationId'), targets: fixed('annotations'), contained: true },
     { label: 'targetEntityId', values: one('targetEntityId'), targets: byEngine('targetEngineId'), contained: false },
@@ -393,6 +399,19 @@ const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
     { label: 'responseId', values: one('responseId'), targets: fixed('betaResponses'), contained: true },
     { label: 'packageId', values: one('packageId'), targets: fixed('betaPackages'), contained: false },
   ],
+  betaReadings: [
+    { label: 'readerId', values: one('readerId'), targets: fixed('betaReaders'), contained: true },
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+  ],
+  betaTalks: [
+    { label: 'readerId', values: one('readerId'), targets: fixed('betaReaders'), contained: true },
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+  ],
+  // A chapter that was deleted keeps its translation until the author restores or removes it.
+  translatedChapters: [
+    { label: 'translationId', values: one('translationId'), targets: fixed('translations'), contained: true },
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+  ],
   enrichmentRuns: [
     { label: 'entryId', values: one('entryId'), targets: fixed('codexEntries'), contained: false },
     { label: 'citationId', values: one('citationId'), targets: fixed('citations'), contained: false },
@@ -449,6 +468,24 @@ const REFERENCE_SPECS: Readonly<Record<string, readonly ReferenceSpec[]>> = {
   // A pin names codex entries by id; the chapter (scope) id is not checked because a scope may be `book:<projectId>`.
   referencePins: [
     { label: 'entryIds', values: many('entryIds'), targets: fixed('codexEntries'), contained: false },
+  ],
+  rehearsals: [
+    { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: false },
+    {
+      label: 'setup.roles[].characterId',
+      values: (row) => {
+        const roles = row.setup && typeof row.setup === 'object' && !Array.isArray(row.setup) ? (row.setup as Row).roles : undefined;
+        return Array.isArray(roles)
+          ? roles.flatMap((role) => role && typeof role === 'object' && !Array.isArray(role) ? one('characterId')(role as Row) : [])
+          : [];
+      },
+      targets: fixed('codexEntries'),
+      contained: false,
+    },
+  ],
+  rehearsalBeats: [
+    { label: 'rehearsalId', values: one('rehearsalId'), targets: fixed('rehearsals'), contained: true },
+    { label: 'parent', values: one('parent'), targets: fixed('rehearsalBeats'), contained: true },
   ],
   writingSnapshots: [
     { label: 'writingId', values: one('writingId'), targets: fixed('writings'), contained: true },

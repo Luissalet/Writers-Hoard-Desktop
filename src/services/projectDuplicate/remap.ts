@@ -15,7 +15,7 @@ import { canonicalJson, sha256Hex, recipeHash, type Recipe } from '@/services/ai
 import { fingerprintConversionTarget } from '@/services/projectTools';
 import { genealogyLinkKey } from '@/engines/genealogy/genealogyStore';
 import { remapToolDockLayout } from '@/engines/writings/toolDock/types';
-import { remapIntentionalMarks, remapStoryEditsJson, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
+import { remapIntentionalMarks, remapReadingCast, remapSpeakers, remapStoryEditsJson, type DuplicateIdLookups } from '@/engines/writings/continuity/duplicateKeys';
 import type { DuplicateRow as Row, ProjectDuplicateSnapshot } from './types';
 
 const prefixes: Record<string,string> = {
@@ -25,7 +25,7 @@ const prefixes: Record<string,string> = {
   generatedWorlds:'world',worldWaypoints:'waypoint',localMediaAssets:'media',localToolAssetFiles:'asset-file',annotations:'ann',annotationReferences:'annref',
   worldEraAssets:'era-asset',worldEraVariants:'era-variant',documentHistory:'history',documentArchives:'archive',
   snapshots:'snap',outlines:'outline',outlineBeats:'beat',seeds:'seed',payoffs:'payoff',characterArcs:'arc',arcBeats:'arcbeat',
-  biographies:'bio',biographyFacts:'fact',storyboards:'storyboard',storyboardPanels:'panel',storyboardConnectors:'connector',
+  biographies:'bio',biographyFacts:'fact',storyboards:'storyboard',storyboardPanels:'panel',storyboardConnectors:'connector',rehearsals:'reh',rehearsalBeats:'rbeat',
 };
 const engineTables:Record<string,string>={codex:'codexEntries','codex-entry':'codexEntries','local-tool':'source-tool',writings:'writings',maps:'worldMaps',board:'boards',timeline:'timelines',worldgen:'generatedWorlds',notes:'notes',media:'localMediaAssets',
   'dialog-scene':'scenes',outline:'outlines',seeds:'seeds',biography:'biographies','character-arc':'characterArcs',gallery:'inspirationImages',scrapper:'snapshots',links:'snapshots',
@@ -33,7 +33,7 @@ const engineTables:Record<string,string>={codex:'codexEntries','codex-entry':'co
   dictionary:'language',tables:'table',genealogy:'tree','relation-tree':'tree','character-sheets':'sheet',radar:'radar','model-viewer':'model',
   'board-node':'boardNodes','outline-beat':'outlineBeats','timeline-event':'timelineEvents','timeline-connection':'timelineConnections'};
 const refs:Record<string,Record<string,string>>={
-  codexEntries:{templateId:'template','referenceFields.*.*':'codexEntries','relations.*.targetId':'codexEntries','continuity.ledger.*.writingId':'writings','continuity.ledger.*.itemId':'codexEntries','continuity.ledger.*.toId':'codexEntries','continuity.ledger.*.entryId':'codexEntries','continuity.ledger.*.seedId':'seeds','continuity.ledger.*.place.worldId':'generatedWorlds','continuity.ledger.*.place.entryId':'codexEntries'},
+  codexEntries:{templateId:'template','referenceFields.*.*':'codexEntries','relations.*.targetId':'codexEntries','traits.changes.*.writingId':'writings','traits.portrait.writingId':'writings','traits.reading.writingId':'writings','continuity.ledger.*.writingId':'writings','continuity.ledger.*.itemId':'codexEntries','continuity.ledger.*.toId':'codexEntries','continuity.ledger.*.fromId':'codexEntries','continuity.ledger.*.entryId':'codexEntries','continuity.ledger.*.seedId':'seeds','continuity.ledger.*.place.worldId':'generatedWorlds','continuity.ledger.*.place.entryId':'codexEntries'},
   timelineEvents:{timelineId:'timelines','bannerPreset.ownerTimelineId':'timelines',linkedEntryId:'codexEntries','linkedEntryIds.*':'codexEntries'},
   timelineConnections:{timelineId:'timelines',sourceEventId:'timelineEvents',targetEventId:'timelineEvents'},
   boardNodes:{boardId:'boards',layerId:'boardLayers','memberNodeIds.*':'boardNodes'},boardLayers:{boardId:'boards'},
@@ -55,7 +55,14 @@ const refs:Record<string,Record<string,string>>={
   storyClaims:{fromMomentId:'narrativeMoments',untilMomentId:'narrativeMoments',acquiredAtMomentId:'narrativeMoments',revealedAtMomentId:'narrativeMoments',codexEntryId:'codexEntries'},
   inquiryClaims:{'placeIds.*':'atlasPlaces','supports.*.citationId':'citations','supports.*.evidenceId':'evidence'},inquiryRatings:{hypothesisId:'inquiryHypotheses',claimId:'inquiryClaims'},
   enrichmentRuns:{entryId:'codexEntries',citationId:'citations','createdCitationIds.*':'citations'},betaResponses:{packageId:'betaPackages'},betaComments:{responseId:'betaResponses',packageId:'betaPackages',writingId:'writings'},
+  rehearsals:{writingId:'writings',eraId:'era','setup.roles.*.characterId':'codexEntries','takes.*.head':'rehearsalBeats','takes.*.out.*':'rehearsalBeats','draft.paragraphs.*.beats.*':'rehearsalBeats','draft.versions.*.paragraphs.*.beats.*':'rehearsalBeats'},
+  rehearsalBeats:{rehearsalId:'rehearsals',parent:'rehearsalBeats',keep:'rehearsalBeats'},
+  betaReadings:{readerId:'betaReaders',writingId:'writings',before:'betaReadings'},betaTalks:{readerId:'betaReaders',writingId:'writings','quotes.*.writingId':'writings'},
   localMediaAssets:{'linkedEntryIds.*':'codexEntries'},genealogyLinks:{from:'codexEntries',to:'codexEntries',linkId:'genealogy-link'},
+  translations:{'skip.*':'writings','terms.*.codexId':'codexEntries','charter.voices.*.characterId':'codexEntries','charter.address.*.from':'codexEntries','charter.address.*.to':'codexEntries','charter.address.*.stages.*.writingId':'writings'},
+  translatedChapters:{translationId:'translations',writingId:'writings'},
+  playGames:{head:'playPages',moment:'writings','premise.hero':'codexEntries','premise.moment':'writings','adventure.hero.card':'codexEntries','adventure.people.*.card':'codexEntries','adventure.places.*.card':'codexEntries','adventure.things.*.card':'codexEntries'},
+  playPages:{gameId:'playGames',parent:'playPages'},
 };
 const richFields:Record<string,string[]>={codexEntries:['content'],writings:['content'],writingSnapshots:['content'],boardNodes:['richContent'],diaryEntries:['content'],biographyFacts:['content'],snapshots:['htmlContent']};
 const object=(value:unknown):value is Row=>!!value&&typeof value==='object'&&!Array.isArray(value)&&!(value instanceof Blob);
@@ -132,6 +139,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     for(const[path,target]of Object.entries(refs[table]??{}))at(value,path.split('.'),id=>typeof id==='string'&&id?remap(id,target):id);
     for(const field of richFields[table]??[])if(typeof value[field]==='string')value[field]=rich(value[field]);
     if(table==='writings'){if(typeof input.manuscriptId==='string')value.manuscriptId=remap(input.manuscriptId,'manuscript');value.manuscriptSource=cloneManuscriptWritingSource(input.manuscriptSource as Writing['manuscriptSource'],remap);value.toolDock=remapToolDockLayout(input.toolDock as Writing['toolDock'],remap,richProse);}
+    if(table.startsWith('betaRea')||table==='betaTalks'){if(typeof input.manuscriptId==='string'&&input.manuscriptId!=='main')value.manuscriptId=remap(input.manuscriptId,'manuscript');if(typeof input.sceneId==='string')value.sceneId=input.sceneId.replace(String(input.writingId),String(value.writingId));}
     if(table==='publishingProfiles'&&input.writingScope){const scope=writingSelection(input.writingScope);value.writingScope=scope.kind==='manuscript'&&scope.id!=='main'?{kind:'manuscript',id:remap(scope.id,'manuscript')}:scope;}
     if(table==='manuscriptSources')value=cloneManuscriptSource(input as unknown as ManuscriptSourceRow,targetProjectId,remap) as unknown as Row;
     if(table==='worldMaps')value=remapImportedWorldMap(input as unknown as WorldMap,targetProjectId,remap,codexIds,eventIds,mediaIds) as unknown as Row;
@@ -164,6 +172,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(table==='imageRecipes'&&typeof input.hash==='string')value.hash=recipeHash(value as unknown as Recipe);
     if(table==='generatedWorlds')at(value,['manuscriptLinks','*'],item=>object(item)?row('entityLinks',item):item);
     if(table==='generatedWorlds'&&typeof input.edits==='string')value.edits=remapStoryEditsJson(input.edits,continuityIds);
+    if(table==='writings')Object.assign(value,remapSpeakers(input,continuityIds));
     if(table==='codexEntries'&&object(value.continuity)&&object(input.continuity)&&object(input.continuity.intentional))value.continuity.intentional=remapIntentionalMarks(input.continuity.intentional,continuityIds);
     if(table==='judgeFindings')pointer(value,'internal');
     if(table==='creativeBranches'){pointer(value,'root','kind');const kind=object(input.root)?String(input.root.kind):'',id=object(input.root)?input.root.entityId:undefined;const original=snapshot.tables[engineTables[kind]]?.find(item=>item.id===id);if(original&&typeof input.baseHash==='string'&&input.baseHash===sha256Hex(canonicalJson({kind,value:original})))value.baseHash=sha256Hex(canonicalJson({kind,value:row(engineTables[kind],original)}));}
@@ -176,6 +185,8 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(table==='inquiryClaims')for(const field of ['subject','object'])if(object(value[field])&&value[field].kind==='codex')value[field].id=remap(String(value[field].id),'codex');
     if(table==='inquiryRatings')value.id=`${value.hypothesisId}|${value.claimId}`;
     if(table==='genealogyLinks')value.id=genealogyLinkKey(targetProjectId,String(value.linkId));
+    if(table==='translations')at(value,['charter','address','*'],item=>object(item)?{...item,id:`${String(item.from)}>${String(item.to)}`}:item);
+    if(table==='translatedChapters')value.id=`${String(value.translationId)}:${String(value.writingId)}`;
     if(table==='referencePins'){value.scopeId=String(input.scopeId).startsWith('book:')?entity('writings',String(input.scopeId)):remap(String(input.scopeId),'wr');value.id=value.scopeId;at(value,['entryIds','*'],id=>remap(String(id),'codex'));}
     if(table==='betaPackages')at(value,['chapters','*'],item=>object(item)?{...item,chapterId:remap(String(item.chapterId),'wr')}:item);
     if(table==='betaResponses')for(const key of ['reactions','chapterHashes'])value[key]=mapKeys(input[key],'wr');
@@ -221,7 +232,7 @@ export function createDuplicateRemapper(snapshot:ProjectDuplicateSnapshot,target
     if(copied.dataTables)copied.dataTables=copied.dataTables.map((table,index)=>({...table,rows:table.rows.map((item,rowIndex)=>({...item,cells:Object.fromEntries(project.dataTables![index].columns.map(column=>{const value=project.dataTables![index].rows[rowIndex].cells[column.id]??'';return[column.id.startsWith('property:')?column.id:remap(column.id,'column'),column.kind==='reference'&&value&&!value.startsWith('=')?remap(value,'codex'):value];}))}))}));
     return copied;
   }
-  const metadata=()=>({...sourceProject,...metadataFor(sourceProject),...remapProjectDuplicateExtras(sourceProject,remap,entity)});
+  const metadata=()=>({...sourceProject,...(sourceProject.readingCast?{readingCast:remapReadingCast(sourceProject.readingCast,continuityIds)}:{}),...metadataFor(sourceProject),...(sourceProject.press?{press:Object.fromEntries(Object.entries(sourceProject.press).map(([id,settings])=>[id==='main'?id:remap(id,'manuscript'),settings]))}:{}),...remapProjectDuplicateExtras(sourceProject,remap,entity)});
   return {remap,entity,row,document,archive,metadata,rich};
 }
 

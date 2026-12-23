@@ -351,7 +351,8 @@ export function buildHabitation(
   const b1 = Math.ceil((g.originY + H * g.worldPerCellY) / latticeWorld) + margin;
 
   const cands: Candidate[] = [];
-  for (let b = b0; b <= b1; b++) {
+  // No habitation asked for (a sheet of a whole continent): only the world's own places, without walking a lattice of millions.
+  for (let b = b0; params.habitation > 0 && b <= b1; b++) {
     for (let a = a0; a <= a1; a++) {
       const jx = hash2(a, b, 1), jy = hash2(a, b, 2);
       const wx = (a + 0.15 + jx * 0.7) * latticeWorld;

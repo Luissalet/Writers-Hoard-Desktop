@@ -12,6 +12,9 @@ import type { Annotation } from './types';
 
 type ReadFields = Pick<Annotation, 'readAt' | 'replies'>;
 
+/** What is asked for at the margin of a chapter lives in the chapter: it is not a comment to read or count. */
+export const comments = <T extends Pick<Annotation, 'order'>>(rows: readonly T[]): T[] => rows.filter(row => !row.order);
+
 export function isThreadUnread(row: ReadFields): boolean {
   if (row.readAt === 0) return true;
   const readAt = row.readAt ?? 0;

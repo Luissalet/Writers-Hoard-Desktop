@@ -14,7 +14,7 @@ import { sanitizeModelText } from './aiText';
 import { t } from '@/i18n/useTranslation';
 import { aiApi } from './aiRuntime/client';
 import { useAiRuntimeStore } from '@/stores/aiRuntimeStore';
-import { DEFAULT_CONTEXT_TOKENS } from './aiRuntime/constants';
+import { BUILTIN_HUB_ID, DEFAULT_CONTEXT_TOKENS, HUB_MODEL_ID } from './aiRuntime/constants';
 import { pickBestChatModel } from './aiRuntime/pickModel';
 import type { AiCompleteResult, AiRouteSelection } from './aiRuntime/types';
 import { toast } from '@/components/common/toast';
@@ -26,6 +26,25 @@ import { toast } from '@/components/common/toast';
 export class LocalAiError extends Error {}
 
 const UNAVAILABLE_CODES = new Set(['no-connection', 'model-missing', 'connection-disabled', 'unreachable', 'timeout']);
+
+/** Why a route did not answer, said to a person; what the server wrote stays as the cause. */
+function routeFailure(res: AiCompleteResult): Error {
+  const said = (key: Parameters<typeof t>[0]) => new LocalAiError(t(key), { cause: res.error });
+  switch (res.code) {
+    case 'no-connection': case 'model-missing': case 'connection-disabled': return said('ai.routeNotReady');
+    case 'no-model': return said('ai.noModelOn');
+    case 'unreachable': return said('ai.serverUnreachable');
+    case 'timeout': return said('ai.tookTooLong');
+    default: return new Error(res.error || t('ai.noAnswer'));
+  }
+}
+
+/** What a person calls the model behind a route: the Hub's is named by whatever it serves now. */
+export function routeLabel(route: AiRouteSelection): string {
+  const model = useAiRuntimeStore.getState().modelsByConnection[route.connectionId]?.models.find((m) => m.id === route.modelId);
+  return model?.label ?? (route.connectionId === BUILTIN_HUB_ID ? t('settings.ai.hub.name') : route.modelId);
+}
+
 /** Routes already announced as replaced this session — one toast per route, not per call. */
 const announcedFallbacks = new Set<string>();
 
@@ -37,9 +56,13 @@ const announcedFallbacks = new Set<string>();
 export async function localFallbackRoute(exclude: AiRouteSelection): Promise<AiRouteSelection | null> {
   const store = useAiRuntimeStore.getState();
   if (!store.connectionsLoaded) await store.loadConnections();
+  // The family's model first: it is already loaded and costs this machine nothing.
+  if (exclude.connectionId !== BUILTIN_HUB_ID && (await store.loadModels(BUILTIN_HUB_ID).catch(() => [])).length) {
+    return { connectionId: BUILTIN_HUB_ID, modelId: HUB_MODEL_ID };
+  }
   const local = useAiRuntimeStore
     .getState()
-    .connections.filter((c) => c.enabled && c.kind !== 'sdcpp' && (c.locality === 'embedded' || c.locality === 'loopback'));
+    .connections.filter((c) => c.enabled && c.kind !== 'sdcpp' && c.kind !== 'hub' && (c.locality === 'embedded' || c.locality === 'loopback'));
   await Promise.all(local.map((c) => store.loadModels(c.id).catch(() => [])));
   const state = useAiRuntimeStore.getState();
   const models = local
@@ -91,21 +114,13 @@ export async function callAi(
           const key = `${route.connectionId}::${route.modelId}`;
           if (!announcedFallbacks.has(key)) {
             announcedFallbacks.add(key);
-            toast.info(t('ai.fallbackNotice').replace('{failed}', route.modelId).replace('{model}', fallback.modelId), 6000);
+            toast.info(t('ai.fallbackNotice').replace('{failed}', routeLabel(route)).replace('{model}', routeLabel(fallback)), 6000);
           }
           res = retried;
         }
       }
     }
-    if (!res.ok || res.content == null) {
-      if (res.code === 'no-connection' || res.code === 'model-missing' || res.code === 'connection-disabled') {
-        throw new LocalAiError(t('ai.routeNotReady'));
-      }
-      if (res.code === 'unreachable' || res.code === 'timeout') {
-        throw new LocalAiError(`${t('ai.serverUnreachable')} ${res.error ?? ''}`.trim());
-      }
-      throw new Error(res.error || 'AI request failed');
-    }
+    if (!res.ok || res.content == null) throw routeFailure(res);
     return sanitizeModelText(res.content);
   }
 
@@ -161,7 +176,7 @@ export async function completeOnRoute(
   systemPrompt: string,
   userMessage: string,
   maxTokens = 1024,
-  options: { releaseAfter?: boolean } = {},
+  options: { releaseAfter?: boolean; temperature?: number } = {},
 ): Promise<string> {
   const api = aiApi();
   if (!api) throw new LocalAiError(t('ai.localNotReady'));
@@ -176,6 +191,7 @@ export async function completeOnRoute(
       maxTokens,
       contextTokens: DEFAULT_CONTEXT_TOKENS,
       ...(options.releaseAfter ? { releaseAfter: true } : {}),
+      ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
     });
   let res = await completeWith(route);
   if ((!res.ok || res.content == null) && res.code && UNAVAILABLE_CODES.has(res.code)) {
@@ -185,15 +201,7 @@ export async function completeOnRoute(
       if (retried.ok && retried.content != null) res = retried;
     }
   }
-  if (!res.ok || res.content == null) {
-    if (res.code === 'no-connection' || res.code === 'model-missing' || res.code === 'connection-disabled') {
-      throw new LocalAiError(t('ai.routeNotReady'));
-    }
-    if (res.code === 'unreachable' || res.code === 'timeout') {
-      throw new LocalAiError(`${t('ai.serverUnreachable')} ${res.error ?? ''}`.trim());
-    }
-    throw new Error(res.error || 'AI request failed');
-  }
+  if (!res.ok || res.content == null) throw routeFailure(res);
   return sanitizeModelText(res.content);
 }
 

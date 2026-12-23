@@ -6,12 +6,14 @@ import { db } from '@/db';
 import type { BeatStatus, Outline, OutlineBeat } from '@/engines/outline/types';
 import { BEAT_SHEET_TEMPLATES, SESSION_STATUSES } from '@/engines/outline/types';
 import { validDay } from '@/engines/outline/session';
+import { childrenOf, stepUnder } from '@/engines/outline/tree';
 import {
   createBeat,
   createOutline,
   getAllProjectBeats,
   getBeats,
   getOutlines,
+  placeBeats,
   updateBeat,
 } from '@/engines/outline/operations';
 import { generateId } from '@/utils/idGenerator';
@@ -221,6 +223,38 @@ export async function whCreateBeat(args: ToolArgs): Promise<unknown> {
       projectId: outline.projectId,
       entityId: beat.id,
       summary: `added ${beat.level} "${beat.title}" to "${outline.title}"`,
+    },
+  );
+}
+
+/** A line of the outline goes under another, or to another place among its own, with all that hangs from it. */
+export async function whMoveBeat(args: ToolArgs): Promise<unknown> {
+  const id = requireString(args, 'id');
+  const existing = await db.outlineBeats.get(id);
+  if (!existing) throw new BridgeError('not-found', `No beat with id "${id}".`);
+  await assertEngineEnabled(existing.projectId, 'outline');
+  assertRowInScope(args, existing.projectId);
+  const position = optNumber(args, 'position');
+  if (args.position !== undefined && (position === undefined || !Number.isInteger(position) || position < 1)) throw new BridgeError('bad-args', 'position is a whole number from 1 (first).');
+  if (args.parentId === undefined && position === undefined) throw new BridgeError('bad-args', 'Say where it goes: parentId, position or both.');
+  const beats = await getBeats(existing.outlineId);
+  const asked = args.parentId === undefined ? beats.find((beat) => beat.id === existing.parentId)?.id : optString(args, 'parentId') || undefined;
+  if (asked && !beats.some((beat) => beat.id === asked)) throw new BridgeError('not-found', `No beat "${asked}" in this outline.`);
+  const step = stepUnder(beats, id, asked, position === undefined ? undefined : position - 1);
+  if (step === 'loop') throw new BridgeError('bad-args', 'A beat cannot hang from itself or from what hangs from it.');
+  if (!step) throw new BridgeError('not-found', `No beat with id "${id}".`);
+  const after = beats.map((beat) => ({ ...beat, ...step.moves.find((move) => move.id === beat.id)?.changes, order: step.order.indexOf(beat.id) }));
+  const changed = after.filter((beat) => { const was = beats.find((row) => row.id === beat.id)!; return was.parentId !== beat.parentId || was.level !== beat.level || was.order !== beat.order; });
+  await placeBeats(changed);
+  const group = childrenOf(after, asked);
+  return withAudit(
+    { id, title: existing.title, parentId: asked ?? null, level: after.find((beat) => beat.id === id)!.level, position: group.findIndex((beat) => beat.id === id) + 1, of: group.length },
+    {
+      projectId: existing.projectId,
+      entityId: id,
+      summary: `moved "${existing.title}" in the outline`,
+      kind: 'update',
+      before: { __beats: beats.filter((beat) => changed.some((row) => row.id === beat.id)).map((beat) => ({ id: beat.id, parentId: beat.parentId, level: beat.level, order: beat.order })) },
     },
   );
 }

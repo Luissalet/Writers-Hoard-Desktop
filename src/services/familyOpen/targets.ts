@@ -64,14 +64,15 @@ export type FamilyOpenTarget =
   | { kind: 'library-document'; route: '/publishing'; module: 'library'; hash: string; exact: true }
   /** The library has no page per collection: the list opens. */
   | { kind: 'library-collections'; route: '/publishing'; module: 'library'; hash: '#/colecciones'; exact: false }
-  | { kind: 'project'; route: string; projectId: string; exact: true }
+  /** `engine` is the one the address names: opening it turns it on in a project that had it off. */
+  | { kind: 'project'; route: string; projectId: string; engine?: string; exact: true }
   /** One item of a project. Its project is looked up when it is opened: a URI names the item, not where it is kept. */
   | { kind: 'item'; table: WriterItemPlace['table']; engine: string; param: string; id: string; quote?: string; block?: string; route: '/'; exact: true }
   /** The story engine has no address for one world: its home opens. */
   | { kind: 'story-world'; route: '/fiction'; exact: false };
 
 export interface WriterItemPlace {
-  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations';
+  table: 'writings' | 'codexEntries' | 'notes' | 'worldMaps' | 'boards' | 'timelines' | 'timelineEvents' | 'relationships' | 'scenes' | 'generatedWorlds' | 'outlines' | 'storyboards' | 'biographies' | 'seeds' | 'citations' | 'rehearsals' | 'translations' | 'playGames';
   engine: string;
   /** The query parameter that engine reads to open one item. */
   param: string;
@@ -96,8 +97,14 @@ export const WRITER_ITEMS: Readonly<Record<string, WriterItemPlace>> = {
   storyboard: { table: 'storyboards', engine: 'storyboard', param: 'entity' },
   biography: { table: 'biographies', engine: 'biography', param: 'bio' },
   seed: { table: 'seeds', engine: 'seeds', param: 'seed' },
+  play: { table: 'playGames', engine: 'play', param: 'play' },
   citation: { table: 'citations', engine: 'overview', param: 'citation' },
+  rehearsal: { table: 'rehearsals', engine: 'writings', param: 'rehearsal' },
+  translation: { table: 'translations', engine: 'translation', param: 'translation' },
 };
+
+/** The engines a project address can name with `engine/<name>`. */
+const PROJECT_ENGINES: ReadonlySet<string> = new Set([...Object.values(WRITER_ITEMS).map((item) => item.engine), 'beta-reading', 'character-arc', 'compendium', 'genealogy', 'pov-audit', 'radar', 'writing-stats']);
 
 const ITEM_ID = /^(?!\.+$)[A-Za-z0-9_.:-]{1,160}$/;
 
@@ -130,8 +137,15 @@ export function familyOpenTarget(uri: unknown, locator?: unknown): FamilyOpenTar
   if (parsed.app === 'writer' && parsed.kind === 'project' && PROJECT_ID.test(parsed.id)) {
     const chapter = /^writing\/([^/]+)$/.exec(parsed.locator ?? '')?.[1];
     if (chapter && ITEM_ID.test(chapter)) return { kind: 'item', ...WRITER_ITEMS.writing, id: chapter, route: '/', exact: true };
+    if (parsed.locator === 'book') return { kind: 'project', route: `/project/${parsed.id}/writings?press=1`, projectId: parsed.id, engine: 'writings', exact: true };
+    if (parsed.locator === 'drawer') return { kind: 'project', route: `/project/${parsed.id}/writings?drawer=1`, projectId: parsed.id, engine: 'writings', exact: true };
+    const engine = /^engine\/([a-z][a-z0-9-]{0,39})$/.exec(parsed.locator ?? '')?.[1];
+    if (engine && PROJECT_ENGINES.has(engine)) return { kind: 'project', route: `/project/${parsed.id}/${engine}`, projectId: parsed.id, engine, exact: true };
     return { kind: 'project', route: `/project/${parsed.id}`, projectId: parsed.id, exact: true };
   }
+  // What a group of beta readers has read: `<project>:<manuscript>`.
+  const reading = parsed.app === 'writer' && parsed.kind === 'reading' ? /^([A-Za-z0-9_-]{1,80}):([A-Za-z0-9_-]{1,80})$/.exec(parsed.id) : null;
+  if (reading) return { kind: 'project', route: `/project/${reading[1]}/beta-reading?tab=reading&book=${reading[2]}`, projectId: reading[1], engine: 'beta-reading', exact: true };
   const item = parsed.app === 'writer' && Object.prototype.hasOwnProperty.call(WRITER_ITEMS, parsed.kind) ? WRITER_ITEMS[parsed.kind] : undefined;
   if (item && ITEM_ID.test(parsed.id)) {
     return { kind: 'item', ...item, id: parsed.id, ...(item.table === 'writings' ? chapterPlace(parsed.locator) : {}), route: '/', exact: true };

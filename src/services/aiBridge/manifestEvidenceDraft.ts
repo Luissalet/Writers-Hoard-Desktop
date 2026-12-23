@@ -14,7 +14,7 @@ export const EVIDENCE_DRAFT_TOOLS: BridgeTool[] = [
   {
     name: 'draft_from_evidence',
     description: `Receive sections with quotes and figures as an editable chapter, or renew the chapter that holds them.
-Family delivery (version 1). payload.project names the Writer project (hoard://writer/project/<id>; add locator writing/<id> to write in that chapter). Each section becomes a heading, paragraphs, figures and one citation per quote that opens its own source; a quote is placed after its words, or where the body says [n]. A new request_id with the same origin and section key is a revision: paragraphs still as delivered take the new text, the ones the author edited keep theirs with the new wording waiting beside them, figures are renewed in place. The same request repeated returns the same answer. Returns {status, result, outputs, details}; a refusal is status "failed" with its code.`,
+Family delivery, version 1. payload.project names the Writer project (hoard://writer/project/<id>; add locator writing/<id> to write in that chapter). Each section becomes a heading, paragraphs, figures and one citation per quote, opening its source; a quote is placed after its words, or where the body says [n]. A new request_id with the same origin and section key is a revision: untouched paragraphs take the new text, the ones the author edited keep theirs with the new wording beside them, figures are renewed. A repeated request gets the same answer. Returns {status, result, outputs, details}; a refusal is status "failed" with its code.`,
     writes: true,
     timeoutMs: 240_000,
     schema: {

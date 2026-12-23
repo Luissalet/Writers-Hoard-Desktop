@@ -1,8 +1,11 @@
 import { b, n, s, PROJECT_ID, type BridgeTool } from '@/services/aiBridge/schema';
-import { LEDGER_KINDS } from '@/engines/writings/continuity/types';
+import { LEARNING_HOW, LEDGER_KINDS } from '@/engines/writings/continuity/types';
 import { VOICE_TOOLS } from '@/services/voice/bridgeManifest';
 import { PACING_TOOLS } from '@/services/pacing/bridgeManifest';
 import { PLAN_DRIFT_TOOLS } from '@/services/planDrift/bridgeManifest';
+import { READING_TOOLS } from '@/services/reading/bridgeManifest';
+import { PRESS_TOOLS } from '@/services/press/bridgeManifest';
+import { TRAIT_TOOLS } from '@/services/cardTraits/bridgeManifest';
 
 const CHARACTER = s('Codex id of a character card.');
 const ERA = s('Named era; omit for Shared base.');
@@ -42,6 +45,7 @@ kind: ${LEDGER_KINDS.join(', ')}. location needs place {label, worldId+x+y for a
         kind: s('What changes.', { enum: [...LEDGER_KINDS] }), order: n('Position within the chapter, from 0.', { type: 'integer', minimum: 0 }),
         place: { type: 'object', properties: { label: s('Place name.'), worldId: s('Generated world id.'), x: n('World cell x.'), y: n('World cell y.'), entryId: s('Codex location id.') }, required: ['label'], additionalProperties: false },
         fact: s('The fact, in the author\'s words.'), seedId: s('Foreshadowing seed id.'), entryId: s('Codex card the fact is about.'),
+        how: s('learns: how they come to know it.', { enum: [...LEARNING_HOW] }), fromId: s('learns: character who tells them.'), quote: s('learns/actsOn: the words of the manuscript that show it.'),
         itemId: s('Codex item id.'), item: s('Object in words.'), toId: s('loses: character it is handed to.'), text: s('condition text, or a note.'),
       },
       required: ['characterId', 'writingId', 'kind'], additionalProperties: false,
@@ -64,4 +68,7 @@ Intended means the author meant it (magic, an ellipsis). findingId is a leg id f
   ...VOICE_TOOLS,
   ...PACING_TOOLS,
   ...PLAN_DRIFT_TOOLS,
+  ...READING_TOOLS,
+  ...PRESS_TOOLS,
+  ...TRAIT_TOOLS,
 ];

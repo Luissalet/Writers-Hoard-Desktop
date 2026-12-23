@@ -68,7 +68,10 @@ import type {
   InquiryRating,
 } from '@/engines/inquiry/types';
 import type { BetaCommentRow, BetaPackageRow, BetaResponseRow } from '@/services/betaReading/types';
+import type { Reader, ReaderTalk, ReadersState, ReadingEntry } from '@/services/readers/types';
 import type { ReferencePinRow } from '@/services/codexReference/pins';
+import type { Rehearsal } from '@/engines/writings/rehearsal/types';
+import type { BeatRow } from '@/services/rehearsal/store';
 import type { GenealogyLinkRow } from '@/engines/genealogy/genealogyStore';
 import { migrateLegacyBoards } from './legacyBoardMigration';
 import { migrateGenealogyLinkV36toV37 } from '@/engines/genealogy/genealogyStore';
@@ -162,10 +165,20 @@ export class WritersHoardDB extends Dexie {
   betaPackages!: Table<BetaPackageRow>;
   betaResponses!: Table<BetaResponseRow>;
   betaComments!: Table<BetaCommentRow>;
+  betaReaders!: Table<Reader>;
+  betaReadings!: Table<ReadingEntry>;
+  betaTalks!: Table<ReaderTalk>;
+  betaReadingStates!: Table<ReadersState>;
   referencePins!: Table<ReferencePinRow>;
+  rehearsals!: Table<Rehearsal>;
+  rehearsalBeats!: Table<BeatRow>;
   genealogyLinks!: Table<GenealogyLinkRow>;
   localToolAssetFiles!: Table<LocalAssetFile>;
   localMediaAssets!: Table<LocalMediaAsset>;
+  translations!: Table<import('@/services/translation/types').Translation>;
+  translatedChapters!: Table<import('@/services/translation/types').TranslatedChapter>;
+  playGames!: Table<import('@/engines/play/types').PlayGame>;
+  playPages!: Table<import('@/engines/play/types').PlayPage>;
 
   constructor() {
     super('WritersHoardDB');
@@ -1050,19 +1063,34 @@ export class WritersHoardDB extends Dexie {
     this.version(45).stores({localToolAssetFiles:'id, projectId, [projectId+kind], &[projectId+kind+sha256+mime]'});
     // Immutable executable packages are exported explicitly, never as project data.
     this.version(46).stores({localToolPackages:'contentHash, namespace, installedAt, *memberNamespaces'});
-    // Versions 47 to 50 only add tables. They stay declared so that a library opened with them keeps opening here.
-    this.version(47).stores({ rehearsals: 'id, projectId, writingId, updatedAt', rehearsalBeats: 'id, projectId, rehearsalId' });
+    this.version(47).stores({
+      rehearsals: 'id, projectId, writingId, updatedAt',
+      rehearsalBeats: 'id, projectId, rehearsalId',
+    });
+    // v48: readers who go through the book in order without knowing the end: who
+    // they are, one row per scene each has read, what they were asked and what the
+    // author has put away. Additive: nothing existing is read or rewritten.
     this.version(48).stores({
       betaReaders: 'id, projectId, [projectId+manuscriptId]',
       betaReadings: 'id, projectId, readerId, writingId, [projectId+manuscriptId]',
       betaTalks: 'id, projectId, readerId, [projectId+manuscriptId]',
       betaReadingStates: 'id, projectId, [projectId+manuscriptId]',
     });
+    // The book in other languages: its letter and words in one row, each chapter's sentences in another.
     this.version(49).stores({
       translations: 'id, projectId, updatedAt',
       translatedChapters: 'id, projectId, writingId, translationId, [translationId+updatedAt]',
     });
-    this.version(50).stores({ playGames: 'id, projectId, updatedAt', playPages: 'id, projectId, gameId, parent' });
+    // Games played inside a project's world: the prepared adventure and one row per page, each with the state of its world.
+    // A novel that has people and chapters can be played from the start.
+    this.version(50).stores({
+      playGames: 'id, projectId, updatedAt',
+      playPages: 'id, projectId, gameId, parent',
+    }).upgrade(tx => tx.table('projects').toCollection().modify((project: Project) => {
+      if (!project.enabledEngines?.includes('codex') || !project.enabledEngines.includes('writings') || project.enabledEngines.includes('play')) return;
+      project.engineOrder = [...(project.engineOrder ?? project.enabledEngines).filter(id => id !== 'play'), 'play'];
+      project.enabledEngines = [...project.enabledEngines, 'play'];
+    }));
 
     installDocumentHistory(this);
   }

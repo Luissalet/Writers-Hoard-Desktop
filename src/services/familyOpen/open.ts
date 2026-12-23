@@ -3,6 +3,7 @@
 // another app's item is opened in that app through the hub, by IPC.
 
 import { db } from '@/db';
+import { updateProject } from '@/db/operations';
 import { requestPublishingOpen } from '@/engines/publishing/openRequest';
 import type { EvidenceDraft } from '@/services/evidenceDraft/types';
 import { familyOpenTarget, isOwnFamilyApp, parseFamilyUri, type FamilyOpenTarget, type FamilyRecallRequest, type FamilyRecallResponse } from './targets';
@@ -23,17 +24,28 @@ export async function writerItemPath(target: Extract<FamilyOpenTarget, { kind: '
   return `${base}/${target.engine}?${target.param}=${encodeURIComponent(target.id)}${quote ? `&quote=${encodeURIComponent(quote.slice(0, 300))}` : ''}`;
 }
 
+/** A place inside an engine the project has off is still that place: the engine is turned on, and its tab stays at the end. */
+async function turnOn(projectId: string, engine: string | undefined): Promise<void> {
+  if (!engine || engine === 'overview') return;
+  const project = await db.projects.get(projectId);
+  if (!project || project.enabledEngines.includes(engine)) return;
+  await updateProject(projectId, { enabledEngines: [...project.enabledEngines, engine] });
+}
+
 /** Go to one of this app's own places. A project that is not in this library is reported, not opened. */
 export async function applyFamilyTarget(target: FamilyOpenTarget, navigate: (to: string) => void): Promise<FamilyOpenOutcome> {
   if (target.kind === 'project') {
     const project = await db.projects.get(target.projectId).catch(() => undefined);
     if (!project) return { ok: false, code: 'not-found' };
+    await turnOn(target.projectId, target.engine);
     navigate(target.route);
     return { ok: true, where: 'here', exact: true };
   }
   if (target.kind === 'item') {
     const path = await writerItemPath(target).catch(() => null);
     if (!path) return { ok: false, code: 'not-found' };
+    const row = await db.table(target.table).get(target.id) as { projectId?: string } | undefined;
+    if (row?.projectId) await turnOn(row.projectId, target.engine);
     navigate(path);
     return { ok: true, where: 'here', exact: true };
   }

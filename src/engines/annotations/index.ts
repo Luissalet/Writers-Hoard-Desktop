@@ -20,7 +20,7 @@ import AnnotationsSidebarBadge from './components/AnnotationsSidebarBadge';
 
 const annotationsEngine: EngineDefinition = {
   id: 'annotations',
-  name: 'Interconnectedness',
+  name: 'Comments',
   description: 'Margin notes that link writing to characters, seeds, maps, and more.',
   icon: MessageSquare,
   category: 'planning',
