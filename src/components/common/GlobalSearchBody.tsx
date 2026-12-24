@@ -234,7 +234,8 @@ export default function GlobalSearch() {
   const { search } = useCommandCenterSearch(projectId, enabledEngineIds, eraId);
   const [query, setQuery] = useState('');
   const [groups, setGroups] = useState<CommandCenterGroup[]>(NO_GROUPS);
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);          // null: nobody has moved it yet
+  const [enterWaits, setEnterWaits] = useState(false);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [createError, setCreateError] = useState(false);
@@ -304,7 +305,8 @@ export default function GlobalSearch() {
         : null;
       setQuery('');
       setGroups(NO_GROUPS);
-      setSelectedIdx(0);
+      setSelectedIdx(null);
+      setEnterWaits(false);
       setLoading(false);
       setSearchError(false);
       setCreateError(false);
@@ -360,7 +362,7 @@ export default function GlobalSearch() {
       const found = await search(value);
       if (sequence !== searchSequenceRef.current) return;
       setGroups(found);
-      setSelectedIdx(0);
+      setSelectedIdx(null);
     } catch (error) {
       if (sequence !== searchSequenceRef.current) return;
       console.error('Command center search failed', error);
@@ -460,7 +462,10 @@ export default function GlobalSearch() {
   if (!named) addSection('chapter', t('search.chapter.title'), chapterItems);
 
   const items: CommandCenterItem[] = sections.flatMap(section => section.items);
-  const activeIndex = items.length > 0 ? Math.min(selectedIdx, items.length - 1) : 0;
+  // Enter goes to what already has that name before making another one called the same.
+  const creates = (item: CommandCenterItem | undefined) => item?.type === 'action' && Boolean(item.createTitle);
+  const first = creates(items[0]) ? Math.max(0, items.findIndex(item => item.type !== 'chapter' && !creates(item))) : 0;
+  const activeIndex = items.length > 0 ? Math.min(selectedIdx ?? first, items.length - 1) : 0;
 
   useEffect(() => {
     if (!searchOpen || items.length === 0) return;
@@ -470,8 +475,9 @@ export default function GlobalSearch() {
   const updateQuery = (value: string) => {
     searchSequenceRef.current += 1;
     setQuery(value);
+    setEnterWaits(false);
     setGroups(NO_GROUPS);
-    setSelectedIdx(0);
+    setSelectedIdx(null);
     setSearchError(false);
     setCreateError(false);
     setLoading(!parseSearchQuery(value).isEmpty);
@@ -534,9 +540,9 @@ export default function GlobalSearch() {
       inputRef.current?.focus();
       return;
     }
-    const creates = item.type === 'action' && Boolean(item.createTitle);
-    creatingRef.current = creates;
-    setCreating(creates);
+    const making = creates(item);
+    creatingRef.current = making;
+    setCreating(making);
     setCreateError(false);
     try { await openItem(item); }
     catch (error) {
@@ -544,14 +550,21 @@ export default function GlobalSearch() {
       setCreateError(true);
       return;
     } finally { creatingRef.current = false; setCreating(false); }
-    if (!keepOpen || creates || item.type === 'chapter') {
+    if (!keepOpen || making || item.type === 'chapter') {
       closeSearch(false);
       if (item.type === 'chapter' && item.after) window.setTimeout(item.after);
       return;
     }
-    setSelectedIdx(index => moveCommandCenterSelection(index, items.length, 1));
+    setSelectedIdx(moveCommandCenterSelection(activeIndex, items.length, 1));
     inputRef.current?.focus();
   };
+
+  // An Enter given before the search has answered is carried out when it does.
+  useEffect(() => {
+    if (!enterWaits || loading) return;
+    setEnterWaits(false);
+    if (searchOpen && items[activeIndex]) void activate(items[activeIndex], false);
+  });
 
   const commitSave = async () => {
     if (saveName === null) return;
@@ -571,12 +584,13 @@ export default function GlobalSearch() {
     if (event.nativeEvent.isComposing || pendingDelete) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setSelectedIdx(index => moveCommandCenterSelection(index, items.length, 1));
+      setSelectedIdx(moveCommandCenterSelection(activeIndex, items.length, 1));
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setSelectedIdx(index => moveCommandCenterSelection(index, items.length, -1));
+      setSelectedIdx(moveCommandCenterSelection(activeIndex, items.length, -1));
     } else if (event.key === 'Enter' && items[activeIndex]) {
       event.preventDefault();
+      if (loading && selectedIdx === null && creates(items[activeIndex])) { setEnterWaits(true); return; }
       activate(items[activeIndex], event.metaKey || event.ctrlKey);
     } else if (event.key === 'Tab' && !event.shiftKey) {
       const completion = completeSearchField(query, event.currentTarget.selectionStart ?? query.length);
