@@ -943,9 +943,12 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   }, []);
 
   // Keep the ref in sync with typed state + debounce the flush.
+  // Only for the chapter that is drawn: one opened a moment ago is not on the page yet, and the empty
+  // page before it would be taken for its text, kept in the journal and saved over it.
+  const drawnId = openWriting?.id;
   useEffect(() => {
     const s = editorRef.current;
-    if (!s.openId) return;
+    if (!s.openId || s.openId !== drawnId) return;
     s.content = editedContent;
     s.title = editedTitle;
     const dirty = editedContent !== s.savedContent || editedTitle !== s.savedTitle;
@@ -987,7 +990,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       void flushSave();
     }, Math.max(0, Math.min(AUTOSAVE_MS, s.unsavedSince + AUTOSAVE_MAX_MS - Date.now())));
     return () => window.clearTimeout(autosaveTimer);
-  }, [editedContent, editedTitle, flushSave, incoming, persistRecoveryDraft, projectId, recoveryOwner]);
+  }, [drawnId, editedContent, editedTitle, flushSave, incoming, persistRecoveryDraft, projectId, recoveryOwner]);
 
   useEffect(() => {
     if (saveState !== 'error') return;
@@ -1641,6 +1644,20 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
     deepLinkOpened.current = null;
     void flushSave().then(saved => { if (editorRef.current.openId !== before) return; if (saved) leaveEditor(); else setPendingLeave(true); });
   }, [deepLinkedWritingId, parallelWorkspace, flushSave, leaveEditor, canLeaveOwned, projectId, scope.eraId, pane?.instanceId]);
+
+  // And when the author walks away from the chapter it names (Back in the page, the next chapter), the address stops
+  // naming it: with the old one left there, a link or the search to that same chapter would change nothing.
+  const openBefore = useRef(openWritingId);
+  useEffect(() => {
+    const before = openBefore.current;
+    openBefore.current = openWritingId;
+    if (!before || before === openWritingId || before !== deepLinkedWritingId || linkedPage || parallelWorkspace) return;
+    const params = new URLSearchParams(search);
+    if (params.has('workspace')) return;
+    for (const name of ['writing', 'quote', 'at', 'voiceParagraph', 'voiceColumn']) params.delete(name);
+    deepLinkOpened.current = null;
+    navigate(`/project/${encodeURIComponent(projectId)}/writings${params.size ? `?${params}` : ''}`, { replace: true });
+  }, [openWritingId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!linkedPage || !openWriting) return;

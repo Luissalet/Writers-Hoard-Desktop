@@ -312,6 +312,12 @@ export async function testRehearsal(): Promise<string[]> {
   assert(scene.rehearsal.setup.read && scene.rehearsal.setup.place && scene.rehearsal.setup.things.length > 5 && turnsOf(scene.path).length === 3 && turnsOf(scene.path)[0].says === 'Firma aquí.', 'read on the first turn there is somebody for');
   assert(scene.rehearsal.setup.roles.every(({ wants }) => wants), 'and nobody is left without something to want');
   out.push('nobody to play it: it is kept, written by hand, and read when there is');
+
+  for (const writingId of ['', 'wr-gone']) {
+    await show({ writingId, id: 'new' });
+    await until(() => $('[data-testid="rehearsal-new"]')?.innerText.includes('Abre el capítulo donde pasa la escena') && $('[data-testid="rehearsal-back"]'), `it asks for a chapter («${writingId}»)`);
+  }
+  out.push('without a chapter it asks for one');
   await act(async () => { root?.unmount(); });
   setRehearsalModel(null);
   return out;
