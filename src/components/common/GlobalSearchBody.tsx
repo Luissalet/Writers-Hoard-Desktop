@@ -186,10 +186,13 @@ function CommandCenterRow({
   onSelect: () => void;
   trailing?: ReactNode;
 }) {
+  const { t } = useTranslation();
+  const status = item.type === 'entity' && item.engineId === 'writings' && /^(?:idea|draft|finished)$/.test(item.subtitle ?? '');
   return (
     <div
       role="presentation"
-      onMouseEnter={onHighlight}
+      // Moving over it, not finding itself under a pointer that is still: rows appear and shift while the search answers.
+      onMouseMove={active ? undefined : onHighlight}
       className={`flex items-center transition ${active ? 'bg-elevated' : 'hover:bg-elevated/50'}`}
     >
       <button
@@ -207,7 +210,7 @@ function CommandCenterRow({
           {item.type === 'entity' && item.snippet ? (
             <span className="block truncate text-xs italic text-text-muted">“{item.snippet}”</span>
           ) : (
-            <span className="block truncate text-xs text-text-muted">{item.subtitle}</span>
+            <span className="block truncate text-xs text-text-muted">{status ? t(`writings.status.${item.subtitle}`) : item.subtitle}</span>
           )}
         </span>
       </button>
