@@ -24,6 +24,7 @@ export default function NewRehearsal({ projectId, writingId, eraId, at, copy, lo
   useEffect(() => { let alive = true; void readBrief(projectId, eraId, { narrator }).then((read) => { if (alive) setSource(read); }, (error: unknown) => { if (alive) problem.current({ error, retry: () => setTurn((n) => n + 1) }); }); return () => { alive = false; }; }, [projectId, eraId, narrator, turn]);
   const past = useLiveQuery(() => listRehearsals(projectId, writingId), [projectId, writingId]) ?? [];
   if (!source) return <p className="py-10 text-center text-sm text-text-muted" role="status"><span className="animate-pulse">{copy.loading}</span></p>;
+  if (!source.writings.some(({ id }) => id === writingId)) return <p className="text-sm text-text-muted">{copy.noChapter}</p>;
   return (
     <div className="space-y-4">
       <Form key={`${writingId}:${at}`} {...{ source, writingId, at, copy, locale, onOpen, onProblem }} onNarrator={(id) => setNarrator({ writingId, id })} />

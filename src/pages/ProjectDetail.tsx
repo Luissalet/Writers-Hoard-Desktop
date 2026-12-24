@@ -164,7 +164,7 @@ export default function ProjectDetail() {
             </EngineErrorBoundary>
           ) : activeEngine ? (
             <EngineErrorBoundary
-              resetKey={`${id}:${activeEngine.id}`}
+              resetKey={`${id}:${activeEngine.id}?${searchParams}`}
               title={t('project.engineError.title')}
               message={t('project.engineError.message')}
               retryLabel={t('project.engineError.retry')}

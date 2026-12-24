@@ -3,7 +3,7 @@ import type { Lang, Manner } from '@/engines/writings/rehearsal/types';
 
 const es = {
   title: 'Ensayo', back: 'Volver al capítulo', open: 'Ensayar la escena', from: 'Ensayar desde aquí', others: 'Ensayos de este capítulo', again: 'Otro ensayo', none: 'Todavía no hay ninguno', turns: (n: number) => n === 1 ? '1 turno' : `${n} turnos`,
-  remove: 'Descartar el ensayo', removed: 'Ensayo descartado', undo: 'Deshacer', close: 'Cerrar', cancel: 'Cancelar', done: 'Hecho', edit: 'Editar', rename: 'Cambiar el nombre', gone: 'Este ensayo ya no existe', loading: 'Abriendo',
+  remove: 'Descartar el ensayo', removed: 'Ensayo descartado', undo: 'Deshacer', close: 'Cerrar', cancel: 'Cancelar', done: 'Hecho', edit: 'Editar', rename: 'Cambiar el nombre', gone: 'Este ensayo ya no existe', noChapter: 'Abre el capítulo donde pasa la escena para ensayarla.', loading: 'Abriendo',
   // Setting it up.
   opening: 'Arranque', openingEmpty: 'El capítulo está vacío. Escribe cómo empieza la escena.', earlier: 'Un párrafo antes', later: 'Un párrafo después', cast: 'Quién está', add: 'Añadir a alguien', noCards: 'No hay fichas de personaje. Añade a quien esté y di quién es.', stranger: 'Alguien sin ficha', name: 'Nombre', strangerHint: 'El camarero', selfHint: 'Quiere cerrar. Llama de usted a todo el mundo',
   wants: 'Quiere', hides: 'Calla', wantsHint: 'Que le devuelva las llaves', hidesHint: 'Que ya ha firmado', noWant: 'por decidir', noSecret: 'nada', place: 'Dónde', placeHint: 'La cocina, de noche', things: 'A mano', thingsHint: 'llaves, frutero, una carta', teller: 'Lo cuenta', nobody: 'Nadie en concreto', length: 'Turnos',
@@ -33,7 +33,7 @@ type Copy = typeof es;
 
 const en: Copy = {
   title: 'Rehearsal', back: 'Back to the chapter', open: 'Rehearse the scene', from: 'Rehearse from here', others: 'Rehearsals of this chapter', again: 'Another rehearsal', none: 'There are none yet', turns: (n) => n === 1 ? '1 turn' : `${n} turns`,
-  remove: 'Discard the rehearsal', removed: 'Rehearsal discarded', undo: 'Undo', close: 'Close', cancel: 'Cancel', done: 'Done', edit: 'Edit', rename: 'Rename', gone: 'This rehearsal is no longer here', loading: 'Opening',
+  remove: 'Discard the rehearsal', removed: 'Rehearsal discarded', undo: 'Undo', close: 'Close', cancel: 'Cancel', done: 'Done', edit: 'Edit', rename: 'Rename', gone: 'This rehearsal is no longer here', noChapter: 'Open the chapter where the scene happens to rehearse it.', loading: 'Opening',
   opening: 'Opening', openingEmpty: 'The chapter is empty. Write how the scene starts.', earlier: 'One paragraph earlier', later: 'One paragraph later', cast: 'Who is there', add: 'Add somebody', noCards: 'There are no character cards. Add whoever is there and say who they are.', stranger: 'Somebody without a card', name: 'Name', strangerHint: 'The waiter', selfHint: 'Wants to close. Calls everybody sir',
   wants: 'Wants', hides: 'Hides', wantsHint: 'The keys back', hidesHint: 'That it is already signed', noWant: 'to be decided', noSecret: 'nothing', place: 'Where', placeHint: 'The kitchen, at night', things: 'Within reach', thingsHint: 'keys, fruit bowl, a letter', teller: 'Told by', nobody: 'Nobody in particular', length: 'Turns',
   person: { first: 'in the first person', third: 'in the third person' }, tense: { past: 'in the past', present: 'in the present' }, start: 'Start', suggest: 'Suggest', suggesting: 'Working out what each one wants', later2: 'Not here yet',
