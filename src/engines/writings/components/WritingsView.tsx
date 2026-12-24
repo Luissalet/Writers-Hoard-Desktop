@@ -140,6 +140,7 @@ import {
   writeWritingRecoveryDraft,
   type WritingRecoveryDraft,
 } from '../recoveryJournal';
+import { chapterSaved, onChapterSaved } from '../openChapter';
 import {
   WritingConflictError,
   type DeletedWritingBundle,
@@ -794,6 +795,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
       const version=saved?.version??await updateWritingAtVersion(id,changes,expectedVersion);
       if(saved&&session.openId===id)session.savedToolDock=saved.toolDock;
       if (session.openId === id) session.savedVersion = version;
+      if (saved) chapterSaved(id);
       await onRefreshRef.current?.();
       return version;
     },
@@ -1432,8 +1434,8 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
   // ---------------------------------------------------------------------
   useEffect(() => {
     if (!openWritingId) return;
-    return onDataChanged((detail) => {
-      if (detail.entityId && detail.entityId !== openWritingId) return;
+    const look = (entityId: string | undefined, beside: boolean) => {
+      if (entityId && entityId !== openWritingId) return;
       void getWriting(openWritingId)
         .then((row) => {
           const session = editorRef.current;
@@ -1482,7 +1484,7 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
             setRecoveredDraft(false);
             setSaveError(null);
             setSaveState('saved');
-            toast.info(translateNow('writings.externalChange.reloaded'));
+            if (!beside) toast.info(translateNow('writings.externalChange.reloaded'));
             return;
           }
 
@@ -1497,7 +1499,11 @@ export default function WritingsView({ projectId, writings:worldWritings, onAdd,
           });
         })
         .catch(err => console.error('[writings] could not re-read the open chapter', err));
-    });
+    };
+    const changed = onDataChanged(({ entityId }) => look(entityId, false));
+    // The panel beside this one saves the same chapter every few seconds: its words just arrive.
+    const saved = onChapterSaved((id) => look(id, true));
+    return () => { changed(); saved(); };
   }, [openWritingId, projectId, recoveryOwner, getWriting]);
 
   // ---------------------------------------------------------------------
