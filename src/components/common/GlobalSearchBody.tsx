@@ -564,7 +564,7 @@ export default function GlobalSearch() {
     if (!enterWaits || loading) return;
     setEnterWaits(false);
     if (searchOpen && items[activeIndex]) void activate(items[activeIndex], false);
-  });
+  }, [enterWaits, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commitSave = async () => {
     if (saveName === null) return;

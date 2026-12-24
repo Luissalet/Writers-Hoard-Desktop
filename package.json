@@ -33,6 +33,7 @@
     "test:chapter-proposals": "electron scripts/run-focused-browser-tests.cjs tests/chapter-proposals.browser.ts testChapterProposals 120000 && electron scripts/run-focused-browser-tests.cjs tests/agent-record.browser.ts testAgentRecord 120000",
     "test:document-rename": "electron scripts/run-focused-browser-tests.cjs tests/document-rename.browser.tsx testDocumentRenameRow 120000 && electron scripts/run-focused-browser-tests.cjs tests/document-rename.browser.tsx testDocumentRenameBridge 120000",
     "test:outline-tree": "electron scripts/run-focused-browser-tests.cjs tests/outline-tree.browser.ts testOutlineTree 120000 && electron scripts/run-focused-browser-tests.cjs tests/outline-tree.browser.ts testOutlineMoveBridge 120000",
+    "test:writing-panels": "electron scripts/run-focused-browser-tests.cjs tests/writing-panels.browser.tsx testWritingPanels 120000",
     "test:margin-orders": "electron scripts/run-focused-browser-tests.cjs tests/margin-orders.browser.ts testMarginOrders 120000",
     "test:prose": "electron scripts/run-focused-browser-tests.cjs tests/prose.browser.ts testProse 120000",
     "test:family": "electron scripts/run-focused-browser-tests.cjs tests/family-exchange.browser.ts testFamilyExchange && electron scripts/run-focused-browser-tests.cjs tests/family-ui.browser.tsx testFamilyUi 250000",

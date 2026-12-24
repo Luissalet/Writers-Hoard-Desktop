@@ -465,7 +465,9 @@ global `Ctrl+K`/`Cmd+K` surface. It combines global navigation, Cockpit review,
 project editing, the publishing studio, enabled engines in project order, and
 engine management with indexed content results. Matching is accent-insensitive,
 engine actions are deduplicated, project-scoped results avoid redundant project
-and disabled-engine hits, and selection wraps for keyboard navigation. Query
+and disabled-engine hits, and selection wraps for keyboard navigation. Enter
+opens what already has the typed name before offering to create another one, and
+waits for the search to answer. Query
 parameters (`panel`, `edit`, and `manage`) remain the only modal/navigation
 contract rather than creating parallel UI state.
 
